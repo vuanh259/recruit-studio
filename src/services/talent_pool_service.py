@@ -1,0 +1,55 @@
+from src.services.db_utils import one, rows
+
+
+def list_talent_pool(search_query=None, conn=None):
+    data = rows(
+        conn,
+        """
+        SELECT c.id,c.full_name,c.email,r.last_uploaded_at,j.title,
+               coalesce(s.data->'skills','[]'::jsonb) AS skills
+        FROM candidates c JOIN candidate_resumes r ON r.id=c.current_resume_id
+        JOIN LATERAL (SELECT job_id FROM job_applications WHERE candidate_id=c.id AND recruiter_status='REJECT'
+                      ORDER BY created_at DESC,id DESC LIMIT 1) a ON true
+        JOIN jobs j ON j.id=a.job_id
+        LEFT JOIN LATERAL (SELECT data FROM structured_cv WHERE resume_id=r.id ORDER BY revision DESC LIMIT 1) s ON true
+        WHERE (%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)
+        ORDER BY r.last_uploaded_at DESC,c.id
+    """,
+        (search_query, f"%{search_query}%", f"%{search_query}%"),
+    )
+    return [
+        {
+            "id": str(row["id"]),
+            "candidate_id": row["id"],
+            "name": row["full_name"],
+            "email": row["email"],
+            "skills": ", ".join(row["skills"]),
+            "previous_role": row["title"],
+            "last_applied": row["last_uploaded_at"].isoformat(),
+            "outcome": "REJECT",
+        }
+        for row in data
+    ]
+
+
+def attach_resume(job_id, resume_id, conn):
+    job = one(conn, "SELECT status FROM jobs WHERE id=%s FOR SHARE", (str(job_id),), "Job not found")
+    from fastapi import HTTPException
+
+    if job["status"] != "OPEN":
+        raise HTTPException(409, "Job is not open")
+    resume = one(conn, "SELECT candidate_id FROM candidate_resumes WHERE id=%s", (str(resume_id),), "CV not found")
+    one(conn, "SELECT id FROM candidates WHERE id=%s FOR UPDATE", (resume["candidate_id"],))
+    existing = rows(
+        conn,
+        "SELECT id FROM job_applications WHERE candidate_id=%s AND job_id=%s AND resume_id=%s",
+        (resume["candidate_id"], str(job_id), str(resume_id)),
+    )
+    if existing:
+        return {"application_id": str(existing[0]["id"]), "reused": True}
+    app = one(
+        conn,
+        "INSERT INTO job_applications(candidate_id,job_id,resume_id) VALUES (%s,%s,%s) RETURNING id",
+        (resume["candidate_id"], str(job_id), str(resume_id)),
+    )
+    return {"application_id": str(app["id"]), "reused": False}

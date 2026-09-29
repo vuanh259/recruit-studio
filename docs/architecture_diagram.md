@@ -1,5 +1,8 @@
 # Architecture Diagram
 
+> ERD chính thức của Recruit Studio nằm trong [database.md](database.md).
+> Sơ đồ template bên dưới chưa được cập nhật cho Google Drive + Neon PostgreSQL/pgvector.
+
 ## System Overview
 
 ```mermaid

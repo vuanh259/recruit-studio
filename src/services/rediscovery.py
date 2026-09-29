@@ -1,0 +1,34 @@
+"""Explainable MVP matching against the new JD, never scores from a former job."""
+
+import unicodedata
+
+
+def skill_set(value):
+    if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+        raise ValueError("Skills must be arrays of nonempty strings")
+    return {" ".join(unicodedata.normalize("NFKC", item).casefold().split()) for item in value}
+
+
+def match_skills(cv, jd):
+    """80% required/20% preferred coverage; a single populated group gets 100%."""
+    if not isinstance(cv, dict) or not isinstance(jd, dict):
+        raise ValueError("Parsed CV and JD must be objects")
+    skills = skill_set(cv.get("skills"))
+    required = skill_set(jd.get("required_skills", []))
+    preferred = skill_set(jd.get("preferred_skills", [])) - required
+    if not required and not preferred:
+        raise ValueError("JD has no skill criteria")
+    required_weight = 0.8 if preferred else 1.0
+    preferred_weight = 0.2 if required else 1.0
+    score = 0.0
+    if required:
+        score += required_weight * len(skills & required) / len(required)
+    if preferred:
+        score += preferred_weight * len(skills & preferred) / len(preferred)
+    return {
+        "score": round(score * 100, 2),
+        "matched_skills": sorted(skills & (required | preferred)),
+        "missing_required_skills": sorted(required - skills),
+        "missing_preferred_skills": sorted(preferred - skills),
+        "scoring_version": "rediscovery-skill-coverage-v1",
+    }

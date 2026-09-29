@@ -1,0 +1,44 @@
+from uuid import uuid4
+
+
+def test_empty_database_does_not_return_mock_jobs(api):
+    assert api.get("/api/v1/jobs").json() == []
+
+
+def test_create_update_and_read_job(api, pg_db):
+    payload = {"title": "Accountant", "body": "Knowledge of accounting and financial reporting"}
+    created = api.post("/api/v1/jobs", json=payload)
+    assert created.status_code == 201, created.text
+    job = created.json()
+    assert job["jd_version"] == 1
+    with pg_db.cursor() as cur:
+        cur.execute("SELECT content FROM jds WHERE id=%s", (job["jd_id"],))
+        assert cur.fetchone()[0] == payload["body"]
+    payload["body"] = "Updated accounting requirements and reporting"
+    updated = api.put(f"/api/v1/jobs/{job['id']}", json=payload)
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["jd_version"] == 2
+    assert api.get(f"/api/v1/jobs/{job['id']}").json()["body"] == payload["body"]
+    assert api.patch(f"/api/v1/jobs/{job['id']}/status", json={"status": "PAUSED"}).status_code == 200
+
+
+def test_weights_persist_and_validate(api, workflow):
+    url = f"/api/v1/jobs/{workflow['job']['id']}"
+    weights = {"required_skills": 0.5, "relevant_experience": 0.2, "education": 0.2, "preferred_projects": 0.1}
+    assert api.put(url + "/weights", json=weights).status_code == 200
+    assert api.get(url).json()["weights"] == weights
+    weights["education"] = 0.8
+    assert api.put(url + "/weights", json=weights).status_code == 422
+
+
+def test_analysis_does_not_invent_technical_requirements(api):
+    response = api.post("/api/v1/jobs/analyze-draft", json={"body": "Accounting and financial reporting"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["required_skills"] == ["Accounting and financial reporting"]
+    assert data["preferred_skills"] == []
+    assert data["experience_years"] == ""
+
+
+def test_missing_job_is_404(api):
+    assert api.get(f"/api/v1/jobs/{uuid4()}").status_code == 404

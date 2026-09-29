@@ -1,5 +1,9 @@
 # AI20K Agent Template
 
+Backend Recruit Studio: [chạy thử và API cho frontend](docs/backend-frontend-quickstart.md).
+
+Recruit Studio database: xem [schema, ERD, migration và upload API](docs/database.md).
+
 Template chính thức cho học viên VinUni AI20K Build Phase: cấu trúc dự án, code
 mẫu và hướng dẫn kỹ thuật để xây dựng một AI Agent hoàn chỉnh — từ kiến trúc,
 code, test cho đến deploy và nộp bài Demo Day.
