@@ -1,29 +1,18 @@
-# Worklog — Team [Tên Team]
+# Worklog — Team P-104
 
 > Ghi lại tất cả công việc đã làm theo ngày. Ai làm gì, kết quả gì.
 
 ---
 
-## [YYYY-MM-DD]
+## 2026-09-29
 
 | Member | Task | Status | Output | Time |
 |--------|------|--------|--------|------|
-| [Tên] | [mô tả task] | ✅ Done | [link/kết quả] | 2h |
-| [Tên] | [mô tả task] | 🔄 WIP | [mô tả tiến độ] | 1.5h |
-| [Tên] | [mô tả task] | ❌ Blocked | [lý do block] | - |
+| Team P-104 | Xây dựng bộ khung chuẩn thông luồng backend Recruit Studio | ✅ Done | Khung backend hoàn chỉnh (Jobs, Candidates, Screening, Interviews 3-level, Campaign Analytics, Talent Pool) | 4h |
+| Team P-104 | Thiết lập Core Services & Pydantic Schemas | ✅ Done | `src/models/schemas.py`, `src/services/` | 2h |
+| Team P-104 | Viết kiểm thử tự động toàn diện (60 unit/integration tests) | ✅ Done | `tests/test_api/`, 100% tests passed, ruff lint clean | 1.5h |
+| Team P-104 | Cập nhật tài liệu kiến trúc hệ thống | ✅ Done | `ARCHITECTURE.md` | 1h |
 
-**Tổng kết ngày:** [1-2 câu về tiến độ chung]
-
----
-
-## [YYYY-MM-DD]
-
-| Member | Task | Status | Output | Time |
-|--------|------|--------|--------|------|
-| | | | | |
-
-**Tổng kết ngày:**
+**Tổng kết ngày:** Hoàn thành toàn bộ bộ khung chuẩn backend kết nối thông suốt từ khâu quản lý JD, sàng lọc CV, human-in-the-loop review, phỏng vấn 3 mức với scorecard 1–5, phễu tuyển dụng đến kho ứng viên, sẵn sàng tích hợp với frontend.
 
 ---
-
-<!-- Format: copy block trên cho mỗi ngày làm việc -->
