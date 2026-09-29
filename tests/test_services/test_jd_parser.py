@@ -1,0 +1,126 @@
+from typing import Any
+
+import pytest
+
+from src.models.jd import StructuredJD
+from src.services.jd_parser import JDParser, JDParsingError
+
+
+class FakeStructuredRunnable:
+    """Fake runnable lưu messages và trả response do từng test cấu hình."""
+
+    def __init__(self, response: Any = None, error: Exception | None = None) -> None:
+        self.response = response
+        self.error = error
+        self.messages: list[Any] = []
+
+    async def ainvoke(self, messages: list[Any]) -> Any:
+        self.messages = messages
+        if self.error:
+            raise self.error
+        return self.response
+
+
+class FakeLLM:
+    """Fake LLM mô phỏng interface structured output mà JDParser cần."""
+
+    def __init__(self, runnable: FakeStructuredRunnable) -> None:
+        self.runnable = runnable
+        self.requested_schema: type[StructuredJD] | None = None
+
+    def with_structured_output(self, schema: type[StructuredJD]) -> FakeStructuredRunnable:
+        self.requested_schema = schema
+        return self.runnable
+
+
+def _valid_jd_text() -> str:
+    return (
+        "Job description: Backend Developer. Responsibilities include designing REST "
+        "APIs and maintaining services. Required skills are Python and FastAPI. "
+        "PostgreSQL experience is preferred. Candidates need two years of experience."
+    )
+
+
+@pytest.mark.asyncio
+async def test_parse_jd_dict_into_structured_jd() -> None:
+    """Provider trả dict phải được validate và chuyển thành StructuredJD."""
+    runnable = FakeStructuredRunnable(
+        response={
+            "job_title": "Backend Developer",
+            "responsibilities": ["Design REST APIs"],
+            "required_skills": [{"name": "Python"}, {"name": "FastAPI"}],
+            "preferred_skills": [{"name": "PostgreSQL"}],
+            "experience_requirements": [{"minimum_years_total": 2}],
+        },
+    )
+    llm = FakeLLM(runnable)
+
+    result = await JDParser(llm=llm).parse(_valid_jd_text())
+
+    assert isinstance(result, StructuredJD)
+    assert result.job_title == "Backend Developer"
+    assert [skill.name for skill in result.required_skills] == ["Python", "FastAPI"]
+    assert result.preferred_skills[0].name == "PostgreSQL"
+    assert llm.requested_schema is StructuredJD
+    assert "tuyệt đối không suy đoán" in runnable.messages[0].content
+
+
+@pytest.mark.asyncio
+async def test_parse_jd_accepts_structured_jd_instance() -> None:
+    """Structured output chuẩn được trả thẳng mà không làm mất dữ liệu."""
+    expected = StructuredJD(job_title="Backend Developer")
+    parser = JDParser(llm=FakeLLM(FakeStructuredRunnable(response=expected)))
+
+    result = await parser.parse(_valid_jd_text())
+
+    assert result is expected
+
+
+@pytest.mark.asyncio
+async def test_reject_short_jd_before_calling_llm() -> None:
+    """Input quá ngắn phải bị chặn trước để không tốn một lần gọi LLM."""
+    runnable = FakeStructuredRunnable(response=StructuredJD())
+    parser = JDParser(llm=FakeLLM(runnable))
+
+    with pytest.raises(JDParsingError) as error:
+        await parser.parse("Backend Developer")
+
+    assert error.value.code == "JD_TEXT_TOO_SHORT"
+    assert runnable.messages == []
+
+
+@pytest.mark.asyncio
+async def test_reject_invalid_llm_structure() -> None:
+    """Output vi phạm constraint Pydantic phải trở thành lỗi nghiệp vụ rõ ràng."""
+    parser = JDParser(
+        llm=FakeLLM(
+            FakeStructuredRunnable(
+                response={
+                    "required_skills": [
+                        {"name": "Python", "minimum_years": -1},
+                    ],
+                },
+            ),
+        ),
+    )
+
+    with pytest.raises(JDParsingError) as error:
+        await parser.parse(_valid_jd_text())
+
+    assert error.value.code == "INVALID_JD_STRUCTURE"
+
+
+@pytest.mark.asyncio
+async def test_wrap_llm_provider_error() -> None:
+    """Lỗi provider được ẩn chi tiết nhưng vẫn giữ exception gốc làm nguyên nhân."""
+    parser = JDParser(
+        llm=FakeLLM(
+            FakeStructuredRunnable(error=RuntimeError("provider unavailable")),
+        ),
+    )
+
+    with pytest.raises(JDParsingError) as error:
+        await parser.parse(_valid_jd_text())
+
+    assert error.value.code == "JD_PARSE_FAILED"
+    assert isinstance(error.value.__cause__, RuntimeError)

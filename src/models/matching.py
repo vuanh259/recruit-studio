@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Self
+
+from pydantic import BaseModel, Field, model_validator
+
+from src.models.common import SourceEvidence
+from src.models.cv import StructuredCV
+from src.models.jd import StructuredJD
+
+
+class MatchMethod(StrEnum):
+    EXACT = "exact"
+    ALIAS = "alias"
+    SEMANTIC = "semantic"
+    NONE = "none"
+
+
+class MatchWeights(BaseModel):
+    """Weights used by the explainable Fit Score pipeline."""
+
+    required_skills: float = Field(default=0.45, ge=0.0, le=1.0)
+    relevant_experience: float = Field(default=0.25, ge=0.0, le=1.0)
+    education: float = Field(default=0.10, ge=0.0, le=1.0)
+    preferred_projects: float = Field(default=0.20, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def validate_total(self) -> Self:
+        total = sum(self.model_dump().values())
+        if abs(total - 1.0) > 0.001:
+            raise ValueError("Matching weights must add up to 1.0")
+        return self
+
+
+class SkillAssessment(BaseModel):
+    requirement: str
+    candidate_skill: str | None = None
+    method: MatchMethod = MatchMethod.NONE
+    similarity: float = Field(default=0.0, ge=0.0, le=1.0)
+    required: bool = True
+    matched: bool = False
+    evidence: list[SourceEvidence] = Field(default_factory=list)
+
+
+class CriterionAssessment(BaseModel):
+    key: str
+    label: str
+    category: str
+    weight: float = Field(ge=0.0, le=1.0)
+    score: float = Field(ge=0.0, le=100.0)
+    state: str
+    explanation: str
+    evidence: list[SourceEvidence] = Field(default_factory=list)
+
+
+class InterviewQuestionSuggestion(BaseModel):
+    level: int = Field(ge=1, le=3)
+    criterion: str
+    question: str
+    reason: str
+    priority: str = "Trung bình"
+
+
+class MatchAnalysisResponse(BaseModel):
+    scoring_version: str = "hybrid-fit-v1"
+    fit_score: float = Field(ge=0.0, le=100.0)
+    match_tier: str
+    recommendation: str
+    required_skills_coverage: float = Field(ge=0.0, le=100.0)
+    skill_assessments: list[SkillAssessment] = Field(default_factory=list)
+    criteria: list[CriterionAssessment] = Field(default_factory=list)
+    strengths: list[str] = Field(default_factory=list)
+    gaps: list[str] = Field(default_factory=list)
+    explanation: str
+    interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list)
+
+
+class MatchAnalysisRequest(BaseModel):
+    cv: StructuredCV
+    jd: StructuredJD
+    weights: MatchWeights = Field(default_factory=MatchWeights)
+    semantic_threshold: float = Field(default=0.76, ge=0.5, le=1.0)
+    use_embeddings: bool = False
+    enhance_with_llm: bool = False
+
+
+class RankingCandidate(BaseModel):
+    candidate_id: str
+    display_name: str | None = None
+    cv: StructuredCV
+
+
+class RankingRequest(BaseModel):
+    jd: StructuredJD
+    candidates: list[RankingCandidate] = Field(min_length=1, max_length=100)
+    weights: MatchWeights = Field(default_factory=MatchWeights)
+    semantic_threshold: float = Field(default=0.76, ge=0.5, le=1.0)
+
+
+class PersistMatchRequest(BaseModel):
+    weights: MatchWeights = Field(default_factory=MatchWeights)
+    semantic_threshold: float = Field(default=0.76, ge=0.5, le=1.0)
+
+
+class RankedCandidate(BaseModel):
+    rank: int = Field(ge=1)
+    candidate_id: str
+    display_name: str | None = None
+    result: MatchAnalysisResponse
+
+
+class PersistedMatchResponse(BaseModel):
+    screening_result_id: str
+    application_id: str
+    result: MatchAnalysisResponse

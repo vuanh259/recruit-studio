@@ -3,6 +3,10 @@ import operator
 
 from langchain_core.tools import tool
 
+from src.core.config import settings
+from src.models.processing import RAGSearchRequest
+from src.services.document_processing_pipeline import answer_document_question
+
 # Safe operator mapping for calculator
 _SAFE_OPERATORS = {
     ast.Add: operator.add,
@@ -18,7 +22,7 @@ _SAFE_OPERATORS = {
 
 
 @tool
-def search_knowledge(query: str) -> str:
+async def search_knowledge(query: str) -> str:
     """Tìm kiếm thông tin trong knowledge base.
 
     Args:
@@ -27,8 +31,24 @@ def search_knowledge(query: str) -> str:
     Returns:
         Kết quả tìm kiếm
     """
-    # TODO: Implement actual search logic (e.g., RAG with vector store)
-    return f"Kết quả tìm kiếm cho: {query}"
+    if not settings.DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is required for knowledge search")
+    import psycopg2
+
+    conn = psycopg2.connect(settings.DATABASE_URL)
+    try:
+        response = await answer_document_question(
+            conn,
+            RAGSearchRequest(
+                query=query,
+                source_type="knowledge",
+                limit=5,
+                minimum_similarity=0.2,
+            ),
+        )
+        return response.model_dump_json()
+    finally:
+        conn.close()
 
 
 @tool
