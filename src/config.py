@@ -21,10 +21,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
 
     # LLM
-    openai_api_key: str = ""
-    model_name: str = "gpt-4o-mini"
-    embedding_model: str = "text-embedding-3-small"
+    google_api_key: str = ""
+    model_name: str = "gemini-3.5-flash"
+    embedding_model: str = "gemini-embedding-001"
     llm_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    llm_thinking_level: Literal["minimal", "low", "medium", "high"] = "low"
+    llm_timeout_seconds: float = Field(default=120.0, gt=0)
+    llm_max_retries: int = Field(default=2, ge=1, le=10)
     rag_agent_enabled: bool = False
 
     # Database

@@ -18,7 +18,7 @@ pytestmark = [pytest.mark.live, pytest.mark.live_ai]
 async def test_real_llm_parses_cv_and_jd_into_matching_contracts(
     live_ai_settings: Settings,
 ) -> None:
-    assert live_ai_settings.openai_api_key
+    assert live_ai_settings.google_api_key
     cv_text = """
     NGUYEN VAN A
     TECHNICAL SKILLS
@@ -53,7 +53,7 @@ async def test_real_llm_parses_cv_and_jd_into_matching_contracts(
 async def test_real_embedding_provider_returns_semantic_match(
     live_ai_settings: Settings,
 ) -> None:
-    assert live_ai_settings.openai_api_key
+    assert live_ai_settings.google_api_key
     matcher = EmbeddingSkillMatcher()
     matches = await matcher.best_matches(
         ["data orchestration platform"],
@@ -93,7 +93,7 @@ async def test_real_llm_enriches_analysis_without_changing_score(
         use_embeddings=False,
         enhance_with_llm=False,
     )
-    assert live_ai_settings.openai_api_key
+    assert live_ai_settings.google_api_key
     baseline = await run_match_analysis(request)
 
     enriched = await run_match_analysis(

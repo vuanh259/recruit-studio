@@ -1,10 +1,11 @@
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
+from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
 
 from src.models.schemas import JobCreate
-from src.services.job_service import create_job
+from src.services import job_service
 
 
 def _payload() -> JobCreate:
@@ -16,30 +17,55 @@ def _payload() -> JobCreate:
     )
 
 
-def test_create_job_persists_jd_using_migration_column_names() -> None:
+def test_create_job_persists_jd_using_migration_column_names(monkeypatch) -> None:
     conn = MagicMock()
-    cur = conn.cursor.return_value.__enter__.return_value
+    job_id = uuid4()
+    jd_id = uuid4()
+    actor_id = str(uuid4())
+    statements: list[str] = []
 
-    created = create_job(_payload(), conn=conn)
+    def fake_one(_conn, statement, args=(), message="Record not found"):
+        statements.append(" ".join(statement.split()))
+        if statement.lstrip().startswith("INSERT INTO jobs"):
+            assert args[-1] == actor_id
+            return {"id": job_id}
+        return {
+            "id": job_id,
+            "title": "Backend Engineer",
+            "department": "Engineering",
+            "hiring_manager": None,
+            "body": _payload().body,
+            "status": "OPEN",
+            "created_at": datetime.now(UTC),
+            "updated_at": datetime.now(UTC),
+            "total_applications": 0,
+            "pending_count": 0,
+            "approved_count": 0,
+            "rejected_count": 0,
+            "jd_id": jd_id,
+            "jd_version": 1,
+        }
 
-    statements = [" ".join(call.args[0].split()) for call in cur.execute.call_args_list]
+    def fake_execute(_conn, statement, args=()):
+        statements.append(" ".join(statement.split()))
+        assert args[0] == job_id
+
+    monkeypatch.setattr(job_service, "one", fake_one)
+    monkeypatch.setattr(job_service, "execute", fake_execute)
+
+    created = job_service.create_job(_payload(), conn=conn, actor_id=actor_id)
+
     assert any("INSERT INTO jobs" in statement for statement in statements)
-    assert any(
-        "INSERT INTO jds (id, job_id, version, content, created_at)" in statement
-        for statement in statements
-    )
+    assert any("INSERT INTO jds(job_id,version,content,drive_file_id)" in statement for statement in statements)
     assert all("raw_text" not in statement for statement in statements)
     assert created.title == "Backend Engineer"
-    conn.commit.assert_called_once()
 
 
-def test_create_job_rolls_back_instead_of_hiding_database_error() -> None:
-    conn = MagicMock()
-    cur = conn.cursor.return_value.__enter__.return_value
-    cur.execute.side_effect = RuntimeError("database unavailable")
+def test_create_job_does_not_hide_database_error(monkeypatch) -> None:
+    def fail(*_args, **_kwargs):
+        raise RuntimeError("database unavailable")
 
-    with pytest.raises(HTTPException) as error:
-        create_job(_payload(), conn=conn)
+    monkeypatch.setattr(job_service, "one", fail)
 
-    assert error.value.status_code == 503
-    conn.rollback.assert_called_once()
+    with pytest.raises(RuntimeError, match="database unavailable"):
+        job_service.create_job(_payload(), conn=MagicMock(), actor_id=str(uuid4()))

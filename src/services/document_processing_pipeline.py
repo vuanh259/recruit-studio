@@ -273,7 +273,7 @@ async def search_document_knowledge(
     *,
     embedding_client: Any | None = None,
 ) -> RAGSearchResponse:
-    client = embedding_client or _openai_embeddings()
+    client = embedding_client or _gemini_embeddings()
     vector = await client.aembed_query(request.query)
     _validate_vectors([vector], expected_count=1)
     settings = get_settings()
@@ -593,23 +593,23 @@ def _persist_chunks(cur, source_type, source_id, chunks, vectors) -> int:
 
 
 async def _generate_embeddings(chunks: list[TextChunk], embedding_client):
-    client = embedding_client or _openai_embeddings()
+    client = embedding_client or _gemini_embeddings()
     values = await client.aembed_documents([chunk.content for chunk in chunks])
     dimensions = _validate_vectors(values, expected_count=len(chunks))
     return get_settings().embedding_model, dimensions, values
 
 
-def _openai_embeddings():
-    settings = get_settings()
-    if not settings.openai_api_key:
+def _gemini_embeddings():
+    from src.services.embeddings import get_embeddings
+
+    try:
+        return get_embeddings()
+    except RuntimeError as exc:
         raise DocumentProcessingError(
             "EMBEDDING_NOT_CONFIGURED",
-            "OPENAI_API_KEY is required when embed=true.",
+            "GOOGLE_API_KEY is required when embed=true.",
             status_code=503,
-        )
-    from langchain_openai import OpenAIEmbeddings
-
-    return OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key)
+        ) from exc
 
 
 def _validate_vectors(vectors, *, expected_count: int) -> int:

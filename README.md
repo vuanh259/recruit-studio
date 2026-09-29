@@ -62,7 +62,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Mở `.env` và điền `OPENAI_API_KEY`. Riêng `AI_LOG_API_KEY`, mỗi thành viên tự
+Mở `.env` và điền `GOOGLE_API_KEY`. Riêng `AI_LOG_API_KEY`, mỗi thành viên tự
 tạo key riêng tại [dashboard Phoenix](https://phoenix.note.transformerlabs.ai/api-keys)
 rồi thay vào chỗ `<get-your-api-key-from-dashboard-phoenix>` — giá trị trong
 `.env.example` chỉ là placeholder, để nguyên thì log không vào được hệ thống chấm.
@@ -78,13 +78,16 @@ Chạy một lần sau khi clone. Hook ghi lại prompt khi bạn dùng Claude C
 Codex CLI, Gemini CLI, Antigravity hoặc GitHub Copilot, và cài pre-push hook để
 đẩy log lên server.
 
-### 5. Chạy server
+### 5. Chạy server và giao diện Recruit Studio
 
 ```bash
 uvicorn src.main:app --reload --port 8000
 ```
 
-Swagger UI ở <http://localhost:8000/docs>. Hoặc dùng `make run`, `make test`,
+Giao diện Recruit Studio ở <http://localhost:8000/> và Swagger UI ở
+<http://localhost:8000/docs>. Nút **Cấu hình** ở góc dưới bên phải nhận
+`HR_API_TOKEN` cho phiên trình duyệt hiện tại; khi chưa có token hoặc database,
+giao diện tự chạy ở chế độ demo local. Hoặc dùng `make run`, `make test`,
 `make lint` — xem `Makefile`.
 
 ## Cấu trúc thư mục
@@ -157,7 +160,7 @@ bằng bất kỳ markdown viewer nào.
 |---|---|
 | Agent | LangGraph + LangChain 0.3 |
 | Backend | FastAPI 0.115 + Uvicorn |
-| LLM | OpenAI, mặc định `gpt-4o-mini` (đổi trong `src/config.py`) |
+| LLM | Google Gemini, mặc định `gemini-3.5-flash` (đổi trong `src/config.py`) |
 | Giao diện | Next.js hoặc Streamlit (đội tự chọn, hướng dẫn ở chương 6) |
 | Lint / test | ruff + pytest 8 |
 | DevOps | Docker + GitHub Actions |

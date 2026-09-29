@@ -45,4 +45,4 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://recruit_test:local-test-only@localhost:5432/recruit_test
           APP_ENV: test
-          OPENAI_API_KEY: test-key
+          GOOGLE_API_KEY: test-key

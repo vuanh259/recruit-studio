@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from src.config import get_settings
+from src.services.embeddings import get_embeddings
 from src.services.matching_service import SemanticOverride, normalize_term
 
 
@@ -23,15 +23,12 @@ class EmbeddingSkillMatcher:
         if embeddings is not None:
             self._embeddings = embeddings
             return
-        settings = get_settings()
-        if not settings.openai_api_key:
-            raise EmbeddingConfigurationError("OPENAI_API_KEY is required when use_embeddings=true")
-        from langchain_openai import OpenAIEmbeddings
-
-        self._embeddings = OpenAIEmbeddings(
-            model=settings.embedding_model,
-            api_key=settings.openai_api_key,
-        )
+        try:
+            self._embeddings = get_embeddings()
+        except RuntimeError as exc:
+            raise EmbeddingConfigurationError(
+                "GOOGLE_API_KEY is required when use_embeddings=true"
+            ) from exc
 
     async def best_matches(
         self,

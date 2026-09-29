@@ -37,12 +37,12 @@ def live_enabled() -> None:
 @pytest.fixture(scope="session")
 def live_ai_settings(live_enabled: None) -> Settings:
     if not _enabled("RUN_LIVE_AI_TESTS"):
-        pytest.skip("set RUN_LIVE_AI_TESTS=1 to allow paid AI-provider calls")
+        pytest.skip("set RUN_LIVE_AI_TESTS=1 to allow external AI-provider calls")
 
     settings = get_settings()
-    api_key = settings.openai_api_key.strip()
+    api_key = settings.google_api_key.strip()
     if not api_key or any(part in api_key.lower() for part in _PLACEHOLDER_KEY_PARTS):
-        pytest.skip("OPENAI_API_KEY is missing or still a placeholder")
+        pytest.skip("GOOGLE_API_KEY is missing or still a placeholder")
     return settings
 
 

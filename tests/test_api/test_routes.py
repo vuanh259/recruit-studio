@@ -10,6 +10,18 @@ async def test_health(client):
 
 
 @pytest.mark.asyncio
+async def test_frontend_is_served(client):
+    response = await client.get("/")
+    assert response.status_code == 200
+    assert "Recruit Studio" in response.text
+    assert '<script src="/static/api.js"></script>' in response.text
+
+    script = await client.get("/static/api.js")
+    assert script.status_code == 200
+    assert 'const API_ROOT = "/api/v1"' in script.text
+
+
+@pytest.mark.asyncio
 async def test_chat_empty_message(client):
     response = await client.post("/api/v1/chat", json={"message": ""})
     assert response.status_code == 422  # Validation error

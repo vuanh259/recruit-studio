@@ -30,7 +30,7 @@ phát sinh chi phí ngoài ý muốn.
 
 Body gồm `cv`, `jd`, `weights`, `semantic_threshold`, `use_embeddings` và
 `enhance_with_llm`. Hai cờ AI mặc định là `false`. Khi bật cần cấu hình
-`OPENAI_API_KEY`; model embedding đọc từ `EMBEDDING_MODEL`.
+`GOOGLE_API_KEY`; model embedding đọc từ `EMBEDDING_MODEL`.
 
 Response chứa:
 
@@ -101,7 +101,7 @@ Luồng production không còn yêu cầu chèn thủ công `structured_cv`/`str
 Đặt `embed=true` ở bước 2/4 nếu cần semantic retrieval. Tài liệu nghiệp vụ HR được đưa vào
 RAG qua `POST /api/v1/documents/knowledge`; truy vấn bằng `POST /api/v1/documents/search`.
 Endpoint `POST /api/v1/documents/answer` thực hiện retrieve + generate và trả kèm chunks nguồn.
-Parser cần `OPENAI_API_KEY`. Embedding chỉ được gọi khi `embed=true`. Đặt
+Parser cần `GOOGLE_API_KEY`. Embedding chỉ được gọi khi `embed=true`. Đặt
 `RAG_AGENT_ENABLED=true` nếu muốn endpoint chat dùng knowledge RAG; mặc định cờ này tắt.
 
 ## Live tests
@@ -151,7 +151,7 @@ embedding và LLM structured output thật, đồng thời xác nhận LLM khôn
 ```powershell
 $env:RUN_LIVE_TESTS = "1"
 $env:RUN_LIVE_AI_TESTS = "1"
-$env:OPENAI_API_KEY = "<real-key>"
+$env:GOOGLE_API_KEY = "<real-key>"
 .venv\Scripts\python.exe -m pytest tests/live/test_live_ai_matching.py -v
 ```
 
