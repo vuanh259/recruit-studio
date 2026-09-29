@@ -115,6 +115,13 @@ graph TB
 - `GET /api/v1/talent-pool/{candidate_id}/insight`: Phân tích tiến bộ năng lực và so sánh CV cũ vs CV mới khi ứng viên nộp lại (`reapplied: true`).
 - `GET /api/v1/jds/{jd_id}/recommendations`: Tái đề xuất CV cũ chưa đạt (> 85 điểm skill coverage) cho JD mới.
 
+### 3.7 Matching & AI Analysis (`/api/v1/matching`)
+- `POST /api/v1/matching/analyze`: Chấm một Structured CV với Structured JD bằng exact/alias matching, luật kinh nghiệm–học vấn, optional embedding và optional LLM explanation.
+- `POST /api/v1/matching/rank`: Xếp hạng tối đa 100 CV theo Fit Score và độ phủ kỹ năng bắt buộc.
+- `POST /api/v1/applications/{application_id}/screening/run`: Chấm revision CV/JD mới nhất và lưu immutable run vào PostgreSQL.
+- Fit Score luôn do pipeline xác định phiên bản `hybrid-fit-v1`; LLM chỉ tăng chất lượng diễn giải và câu hỏi, không được sửa điểm.
+- Chi tiết công thức, contract và evaluation: [Matching & AI Analysis](docs/matching-ai-analysis.md).
+
 ## 4. Dual Persistence Architecture
 
 Hệ thống được thiết kế với cơ chế kép:

@@ -1,0 +1,85 @@
+from typing import Any
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from pydantic import ValidationError
+
+from src.models.jd import StructuredJD
+from src.services.llm import get_llm
+
+# JD quá ngắn thường không đủ ngữ cảnh để phân biệt requirement và responsibility.
+MIN_JD_TEXT_LENGTH = 80
+# Giới hạn input giúp tránh gửi lượng token quá lớn ngoài ý muốn.
+MAX_JD_TEXT_LENGTH = 100_000
+
+JD_PARSER_SYSTEM_PROMPT = """
+Bạn là bộ trích xuất dữ liệu Job Description. Hãy chuyển nội dung JD thành StructuredJD.
+
+Quy tắc bắt buộc:
+- Chỉ sử dụng thông tin xuất hiện trong JD, tuyệt đối không suy đoán hoặc bịa thêm.
+- Thông tin không có phải để null hoặc danh sách rỗng.
+- Phân biệt required_skills và preferred_skills dựa trên cách diễn đạt trong JD.
+- Không tự thêm số năm kinh nghiệm, bằng cấp hoặc chứng chỉ nếu JD không nêu rõ.
+- Tách responsibilities khỏi requirements.
+- Với dữ liệu quan trọng, thêm evidence là đoạn trích ngắn, nguyên văn từ JD.
+- Không chấm điểm ứng viên và không so sánh với bất kỳ CV nào trong bước này.
+""".strip()
+
+
+class JDParsingError(ValueError):
+    """Lỗi parser có mã ổn định để API/LangGraph xử lý mà không lộ lỗi nội bộ."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+class JDParser:
+    """Chuyển text JD thành StructuredJD bằng structured output của LLM.
+
+    Có thể truyền fake LLM khi test. Ở runtime, parser sử dụng cấu hình LLM chung
+    của dự án thông qua `get_llm()` nếu caller không truyền dependency.
+    """
+
+    def __init__(self, llm: Any | None = None) -> None:
+        self._llm = llm or get_llm()
+        # Structured output yêu cầu provider trả dữ liệu đúng Pydantic schema.
+        self._structured_llm = self._llm.with_structured_output(StructuredJD)
+
+    async def parse(self, text: str) -> StructuredJD:
+        """Validate input, gọi LLM và kiểm tra lại output bằng Pydantic."""
+        normalized_text = text.strip()
+
+        if len(normalized_text) < MIN_JD_TEXT_LENGTH:
+            raise JDParsingError(
+                "JD_TEXT_TOO_SHORT",
+                "Nội dung JD quá ngắn để trích xuất dữ liệu có cấu trúc.",
+            )
+
+        if len(normalized_text) > MAX_JD_TEXT_LENGTH:
+            raise JDParsingError(
+                "JD_TEXT_TOO_LONG",
+                "Nội dung JD vượt quá giới hạn xử lý 100.000 ký tự.",
+            )
+
+        messages = [
+            SystemMessage(content=JD_PARSER_SYSTEM_PROMPT),
+            HumanMessage(content=f"Nội dung JD cần trích xuất:\n\n{normalized_text}"),
+        ]
+
+        try:
+            result = await self._structured_llm.ainvoke(messages)
+            # Provider hoặc fake có thể trả dict nên luôn validate lại trước khi dùng.
+            if isinstance(result, StructuredJD):
+                return result
+            return StructuredJD.model_validate(result)
+        except (ValidationError, TypeError, ValueError) as exc:
+            raise JDParsingError(
+                "INVALID_JD_STRUCTURE",
+                "LLM trả về dữ liệu JD không đúng schema.",
+            ) from exc
+        except Exception as exc:
+            raise JDParsingError(
+                "JD_PARSE_FAILED",
+                "Không thể trích xuất dữ liệu có cấu trúc từ JD.",
+            ) from exc

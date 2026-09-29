@@ -6,6 +6,7 @@ from src.api.routes import (
     candidates,
     interviews,
     jobs,
+    matching,
     recommendations,
     resumes,
     screenings,
@@ -22,6 +23,7 @@ router.include_router(screenings.router)
 router.include_router(interviews.router)
 router.include_router(analytics.router)
 router.include_router(talent_pool.router)
+router.include_router(matching.router)
 
 # Resume & Talent Rediscovery Routes
 router.include_router(resumes.router)

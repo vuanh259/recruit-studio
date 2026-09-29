@@ -8,6 +8,7 @@ from src.models.schemas import (
     InterviewScoreSubmit,
     ScorecardSummaryResponse,
 )
+from src.services.matching_service import build_interview_questions
 from src.services.mock_store import mock_store
 
 
@@ -49,58 +50,26 @@ def generate_interview_questions(application_id: UUID, conn=None) -> list[Interv
         raise HTTPException(status_code=404, detail="Application not found")
 
     gaps = app.get("gaps", ["Kinh nghiệm thực chiến"])
-    gap_main = gaps[0] if gaps else "Kỹ năng chuyên môn"
-
+    suggestions = build_interview_questions(gaps, app.get("strengths", []))
     now = datetime.now(UTC)
     new_questions = [
         {
             "id": uuid4(),
             "application_id": application_id,
             "interviewer_id": None,
-            "level": 1,
+            "level": suggestion.level,
             "question_index": 0,
-            "criterion": "Nền tảng kỹ thuật cốt lõi",
-            "question": "Anh/chị hãy giải thích nguyên lý hoạt động của cơ chế Attention và cách tinh chỉnh siêu tham số trong PyTorch?",
+            "criterion": suggestion.criterion,
+            "question": suggestion.question,
             "variant_version": 0,
-            "priority": "Cao",
-            "reason": "Đánh giá kiến thức nền tảng vững chắc",
+            "priority": suggestion.priority,
+            "reason": suggestion.reason,
             "score": None,
             "notes": None,
             "created_at": now,
             "updated_at": now,
-        },
-        {
-            "id": uuid4(),
-            "application_id": application_id,
-            "interviewer_id": None,
-            "level": 2,
-            "question_index": 0,
-            "criterion": f"Xác minh: {gap_main}",
-            "question": f"Anh/chị giải quyết bài toán {gap_main} như thế nào trong môi trường production thực tế?",
-            "variant_version": 0,
-            "priority": "Cao",
-            "reason": f"Làm rõ điểm còn thiếu trong hồ sơ: {gap_main}",
-            "score": None,
-            "notes": None,
-            "created_at": now,
-            "updated_at": now,
-        },
-        {
-            "id": uuid4(),
-            "application_id": application_id,
-            "interviewer_id": None,
-            "level": 3,
-            "question_index": 0,
-            "criterion": "Thiết kế kiến trúc & Tối ưu chịu tải",
-            "question": "Khi hệ thống RAG cần phục vụ hàng triệu truy vấn với độ trễ dưới 200ms, anh/chị thiết kế tầng cache và vector index ra sao?",
-            "variant_version": 0,
-            "priority": "Trung bình",
-            "reason": "Kiểm tra tư duy kiến trúc và quy mô lớn",
-            "score": None,
-            "notes": None,
-            "created_at": now,
-            "updated_at": now,
-        },
+        }
+        for suggestion in suggestions
     ]
 
     mock_store.interview_evaluations[application_id] = new_questions
