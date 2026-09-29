@@ -1,80 +1,21 @@
-from collections import Counter
-from uuid import UUID
-
-from fastapi import HTTPException
-
-from src.models.schemas import (
-    CampaignAnalyticsResponse,
-    CampaignFunnelResponse,
-    RejectionReasonBreakdown,
-)
-from src.services.mock_store import mock_store
+from src.services.db_utils import one, rows
 
 
-def get_campaign_analytics(job_id: UUID, conn=None) -> CampaignAnalyticsResponse:
-    """Lấy dữ liệu phễu tuyển dụng và phân tích lý do từ chối theo campaign."""
-    job = mock_store.jobs.get(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail="Job not found")
-
-    apps = [a for a in mock_store.applications.values() if a["job_id"] == job_id]
-    total_apps = len(apps)
-
-    screened_count = len([a for a in apps if a["recruiter_status"] != "PENDING"])
-    approved_count = len([a for a in apps if a["recruiter_status"] in ("SHORTLIST", "HIRED")])
-
-    interviewed_count = 0
-    offer_ready_count = 0
-
-    for a in apps:
-        app_id = a["application_id"]
-        evals = mock_store.interview_evaluations.get(app_id, [])
-        scored = [e["score"] for e in evals if e.get("score") is not None]
-        if scored:
-            interviewed_count += 1
-            avg = sum(scored) / len(scored)
-            if avg >= 4.0:
-                offer_ready_count += 1
-
-    funnel = CampaignFunnelResponse(
-        job_id=job_id,
-        job_title=job["title"],
-        total_applications=total_apps,
-        screened_count=screened_count,
-        approved_count=approved_count,
-        interviewed_count=interviewed_count,
-        offer_ready_count=offer_ready_count,
+def get_campaign_analytics(job_id, conn):
+    funnel = one(conn, "SELECT * FROM campaign_funnel_metrics WHERE job_id=%s", (str(job_id),), "Job not found")
+    reasons = rows(
+        conn,
+        """
+        SELECT coalesce(h.reason_category,'OTHER') AS category,count(*)::int AS count
+        FROM job_applications a
+        JOIN LATERAL (SELECT reason_category FROM application_status_history
+                      WHERE application_id=a.id AND new_status='REJECT' ORDER BY created_at DESC,id DESC LIMIT 1) h ON true
+        WHERE a.job_id=%s AND a.recruiter_status='REJECT'
+        GROUP BY coalesce(h.reason_category,'OTHER') ORDER BY count(*) DESC
+    """,
+        (str(job_id),),
     )
-
-    # Thống kê lý do từ chối
-    rejection_reasons = []
-    rejected_events = [
-        event for event in mock_store.status_history
-        if event.get("new_status") == "REJECT" and event.get("reason_category")
-    ]
-
-    if rejected_events:
-        counts = Counter(e["reason_category"] for e in rejected_events)
-        total_rej = len(rejected_events)
-        for cat, cnt in counts.most_common():
-            rejection_reasons.append(
-                RejectionReasonBreakdown(
-                    category=cat,
-                    count=cnt,
-                    percentage=round((cnt / total_rej) * 100, 1),
-                )
-            )
-    else:
-        # Default mock breakdown for demonstration
-        rejection_reasons = [
-            RejectionReasonBreakdown(category="PRODUCTION_CLOUD", count=3, percentage=50.0),
-            RejectionReasonBreakdown(category="RAG_LLM", count=2, percentage=33.3),
-            RejectionReasonBreakdown(category="EXPERIENCE_GAP", count=1, percentage=16.7),
-        ]
-
-    return CampaignAnalyticsResponse(
-        job_id=job_id,
-        job_title=job["title"],
-        funnel=funnel,
-        rejection_reasons=rejection_reasons,
-    )
+    total = sum(row["count"] for row in reasons)
+    for row in reasons:
+        row["percentage"] = round(row["count"] * 100 / total, 2)
+    return {"job_id": str(job_id), "job_title": funnel["job_title"], "funnel": funnel, "rejection_reasons": reasons}

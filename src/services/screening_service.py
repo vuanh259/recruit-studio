@@ -1,200 +1,326 @@
-from datetime import UTC, datetime
-from uuid import UUID
+from uuid import uuid4
 
 from fastapi import HTTPException
+from psycopg2.extras import Json
 
-from src.models.schemas import (
-    ApplicationListItemResponse,
-    CriterionEvidence,
-    CriterionReviewResponse,
-    RecruiterDecisionRequest,
-    RecruiterDecisionResponse,
-    ScreeningDetailResponse,
-)
-from src.services.mock_store import mock_store
+from src.services.db_utils import execute, one, rows
+from src.services.document_processing import contains
 
 
-def list_applications_for_job(
-    job_id: UUID,
-    status_filter: str | None = None,
-    search_query: str | None = None,
-    conn=None,
-) -> list[ApplicationListItemResponse]:
-    """Lấy danh sách hồ sơ ứng viên nộp vào Job kèm fit score, match tier và trạng thái phỏng vấn."""
-    apps = [a for a in mock_store.applications.values() if a["job_id"] == job_id]
-
-    if status_filter and status_filter.upper() != "ALL":
-        apps = [a for a in apps if a["recruiter_status"].upper() == status_filter.upper()]
-
-    if search_query:
-        query_norm = search_query.strip().lower()
-        apps = [
-            a
-            for a in apps
-            if query_norm in a["candidate_name"].lower()
-            or query_norm in a["candidate_email"].lower()
-            or any(query_norm in c["label"].lower() for c in a.get("criteria", []))
-        ]
-
-    # Sắp xếp theo fit_score giảm dần
-    apps.sort(key=lambda x: x["fit_score"], reverse=True)
-
-    results = []
-    for app in apps:
-        app_id = app["application_id"]
-        # Tính điểm phỏng vấn nếu có
-        evals = mock_store.interview_evaluations.get(app_id, [])
-        scored_evals = [e["score"] for e in evals if e.get("score") is not None]
-        avg_interview = round(sum(scored_evals) / len(scored_evals), 2) if scored_evals else None
-        interview_status = "completed" if len(scored_evals) == len(evals) and evals else ("in_progress" if scored_evals else None)
-
-        results.append(
-            ApplicationListItemResponse(
-                application_id=app["application_id"],
-                candidate_id=app["candidate_id"],
-                candidate_name=app["candidate_name"],
-                candidate_email=app["candidate_email"],
-                job_id=app["job_id"],
-                job_title=app["job_title"],
-                cv_version=app["cv_version"],
-                fit_score=app["fit_score"],
-                adjusted_score=app.get("adjusted_score", app["fit_score"]),
-                match_tier=app["match_tier"],
-                recruiter_status=app["recruiter_status"],
-                drive_file_id=app.get("drive_file_id"),
-                interview_status=interview_status,
-                interview_score=avg_interview,
-                applied_at=app["applied_at"],
-            )
-        )
-    return results
-
-
-def get_screening_detail(application_id: UUID, conn=None) -> ScreeningDetailResponse:
-    """Lấy chi tiết so sánh CV vs JD, danh sách tiêu chí chấm, trích dẫn bằng chứng và đánh giá recruiter."""
-    app = mock_store.applications.get(application_id)
-    if not app:
-        raise HTTPException(status_code=404, detail="Application not found")
-
-    job = mock_store.jobs.get(app["job_id"], {})
-    jd_body = job.get("body", "Yêu cầu kỹ thuật tiêu chuẩn cho vị trí.")
-
-    criteria_list = []
-    app_reviews = mock_store.reviews.get(application_id, {})
-
-    for c in app.get("criteria", []):
-        rev = app_reviews.get(c["key"], {})
-        criteria_list.append(
-            CriterionEvidence(
-                key=c["key"],
-                label=c["label"],
-                category=c.get("category", "skills"),
-                state=c.get("state", "match"),
-                weight=c.get("weight", 0.25),
-                score=c.get("score", 80.0),
-                quote=c.get("quote"),
-                locator=c.get("locator"),
-                recruiter_review=rev.get("review"),
-                review_note=rev.get("note"),
-            )
-        )
-
-    return ScreeningDetailResponse(
-        application_id=application_id,
-        candidate_name=app["candidate_name"],
-        candidate_email=app["candidate_email"],
-        job_title=app["job_title"],
-        fit_score=app["fit_score"],
-        adjusted_score=app.get("adjusted_score", app["fit_score"]),
-        match_tier=app["match_tier"],
-        recruiter_status=app["recruiter_status"],
-        cv_text=app.get("cv_text", ""),
-        jd_body=jd_body,
-        criteria=criteria_list,
-        gaps=app.get("gaps", []),
-        strengths=app.get("strengths", []),
-        history_note=app.get("history_text"),
+def tier(score):
+    return (
+        "unscored" if score is None else "tier-high" if score > 85 else "tier-potential" if score >= 70 else "tier-low"
     )
 
 
-def review_criterion(
-    application_id: UUID,
-    criterion_key: str,
-    review: str,
-    note: str | None = None,
-    conn=None,
-) -> CriterionReviewResponse:
-    """Human-in-the-loop: Recruiter duyệt ('accepted') hoặc phản bác ('rejected') tiêu chí AI gợi ý."""
-    review_norm = review.strip().lower()
-    if review_norm not in ("accepted", "rejected"):
-        raise HTTPException(status_code=422, detail="Review status must be 'accepted' or 'rejected'")
+def latest_run(application_id, conn):
+    return one(
+        conn,
+        "SELECT * FROM screening_results WHERE application_id=%s AND status='COMPLETED' "
+        "ORDER BY created_at DESC,id DESC LIMIT 1",
+        (str(application_id),),
+        "Application has no completed screening",
+    )
 
-    app = mock_store.applications.get(application_id)
-    if not app:
-        raise HTTPException(status_code=404, detail="Application not found")
 
-    if application_id not in mock_store.reviews:
-        mock_store.reviews[application_id] = {}
+def adjustments(run_id, conn):
+    return rows(
+        conn,
+        "SELECT DISTINCT ON (r.criterion_result_id) r.* FROM criterion_reviews r "
+        "JOIN criterion_results c ON c.id=r.criterion_result_id WHERE c.screening_result_id=%s "
+        "ORDER BY r.criterion_result_id,r.created_at DESC,r.id DESC",
+        (str(run_id),),
+    )
 
-    now = datetime.now(UTC)
-    mock_store.reviews[application_id][criterion_key] = {
-        "review": review_norm,
-        "note": note,
-        "updated_at": now,
+
+def screening_is_stale(run, conn):
+    current = one(conn, "SELECT weights FROM jobs WHERE id=%s", (run["job_id"],))
+    jd = rows(
+        conn,
+        "SELECT s.id FROM jds d LEFT JOIN LATERAL (SELECT id FROM structured_jd WHERE jd_id=d.id "
+        "ORDER BY revision DESC LIMIT 1) s ON true WHERE d.job_id=%s ORDER BY d.version DESC LIMIT 1",
+        (run["job_id"],),
+    )
+    cv = rows(
+        conn, "SELECT id FROM structured_cv WHERE resume_id=%s ORDER BY revision DESC LIMIT 1", (run["resume_id"],)
+    )
+    return (
+        not jd
+        or str(jd[0]["id"]) != str(run["structured_jd_id"])
+        or not cv
+        or str(cv[0]["id"]) != str(run["structured_cv_id"])
+        or current["weights"] != run["scoring_config"]
+    )
+
+
+def list_applications_for_job(job_id, status_filter=None, search_query=None, conn=None):
+    one(conn, "SELECT id FROM jobs WHERE id=%s", (str(job_id),), "Job not found")
+    data = rows(
+        conn,
+        """
+        SELECT a.id AS application_id,a.candidate_id,c.full_name AS candidate_name,c.email AS candidate_email,
+               a.job_id,j.title AS job_title,r.cv_version,r.drive_file_id,a.recruiter_status,a.created_at AS applied_at,
+               s.id AS screening_result_id,s.fit_score,sc.average_score AS interview_score,
+               CASE WHEN sc.answered_questions=0 THEN NULL
+                    WHEN sc.answered_questions=sc.total_questions THEN 'completed' ELSE 'in_progress' END AS interview_status
+        FROM job_applications a JOIN candidates c ON c.id=a.candidate_id
+        JOIN jobs j ON j.id=a.job_id JOIN candidate_resumes r ON r.id=a.resume_id
+        LEFT JOIN LATERAL (SELECT id,fit_score FROM screening_results WHERE application_id=a.id AND status='COMPLETED'
+                           ORDER BY created_at DESC,id DESC LIMIT 1) s ON true
+        LEFT JOIN interview_scorecards sc ON sc.application_id=a.id
+        WHERE a.job_id=%s AND (%s IS NULL OR a.recruiter_status=%s)
+          AND (%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)
+        ORDER BY s.fit_score DESC NULLS LAST,a.created_at DESC,a.id
+    """,
+        (
+            str(job_id),
+            status_filter if status_filter != "ALL" else None,
+            status_filter,
+            search_query,
+            f"%{search_query}%",
+            f"%{search_query}%",
+        ),
+    )
+    for item in data:
+        score = float(item["fit_score"]) if item["fit_score"] is not None else None
+        rejected = (
+            sum(r["review"] == "rejected" for r in adjustments(item["screening_result_id"], conn))
+            if score is not None
+            else 0
+        )
+        item["adjusted_score"] = max(0, score - rejected * 6) if score is not None else None
+        item["match_tier"] = tier(item["adjusted_score"])
+        if item["interview_status"] is None:
+            item["interview_score"] = None
+    data.sort(
+        key=lambda item: (item["adjusted_score"] is None, -(item["adjusted_score"] or 0), str(item["application_id"]))
+    )
+    return data
+
+
+def run_screening(application_id, conn, run_key=None):
+    app = one(
+        conn, "SELECT * FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found"
+    )
+    run_key = str(run_key or uuid4())
+    existing = rows(conn, "SELECT id,application_id,status FROM screening_results WHERE run_key=%s", (run_key,))
+    if existing:
+        if str(existing[0]["application_id"]) != str(application_id):
+            raise HTTPException(409, "Run key belongs to another application")
+        return {"screening_result_id": str(existing[0]["id"]), "status": existing[0]["status"]}
+    job = one(conn, "SELECT * FROM jobs WHERE id=%s FOR SHARE", (app["job_id"],))
+    if job["status"] != "OPEN":
+        raise HTTPException(409, "Job is not open")
+    cv = rows(
+        conn,
+        "SELECT s.* FROM structured_cv s JOIN candidate_resumes r ON r.id=s.resume_id "
+        "WHERE s.resume_id=%s AND r.processing_status='READY' ORDER BY s.revision DESC LIMIT 1",
+        (app["resume_id"],),
+    )
+    jd = rows(
+        conn,
+        "SELECT s.*,d.id AS source_jd_id FROM jds d JOIN structured_jd s ON s.jd_id=d.id "
+        "WHERE d.job_id=%s AND d.version=(SELECT max(version) FROM jds WHERE job_id=%s) "
+        "ORDER BY s.revision DESC LIMIT 1",
+        (app["job_id"], app["job_id"]),
+    )
+    if not cv or not jd:
+        raise HTTPException(409, "Process CV and confirm criteria for the latest JD before screening")
+    cv, jd = cv[0], jd[0]
+    criteria = rows(conn, "SELECT * FROM jd_criteria WHERE structured_jd_id=%s ORDER BY id", (jd["id"],))
+    groups = {}
+    for criterion in criteria:
+        group = (
+            "required_skills"
+            if criterion["category"] == "SKILL" and criterion["required"]
+            else (
+                "preferred_projects"
+                if criterion["category"] == "SKILL"
+                else "relevant_experience"
+                if criterion["category"] == "EXPERIENCE"
+                else "education"
+            )
+        )
+        groups.setdefault(group, []).append(criterion)
+    weights = job["weights"]
+    total = sum(weights[key] for key in groups)
+    if total <= 0:
+        raise HTTPException(409, "Confirmed criteria must have positive weights")
+    run = one(
+        conn,
+        "INSERT INTO screening_results(application_id,resume_id,job_id,jd_id,structured_cv_id,structured_jd_id,"
+        "run_key,status,scoring_version,scoring_config,analyzer_model,prompt_version) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,'RUNNING','text-evidence-v1',%s,'deterministic','none') RETURNING id",
+        (str(application_id), app["resume_id"], app["job_id"], jd["jd_id"], cv["id"], jd["id"], run_key, Json(weights)),
+    )
+    fit = 0
+    for group, entries in groups.items():
+        weight = weights[group] / total / len(entries)
+        for criterion in entries:
+            matched = contains(cv["extracted_text"], criterion["description"])
+            evidence = []
+            if matched:
+                # Return the actual source text, not a generated quote.
+                lines = cv["extracted_text"].splitlines()
+                evidence = [
+                    {"quote": line, "line": i + 1, "source_id": str(cv["id"])}
+                    for i, line in enumerate(lines)
+                    if contains(line, criterion["description"])
+                ]
+                if not evidence:
+                    evidence = [{"quote": cv["extracted_text"], "source_id": str(cv["id"])}]
+            score = 100 if matched else 0
+            fit += score * weight
+            execute(
+                conn,
+                "INSERT INTO criterion_results(screening_result_id,structured_jd_id,criterion_id,outcome,score,weight,evidence,explanation) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    run["id"],
+                    jd["id"],
+                    criterion["id"],
+                    "MATCHED" if matched else "UNKNOWN",
+                    score,
+                    weight,
+                    Json(evidence),
+                    "Exact text evidence" if matched else "Not found in text; HR verification needed",
+                ),
+            )
+    execute(
+        conn,
+        "UPDATE screening_results SET status='COMPLETED',fit_score=%s,completed_at=now(),explanation=%s WHERE id=%s",
+        (
+            round(fit, 2),
+            Json({"method": "Exact text coverage of HR-confirmed criteria; not semantic inference"}),
+            run["id"],
+        ),
+    )
+    return {"screening_result_id": str(run["id"]), "status": "COMPLETED", "fit_score": round(fit, 2)}
+
+
+def get_screening_detail(application_id, conn):
+    app = one(
+        conn,
+        "SELECT a.*,c.full_name,c.email,j.title FROM job_applications a JOIN candidates c ON c.id=a.candidate_id "
+        "JOIN jobs j ON j.id=a.job_id WHERE a.id=%s",
+        (str(application_id),),
+        "Application not found",
+    )
+    run = latest_run(application_id, conn)
+    reviews = {str(row["criterion_result_id"]): row for row in adjustments(run["id"], conn)}
+    criteria = rows(
+        conn,
+        "SELECT r.*,c.description,c.category FROM criterion_results r JOIN jd_criteria c ON c.id=r.criterion_id "
+        "WHERE r.screening_result_id=%s ORDER BY r.id",
+        (run["id"],),
+    )
+    items = []
+    for row in criteria:
+        review = reviews.get(str(row["id"]), {})
+        evidence = row["evidence"][0] if row["evidence"] else {}
+        items.append(
+            {
+                "key": str(row["id"]),
+                "label": row["description"],
+                "category": row["category"],
+                "state": "match" if row["outcome"] == "MATCHED" else "warn",
+                "weight": row["weight"],
+                "score": row["score"],
+                "quote": evidence.get("quote"),
+                "locator": str(evidence.get("line", "")),
+                "recruiter_review": review.get("review"),
+                "review_note": review.get("note"),
+            }
+        )
+    adjusted = max(0, float(run["fit_score"]) - 6 * sum(row["review"] == "rejected" for row in reviews.values()))
+    return {
+        "application_id": str(application_id),
+        "screening_result_id": str(run["id"]),
+        "scoring_version": run["scoring_version"],
+        "scoring_config": run["scoring_config"],
+        "screening_stale": screening_is_stale(run, conn),
+        "candidate_name": app["full_name"],
+        "candidate_email": app["email"],
+        "job_title": app["title"],
+        "fit_score": run["fit_score"],
+        "adjusted_score": adjusted,
+        "match_tier": tier(adjusted),
+        "recruiter_status": app["recruiter_status"],
+        "criteria": items,
+        "cv_text": one(conn, "SELECT extracted_text FROM structured_cv WHERE id=%s", (run["structured_cv_id"],))[
+            "extracted_text"
+        ],
+        "jd_body": one(conn, "SELECT content FROM jds WHERE id=%s", (run["jd_id"],))["content"],
+        "gaps": [i["label"] for i in items if i["state"] != "match"],
+        "strengths": [i["label"] for i in items if i["state"] == "match"],
     }
 
-    # Tính toán lại điểm điều chỉnh (adjusted_score)
-    # Theo quy tắc trong UI draft: Recruiter đánh dấu sai (-6đ cho mỗi tiêu chí bị reject)
-    original_score = app["fit_score"]
-    rejections_count = sum(1 for r in mock_store.reviews[application_id].values() if r["review"] == "rejected")
-    adjusted = max(0.0, min(100.0, original_score - (rejections_count * 6.0)))
-    app["adjusted_score"] = round(adjusted, 1)
 
-    return CriterionReviewResponse(
-        application_id=application_id,
-        criterion_key=criterion_key,
-        review=review_norm,
-        note=note,
-        original_score=original_score,
-        adjusted_score=app["adjusted_score"],
-        updated_at=now,
+def review_criterion(application_id, criterion_key, review, note, conn, actor_id):
+    one(conn, "SELECT id FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found")
+    run = latest_run(application_id, conn)
+    criterion = one(
+        conn,
+        "SELECT id FROM criterion_results WHERE id::text=%s AND screening_result_id=%s",
+        (criterion_key, run["id"]),
+        "Criterion does not belong to the current screening",
     )
+    if review not in ("accepted", "rejected"):
+        raise HTTPException(422, "Invalid review")
+    before = next((r for r in adjustments(run["id"], conn) if str(r["criterion_result_id"]) == criterion_key), {})
+    event = one(
+        conn,
+        "INSERT INTO criterion_reviews(criterion_result_id,reviewer_id,review,note) VALUES (%s,%s,%s,%s) RETURNING created_at",
+        (criterion["id"], actor_id, review, note),
+    )
+    execute(
+        conn,
+        "INSERT INTO verification_history(screening_result_id,reviewer_id,before_value,after_value,reason) VALUES (%s,%s,%s,%s,%s)",
+        (
+            run["id"],
+            actor_id,
+            Json({"criterion_key": criterion_key, "review": before.get("review")}),
+            Json({"criterion_key": criterion_key, "review": review, "note": note}),
+            note or review,
+        ),
+    )
+    detail = get_screening_detail(application_id, conn)
+    return {
+        "application_id": str(application_id),
+        "criterion_key": criterion_key,
+        "review": review,
+        "note": note,
+        "original_score": run["fit_score"],
+        "adjusted_score": detail["adjusted_score"],
+        "updated_at": event["created_at"],
+    }
 
 
-def update_application_decision(
-    application_id: UUID,
-    payload: RecruiterDecisionRequest,
-    conn=None,
-) -> RecruiterDecisionResponse:
-    """Recruiter ra quyết định trạng thái hồ sơ (SHORTLIST, REJECT, REVIEW, HIRED...) và ghi log lịch sử."""
-    valid_statuses = {"PENDING", "REVIEW", "SHORTLIST", "REJECT", "HIRED", "WITHDRAWN"}
-    new_status = payload.status.upper()
-    if new_status not in valid_statuses:
-        raise HTTPException(status_code=422, detail=f"Status must be one of {valid_statuses}")
-
-    app = mock_store.applications.get(application_id)
-    if not app:
-        raise HTTPException(status_code=404, detail="Application not found")
-
-    old_status = app["recruiter_status"]
-    app["recruiter_status"] = new_status
-    now = datetime.now(UTC)
-
-    # Ghi log lịch sử trạng thái kèm category cho Campaign Analytics
-    mock_store.status_history.append({
-        "application_id": application_id,
-        "old_status": old_status,
-        "new_status": new_status,
+def update_application_decision(application_id, payload, conn, actor_id):
+    app = one(
+        conn, "SELECT * FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found"
+    )
+    if not payload.reason.strip():
+        raise HTTPException(422, "Reason cannot be blank")
+    execute(conn, "UPDATE job_applications SET recruiter_status=%s WHERE id=%s", (payload.status, str(application_id)))
+    event = one(
+        conn,
+        "INSERT INTO application_status_history(application_id,actor_id,old_status,new_status,reason,reason_category) "
+        "VALUES (%s,%s,%s,%s,%s,%s) RETURNING created_at",
+        (
+            str(application_id),
+            actor_id,
+            app["recruiter_status"],
+            payload.status,
+            payload.reason,
+            payload.reason_category,
+        ),
+    )
+    return {
+        "application_id": str(application_id),
+        "old_status": app["recruiter_status"],
+        "new_status": payload.status,
         "reason": payload.reason,
         "reason_category": payload.reason_category,
-        "timestamp": now,
-    })
-
-    return RecruiterDecisionResponse(
-        application_id=application_id,
-        old_status=old_status,
-        new_status=new_status,
-        reason=payload.reason,
-        reason_category=payload.reason_category,
-        updated_at=now,
-    )
+        "updated_at": event["created_at"],
+    }

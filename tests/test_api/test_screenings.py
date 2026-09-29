@@ -1,50 +1,55 @@
-import pytest
-
-from src.services.mock_store import mock_store
+from uuid import uuid4
 
 
-@pytest.mark.asyncio
-async def test_get_screening_detail(client):
-    app_id = list(mock_store.applications.keys())[0]
-    response = await client.get(f"/api/v1/applications/{app_id}/screening")
+def test_review_validates_criterion_and_preserves_original(api, workflow, pg_db):
+    app_id = workflow["upload"]["application_id"]
+    url = f"/api/v1/applications/{app_id}"
+    detail = api.get(url + "/screening")
+    assert detail.status_code == 200, detail.text
+    criterion = detail.json()["criteria"][0]
+    assert criterion["quote"] and criterion["state"] == "match"
+    bad = api.post(url + "/criteria/nonexistent/review", json={"review": "rejected"})
+    assert bad.status_code == 404
+    response = api.post(
+        url + f"/criteria/{criterion['key']}/review", json={"review": "rejected", "note": "Check evidence"}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["adjusted_score"] == 94
+    assert (
+        api.post(url + f"/criteria/{criterion['key']}/review", json={"review": "rejected"}).json()["adjusted_score"]
+        == 94
+    )
+    assert (
+        api.post(url + f"/criteria/{criterion['key']}/review", json={"review": "accepted"}).json()["adjusted_score"]
+        == 100
+    )
+    with pg_db.cursor() as cur:
+        cur.execute("SELECT fit_score FROM screening_results WHERE application_id=%s", (app_id,))
+        assert cur.fetchone()[0] == 100
+        cur.execute("SELECT count(*) FROM verification_history")
+        assert cur.fetchone()[0] == 3
+
+
+def test_screening_retry_is_idempotent(api, workflow, pg_db):
+    url = f"/api/v1/applications/{workflow['upload']['application_id']}/screening"
+    key = str(uuid4())
+    first = api.post(url, headers={"Idempotency-Key": key})
+    second = api.post(url, headers={"Idempotency-Key": key})
+    assert first.status_code == second.status_code == 200
+    assert first.json()["screening_result_id"] == second.json()["screening_result_id"]
+    with pg_db.cursor() as cur:
+        cur.execute("SELECT count(*) FROM screening_results WHERE run_key=%s", (key,))
+        assert cur.fetchone()[0] == 1
+
+
+def test_edited_jd_requires_confirmation_before_new_screening(api, workflow):
+    job = workflow["job"]
+    response = api.put(
+        f"/api/v1/jobs/{job['id']}", json={"title": "Changed role", "body": "New unrelated requirements"}
+    )
     assert response.status_code == 200
-    data = response.json()
-    assert "criteria" in data
-    assert len(data["criteria"]) > 0
-    assert "gaps" in data
-    assert "cv_text" in data
-    assert "jd_body" in data
-
-    first_crit = data["criteria"][0]
-    assert "key" in first_crit
-    assert "state" in first_crit
-    assert first_crit["state"] in ("match", "warn", "err")
-
-
-@pytest.mark.asyncio
-async def test_human_in_the_loop_criteria_review(client):
-    app_id = list(mock_store.applications.keys())[0]
-    # Lấy tiêu chí đầu tiên
-    scr_res = await client.get(f"/api/v1/applications/{app_id}/screening")
-    first_key = scr_res.json()["criteria"][0]["key"]
-
-    # 1. Accept criterion
-    accept_payload = {"review": "accepted", "note": "Recruiter xác nhận ứng viên có bằng chứng thực tế"}
-    accept_res = await client.post(
-        f"/api/v1/applications/{app_id}/criteria/{first_key}/review",
-        json=accept_payload,
-    )
-    assert accept_res.status_code == 200
-    acc_data = accept_res.json()
-    assert acc_data["review"] == "accepted"
-
-    # 2. Reject criterion (suy giảm điểm)
-    reject_payload = {"review": "rejected", "note": "Recruiter đánh dấu chưa đạt tiêu chuẩn"}
-    reject_res = await client.post(
-        f"/api/v1/applications/{app_id}/criteria/{first_key}/review",
-        json=reject_payload,
-    )
-    assert reject_res.status_code == 200
-    rej_data = reject_res.json()
-    assert rej_data["review"] == "rejected"
-    assert rej_data["adjusted_score"] < rej_data["original_score"]
+    response = api.post(f"/api/v1/applications/{workflow['upload']['application_id']}/screening")
+    assert response.status_code == 409
+    detail = api.get(f"/api/v1/applications/{workflow['upload']['application_id']}/screening").json()
+    assert detail["screening_stale"] is True
+    assert detail["fit_score"] == 100

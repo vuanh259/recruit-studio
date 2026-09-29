@@ -80,8 +80,7 @@ def test_identical_retry_returns_original_application_without_upload(upload_cont
     assert result["drive_file_id"] == "original-file"
     assert result["reused"] is True
     assert any(
-        "UPDATE candidate_resumes SET last_uploaded_at" in call.args[0]
-        and call.args[1] == (resume_id,)
+        "UPDATE candidate_resumes SET last_uploaded_at" in call.args[0] and call.args[1] == (resume_id,)
         for call in cur.execute.call_args_list
     )
     drive.upload_document.assert_not_called()

@@ -1,12 +1,3 @@
-from fastapi import FastAPI
+"""Compatibility entrypoint: both launch commands now expose /api/v1."""
 
-from src.api.routes import recommendations, resumes
-
-app = FastAPI(title="T-104 AI Screening API")
-app.include_router(resumes.router, prefix="/api")
-app.include_router(recommendations.router, prefix="/api")
-
-
-@app.get("/")
-def health_check():
-    return {"status": "ok", "service": "T-104 AI Screening Agent"}
+from src.main import app  # noqa: F401

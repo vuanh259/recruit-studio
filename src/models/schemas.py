@@ -1,7 +1,8 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 # --- Chat & Agent Models ---
@@ -23,6 +24,12 @@ class WeightsConfig(BaseModel):
     education: float = Field(0.15, ge=0.0, le=1.0, description="Học vấn & Chứng chỉ (Education / Cert)")
     preferred_projects: float = Field(0.15, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án (Preferred / Projects)")
 
+    @model_validator(mode="after")
+    def total_is_one(self):
+        if abs(sum(self.model_dump().values()) - 1) > 0.000001:
+            raise ValueError("Weights must sum to 1")
+        return self
+
 
 # --- Job & JD Models ---
 class JobCreate(BaseModel):
@@ -30,11 +37,11 @@ class JobCreate(BaseModel):
     department: str | None = Field(None, max_length=100, description="Phòng ban tuyển dụng")
     hiring_manager: str | None = Field(None, max_length=100, description="Hiring Manager phụ trách")
     body: str = Field(..., min_length=10, description="Mô tả công việc và yêu cầu tuyển dụng")
-    status: str = Field("OPEN", description="Trạng thái ban đầu: DRAFT, OPEN, PAUSED, CLOSED")
+    status: Literal["DRAFT", "OPEN", "PAUSED", "CLOSED"] = "OPEN"
 
 
 class JobStatusUpdate(BaseModel):
-    status: str = Field(..., description="Trạng thái mới: DRAFT, OPEN, PAUSED, CLOSED")
+    status: Literal["DRAFT", "OPEN", "PAUSED", "CLOSED"]
 
 
 class JobResponse(BaseModel):
@@ -50,6 +57,9 @@ class JobResponse(BaseModel):
     pending_count: int = 0
     approved_count: int = 0
     rejected_count: int = 0
+    jd_id: UUID | None = None
+    jd_version: int | None = None
+    weights: WeightsConfig = Field(default_factory=WeightsConfig)
 
 
 class JDAnalysisRequest(BaseModel):
@@ -77,7 +87,7 @@ class ApplicationListItemResponse(BaseModel):
     job_id: UUID
     job_title: str
     cv_version: int
-    fit_score: float
+    fit_score: float | None
     adjusted_score: float | None = None
     match_tier: str  # tier-high, tier-potential, tier-low
     recruiter_status: str  # PENDING, REVIEW, SHORTLIST, REJECT, HIRED, WITHDRAWN
@@ -90,9 +100,21 @@ class ApplicationListItemResponse(BaseModel):
 class RecruiterDecisionRequest(BaseModel):
     """Quyết định trạng thái ứng viên từ Recruiter."""
 
-    status: str = Field(..., description="Trạng thái: PENDING, REVIEW, SHORTLIST, REJECT, HIRED, WITHDRAWN")
+    status: Literal["PENDING", "REVIEW", "SHORTLIST", "REJECT", "HIRED", "WITHDRAWN"]
     reason: str = Field(..., min_length=1, description="Lý do đưa ra quyết định")
-    reason_category: str | None = Field(
+    reason_category: (
+        Literal[
+            "SKILL_GAP",
+            "EXPERIENCE_GAP",
+            "EDUCATION_GAP",
+            "PRODUCTION_CLOUD",
+            "RAG_LLM",
+            "INTERVIEW_SCORE",
+            "CULTURE_FIT",
+            "OTHER",
+        ]
+        | None
+    ) = Field(
         None,
         description="Phân loại lý do phục vụ Analytics: SKILL_GAP, EXPERIENCE_GAP, PRODUCTION_CLOUD, RAG_LLM, INTERVIEW_SCORE, CULTURE_FIT, OTHER",
     )
@@ -123,6 +145,10 @@ class CriterionEvidence(BaseModel):
 
 class ScreeningDetailResponse(BaseModel):
     application_id: UUID
+    screening_result_id: UUID
+    scoring_version: str
+    scoring_config: dict
+    screening_stale: bool
     candidate_name: str
     candidate_email: str
     job_title: str
@@ -139,7 +165,7 @@ class ScreeningDetailResponse(BaseModel):
 
 
 class CriterionReviewRequest(BaseModel):
-    review: str = Field(..., description="accepted hoặc rejected")
+    review: Literal["accepted", "rejected"]
     note: str | None = Field(None, description="Ghi chú phản biện hoặc xác nhận")
 
 
@@ -249,8 +275,8 @@ class TalentPoolCandidateResponse(BaseModel):
     outcome: str | None = None
     reapplied: bool = False
     current_application: str | None = None
-    ai_match: int
-    backend_match: int
+    ai_match: int | None = None
+    backend_match: int | None = None
     gaps: list[str] = []
     improvements: list[ReapplicationImprovement] = []
 
@@ -264,4 +290,32 @@ class ReapplicationInsightResponse(BaseModel):
     last_applied: str | None = None
     improvements: list[ReapplicationImprovement] = []
     gaps: list[str] = []
-    ai_match_score: int
+    ai_match_score: int | None = None
+
+
+class ConfirmedCriteria(BaseModel):
+    required_skills: list[str] = Field(default_factory=list, max_length=100)
+    preferred_skills: list[str] = Field(default_factory=list, max_length=100)
+    experience_requirements: list[str] = Field(default_factory=list, max_length=100)
+    education_requirements: list[str] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_criteria(self):
+        for key, values in self.model_dump().items():
+            if any(not value.strip() or len(value) > 500 for value in values):
+                raise ValueError("Criteria must be nonempty and at most 500 characters")
+            setattr(self, key, list(dict.fromkeys(value.strip() for value in values)))
+        if not any(self.model_dump().values()):
+            raise ValueError("At least one confirmed criterion is required")
+        return self
+
+
+class AttachResumeRequest(BaseModel):
+    resume_id: UUID
+
+
+class DriveResumeImport(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+    candidate_name: str = Field(min_length=1, max_length=200)
+    candidate_email: str = Field(min_length=3, max_length=320)
+    job_id: UUID

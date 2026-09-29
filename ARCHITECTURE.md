@@ -1,5 +1,8 @@
 # Architecture Document — Recruit Studio
 
+> Trạng thái triển khai sau khi nối PostgreSQL: [API và hướng dẫn tích hợp frontend](docs/backend-frontend-quickstart.md).
+> Điểm screening hiện dùng bằng chứng văn bản theo tiêu chí HR xác nhận; chưa có semantic/LLM matching đầy đủ.
+
 > Tài liệu kiến trúc toàn diện cho backend Recruit Studio (VinUni AI20K - Cohort 4, Team P-104).
 > Chi tiết schema database, migrations và API upload file: xem [Database & Migrations](docs/database.md).
 

@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.core.database import get_db
+from src.services.document_processing import contains
 from src.services.rediscovery import match_skills
 
 router = APIRouter(prefix="/jds", tags=["Talent rediscovery"])
@@ -13,7 +14,7 @@ def recommend_candidates(
     jd_id: UUID,
     min_score: float = Query(85, ge=85, le=100, allow_inf_nan=False),
     limit: int = Query(50, ge=1, le=100),
-    conn=Depends(get_db),
+    conn=Depends(get_db, scope="function"),
 ):
     """Re-evaluate recent rejected CVs on demand for the selected JD version."""
     with conn.cursor() as cur:
@@ -37,8 +38,8 @@ def recommend_candidates(
             raise HTTPException(409, "JD needs valid required_skills/preferred_skills arrays") from exc
         cur.execute(
             "SELECT p.candidate_id, p.full_name, p.email, p.resume_id, p.last_uploaded_at, "
-            "s.id, CASE WHEN p.processing_status = 'READY' THEN s.data END FROM recent_rejected_cvs p "
-            "LEFT JOIN LATERAL (SELECT id, data FROM structured_cv WHERE resume_id = p.resume_id "
+            "s.id, CASE WHEN p.processing_status = 'READY' THEN s.data || jsonb_build_object('extracted_text',s.extracted_text) END FROM recent_rejected_cvs p "
+            "LEFT JOIN LATERAL (SELECT id, data, extracted_text FROM structured_cv WHERE resume_id = p.resume_id "
             "ORDER BY revision DESC LIMIT 1) s ON true "
             "WHERE EXISTS (SELECT 1 FROM job_applications a WHERE a.resume_id = p.resume_id "
             "AND a.recruiter_status = 'REJECT' AND a.job_id <> %s) "
@@ -53,6 +54,9 @@ def recommend_candidates(
     unscorable = 0
     for candidate_id, name, email, resume_id, uploaded_at, parsed_cv_id, cv_data in pool:
         try:
+            if isinstance(cv_data, dict) and cv_data.get("extracted_text"):
+                terms = jd_data.get("required_skills", []) + jd_data.get("preferred_skills", [])
+                cv_data = {"skills": [term for term in terms if contains(cv_data["extracted_text"], term)]}
             match = match_skills(cv_data, jd_data)
         except ValueError:
             unscorable += 1

@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = ""
     GDRIVE_KEY_PATH: str = "service_account.json"
     GDRIVE_FOLDER_ID: str = ""
+    HR_API_TOKEN: str = ""
+    HR_AUTH_SUBJECT: str = "local-hr"
 
 
 settings = Settings()

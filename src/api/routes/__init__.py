@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from src.agents.graph import agent
 from src.api.routes import (
@@ -11,9 +11,10 @@ from src.api.routes import (
     screenings,
     talent_pool,
 )
+from src.core.auth import get_hr
 from src.models.schemas import ChatRequest, ChatResponse
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_hr, scope="function")])
 
 # Core Recruitment Pipeline Routes
 router.include_router(jobs.router)

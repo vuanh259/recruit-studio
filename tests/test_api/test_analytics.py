@@ -1,23 +1,22 @@
-import pytest
-
-from src.services.mock_store import DEFAULT_AI_JOB_ID
-
-
-@pytest.mark.asyncio
-async def test_get_campaign_analytics(client):
-    res = await client.get(f"/api/v1/analytics/campaign/{DEFAULT_AI_JOB_ID}")
-    assert res.status_code == 200
-    data = res.json()
-    assert "funnel" in data
-    assert "rejection_reasons" in data
-
-    funnel = data["funnel"]
-    assert funnel["total_applications"] >= 4
-    assert funnel["screened_count"] >= 1
-    assert "offer_ready_count" in funnel
-
-    rejections = data["rejection_reasons"]
-    assert isinstance(rejections, list)
-    if rejections:
-        assert "category" in rejections[0]
-        assert "percentage" in rejections[0]
+def test_funnel_does_not_multiply_by_questions_and_reasons_are_scoped(api, workflow):
+    app_id = workflow["upload"]["application_id"]
+    job_id = workflow["job"]["id"]
+    other = workflow["create_job"]("Other campaign")
+    questions = api.post(f"/api/v1/applications/{app_id}/interviews/generate").json()
+    api.put(f"/api/v1/interviews/{questions[0]['id']}/score", json={"score": 5})
+    response = api.get(f"/api/v1/analytics/campaign/{job_id}")
+    assert response.status_code == 200, response.text
+    funnel = response.json()["funnel"]
+    assert funnel["total_applications"] == 1
+    assert funnel["screened_count"] == 1
+    assert funnel["interviewed_count"] == 1
+    assert funnel["offer_ready_count"] == 0
+    for question in questions:
+        api.put(f"/api/v1/interviews/{question['id']}/score", json={"score": 5})
+    assert api.get(f"/api/v1/analytics/campaign/{job_id}").json()["funnel"]["offer_ready_count"] == 1
+    api.post(
+        f"/api/v1/applications/{app_id}/decision",
+        json={"status": "REJECT", "reason": "Gap", "reason_category": "SKILL_GAP"},
+    )
+    assert api.get(f"/api/v1/analytics/campaign/{job_id}").json()["rejection_reasons"][0]["count"] == 1
+    assert api.get(f"/api/v1/analytics/campaign/{other['id']}").json()["rejection_reasons"] == []

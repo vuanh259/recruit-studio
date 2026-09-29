@@ -1,13 +1,16 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
+from src.core.auth import get_hr
+from src.core.database import get_db
 from src.models.schemas import (
     ApplicationListItemResponse,
+    AttachResumeRequest,
     RecruiterDecisionRequest,
     RecruiterDecisionResponse,
 )
-from src.services import screening_service
+from src.services import screening_service, talent_pool_service
 
 router = APIRouter(tags=["Candidates & Pipeline"])
 
@@ -15,24 +18,23 @@ router = APIRouter(tags=["Candidates & Pipeline"])
 @router.get("/jobs/{job_id}/candidates", response_model=list[ApplicationListItemResponse])
 def get_job_candidates(
     job_id: UUID,
-    status: str | None = Query(None, description="Lọc theo trạng thái: ALL, PENDING, REVIEW, SHORTLIST, REJECT"),
-    search: str | None = Query(None, description="Tìm kiếm theo tên hoặc email hoặc kỹ năng"),
+    status: str | None = Query(None),
+    search: str | None = Query(None),
+    conn=Depends(get_db, scope="function"),
 ):
-    """Lấy danh sách hồ sơ ứng viên của Job phục vụ Candidates Hub / Pipeline."""
-    return screening_service.list_applications_for_job(
-        job_id=job_id,
-        status_filter=status,
-        search_query=search,
-    )
+    return screening_service.list_applications_for_job(job_id, status, search, conn)
 
 
 @router.post("/applications/{application_id}/decision", response_model=RecruiterDecisionResponse)
 def submit_recruiter_decision(
     application_id: UUID,
     payload: RecruiterDecisionRequest,
+    conn=Depends(get_db, scope="function"),
+    actor=Depends(get_hr, scope="function"),
 ):
-    """Cập nhật quyết định của Recruiter (SHORTLIST, REJECT, REVIEW, HIRED...) kèm lý do và danh mục phân loại."""
-    return screening_service.update_application_decision(
-        application_id=application_id,
-        payload=payload,
-    )
+    return screening_service.update_application_decision(application_id, payload, conn, actor)
+
+
+@router.post("/jobs/{job_id}/applications")
+def attach_existing_cv(job_id: UUID, payload: AttachResumeRequest, conn=Depends(get_db, scope="function")):
+    return talent_pool_service.attach_resume(job_id, payload.resume_id, conn)

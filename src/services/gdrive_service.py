@@ -50,16 +50,21 @@ class GoogleDriveService:
             if exc.resp.status != 404:
                 raise
 
+    def document_metadata(self, file_id: str) -> dict:
+        return self._get_service().files().get(fileId=file_id, fields="id,name,mimeType,size").execute()
+
     def download_bytes_stream(self, file_id: str) -> io.BytesIO:
         """Download file bytes into a seekable in-memory stream."""
         from googleapiclient.http import MediaIoBaseDownload
 
         request = self._get_service().files().get_media(fileId=file_id)
         file_stream = io.BytesIO()
-        downloader = MediaIoBaseDownload(file_stream, request)
+        downloader = MediaIoBaseDownload(file_stream, request, chunksize=1024 * 1024)
         done = False
         while not done:
             _, done = downloader.next_chunk()
+            if file_stream.tell() > 10 * 1024 * 1024:
+                raise ValueError("Document exceeds 10 MiB")
         file_stream.seek(0)
         return file_stream
 
