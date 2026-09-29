@@ -6,10 +6,47 @@ from src.config import Settings
 from src.models.cv import StructuredCV
 from src.models.jd import StructuredJD
 from src.models.matching import MatchAnalysisRequest
+from src.services.cv_parser import CVParser
+from src.services.jd_parser import JDParser
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.semantic_matching import EmbeddingSkillMatcher
 
 pytestmark = [pytest.mark.live, pytest.mark.live_ai]
+
+
+@pytest.mark.asyncio
+async def test_real_llm_parses_cv_and_jd_into_matching_contracts(
+    live_ai_settings: Settings,
+) -> None:
+    assert live_ai_settings.openai_api_key
+    cv_text = """
+    NGUYEN VAN A
+    TECHNICAL SKILLS
+    Python, FastAPI, PostgreSQL and Docker.
+    WORK EXPERIENCE
+    Backend Engineer at Example Company from January 2021 to present.
+    Built and operated production APIs serving internal recruiting workflows.
+    EDUCATION
+    Bachelor of Computer Science from Example University.
+    """
+    jd_text = """
+    JOB DESCRIPTION
+    We are hiring a Backend Python Engineer to develop recruiting services.
+    RESPONSIBILITIES
+    Design reliable APIs, maintain PostgreSQL data models and review code.
+    JOB REQUIREMENTS
+    Python and FastAPI are required. PostgreSQL experience is required.
+    Candidates need at least three years of backend engineering experience.
+    Docker experience is preferred.
+    """
+
+    cv = await CVParser().parse(cv_text)
+    jd = await JDParser().parse(jd_text)
+
+    assert cv.skills
+    assert jd.required_skills
+    assert any(skill.name.lower() == "python" for skill in cv.skills)
+    assert any(skill.name.lower() == "python" for skill in jd.required_skills)
 
 
 @pytest.mark.asyncio

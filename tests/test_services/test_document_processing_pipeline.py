@@ -1,0 +1,220 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pymupdf
+import pytest
+
+from src.models.cv import CVSkill, PersonalInfo, StructuredCV
+from src.models.jd import SkillRequirement, StructuredJD
+from src.models.processing import (
+    ProcessingSourceType,
+    RAGSearchRequest,
+    RAGSearchResponse,
+    RetrievedChunk,
+)
+from src.services import document_processing_pipeline
+from src.services.document_processing_pipeline import (
+    DocumentProcessingError,
+    answer_document_question,
+    chunk_text,
+    prepare_cv_document,
+    prepare_jd_document,
+    process_jd_document,
+)
+
+CV_TEXT = """
+NGUYEN VAN A
+TECHNICAL SKILLS
+Python, FastAPI, PostgreSQL and Docker.
+WORK EXPERIENCE
+Backend Engineer at Example Company from 2021 to present. Built production APIs.
+EDUCATION
+Bachelor of Computer Science.
+""".strip()
+
+JD_TEXT = """
+JOB DESCRIPTION
+We are looking for a Backend Engineer to build production services.
+JOB RESPONSIBILITIES
+Design reliable APIs and review code with the engineering team.
+JOB REQUIREMENTS
+Required skills include Python, FastAPI and PostgreSQL. Three years of experience required.
+""".strip()
+
+
+class FakeCVParser:
+    async def parse(self, text: str) -> StructuredCV:
+        assert "WORK EXPERIENCE" in text
+        return StructuredCV(
+            personal_info=PersonalInfo(full_name="Nguyen Van A"),
+            total_experience_years=4,
+            skills=[CVSkill(name="Python")],
+        )
+
+
+class FakeJDParser:
+    async def parse(self, text: str) -> StructuredJD:
+        assert "JOB REQUIREMENTS" in text
+        return StructuredJD(
+            job_title="Backend Engineer",
+            required_skills=[SkillRequirement(name="Python")],
+        )
+
+
+class FakeCursor:
+    def __init__(self, jd_text: str = JD_TEXT) -> None:
+        self.jd_text = jd_text
+        self.calls: list[tuple[str, tuple | None]] = []
+        self._row = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        return False
+
+    def execute(self, statement: str, params=None) -> None:
+        self.calls.append((statement, params))
+        normalized = " ".join(statement.split())
+        if normalized.startswith("SELECT content, processing_status FROM jds"):
+            self._row = (self.jd_text, "PENDING")
+        elif normalized.startswith("SELECT COALESCE(MAX(revision)"):
+            self._row = (1,)
+        else:
+            self._row = None
+
+    def fetchone(self):
+        return self._row
+
+
+class FakeConnection:
+    def __init__(self, jd_text: str = JD_TEXT) -> None:
+        self.cursor_instance = FakeCursor(jd_text)
+        self.commit_count = 0
+        self.rollback_count = 0
+
+    def cursor(self) -> FakeCursor:
+        return self.cursor_instance
+
+    def commit(self) -> None:
+        self.commit_count += 1
+
+    def rollback(self) -> None:
+        self.rollback_count += 1
+
+
+class FakeAnswerLLM:
+    async def ainvoke(self, messages):
+        assert "CONTEXT" in messages[-1].content
+        return SimpleNamespace(content="Ứng viên có bằng chứng về Python trong dự án backend.")
+
+
+def _pdf_bytes(text: str) -> bytes:
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_textbox(pymupdf.Rect(40, 40, 550, 800), text, fontsize=10)
+    content = document.tobytes()
+    document.close()
+    return content
+
+
+def test_chunk_text_is_deterministic_and_overlapping() -> None:
+    text = " ".join(f"token-{index}" for index in range(200))
+
+    first = chunk_text(text, max_characters=240, overlap_characters=40)
+    second = chunk_text(text, max_characters=240, overlap_characters=40)
+
+    assert first == second
+    assert len(first) > 1
+    assert all(len(chunk.content) <= 240 for chunk in first)
+    assert [chunk.index for chunk in first] == list(range(len(first)))
+    assert first[1].start_character < first[0].end_character
+
+
+@pytest.mark.asyncio
+async def test_prepare_cv_runs_extraction_classification_parser_and_chunking() -> None:
+    prepared = await prepare_cv_document(
+        _pdf_bytes(CV_TEXT),
+        "candidate.pdf",
+        parser=FakeCVParser(),
+    )
+
+    assert prepared.classification.category.value == "cv"
+    assert prepared.structured.personal_info.full_name == "Nguyen Van A"
+    assert prepared.chunks[0].content.startswith("NGUYEN VAN A")
+
+
+@pytest.mark.asyncio
+async def test_prepare_jd_runs_classification_parser_and_chunking() -> None:
+    prepared = await prepare_jd_document(JD_TEXT, parser=FakeJDParser())
+
+    assert prepared.classification.category.value == "jd"
+    assert prepared.structured.required_skills[0].name == "Python"
+    assert prepared.chunks
+
+
+@pytest.mark.asyncio
+async def test_process_jd_persists_structured_revision_and_chunks() -> None:
+    conn = FakeConnection()
+
+    result = await process_jd_document(conn, "00000000-0000-0000-0000-000000000001", parser=FakeJDParser())
+
+    statements = [" ".join(call[0].split()) for call in conn.cursor_instance.calls]
+    assert result.source_type == ProcessingSourceType.JD
+    assert result.revision == 1
+    assert result.chunk_count == 1
+    assert any("INSERT INTO structured_jd" in statement for statement in statements)
+    assert any("INSERT INTO document_chunks" in statement for statement in statements)
+    assert any("processing_status = 'READY'" in statement for statement in statements)
+    assert conn.commit_count == 2
+
+
+@pytest.mark.asyncio
+async def test_process_jd_records_failed_status_for_wrong_document_type() -> None:
+    conn = FakeConnection(CV_TEXT)
+
+    with pytest.raises(DocumentProcessingError) as error:
+        await process_jd_document(
+            conn,
+            "00000000-0000-0000-0000-000000000001",
+            parser=FakeJDParser(),
+        )
+
+    assert error.value.code == "DOCUMENT_TYPE_MISMATCH"
+    failure_updates = [
+        params for statement, params in conn.cursor_instance.calls if "SET processing_status = %s" in statement
+    ]
+    assert failure_updates[-1][0] == "FAILED"
+    assert conn.rollback_count >= 1
+
+
+@pytest.mark.asyncio
+async def test_rag_answer_is_grounded_in_retrieved_chunks(monkeypatch) -> None:
+    retrieval = RAGSearchResponse(
+        query="Ứng viên có kinh nghiệm Python không?",
+        model="test-embedding",
+        results=[
+            RetrievedChunk(
+                chunk_id="chunk-1",
+                source_type=ProcessingSourceType.CV,
+                source_id="cv-1",
+                content="Built Python backend APIs in production.",
+                locator={"start_character": 0, "end_character": 40},
+                similarity=0.91,
+            )
+        ],
+    )
+
+    async def fake_search(conn, request, *, embedding_client=None):
+        return retrieval
+
+    monkeypatch.setattr(document_processing_pipeline, "search_document_knowledge", fake_search)
+    response = await answer_document_question(
+        FakeConnection(),
+        RAGSearchRequest(query=retrieval.query),
+        llm=FakeAnswerLLM(),
+    )
+
+    assert "Python" in response.answer
+    assert response.sources[0].chunk_id == "chunk-1"

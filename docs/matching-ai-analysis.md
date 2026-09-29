@@ -86,6 +86,24 @@ synthetic làm bằng chứng cuối; dataset đánh giá chính thức cần đ
 - Evidence tốt hay không phụ thuộc parser giữ đúng trích dẫn nguồn.
 - Production cần authentication/RBAC trước khi cho phép đọc CV hoặc chạy score.
 
+## Luồng tích hợp từ file đến Fit Score
+
+Luồng production không còn yêu cầu chèn thủ công `structured_cv`/`structured_jd`:
+
+1. Tạo Job/JD bằng `POST /api/v1/jobs`.
+2. Gọi `POST /api/v1/documents/jobs/{job_id}/jd/process` với body
+   `{"embed": false}` để parse và lưu JD revision.
+3. Upload CV bằng `POST /api/v1/resumes/upload`, nhận `resume_id` và `application_id`.
+4. Gọi `POST /api/v1/documents/resumes/{resume_id}/process` với body
+   `{"embed": false}` để extract PDF/DOCX, phân loại, parse, chunk và lưu CV revision.
+5. Gọi `POST /api/v1/applications/{application_id}/screening/run` để chấm và lưu kết quả.
+
+Đặt `embed=true` ở bước 2/4 nếu cần semantic retrieval. Tài liệu nghiệp vụ HR được đưa vào
+RAG qua `POST /api/v1/documents/knowledge`; truy vấn bằng `POST /api/v1/documents/search`.
+Endpoint `POST /api/v1/documents/answer` thực hiện retrieve + generate và trả kèm chunks nguồn.
+Parser cần `OPENAI_API_KEY`. Embedding chỉ được gọi khi `embed=true`. Đặt
+`RAG_AGENT_ENABLED=true` nếu muốn endpoint chat dùng knowledge RAG; mặc định cờ này tắt.
+
 ## Live tests
 
 Bộ test trong `tests/live/` là opt-in. Test thường (`pytest tests/`) chỉ thu thập
@@ -127,8 +145,8 @@ Không trỏ biến này vào database production.
 
 ### OpenAI thật
 
-Hai cờ là bắt buộc để tránh vô tình phát sinh chi phí. Nhóm này gọi embedding thật
-và LLM structured output thật, đồng thời xác nhận LLM không sửa Fit Score:
+Hai cờ là bắt buộc để tránh vô tình phát sinh chi phí. Nhóm này gọi CV/JD parser,
+embedding và LLM structured output thật, đồng thời xác nhận LLM không sửa Fit Score:
 
 ```powershell
 $env:RUN_LIVE_TESTS = "1"

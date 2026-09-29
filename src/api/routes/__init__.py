@@ -4,6 +4,7 @@ from src.agents.graph import agent
 from src.api.routes import (
     analytics,
     candidates,
+    documents,
     interviews,
     jobs,
     matching,
@@ -24,6 +25,7 @@ router.include_router(interviews.router)
 router.include_router(analytics.router)
 router.include_router(talent_pool.router)
 router.include_router(matching.router)
+router.include_router(documents.router)
 
 # Resume & Talent Rediscovery Routes
 router.include_router(resumes.router)

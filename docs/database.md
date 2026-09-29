@@ -127,8 +127,10 @@ Không cần gửi `candidate_id` hoặc `cv_version`: server nhận diện qua 
 - Chỉ nhận PDF/DOCX; từ chối PNG/JPG/WEBP. Ảnh UI tham chiếu ghi nhận các định dạng ảnh cần
   được sửa ở frontend thành “PDF, DOCX · 10 MB/tệp”; repo hiện chưa có source frontend đó.
 - Kiểm tra extension, MIME, PDF signature, cấu trúc ZIP cơ bản của DOCX và kích thước.
-  Đây chưa phải parser: kiểm tra PDF hỏng/mật khẩu, chất lượng text và phát hiện scan-only
-  vẫn thuộc bước document processing. Trạng thái NEEDS_TEXT dành cho tài liệu cần upload lại.
+- Sau upload, gọi `POST /api/v1/documents/resumes/{resume_id}/process`. Pipeline tải file từ
+  Drive, trích xuất text, phân loại CV/JD, gọi structured parser, tạo revision `structured_cv`,
+  chia chunk và có thể tạo embedding. PDF scan-only chuyển sang `NEEDS_TEXT`; lỗi khác chuyển
+  sang `FAILED`. Trạng thái và revision mới nhất đọc qua endpoint `/status` tương ứng.
 
 Email là khóa nhận diện hồ sơ ứng viên, **không phải xác thực người dùng**. Repo chưa có
 authentication provider hoặc RBAC middleware; upload/library/stream chưa kiểm tra quyền HR.
@@ -175,9 +177,9 @@ Dữ liệu cũ dùng created_at để backfill vì chưa có lịch sử upload
   hoa/thường và khoảng trắng; chưa xử lý từ đồng nghĩa, kinh nghiệm hay học vấn. Mặc định
   chỉ đề xuất khi điểm **lớn hơn 85/100** (85 bị loại, 85.01 được xét) và trả matched/missing
   skills để HR kiểm tra. API chỉ cho tăng ngưỡng, không cho hạ dưới 85; so sánh luôn là `>`.
-- Frontend cần gọi endpoint sau khi JD mới đã được parse. Repo hiện chưa có pipeline upload/
-  parse JD tự động hoặc frontend thực tế; API trả 409 nếu JD chưa sẵn sàng. Không tự nhận định
-  một hồ sơ là REJECT chỉ dựa trên điểm AI cũ.
+- Sau khi tạo Job/JD, frontend gọi `POST /api/v1/documents/jobs/{job_id}/jd/process` để tạo
+  structured revision và chunks. API recommendation vẫn trả 409 nếu JD chưa sẵn sàng.
+  Không tự nhận định một hồ sơ là REJECT chỉ dựa trên điểm AI cũ.
 
 ## Phỏng vấn, Scorecard và Campaign Analytics
 
@@ -203,9 +205,16 @@ Migration `004_interview_and_workflow_enhancements.sql` đồng bộ luồng tuy
 
 Model được định danh bởi name + revision + dimensions. DB kiểm tra vector đúng số chiều.
 Query phải lọc cùng `model_id`; cùng số chiều không có nghĩa hai model dùng chung không gian vector.
-Chưa đặt HNSW index cố định vì dự án chưa chọn embedding model. MVP dùng exact search;
-khi chốt model, thêm migration tạo partial/expression index theo model và chiều, cùng metric
-được dùng ở query. Không tạo cả vector JD toàn văn và vector chunks nếu chưa có use case riêng.
+Pipeline tạo embedding theo chunk khi request đặt `embed=true`; mặc định là `false` để không
+vô tình gọi provider trả phí. `POST /api/v1/documents/search` embed query rồi exact-search bằng
+cosine distance, luôn lọc đúng model, revision và dimensions. Có thể giới hạn nguồn `cv`, `jd`
+hoặc `knowledge`. `POST /api/v1/documents/knowledge` version hóa và chunk hóa tài liệu HR đã
+duyệt để đưa vào knowledge base. `POST /api/v1/documents/answer` thực hiện đầy đủ RAG:
+retrieve context, sinh câu trả lời grounded và trả lại các chunks nguồn.
+
+Chưa đặt HNSW index cố định vì dự án chưa khóa model/dimensions. Khi chốt model, thêm migration
+tạo partial/expression index đúng model và cosine metric. Không dùng vector của model khác dù
+có cùng số chiều.
 
 ## Kiểm thử
 

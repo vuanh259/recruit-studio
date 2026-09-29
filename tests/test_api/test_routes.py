@@ -19,3 +19,16 @@ async def test_chat_empty_message(client):
 async def test_agent_status(client):
     response = await client.get("/api/v1/status")
     assert response.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_document_processing_and_rag_routes_are_registered(client):
+    response = await client.get("/openapi.json")
+    assert response.status_code == 200
+    paths = response.json()["paths"]
+
+    assert "/api/v1/documents/resumes/{resume_id}/process" in paths
+    assert "/api/v1/documents/jobs/{job_id}/jd/process" in paths
+    assert "/api/v1/documents/knowledge" in paths
+    assert "/api/v1/documents/search" in paths
+    assert "/api/v1/documents/answer" in paths

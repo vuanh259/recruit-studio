@@ -51,8 +51,9 @@ def list_jobs(conn=None) -> list[JobResponse]:
                         )
                         for row in rows
                     ]
-        except Exception:
-            pass  # Fallback to mock store if database table is empty or error
+        except Exception as exc:
+            conn.rollback()
+            raise HTTPException(status_code=503, detail="Could not load jobs") from exc
 
     # Fallback mock store
     results = []
@@ -95,14 +96,15 @@ def create_job(payload: JobCreate, conn=None) -> JobResponse:
                 jd_id = uuid4()
                 cur.execute(
                     """
-                    INSERT INTO jds (id, job_id, raw_text, created_at)
-                    VALUES (%s, %s, %s, %s)
+                    INSERT INTO jds (id, job_id, version, content, created_at)
+                    VALUES (%s, %s, 1, %s, %s)
                     """,
                     (str(jd_id), str(job_id), payload.body, now),
                 )
             conn.commit()
-        except Exception:
-            pass
+        except Exception as exc:
+            conn.rollback()
+            raise HTTPException(status_code=503, detail="Could not persist job and JD") from exc
 
     # Record in mock store
     mock_store.jobs[job_id] = {
@@ -153,7 +155,7 @@ def get_job(job_id: UUID, conn=None) -> JobResponse:
                 row = cur.fetchone()
                 if row:
                     cur.execute(
-                        "SELECT raw_text FROM jds WHERE job_id = %s ORDER BY created_at DESC LIMIT 1",
+                        "SELECT content FROM jds WHERE job_id = %s ORDER BY version DESC LIMIT 1",
                         (str(job_id),),
                     )
                     jd_row = cur.fetchone()
@@ -168,8 +170,9 @@ def get_job(job_id: UUID, conn=None) -> JobResponse:
                         created_at=row[5],
                         updated_at=row[6],
                     )
-        except Exception:
-            pass
+        except Exception as exc:
+            conn.rollback()
+            raise HTTPException(status_code=503, detail="Could not load job") from exc
 
     job = mock_store.jobs.get(job_id)
     if not job:
@@ -209,8 +212,9 @@ def update_job_status(job_id: UUID, status: str, conn=None) -> JobResponse:
                     (status_normalized, now, str(job_id)),
                 )
             conn.commit()
-        except Exception:
-            pass
+        except Exception as exc:
+            conn.rollback()
+            raise HTTPException(status_code=503, detail="Could not update job status") from exc
 
     job = mock_store.jobs.get(job_id)
     if not job:

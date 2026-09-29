@@ -34,6 +34,7 @@ graph TB
         R_Analytics["/api/v1/analytics/campaign/{id}"]
         R_Talent["/api/v1/talent-pool & recommendations"]
         R_Resumes["/api/v1/resumes/upload & stream"]
+        R_Documents["/api/v1/documents/process & search"]
         R_Agent["/api/v1/chat (LangGraph Agent)"]
     end
 
@@ -44,6 +45,7 @@ graph TB
         S_Analytics["AnalyticsService (Funnel & Rejection Breakdown)"]
         S_Pool["TalentPoolService (Improvement Diff & Rediscovery)"]
         S_Drive["GDriveService (Drive Uploads & Stream)"]
+        S_Documents["Document Pipeline (Extract, Parse, Chunk, Embed, RAG)"]
         S_LLM["LLM Service (OpenAI / LangSmith)"]
     end
 
@@ -67,6 +69,7 @@ graph TB
     R_Analytics --> S_Analytics
     R_Talent --> S_Pool
     R_Resumes --> S_Drive
+    R_Documents --> S_Documents
     R_Agent --> S_LLM
 
     S_Job --> DB_PG
@@ -74,6 +77,7 @@ graph TB
     S_Interview --> DB_PG
     S_Analytics --> DB_Views
     S_Pool --> DB_PG
+    S_Documents --> DB_PG
 
     S_Job -.-> DB_Mock
     S_Screening -.-> DB_Mock
@@ -122,8 +126,22 @@ graph TB
 - Fit Score luôn do pipeline xác định phiên bản `hybrid-fit-v1`; LLM chỉ tăng chất lượng diễn giải và câu hỏi, không được sửa điểm.
 - Chi tiết công thức, contract và evaluation: [Matching & AI Analysis](docs/matching-ai-analysis.md).
 
+### 3.8 Document Processing & RAG (`/api/v1/documents`)
+- `POST /resumes/{resume_id}/process`: tải CV từ Drive, extract PDF/DOCX, phân loại, parse
+  thành `StructuredCV`, lưu revision, chunk và optional embedding.
+- `POST /jds/{jd_id}/process` hoặc `/jobs/{job_id}/jd/process`: parse snapshot JD mới nhất
+  thành `StructuredJD`, lưu revision, chunk và optional embedding.
+- `POST /knowledge`: version hóa, chunk và optional embed tài liệu nghiệp vụ do HR duyệt.
+- `POST /search`: semantic retrieval trên CV/JD/knowledge chunks bằng pgvector cosine search.
+- `POST /answer`: retrieve context rồi gọi LLM để trả lời có `sources`; prompt cấm suy đoán
+  ngoài context và cấm đưa ra quyết định tuyển dụng cuối cùng.
+- LangGraph chat chỉ dùng RAG tool khi đặt `RAG_AGENT_ENABLED=true`; mặc định tắt để local
+  development và unit tests không tự gọi PostgreSQL/OpenAI.
+- Các lời gọi parser/embedding chỉ xảy ra khi endpoint xử lý được gọi; upload thông thường
+  không tự phát sinh chi phí OpenAI.
+
 ## 4. Dual Persistence Architecture
 
 Hệ thống được thiết kế với cơ chế kép:
-1. **Production Mode (PostgreSQL + pgvector)**: Sử dụng các bảng chuẩn hóa theo migrations `001_recruitment.sql` đến `004_interview_and_workflow_enhancements.sql`, view tổng hợp `interview_scorecards` và `campaign_funnel_metrics`.
+1. **Production Mode (PostgreSQL + pgvector)**: Sử dụng các bảng chuẩn hóa theo migrations `001_recruitment.sql` đến `005_document_processing_pipeline.sql`, view tổng hợp `interview_scorecards` và `campaign_funnel_metrics`.
 2. **Scaffold / Rapid Dev Mode (`mock_store`)**: Cung cấp in-memory data store nạp sẵn toàn bộ dữ liệu mẫu thực tế trích xuất từ `recruit-studio-interactions.html` (các ứng viên Trần Quốc Hùng, Vũ Khánh Linh, Lê Minh Tuấn, Phạm Minh Đức, Nguyễn Hải Yến, Hoàng Minh Tuấn). Giúp frontend hoặc các sub-teams có thể thông luồng backend ngay lập tức mà không bị gián đoạn khi chưa kết nối database server.

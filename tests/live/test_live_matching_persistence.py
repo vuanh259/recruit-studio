@@ -3,9 +3,18 @@ from __future__ import annotations
 from uuid import uuid4
 
 import psycopg2
+import pymupdf
 import pytest
 from psycopg2.extras import Json
 
+from src.models.cv import CVSkill, PersonalInfo, StructuredCV
+from src.models.jd import ExperienceRequirement, SkillRequirement, StructuredJD
+from src.models.processing import RAGSearchRequest
+from src.services.document_processing_pipeline import (
+    process_jd_document,
+    process_resume_document,
+    search_document_knowledge,
+)
 from src.services.matching_persistence import (
     ParsedDocumentNotReadyError,
     run_and_persist_application_match,
@@ -32,7 +41,12 @@ JD_DATA = {
 }
 
 
-def _seed_application(conn, *, include_structured_cv: bool = True) -> str:
+def _seed_application(
+    conn,
+    *,
+    include_structured_cv: bool = True,
+    include_structured_jd: bool = True,
+) -> str:
     candidate_id = str(uuid4())
     job_id = str(uuid4())
     resume_id = str(uuid4())
@@ -82,7 +96,13 @@ def _seed_application(conn, *, include_structured_cv: bool = True) -> str:
             INSERT INTO jds (id, job_id, version, content, drive_file_id)
             VALUES (%s, %s, 1, %s, %s)
             """,
-            (jd_id, job_id, "Python, PostgreSQL, 3+ years", f"drive-{jd_id}"),
+            (
+                jd_id,
+                job_id,
+                "JOB DESCRIPTION Backend role. JOB RESPONSIBILITIES Build reliable APIs. "
+                "JOB REQUIREMENTS Required skills: Python and PostgreSQL. Three years experience.",
+                f"drive-{jd_id}",
+            ),
         )
         if include_structured_cv:
             cur.execute(
@@ -95,17 +115,62 @@ def _seed_application(conn, *, include_structured_cv: bool = True) -> str:
                 """,
                 (resume_id, Json(CV_DATA)),
             )
-        cur.execute(
-            """
-            INSERT INTO structured_jd (
-                jd_id, revision, data, parser_version, model
+        if include_structured_jd:
+            cur.execute(
+                """
+                INSERT INTO structured_jd (
+                    jd_id, revision, data, parser_version, model
+                )
+                VALUES (%s, 1, %s, 'live-test', 'fixture')
+                """,
+                (jd_id, Json(JD_DATA)),
             )
-            VALUES (%s, 1, %s, 'live-test', 'fixture')
-            """,
-            (jd_id, Json(JD_DATA)),
-        )
     conn.commit()
     return application_id
+
+
+class FakeCVParser:
+    async def parse(self, text: str) -> StructuredCV:
+        return StructuredCV(
+            personal_info=PersonalInfo(full_name="Persistence Candidate"),
+            total_experience_years=4,
+            skills=[CVSkill(name="Python"), CVSkill(name="PostgreSQL")],
+        )
+
+
+class FakeJDParser:
+    async def parse(self, text: str) -> StructuredJD:
+        return StructuredJD(
+            job_title="Python Backend Engineer",
+            required_skills=[
+                SkillRequirement(name="Python"),
+                SkillRequirement(name="PostgreSQL"),
+            ],
+            preferred_skills=[SkillRequirement(name="Docker")],
+            experience_requirements=[ExperienceRequirement(minimum_years_total=3)],
+        )
+
+
+class FakeEmbeddings:
+    async def aembed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [[1.0, 0.0, 0.0] for _ in texts]
+
+    async def aembed_query(self, text: str) -> list[float]:
+        return [1.0, 0.0, 0.0]
+
+
+def _cv_pdf() -> bytes:
+    text = (
+        "PERSISTENCE CANDIDATE\nTECHNICAL SKILLS\nPython, PostgreSQL and Docker.\n"
+        "WORK EXPERIENCE\nBackend Engineer from 2021 to present building production APIs.\n"
+        "EDUCATION\nBachelor of Computer Science."
+    )
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_textbox(pymupdf.Rect(40, 40, 550, 800), text, fontsize=10)
+    content = document.tobytes()
+    document.close()
+    return content
 
 
 def test_real_postgres_persists_complete_and_immutable_screening_runs(
@@ -170,3 +235,57 @@ def test_real_postgres_rolls_back_when_parsed_cv_is_missing(
         )
         count = cur.fetchone()[0]
     assert count == 0
+
+
+@pytest.mark.asyncio
+async def test_real_postgres_runs_file_to_rag_to_matching_pipeline(
+    live_db: psycopg2.extensions.connection,
+) -> None:
+    application_id = _seed_application(
+        live_db,
+        include_structured_cv=False,
+        include_structured_jd=False,
+    )
+    with live_db.cursor() as cur:
+        cur.execute(
+            """
+            SELECT a.resume_id::text, jd.id::text
+            FROM job_applications a
+            JOIN LATERAL (
+                SELECT id FROM jds WHERE job_id = a.job_id
+                ORDER BY version DESC LIMIT 1
+            ) jd ON TRUE
+            WHERE a.id = %s
+            """,
+            (application_id,),
+        )
+        resume_id, jd_id = cur.fetchone()
+
+    cv_result = await process_resume_document(
+        live_db,
+        resume_id,
+        _cv_pdf(),
+        parser=FakeCVParser(),
+        embed=True,
+        embedding_client=FakeEmbeddings(),
+    )
+    jd_result = await process_jd_document(
+        live_db,
+        jd_id,
+        parser=FakeJDParser(),
+        embed=True,
+        embedding_client=FakeEmbeddings(),
+    )
+    retrieval = await search_document_knowledge(
+        live_db,
+        RAGSearchRequest(query="Python PostgreSQL backend"),
+        embedding_client=FakeEmbeddings(),
+    )
+    screening = run_and_persist_application_match(live_db, application_id)
+
+    assert cv_result.status == "READY"
+    assert jd_result.status == "READY"
+    assert cv_result.embedded_chunk_count == cv_result.chunk_count
+    assert jd_result.embedded_chunk_count == jd_result.chunk_count
+    assert {item.source_type.value for item in retrieval.results} == {"cv", "jd"}
+    assert screening.result.fit_score > 0

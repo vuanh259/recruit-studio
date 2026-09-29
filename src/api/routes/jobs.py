@@ -20,9 +20,13 @@ def get_optional_db():
     try:
         gen = get_db()
         conn = next(gen)
-        yield conn
     except Exception:
         yield None
+        return
+    try:
+        yield conn
+    finally:
+        gen.close()
 
 
 @router.get("", response_model=list[JobResponse])
