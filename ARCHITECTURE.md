@@ -1,5 +1,8 @@
 # Architecture Document
 
+> Thiết kế database Recruit Studio đã triển khai: [Database, ERD và migration](docs/database.md).
+> Các mục template bên dưới chưa phản ánh toàn bộ kiến trúc ứng dụng hiện tại.
+
 ## System Overview
 
 [Tóm tắt 2-3 câu về kiến trúc hệ thống]

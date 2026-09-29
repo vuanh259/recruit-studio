@@ -32,6 +32,7 @@ Thumbs.db
 data/
 *.db
 *.sqlite3
+service_account.json
 
 # Logs
 logs/
@@ -58,3 +59,9 @@ out/
 # AI logs — tracked structure, ignored content
 .ai-log/*.jsonl
 .ai-log/archive/
+
+# Custom AI log scripts & hook configs
+scripts/log_codex.py
+.codex/hooks.json
+scripts/setup_hooks.ps1
+scripts/setup_hooks.sh

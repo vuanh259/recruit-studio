@@ -1,76 +1,195 @@
+import hashlib
+import io
+import logging
+import zipfile
+from pathlib import PurePosixPath
+from uuid import UUID, uuid4
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
+from psycopg2 import IntegrityError
 
 from src.core.database import get_db
 from src.services.gdrive_service import drive_service
+from src.services.upload_cleanup import cleanup_upload
 
 router = APIRouter(prefix="/resumes", tags=["Resumes"])
+logger = logging.getLogger(__name__)
+MAX_BYTES = 10 * 1024 * 1024
+PDF_MIME = "application/pdf"
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def validate_document(file: UploadFile) -> tuple[bytes, str, str]:
+    content = file.file.read(MAX_BYTES + 1)
+    if len(content) > MAX_BYTES:
+        raise HTTPException(413, "CV must not exceed 10 MiB")
+    if not content:
+        raise HTTPException(422, "CV is empty")
+    name = PurePosixPath((file.filename or "").replace("\\", "/")).name
+    extension = PurePosixPath(name).suffix.lower()
+    mime = {".pdf": PDF_MIME, ".docx": DOCX_MIME}.get(extension)
+    if mime is None or file.content_type not in (mime, "application/octet-stream"):
+        raise HTTPException(415, "Only PDF and DOCX files with matching MIME types are accepted")
+    if extension == ".pdf" and not content.startswith(b"%PDF-"):
+        raise HTTPException(422, "Invalid PDF signature")
+    if extension == ".docx":
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                names = set(archive.namelist())
+                if not {"[Content_Types].xml", "word/document.xml"}.issubset(names):
+                    raise ValueError("Missing DOCX entries")
+                if any(info.flag_bits & 1 for info in archive.infolist()):
+                    raise ValueError("Encrypted DOCX")
+        except (zipfile.BadZipFile, ValueError) as exc:
+            raise HTTPException(422, "Invalid or encrypted DOCX") from exc
+    return content, name, mime
 
 
 @router.post("/upload")
-async def upload_cv(
-    candidate_id: str = Form(...),
-    candidate_name: str = Form(...),
-    candidate_email: str = Form(...),
-    job_id: str = Form(...),
-    cv_version: str = Form("v1"),
+def upload_cv(
+    candidate_name: str = Form(..., min_length=1, max_length=200),
+    candidate_email: str = Form(..., min_length=3, max_length=320),
+    job_id: UUID = Form(...),
     file: UploadFile = File(...),
     conn=Depends(get_db),
 ):
-    content = await file.read()
-    drive_file_id = drive_service.upload_pdf(content, file.filename or "resume.pdf")
-
-    cur = conn.cursor()
+    """HR upload: resolve by email and replace the library's current CV pointer."""
+    content, name, mime = validate_document(file)
+    email = candidate_email.strip().lower()
+    full_name = candidate_name.strip()
+    if not full_name or email.count("@") != 1 or not all(email.split("@")) or any(c.isspace() for c in email):
+        raise HTTPException(422, "Invalid candidate name or email")
+    job_key = str(job_id)
+    digest = hashlib.sha256(content).hexdigest()
+    drive_id = None
     try:
-        cur.execute(
-            """
-            INSERT INTO candidates (id, full_name, email)
-            VALUES (%s, %s, %s)
-            ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name
-            RETURNING id;
-            """,
-            (candidate_id, candidate_name, candidate_email),
-        )
-        candidate_record_id = cur.fetchone()[0]
-
-        cur.execute(
-            """
-            INSERT INTO candidate_resumes (candidate_id, drive_file_id, file_name, cv_version)
-            VALUES (%s, %s, %s, %s)
-            RETURNING id;
-            """,
-            (candidate_record_id, drive_file_id, file.filename or "resume.pdf", cv_version),
-        )
-        resume_id = cur.fetchone()[0]
-
-        cur.execute(
-            """
-            INSERT INTO job_applications (candidate_id, resume_id, job_id, recruiter_status)
-            VALUES (%s, %s, %s, 'REVIEW');
-            """,
-            (candidate_record_id, resume_id, job_id),
-        )
+        drive_id = drive_service.generate_file_id()
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO drive_uploads (drive_file_id) VALUES (%s)", (drive_id,))
+        conn.commit()  # Durable BEFORE any external upload.
+        with conn.cursor() as cur:
+            cur.execute("SELECT state FROM drive_uploads WHERE drive_file_id = %s FOR UPDATE", (drive_id,))
+            if cur.fetchone()[0] != "PENDING":
+                raise HTTPException(409, "Upload expired; retry the request")
+            cur.execute("SELECT status FROM jobs WHERE id = %s FOR SHARE", (job_key,))
+            job = cur.fetchone()
+            if job is None:
+                raise HTTPException(404, "Job does not exist")
+            if job[0] != "OPEN":
+                raise HTTPException(409, "Job is not open for applications")
+            cur.execute(
+                "INSERT INTO candidates (id, full_name, email) VALUES (%s, %s, %s) "
+                "ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name RETURNING id",
+                (str(uuid4()), full_name, email),
+            )
+            # Serializes CV version allocation and application creation per candidate.
+            # UPSERT holds the candidate row lock until commit, including concurrent
+            # first uploads with the same email. The client does not choose identity.
+            candidate_key = str(cur.fetchone()[0])
+            cur.execute(
+                "SELECT a.id, r.id, r.drive_file_id, r.cv_version, r.content_sha256 "
+                "FROM job_applications a JOIN candidate_resumes r ON r.id = a.resume_id "
+                "WHERE a.candidate_id = %s AND a.job_id = %s AND r.content_sha256 = %s",
+                (candidate_key, job_key, digest),
+            )
+            application = cur.fetchone()
+            if application:
+                cur.execute("UPDATE candidate_resumes SET last_uploaded_at = now() WHERE id = %s", (application[1],))
+                cur.execute(
+                    "UPDATE candidates SET current_resume_id = %s WHERE id = %s",
+                    (application[1], candidate_key),
+                )
+                cur.execute("UPDATE drive_uploads SET state = 'CLEANED' WHERE drive_file_id = %s", (drive_id,))
+                conn.commit()
+                return upload_response(candidate_key, application[:4], reused=True)
+            cur.execute(
+                "SELECT id, drive_file_id, cv_version FROM candidate_resumes "
+                "WHERE candidate_id = %s AND content_sha256 = %s",
+                (candidate_key, digest),
+            )
+            resume = cur.fetchone()
+            reused = resume is not None
+            if resume is None:
+                cur.execute(
+                    "SELECT COALESCE(MAX(cv_version), 0) + 1 FROM candidate_resumes WHERE candidate_id = %s",
+                    (candidate_key,),
+                )
+                version = cur.fetchone()[0]
+                drive_service.upload_document(content, name, mime, drive_id)
+                cur.execute(
+                    "INSERT INTO candidate_resumes "
+                    "(candidate_id, drive_file_id, file_name, mime_type, size_bytes, content_sha256, cv_version) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id, drive_file_id, cv_version",
+                    (candidate_key, drive_id, name, mime, len(content), digest, version),
+                )
+                resume = cur.fetchone()
+            cur.execute("UPDATE candidate_resumes SET last_uploaded_at = now() WHERE id = %s", (resume[0],))
+            cur.execute(
+                "INSERT INTO job_applications (candidate_id, resume_id, job_id) VALUES (%s, %s, %s) RETURNING id",
+                (candidate_key, resume[0], job_key),
+            )
+            application_id = cur.fetchone()[0]
+            cur.execute(
+                "UPDATE candidates SET current_resume_id = %s WHERE id = %s",
+                (resume[0], candidate_key),
+            )
+            cur.execute(
+                "UPDATE drive_uploads SET state = %s WHERE drive_file_id = %s",
+                ("CLEANED" if reused else "ATTACHED", drive_id),
+            )
         conn.commit()
+        return upload_response(candidate_key, (application_id, *resume), reused=reused)
     except Exception as exc:
-        conn.rollback()
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
-    finally:
-        cur.close()
+        # COMMIT may have an unknown outcome. Recheck durable state before deletion.
+        try:
+            conn.rollback()
+            if drive_id:
+                cleanup_upload(conn, drive_id)
+        except Exception:
+            logger.exception("Upload cleanup deferred to reconciliation worker")
+        if isinstance(exc, HTTPException):
+            raise
+        if isinstance(exc, IntegrityError):
+            raise HTTPException(409, "Conflicting candidate or application data") from exc
+        logger.exception("CV upload failed")
+        raise HTTPException(503, "CV upload failed; please retry") from exc
 
+
+def upload_response(candidate_id, record, *, reused):
+    application_id, resume_id, drive_file_id, version = record
     return {
         "status": "SUCCESS",
-        "candidate_id": candidate_record_id,
+        "candidate_id": str(candidate_id),
+        "application_id": str(application_id),
         "resume_id": str(resume_id),
         "drive_file_id": drive_file_id,
+        "cv_version": version,
+        "reused": reused,
     }
 
 
 @router.get("/stream/{drive_file_id}")
-def stream_pdf(drive_file_id: str):
-    """Stream file PDF về frontend mà không cần truy cập Drive trực tiếp."""
-    file_stream = drive_service.download_bytes_stream(drive_file_id)
-    return StreamingResponse(
-        file_stream,
-        media_type="application/pdf",
-        headers={"Content-Disposition": "inline; filename=resume.pdf"},
-    )
+def stream_document(drive_file_id: str, conn=Depends(get_db)):
+    with conn.cursor() as cur:
+        cur.execute("SELECT mime_type FROM candidate_resumes WHERE drive_file_id = %s", (drive_file_id,))
+        row = cur.fetchone()
+    if row is None:
+        raise HTTPException(404, "CV does not exist")
+    return StreamingResponse(drive_service.download_bytes_stream(drive_file_id), media_type=row[0])
+
+
+@router.get("/library")
+def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db)):
+    """One current CV per candidate; historical versions are excluded."""
+    if not 1 <= limit <= 100 or offset < 0:
+        raise HTTPException(422, "limit must be 1–100 and offset must be nonnegative")
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT candidate_id, full_name, email, resume_id, drive_file_id, file_name, "
+            "mime_type, cv_version, processing_status, resume_created_at FROM candidate_library "
+            "ORDER BY resume_created_at DESC, candidate_id LIMIT %s OFFSET %s",
+            (limit, offset),
+        )
+        columns = [column[0] for column in cur.description]
+        return {"items": [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]}
