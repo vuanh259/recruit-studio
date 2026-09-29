@@ -85,3 +85,75 @@ synthetic làm bằng chứng cuối; dataset đánh giá chính thức cần đ
 - Matching không thay thế quyết định của recruiter.
 - Evidence tốt hay không phụ thuộc parser giữ đúng trích dẫn nguồn.
 - Production cần authentication/RBAC trước khi cho phép đọc CV hoặc chạy score.
+
+## Live tests
+
+Bộ test trong `tests/live/` là opt-in. Test thường (`pytest tests/`) chỉ thu thập
+rồi bỏ qua chúng nếu chưa đặt `RUN_LIVE_TESTS=1`; vì vậy không tự gọi staging,
+PostgreSQL hay OpenAI. Chạy toàn bộ live suite bằng PowerShell:
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+.venv\Scripts\python.exe -m pytest tests/live -m live -v
+```
+
+### API staging
+
+Nhóm này gọi HTTP thật, kiểm tra health, analyze, rank và validation. Nếu staging
+có Bearer authentication thì đặt thêm token:
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+$env:STAGING_API_URL = "https://staging.example.com"
+$env:STAGING_API_TOKEN = "<token>"  # bỏ qua nếu staging không yêu cầu
+.venv\Scripts\python.exe -m pytest tests/live/test_live_matching_api.py -v
+```
+
+Có thể tăng timeout bằng `LIVE_HTTP_TIMEOUT` (giây), mặc định là `30`.
+
+### Persistence PostgreSQL
+
+`TEST_DATABASE_URL` phải trỏ tới database test có extension `pgvector`. Mỗi test
+tạo schema ngẫu nhiên, chạy toàn bộ migration, kiểm tra hai screening run bất biến
+và rollback khi thiếu parsed CV, rồi xóa đúng schema vừa tạo.
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+$env:TEST_DATABASE_URL = "postgresql://user:password@localhost:5432/recruitment_test"
+.venv\Scripts\python.exe -m pytest tests/live/test_live_matching_persistence.py -v
+```
+
+Không trỏ biến này vào database production.
+
+### OpenAI thật
+
+Hai cờ là bắt buộc để tránh vô tình phát sinh chi phí. Nhóm này gọi embedding thật
+và LLM structured output thật, đồng thời xác nhận LLM không sửa Fit Score:
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+$env:RUN_LIVE_AI_TESTS = "1"
+$env:OPENAI_API_KEY = "<real-key>"
+.venv\Scripts\python.exe -m pytest tests/live/test_live_ai_matching.py -v
+```
+
+### Evaluation có nhãn HR
+
+Copy `eval/datasets/matching.example.json`, thay toàn bộ CV và nhãn `relevant`
+bằng dữ liệu đã được HR duyệt. File mẫu chỉ dùng kiểm tra định dạng, không phải bằng
+chứng chất lượng cuối cùng. Quality gate mặc định là precision/recall/F1 >= 0.70,
+MRR >= 0.80 và NDCG >= 0.75:
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+$env:LIVE_EVALUATION_DATASET = "eval/datasets/matching.hr-labelled.json"
+$env:EVAL_MIN_PRECISION = "0.70"
+$env:EVAL_MIN_RECALL = "0.70"
+$env:EVAL_MIN_F1 = "0.70"
+$env:EVAL_MIN_MRR = "0.80"
+$env:EVAL_MIN_NDCG = "0.75"
+.venv\Scripts\python.exe -m pytest tests/live/test_live_matching_evaluation.py -v
+```
+
+Nếu thiếu resource tương ứng, pytest báo `SKIPPED` kèm đúng tên biến môi trường;
+nếu đã bật live nhưng cấu hình hoặc quality gate sai, test báo `FAILED`.
