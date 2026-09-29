@@ -1,10 +1,29 @@
 from fastapi import APIRouter, HTTPException
 
 from src.agents.graph import agent
-from src.api.routes import recommendations, resumes
+from src.api.routes import (
+    analytics,
+    candidates,
+    interviews,
+    jobs,
+    recommendations,
+    resumes,
+    screenings,
+    talent_pool,
+)
 from src.models.schemas import ChatRequest, ChatResponse
 
 router = APIRouter()
+
+# Core Recruitment Pipeline Routes
+router.include_router(jobs.router)
+router.include_router(candidates.router)
+router.include_router(screenings.router)
+router.include_router(interviews.router)
+router.include_router(analytics.router)
+router.include_router(talent_pool.router)
+
+# Resume & Talent Rediscovery Routes
 router.include_router(resumes.router)
 router.include_router(recommendations.router)
 
