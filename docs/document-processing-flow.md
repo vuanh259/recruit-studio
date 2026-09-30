@@ -85,15 +85,13 @@ Source: [`src/services/document_extractor.py`](../src/services/document_extracto
 ### Hằng số
 
 ```python
-MAX_FILE_SIZE = 2 * 1024 * 1024
-MAX_PDF_PAGES = 2
+MAX_FILE_SIZE = 10 * 1024 * 1024
 MAX_DOCX_UNCOMPRESSED_SIZE = 20 * 1024 * 1024
 MAX_DOCX_ENTRIES = 500
 MIN_EXTRACTED_CHARACTERS = 50
 ```
 
-- File lớn hơn 2 MB bị từ chối để bảo vệ batch upload.
-- CV PDF dài hơn 2 trang bị từ chối.
+- File lớn hơn 10 MiB bị từ chối, thống nhất với API upload.
 - DOCX được giới hạn cả số entry và kích thước sau giải nén.
 - Text dưới 50 ký tự được xem là không đủ dùng; thường là PDF scan hoặc file rỗng.
 
@@ -105,8 +103,7 @@ HTTP response mà không cần phụ thuộc exception của PyMuPDF/python-docx
 | Error code | Khi nào xảy ra |
 |---|---|
 | `EMPTY_FILE` | File không có bytes |
-| `FILE_TOO_LARGE` | File vượt 2 MB |
-| `PDF_TOO_MANY_PAGES` | CV PDF vượt 2 trang |
+| `FILE_TOO_LARGE` | File vượt 10 MiB |
 | `DOCX_TOO_MANY_ENTRIES` | DOCX có quá nhiều thành phần ZIP |
 | `DOCX_ARCHIVE_TOO_LARGE` | DOCX vượt giới hạn sau giải nén |
 | `UNSUPPORTED_FILE_TYPE` | Không phải PDF/DOCX |
@@ -132,7 +129,7 @@ storage và unit test mà không phụ thuộc đường dẫn local.
 Thứ tự thực thi:
 
 1. Kiểm tra file rỗng.
-2. Kiểm tra giới hạn 2 MB.
+2. Kiểm tra giới hạn 10 MiB.
 3. Chuẩn hóa phần mở rộng bằng `Path(filename).suffix.lower()`.
 4. Kiểm tra chữ ký file.
 5. Đọc nội dung PDF/DOCX.

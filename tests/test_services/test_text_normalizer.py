@@ -21,6 +21,9 @@ def test_normalize_common_skill_aliases() -> None:
     assert normalize_skill_name("Postgres") == "postgresql"
     assert normalize_skill_name("JS") == "javascript"
     assert normalize_skill_name("Fast API") == "fastapi"
+    assert normalize_skill_name("K8s") == "kubernetes"
+    assert normalize_skill_name("AWS") == "amazon web services"
+    assert normalize_skill_name("RAG") == "retrieval augmented generation"
 
 
 def test_keep_special_characters_in_skill_names() -> None:
