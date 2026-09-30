@@ -267,6 +267,7 @@ class ReapplicationImprovement(BaseModel):
 
 class TalentPoolCandidateResponse(BaseModel):
     id: str
+    resume_id: UUID | None = None
     candidate_id: UUID | None = None
     name: str
     email: str

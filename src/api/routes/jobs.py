@@ -78,3 +78,8 @@ def analyze_saved_job(job_id: UUID, conn=Depends(get_db, scope="function")):
 @router.post("/{job_id}/criteria")
 def confirm_job_criteria(job_id: UUID, payload: ConfirmedCriteria, conn=Depends(get_db, scope="function")):
     return job_service.confirm_criteria(job_id, payload, conn)
+
+
+@router.get("/{job_id}/criteria")
+def get_job_criteria(job_id: UUID, conn=Depends(get_db, scope="function")):
+    return job_service.get_confirmed_criteria(job_id, conn)

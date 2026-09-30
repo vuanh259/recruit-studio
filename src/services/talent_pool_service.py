@@ -5,7 +5,7 @@ def list_talent_pool(search_query=None, conn=None):
     data = rows(
         conn,
         """
-        SELECT c.id,c.full_name,c.email,r.last_uploaded_at,j.title,
+        SELECT c.id,c.full_name,c.email,r.id AS resume_id,r.last_uploaded_at,j.title,
                coalesce(s.data->'skills','[]'::jsonb) AS skills
         FROM candidates c JOIN candidate_resumes r ON r.id=c.current_resume_id
         JOIN LATERAL (SELECT job_id FROM job_applications WHERE candidate_id=c.id AND recruiter_status='REJECT'
@@ -21,9 +21,10 @@ def list_talent_pool(search_query=None, conn=None):
         {
             "id": str(row["id"]),
             "candidate_id": row["id"],
+            "resume_id": row["resume_id"],
             "name": row["full_name"],
             "email": row["email"],
-            "skills": ", ".join(row["skills"]),
+            "skills": ", ".join(skill if isinstance(skill, str) else skill.get("name", "") for skill in row["skills"]),
             "previous_role": row["title"],
             "last_applied": row["last_uploaded_at"].isoformat(),
             "outcome": "REJECT",

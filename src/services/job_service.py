@@ -159,3 +159,18 @@ def confirm_criteria(job_id, payload, conn):
                 (parsed["id"], category, label, required, weights[mapping[key]] / active_total / len(values)),
             )
     return {"jd_id": str(job.jd_id), "structured_jd_id": str(parsed["id"]), "revision": revision}
+
+
+def get_confirmed_criteria(job_id, conn):
+    job = get_job(job_id, conn)
+    found = rows(
+        conn,
+        "SELECT id,data,revision,parser_version FROM structured_jd WHERE jd_id=%s "
+        "ORDER BY revision DESC LIMIT 1",
+        (str(job.jd_id),),
+    )
+    if not found or found[0]["parser_version"] != "hr-confirmed-v1":
+        return {"confirmed": False, "criteria": None}
+    latest = found[0]
+    return {"confirmed": True, "criteria": latest["data"], "revision": latest["revision"],
+            "structured_jd_id": str(latest["id"])}

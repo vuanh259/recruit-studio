@@ -1,6 +1,7 @@
 """Document storage routing; existing unprefixed IDs still refer to Drive."""
 
 import io
+import logging
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -10,8 +11,11 @@ from fastapi import HTTPException
 from src.core.config import settings
 from src.services.gdrive_service import drive_service
 
+logger = logging.getLogger(__name__)
+
 PREFIX = "supabase:"
 MAX_BYTES = 10 * 1024 * 1024
+
 
 
 class SupabaseStorageService:
@@ -40,6 +44,7 @@ class SupabaseStorageService:
     def _check(self, response):
         if response.is_success:
             return
+        logger.error("Supabase Storage check failed: status=%s text=%s", response.status_code, response.text[:200])
         # Do not leak provider error bodies or credentials to clients/logs.
         raise HTTPException(503, "Supabase Storage operation failed; check bucket and server credentials")
 
@@ -50,7 +55,8 @@ class SupabaseStorageService:
         try:
             response = httpx.post(f"{base}/object/{bucket}/{key}", headers=headers, content=file_bytes, timeout=60)
             self._check(response)
-        except httpx.RequestError:
+        except httpx.RequestError as exc:
+            logger.error("Supabase Storage request error: %s", exc)
             raise HTTPException(503, "Supabase Storage is unavailable") from None
         return file_id
 
@@ -67,7 +73,8 @@ class SupabaseStorageService:
                     result.write(chunk)
                     if result.tell() > MAX_BYTES:
                         raise HTTPException(413, "Document exceeds 10 MiB")
-        except httpx.RequestError:
+        except httpx.RequestError as exc:
+            logger.error("Supabase Storage download request error: %s", exc)
             raise HTTPException(503, "Supabase Storage is unavailable") from None
         result.seek(0)
         return result
@@ -81,7 +88,8 @@ class SupabaseStorageService:
                 "DELETE", f"{base}/object/{bucket}", headers=headers, json={"prefixes": [key]}, timeout=60
             )
             self._check(response)
-        except httpx.RequestError:
+        except httpx.RequestError as exc:
+            logger.error("Supabase Storage delete request error: %s", exc)
             raise HTTPException(503, "Supabase Storage is unavailable") from None
 
 

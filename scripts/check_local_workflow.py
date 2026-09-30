@@ -19,6 +19,7 @@ from src.core.config import settings
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
+    parser.add_argument("--main-ui", action="store_true", help="Use the same processing endpoints as the main 4-step UI")
     args = parser.parse_args()
     create_files()
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
@@ -35,7 +36,8 @@ def main():
 
         call("GET", "/status")
         job = call("POST", "/jobs", json={"title": f"LOCAL E2E {stamp}", "body": JD, "status": "OPEN"})
-        call("POST", f"/documents/jobs/{job['id']}/jd/process", json={"embed": True})
+        if not args.main_ui:
+            call("POST", f"/documents/jobs/{job['id']}/jd/process", json={"embed": True})
         analysis = call("POST", f"/jobs/{job['id']}/analyze")
         call("POST", f"/jobs/{job['id']}/criteria", json={
             "required_skills": analysis["required_skills"],
@@ -43,6 +45,10 @@ def main():
             "experience_requirements": [analysis["experience_years"]] if analysis["experience_years"] else [],
             "education_requirements": [],
         })
+        confirmed = call("GET", f"/jobs/{job['id']}/criteria")
+        assert confirmed["confirmed"]
+        call("PUT", f"/jobs/{job['id']}/weights", json={"required_skills": 0.4,
+             "relevant_experience": 0.3, "education": 0.15, "preferred_projects": 0.15})
         content = Path("frontend/samples/local-demo-cv.pdf").read_bytes()
         uploaded = call("POST", "/resumes/upload", data={"job_id": job["id"], "candidate_name": "Local E2E Candidate",
                         "candidate_email": f"local-e2e-{stamp}@example.test"},
@@ -51,7 +57,11 @@ def main():
         stream = c.get("/api/v1/resumes/stream/" + uploaded["drive_file_id"])
         assert stream.status_code == 200 and stream.content == content
         print("PASS Supabase download matches original bytes")
-        call("POST", f"/documents/resumes/{uploaded['resume_id']}/process", json={"embed": True})
+        if args.main_ui:
+            processed = call("POST", f"/resumes/{uploaded['resume_id']}/process")
+            assert processed["status"] == "READY"
+        else:
+            call("POST", f"/documents/resumes/{uploaded['resume_id']}/process", json={"embed": True})
         application = uploaded["application_id"]
         matched = call("POST", f"/applications/{application}/screening", headers={"Idempotency-Key": str(uuid4())})
         detail = call("GET", f"/applications/{application}/screening")
@@ -63,8 +73,10 @@ def main():
             call("PUT", f"/interviews/{q['id']}/score", json={"score": 4, "notes": "Fictional local test"})
         scorecard = call("GET", f"/applications/{application}/scorecard")
         assert float(scorecard["average_score"]) == 4
-        answer = call("POST", "/documents/answer", json={"query": "Python FastAPI experience", "limit": 3})
-        assert answer["sources"] and answer["model"] == "demo-local-v1"
+        answer = {"sources": []}
+        if not args.main_ui:
+            answer = call("POST", "/documents/answer", json={"query": "Python FastAPI experience", "limit": 3})
+            assert answer["sources"] and answer["model"] == "demo-local-v1"
         applicants = call("GET", f"/jobs/{job['id']}/candidates")
         assert applicants[0]["recruiter_status"] == "SHORTLIST"
         assert applicants[0]["fit_score"] == matched["fit_score"]

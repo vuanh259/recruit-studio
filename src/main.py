@@ -27,9 +27,10 @@ app = FastAPI(
 
 settings = get_settings()
 origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
-for default_origin in ("http://localhost:8000", "http://127.0.0.1:8000"):
+for default_origin in ("http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:8001", "http://127.0.0.1:8001"):
     if default_origin not in origins:
         origins.append(default_origin)
+
 
 app.add_middleware(
     CORSMiddleware,

@@ -1059,8 +1059,8 @@ function reviewLabel(review){return review==='accepted'?'Recruiter xác nhận �
 function scoreBreakdownData(c){
   if(c.server){
     const criteria=(c.criteria||[]).map(item=>({item,detail:criterionDetails(c,item),review:item.recruiter_review}));
-    const groups=(c.criteria||[]).map(item=>({label:item.label,description:'Ti?u ch? ?? l?u tr?n backend',evidence:item.quote||'Ch?a c? b?ng ch?ng',weight:Number(item.weight)*100,raw:Number(item.score),weighted:Number(item.score)*Number(item.weight)}));
-    return {mode:'server',base:c.baseScore,penalty:Math.max(0,(c.baseScore||0)-(c.score||0)),final:c.score,kind:'?i?m ?? l?u tr?n backend',formula:'T?ng ?i?m ti?u ch? ? tr?ng s?, tr? ?i?u ch?nh c?a recruiter.',groups,criteria};
+    const groups=(c.criteria||[]).map(item=>({label:item.label,description:'Tiêu chí đã lưu trên backend',evidence:item.quote||'Chưa có bằng chứng',weight:Number(item.weight)*100,raw:Number(item.score),weighted:Number(item.score)*Number(item.weight)}));
+    return {mode:'server',base:c.baseScore,penalty:Math.max(0,(c.baseScore||0)-(c.score||0)),final:c.score,kind:'Điểm đã lưu trên backend',formula:'Tổng điểm tiêu chí × trọng số, trừ điều chỉnh của recruiter.',groups,criteria};
   }
   const weights=state.weights||[40,30,15,15];
   const groupsMap={hung:[96,95,90,92],nam:[88,78,85,75],mai:[72,88,80,68],an:[68,45,75,55]};
