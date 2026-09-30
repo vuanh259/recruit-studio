@@ -15,8 +15,8 @@ Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
 - **Code mẫu chạy được** — LangGraph agent (state, node, tool), FastAPI routes,
   Pydantic settings, schema.
 - **Docker và CI** — Dockerfile multi-stage, `docker-compose.yml`, workflow
-  GitHub Actions chạy `ruff` + `pytest` khi push lên `main`/`develop` và khi mở
-  pull request vào `main` hoặc `develop`.
+  GitHub Actions chạy `ruff` + `pytest` khi push lên `main` và khi mở pull
+  request vào `main`.
 - **Technical Guidebook 10 chương** trong `docs/guide/`, đồng thời đọc được
   online.
 - **Checklist 10 deliverables** của Demo Day.
