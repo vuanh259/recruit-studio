@@ -1,0 +1,95 @@
+import io
+import re
+import unicodedata
+import zipfile
+
+from fastapi import HTTPException
+from psycopg2.extras import Json
+
+from src.services.db_utils import execute, one, rows
+from src.services.gdrive_service import drive_service
+
+
+def normalize(text):
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
+def contains(text, phrase):
+    return bool(re.search(r"(?<!\w)" + re.escape(normalize(phrase)) + r"(?!\w)", normalize(text)))
+
+
+def extract_text(content, mime):
+    try:
+        if mime == "application/pdf":
+            import pymupdf
+
+            with pymupdf.open(stream=content, filetype="pdf") as document:
+                if document.needs_pass:
+                    raise HTTPException(422, "Password-protected PDF is unsupported")
+                if document.page_count > 100:
+                    raise HTTPException(422, "Document exceeds 100 pages")
+                text = "\n".join(page.get_text() for page in document)
+        else:
+            from docx import Document
+
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                if sum(entry.file_size for entry in archive.infolist()) > 50 * 1024 * 1024:
+                    raise HTTPException(422, "Expanded DOCX exceeds 50 MiB")
+            document = Document(io.BytesIO(content))
+            text = "\n".join(
+                [p.text for p in document.paragraphs]
+                + [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+            )
+        if len(text.strip()) < 20:
+            raise HTTPException(422, "No usable text; upload a text PDF or DOCX (OCR is unsupported)")
+        return text.strip()
+    except ImportError as exc:
+        raise HTTPException(503, "Install document processing dependencies") from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(422, "Invalid or unreadable document") from exc
+
+
+def process_resume(resume_id, conn):
+    resume = one(conn, "SELECT * FROM candidate_resumes WHERE id=%s FOR UPDATE", (str(resume_id),), "CV not found")
+    existing = rows(
+        conn, "SELECT id FROM structured_cv WHERE resume_id=%s ORDER BY revision DESC LIMIT 1", (str(resume_id),)
+    )
+    if resume["processing_status"] == "READY" and existing:
+        return {"resume_id": str(resume_id), "structured_cv_id": str(existing[0]["id"]), "status": "READY"}
+    try:
+        content = drive_service.download_bytes_stream(resume["drive_file_id"]).getvalue()
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(422, "CV exceeds upload size limit")
+        text = extract_text(content, resume["mime_type"])
+    except HTTPException as exc:
+        status = "NEEDS_TEXT" if "No usable text" in str(exc.detail) else "FAILED"
+        execute(
+            conn,
+            "UPDATE candidate_resumes SET processing_status=%s,error_code=%s WHERE id=%s",
+            (status, str(exc.detail), str(resume_id)),
+        )
+        return {"resume_id": str(resume_id), "status": status, "error": str(exc.detail)}
+    except Exception:
+        execute(
+            conn,
+            "UPDATE candidate_resumes SET processing_status='FAILED',error_code='DRIVE_DOWNLOAD_FAILED' WHERE id=%s",
+            (str(resume_id),),
+        )
+        return {"resume_id": str(resume_id), "status": "FAILED", "error": "DRIVE_DOWNLOAD_FAILED"}
+    terms = rows(conn, "SELECT DISTINCT description FROM jd_criteria WHERE category='SKILL'")
+    skills = [row["description"] for row in terms if contains(text, row["description"])]
+    revision = one(
+        conn, "SELECT coalesce(max(revision),0)+1 AS n FROM structured_cv WHERE resume_id=%s", (str(resume_id),)
+    )["n"]
+    parsed = one(
+        conn,
+        "INSERT INTO structured_cv(resume_id,revision,data,extracted_text,parser_version,model) "
+        "VALUES (%s,%s,%s,%s,'text-extraction-v1','deterministic') RETURNING id",
+        (str(resume_id), revision, Json({"skills": skills}), text),
+    )
+    execute(
+        conn, "UPDATE candidate_resumes SET processing_status='READY',error_code=NULL WHERE id=%s", (str(resume_id),)
+    )
+    return {"resume_id": str(resume_id), "structured_cv_id": str(parsed["id"]), "status": "READY"}

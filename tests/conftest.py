@@ -4,6 +4,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
+from src.core.auth import get_hr
 from src.main import app
 
 
@@ -11,8 +12,120 @@ from src.main import app
 async def client():
     """Async HTTP client for testing API endpoints."""
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        yield ac
+    app.dependency_overrides[get_hr] = lambda: "00000000-0000-0000-0000-000000000001"
+    try:
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            yield ac
+    finally:
+        app.dependency_overrides.pop(get_hr, None)
+
+
+@pytest.fixture
+def pg_db():
+    import os
+    from uuid import uuid4
+
+    import psycopg2
+    from psycopg2 import sql
+
+    from scripts.migrate import MIGRATIONS
+
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("TEST_DATABASE_URL must point to a disposable PostgreSQL/pgvector database")
+    conn = psycopg2.connect(dsn)
+    schema = "test_workflow_" + uuid4().hex
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+            cur.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema)))
+            for path in sorted(MIGRATIONS.glob("*.sql")):
+                cur.execute(path.read_text(encoding="utf-8"))
+        conn.commit()
+        yield conn
+    finally:
+        conn.rollback()
+        with conn.cursor() as cur:
+            cur.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(schema)))
+        conn.commit()
+        conn.close()
+
+
+@pytest.fixture
+def api(pg_db, monkeypatch):
+    import io
+    from uuid import uuid4
+
+    from fastapi.testclient import TestClient
+
+    from src.core.database import get_db
+    from src.services.gdrive_service import drive_service
+
+    actor = str(uuid4())
+    with pg_db, pg_db.cursor() as cur:
+        cur.execute("INSERT INTO users(id,auth_subject,role) VALUES (%s,'test-hr','RECRUITER')", (actor,))
+    files = {}
+    monkeypatch.setattr(drive_service, "generate_file_id", lambda: str(uuid4()))
+
+    def upload(content, name, mime, file_id):
+        files[file_id] = content
+        return file_id
+
+    monkeypatch.setattr(drive_service, "upload_document", upload)
+    monkeypatch.setattr(drive_service, "download_bytes_stream", lambda file_id: io.BytesIO(files[file_id]))
+    monkeypatch.setattr(drive_service, "delete_file", lambda file_id: files.pop(file_id, None))
+
+    def connection():
+        with pg_db:
+            yield pg_db
+
+    app.dependency_overrides[get_db] = connection
+    app.dependency_overrides[get_hr] = lambda: actor
+    try:
+        with TestClient(app) as session:
+            yield session
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_hr, None)
+
+
+@pytest.fixture
+def workflow(api):
+    import io
+
+    from docx import Document
+
+    def create(title):
+        response = api.post("/api/v1/jobs", json={"title": title, "body": "Python SQL required for this role"})
+        assert response.status_code == 201, response.text
+        job = response.json()
+        response = api.post(f"/api/v1/jobs/{job['id']}/criteria", json={"required_skills": ["Python", "SQL"]})
+        assert response.status_code == 200, response.text
+        return job
+
+    job = create("Backend Engineer")
+    document = Document()
+    document.add_paragraph("Applicant has Python and SQL experience in business projects.")
+    content = io.BytesIO()
+    document.save(content)
+    response = api.post(
+        "/api/v1/resumes/upload",
+        data={"candidate_name": "Applicant", "candidate_email": "test@example.com", "job_id": job["id"]},
+        files={
+            "file": (
+                "cv.docx",
+                content.getvalue(),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+    assert response.status_code == 200, response.text
+    uploaded = response.json()
+    response = api.post(f"/api/v1/resumes/{uploaded['resume_id']}/process")
+    assert response.status_code == 200 and response.json()["status"] == "READY", response.text
+    response = api.post(f"/api/v1/applications/{uploaded['application_id']}/screening")
+    assert response.status_code == 200, response.text
+    return {"job": job, "upload": uploaded, "create_job": create}
 
 
 @pytest.fixture

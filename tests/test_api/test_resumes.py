@@ -1,0 +1,242 @@
+import hashlib
+import io
+import zipfile
+from unittest.mock import MagicMock
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException, UploadFile
+from starlette.datastructures import Headers
+
+from src.api.routes import resumes
+from src.services.upload_cleanup import cleanup_upload
+
+CONTENT = b"%PDF-1.7\nexample"
+CANDIDATE_ID = uuid4()
+
+
+def document(content=CONTENT, name="cv.pdf", mime="application/pdf"):
+    return UploadFile(file=io.BytesIO(content), filename=name, headers=Headers({"content-type": mime}))
+
+
+@pytest.fixture
+def upload_context(monkeypatch):
+    conn = MagicMock()
+    cur = conn.cursor.return_value.__enter__.return_value
+    drive = MagicMock()
+    drive.generate_file_id.return_value = "reserved-file"
+    monkeypatch.setattr(resumes, "drive_service", drive)
+    cleanup = MagicMock()
+    monkeypatch.setattr(resumes, "cleanup_upload", cleanup)
+    kwargs = dict(
+        candidate_name="Test Candidate",
+        candidate_email="  TEST@example.com  ",
+        job_id=uuid4(),
+        file=document(),
+        conn=conn,
+    )
+    return conn, cur, drive, cleanup, kwargs
+
+
+def test_upload_allocates_version_and_normalizes_email(upload_context):
+    conn, cur, drive, _, kwargs = upload_context
+    resume_id, application_id = uuid4(), uuid4()
+    cur.fetchone.side_effect = [
+        ("PENDING",),
+        ("OPEN",),
+        (CANDIDATE_ID,),
+        None,
+        None,
+        (2,),
+        (resume_id, "reserved-file", 2),
+        (application_id,),
+    ]
+    result = resumes.upload_cv(**kwargs)
+    assert result["cv_version"] == 2
+    assert result["application_id"] == str(application_id)
+    assert result["reused"] is False
+    assert result["candidate_id"] == str(CANDIDATE_ID)
+    assert any(
+        "UPDATE candidates SET current_resume_id" in call.args[0] and call.args[1] == (resume_id, str(CANDIDATE_ID))
+        for call in cur.execute.call_args_list
+    )
+    drive.upload_document.assert_called_once_with(CONTENT, "cv.pdf", "application/pdf", "reserved-file")
+    candidate_insert = next(call for call in cur.execute.call_args_list if "INSERT INTO candidates" in call.args[0])
+    assert candidate_insert.args[1][2] == "test@example.com"
+    assert conn.commit.call_count == 2
+
+
+def test_identical_retry_returns_original_application_without_upload(upload_context):
+    _, cur, drive, _, kwargs = upload_context
+    application_id, resume_id = uuid4(), uuid4()
+    cur.fetchone.side_effect = [
+        ("PENDING",),
+        ("OPEN",),
+        (CANDIDATE_ID,),
+        (application_id, resume_id, "original-file", 1, hashlib.sha256(CONTENT).hexdigest()),
+    ]
+    result = resumes.upload_cv(**kwargs)
+    assert result["application_id"] == str(application_id)
+    assert result["drive_file_id"] == "original-file"
+    assert result["reused"] is True
+    assert any(
+        "UPDATE candidate_resumes SET last_uploaded_at" in call.args[0] and call.args[1] == (resume_id,)
+        for call in cur.execute.call_args_list
+    )
+    drive.upload_document.assert_not_called()
+
+
+def test_changed_cv_becomes_current_and_creates_new_submission(upload_context):
+    conn, cur, drive, cleanup, kwargs = upload_context
+    new_resume, new_application = uuid4(), uuid4()
+    cur.fetchone.side_effect = [
+        ("PENDING",),
+        ("OPEN",),
+        (CANDIDATE_ID,),
+        None,
+        None,
+        (2,),
+        (new_resume, "reserved-file", 2),
+        (new_application,),
+    ]
+    result = resumes.upload_cv(**kwargs)
+    assert result["resume_id"] == str(new_resume)
+    assert result["application_id"] == str(new_application)
+    assert result["cv_version"] == 2
+    drive.upload_document.assert_called_once()
+    conn.rollback.assert_not_called()
+    cleanup.assert_not_called()
+
+
+def test_invalid_email_rejected_before_upload(upload_context):
+    _, _, drive, _, kwargs = upload_context
+    kwargs["candidate_email"] = "invalid-email"
+    with pytest.raises(HTTPException) as error:
+        resumes.upload_cv(**kwargs)
+    assert error.value.status_code == 422
+    drive.generate_file_id.assert_not_called()
+    drive.upload_document.assert_not_called()
+
+
+def test_external_upload_failure_is_compensated(upload_context):
+    conn, cur, drive, cleanup, kwargs = upload_context
+    cur.fetchone.side_effect = [("PENDING",), ("OPEN",), (CANDIDATE_ID,), None, None, (1,)]
+    drive.upload_document.side_effect = RuntimeError("private provider error")
+    with pytest.raises(HTTPException) as error:
+        resumes.upload_cv(**kwargs)
+    assert error.value.status_code == 503
+    assert "private" not in error.value.detail
+    conn.rollback.assert_called_once()
+    cleanup.assert_called_once_with(conn, "reserved-file")
+
+
+def test_existing_cv_reused_for_another_job(upload_context):
+    _, cur, drive, _, kwargs = upload_context
+    resume_id, application_id = uuid4(), uuid4()
+    cur.fetchone.side_effect = [
+        ("PENDING",),
+        ("OPEN",),
+        (CANDIDATE_ID,),
+        None,
+        (resume_id, "original-file", 3),
+        (application_id,),
+    ]
+    result = resumes.upload_cv(**kwargs)
+    assert result["application_id"] == str(application_id)
+    assert result["cv_version"] == 3
+    assert result["reused"] is True
+    drive.upload_document.assert_not_called()
+
+
+def test_commit_failure_rechecks_durable_state_before_cleanup(upload_context):
+    conn, cur, _, cleanup, kwargs = upload_context
+    cur.fetchone.side_effect = [
+        ("PENDING",),
+        ("OPEN",),
+        (CANDIDATE_ID,),
+        None,
+        None,
+        (1,),
+        (uuid4(), "reserved-file", 1),
+        (uuid4(),),
+    ]
+    conn.commit.side_effect = [None, RuntimeError("Connection lost during commit")]
+    with pytest.raises(HTTPException) as error:
+        resumes.upload_cv(**kwargs)
+    assert error.value.status_code == 503
+    conn.rollback.assert_called_once()
+    cleanup.assert_called_once_with(conn, "reserved-file")
+
+
+def test_cleanup_failure_leaves_request_retryable(upload_context):
+    _, cur, drive, cleanup, kwargs = upload_context
+    cur.fetchone.side_effect = [("PENDING",), ("OPEN",), (CANDIDATE_ID,), None, None, (1,)]
+    drive.upload_document.side_effect = RuntimeError("Upload timeout")
+    cleanup.side_effect = RuntimeError("Drive unavailable")
+    with pytest.raises(HTTPException) as error:
+        resumes.upload_cv(**kwargs)
+    assert error.value.status_code == 503
+
+
+@pytest.mark.parametrize("state", ["ATTACHED", "CLEANED"])
+def test_cleanup_does_not_delete_attached_or_cleaned_file(monkeypatch, state):
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value.fetchone.return_value = (state,)
+    drive = MagicMock()
+    monkeypatch.setattr("src.services.upload_cleanup.drive_service", drive)
+    assert cleanup_upload(conn, "file") is False
+    drive.delete_file.assert_not_called()
+
+
+def test_cleanup_deletes_unreferenced_pending_file(monkeypatch):
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value.fetchone.side_effect = [("PENDING",), None]
+    drive = MagicMock()
+    monkeypatch.setattr("src.services.upload_cleanup.drive_service", drive)
+    assert cleanup_upload(conn, "file") is True
+    drive.delete_file.assert_called_once_with("file")
+
+
+def test_cleanup_reconciles_reference_before_deleting(monkeypatch):
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value.fetchone.side_effect = [("PENDING",), (1,)]
+    drive = MagicMock()
+    monkeypatch.setattr("src.services.upload_cleanup.drive_service", drive)
+    assert cleanup_upload(conn, "file") is False
+    drive.delete_file.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("content", "name", "mime", "status"),
+    [
+        (b"", "cv.pdf", "application/pdf", 422),
+        (b"fake", "cv.pdf", "application/pdf", 422),
+        (CONTENT, "cv.exe", "application/pdf", 415),
+        (b"image", "cv.png", "image/png", 415),
+        (b"image", "cv.jpg", "image/jpeg", 415),
+        (b"image", "cv.webp", "image/webp", 415),
+        (CONTENT, "cv.pdf", "text/plain", 415),
+        (b"fake", "cv.docx", resumes.DOCX_MIME, 422),
+    ],
+)
+def test_invalid_files(content, name, mime, status):
+    with pytest.raises(HTTPException) as error:
+        resumes.validate_document(document(content, name, mime))
+    assert error.value.status_code == status
+
+
+def test_upload_limit(monkeypatch):
+    monkeypatch.setattr(resumes, "MAX_BYTES", 5)
+    with pytest.raises(HTTPException) as error:
+        resumes.validate_document(document())
+    assert error.value.status_code == 413
+
+
+def test_docx_and_filename_validation():
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("[Content_Types].xml", "<Types />")
+        archive.writestr("word/document.xml", "<document />")
+    _, name, mime = resumes.validate_document(document(data.getvalue(), "../cv.docx", resumes.DOCX_MIME))
+    assert name == "cv.docx"
+    assert mime == resumes.DOCX_MIME
