@@ -1,6 +1,7 @@
 import hashlib
 import io
 import logging
+import re
 import zipfile
 from pathlib import PurePosixPath
 from uuid import UUID, uuid4
@@ -14,7 +15,7 @@ from src.core.database import get_db
 from src.models.schemas import DriveResumeImport
 from src.services.document_processing import process_resume
 from src.services.drive_import import fetch_drive_document
-from src.services.gdrive_service import drive_service
+from src.services.storage_service import storage_service as drive_service
 from src.services.upload_cleanup import cleanup_upload
 
 router = APIRouter(prefix="/resumes", tags=["Resumes"])
@@ -50,18 +51,56 @@ def validate_document(file: UploadFile) -> tuple[bytes, str, str]:
     return content, name, mime
 
 
+def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tuple[str, str]:
+    """Auto-extract candidate email and name from document content."""
+    from src.services.document_processing import extract_text
+
+    email = ""
+    name = ""
+    try:
+        text = extract_text(content, mime)
+        emails = re.findall(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", text)
+        if emails:
+            email = emails[0].strip().lower()
+
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        for line in lines[:8]:
+            if re.match(r"^(curriculum vitae|resume|cv|hồ sơ xin việc|profile|thông tin ứng viên)$", line, re.I):
+                continue
+            if 3 <= len(line) <= 60 and not re.search(r"[@:/\\0-9+]", line):
+                name = line
+                break
+    except Exception:
+        pass
+
+    if not name:
+        name = PurePosixPath(file_name).stem.replace("-", " ").replace("_", " ").title()
+    return name, email
+
+
 @router.post("/upload")
 def upload_cv(
-    candidate_name: str = Form(..., min_length=1, max_length=200),
-    candidate_email: str = Form(..., min_length=3, max_length=320),
+    candidate_name: str = Form(""),
+    candidate_email: str = Form(""),
     job_id: UUID = Form(...),
     file: UploadFile = File(...),
     conn=Depends(get_db, scope="function"),
 ):
     """HR upload: resolve by email and replace the library's current CV pointer."""
     content, name, mime = validate_document(file)
-    email = candidate_email.strip().lower()
-    full_name = candidate_name.strip()
+    extracted_name, extracted_email = extract_candidate_metadata(content, mime, name)
+
+    full_name = (candidate_name or "").strip()
+    if not full_name:
+        full_name = extracted_name
+
+    email = (candidate_email or "").strip().lower()
+    if not email:
+        email = extracted_email
+    if not email:
+        safe_name = re.sub(r"[^a-zA-Z0-9]", "", full_name).lower() or "candidate"
+        email = f"{safe_name}.{uuid4().hex[:6]}@candidate.local"
+
     if not full_name or email.count("@") != 1 or not all(email.split("@")) or any(c.isspace() for c in email):
         raise HTTPException(422, "Invalid candidate name or email")
     job_key = str(job_id)

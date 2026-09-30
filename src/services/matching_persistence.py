@@ -74,7 +74,7 @@ def run_and_persist_application_match(
                     fit_score, scoring_version, scoring_config, analyzer_model,
                     prompt_version, explanation, interview_questions, completed_at
                 ) VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, 'COMPLETED',
+                    %s, %s, %s, %s, %s, %s, %s, 'RUNNING',
                     %s, %s, %s, %s, %s, %s, %s, now()
                 ) RETURNING id
                 """,
@@ -96,6 +96,31 @@ def run_and_persist_application_match(
                 ),
             )
             screening_result_id = cur.fetchone()[0]
+            # Persist evidence rows too: the frontend, recruiter reviews and
+            # interview generator all read the common screening detail endpoint.
+            for criterion in result.criteria:
+                category = criterion.category.upper()
+                if category not in {"SKILL", "EXPERIENCE", "EDUCATION", "OTHER"}:
+                    category = "OTHER"
+                cur.execute(
+                    "INSERT INTO jd_criteria(structured_jd_id,category,description,weight) "
+                    "VALUES (%s,%s,%s,%s) RETURNING id",
+                    (structured_jd_id, category, criterion.label, criterion.weight),
+                )
+                criterion_id = cur.fetchone()[0]
+                cur.execute(
+                    "INSERT INTO criterion_results(screening_result_id,structured_jd_id,criterion_id,"
+                    "outcome,score,weight,evidence,explanation) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (screening_result_id, structured_jd_id, criterion_id,
+                     "MATCHED" if criterion.state == "match" else "PARTIAL" if criterion.score else "MISSING",
+                     criterion.score, criterion.weight,
+                     Json([{"quote": evidence.text, "page": evidence.page_number} for evidence in criterion.evidence]),
+                     criterion.explanation),
+                )
+            cur.execute(
+                "UPDATE screening_results SET status='COMPLETED' WHERE id=%s",
+                (screening_result_id,),
+            )
         conn.commit()
     except Exception:
         conn.rollback()

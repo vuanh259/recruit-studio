@@ -59,7 +59,7 @@ def api(pg_db, monkeypatch):
     from fastapi.testclient import TestClient
 
     from src.core.database import get_db
-    from src.services.gdrive_service import drive_service
+    from src.services.storage_service import storage_service as drive_service
 
     actor = str(uuid4())
     with pg_db, pg_db.cursor() as cur:

@@ -1,5 +1,7 @@
 # AI20K Agent Template
 
+Lưu file CV/JD: [Supabase Storage + Neon PostgreSQL](docs/supabase-storage.md).
+
 Backend Recruit Studio: [chạy thử và API cho frontend](docs/backend-frontend-quickstart.md).
 
 Recruit Studio database: xem [schema, ERD, migration và upload API](docs/database.md).

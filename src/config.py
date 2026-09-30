@@ -29,9 +29,18 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=120.0, gt=0)
     llm_max_retries: int = Field(default=2, ge=1, le=10)
     rag_agent_enabled: bool = False
+    ai_mode: Literal["live", "demo"] = "live"
+
+    @property
+    def active_model_name(self) -> str:
+        return "demo-local-v1" if self.ai_mode == "demo" else self.model_name
+
+    @property
+    def active_embedding_model(self) -> str:
+        return "demo-hash-v1" if self.ai_mode == "demo" else self.embedding_model
 
     # Database
-    database_url: str = "sqlite:///./data/app.db"
+    database_url: str = ""
 
     # Vector Store
     chroma_persist_dir: str = "./data/chroma"

@@ -58,7 +58,7 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
     data = rows(
         conn,
         """
-        SELECT a.id AS application_id,a.candidate_id,c.full_name AS candidate_name,c.email AS candidate_email,
+        SELECT a.id AS application_id,a.resume_id,a.candidate_id,c.full_name AS candidate_name,c.email AS candidate_email,
                a.job_id,j.title AS job_title,r.cv_version,r.drive_file_id,a.recruiter_status,a.created_at AS applied_at,
                s.id AS screening_result_id,s.fit_score,sc.average_score AS interview_score,
                CASE WHEN sc.answered_questions=0 THEN NULL

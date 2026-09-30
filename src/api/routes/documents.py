@@ -20,7 +20,7 @@ from src.services.document_processing_pipeline import (
     process_resume_document,
     search_document_knowledge,
 )
-from src.services.gdrive_service import drive_service
+from src.services.storage_service import storage_service as drive_service
 
 router = APIRouter(prefix="/documents", tags=["Document Processing & RAG"])
 

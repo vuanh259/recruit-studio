@@ -306,7 +306,7 @@ async def search_document_knowledge(
             """,
                 (
                     vector_literal,
-                    settings.embedding_model,
+                    settings.active_embedding_model,
                     EMBEDDING_REVISION,
                     len(vector),
                     vector_literal,
@@ -326,7 +326,7 @@ async def search_document_knowledge(
 
     return RAGSearchResponse(
         query=request.query,
-        model=settings.embedding_model,
+        model=settings.active_embedding_model,
         results=[
             RetrievedChunk(
                 chunk_id=row[0],
@@ -357,7 +357,7 @@ async def answer_document_question(
         return RAGAnswerResponse(
             query=request.query,
             answer="Không tìm thấy ngữ cảnh phù hợp trong kho tài liệu.",
-            model=get_settings().model_name,
+            model=get_settings().active_model_name,
             sources=[],
         )
 
@@ -389,7 +389,7 @@ async def answer_document_question(
     return RAGAnswerResponse(
         query=request.query,
         answer=answer.strip(),
-        model=get_settings().model_name,
+        model=get_settings().active_model_name,
         sources=retrieval.results,
     )
 
@@ -483,7 +483,7 @@ def _persist_cv(conn, resume_id: str, prepared: PreparedCV, vectors):
                     Json(prepared.structured.model_dump(mode="json")),
                     prepared.extracted_text,
                     PARSER_VERSION,
-                    settings.model_name,
+                    settings.active_model_name,
                 ),
             )
             embedded = _persist_chunks(cur, ProcessingSourceType.CV, structured_id, prepared.chunks, vectors)
@@ -520,7 +520,7 @@ def _persist_jd(conn, jd_id: str, prepared: PreparedJD, vectors):
                     revision,
                     Json(prepared.structured.model_dump(mode="json")),
                     PARSER_VERSION,
-                    settings.model_name,
+                    settings.active_model_name,
                 ),
             )
             embedded = _persist_chunks(cur, ProcessingSourceType.JD, structured_id, prepared.chunks, vectors)
@@ -596,7 +596,7 @@ async def _generate_embeddings(chunks: list[TextChunk], embedding_client):
     client = embedding_client or _gemini_embeddings()
     values = await client.aembed_documents([chunk.content for chunk in chunks])
     dimensions = _validate_vectors(values, expected_count=len(chunks))
-    return get_settings().embedding_model, dimensions, values
+    return get_settings().active_embedding_model, dimensions, values
 
 
 def _gemini_embeddings():

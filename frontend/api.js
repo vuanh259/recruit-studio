@@ -9,6 +9,84 @@
   let syncing = false;
   let weightTimer = null;
 
+  function applyInterviewRecords(item, questions) {
+    item.serverQuestions = {1: [], 2: [], 3: []};
+    const result = getInterviewResult(state.currentJdId, item.id, true);
+    for (const level of [1, 2, 3]) {
+      const rows = questions.filter(q => q.level === level);
+      item.serverQuestions[level] = rows;
+      result.levelScores[level] = rows.map(q => q.score);
+      result.levelQuestionTexts[level] = rows.map(q => q.question);
+    }
+    result.updatedAt = questions.at(-1)?.updated_at;
+    result.candidateName = item.name;
+    result.jobTitle = job()?.title;
+  }
+
+  const localQuestionSets = buildInterviewQuestionSets;
+  buildInterviewQuestionSets = c => c.serverQuestions || localQuestionSets(c);
+  const localOpenInterview = openInterview;
+  openInterview = async id => {
+    const c = candidate(id);
+    if (!c?.server) return localOpenInterview(id);
+    try {
+      const rows = await api(`/applications/${c.applicationId}/interviews/generate`, {method: "POST"});
+      applyInterviewRecords(c, rows);
+      localOpenInterview(id);
+    } catch (error) { toast(error.message); }
+  };
+  const localScore = setInterviewQuestionScore;
+  setInterviewQuestionScore = async (index, score) => {
+    const c = candidate(interviewCandidateId);
+    if (!c?.server) return localScore(index, score);
+    const question = c.serverQuestions?.[interviewLevel]?.[index];
+    if (!question) return;
+    try {
+      await api(`/interviews/${question.id}/score`, {method: "PUT", body: JSON.stringify({score})});
+      localScore(index, score);
+    } catch (error) { toast(`Chưa lưu điểm: ${error.message}`); }
+  };
+  const localVariant = regenerateInterviewQuestion;
+  regenerateInterviewQuestion = async index => {
+    const c = candidate(interviewCandidateId);
+    if (!c?.server) return localVariant(index);
+    const question = c.serverQuestions?.[interviewLevel]?.[index];
+    try {
+      const updated = await api(`/interviews/${question.id}/variant`, {method: "POST"});
+      Object.assign(question, updated);
+      renderInterviewQuestions();
+    } catch (error) { toast(error.message); }
+  };
+  const localRegenerateSet = regenerateInterviewSet;
+  regenerateInterviewSet = () => {
+    if (!candidate(interviewCandidateId)?.server) return localRegenerateSet();
+    toast("Đổi từng câu bằng nút Tạo lại; câu đã chấm được giữ nguyên trên backend.");
+  };
+  const localDecide = decide;
+  decide = async (value, candidateId = selectedId, toggle = false) => {
+    const c = candidate(candidateId);
+    if (!c?.server) return localDecide(value, candidateId, toggle);
+    const next = toggle && record(c).status === value && value !== "pending" ? "pending" : value;
+    try {
+      await api(`/applications/${c.applicationId}/decision`, {method: "POST", body: JSON.stringify({
+        status: decisionMap[next], reason: "Recruiter xác nhận trên giao diện", reason_category: "OTHER",
+      })});
+      localDecide(next, candidateId, false);
+    } catch (error) { toast(`Chưa lưu quyết định: ${error.message}`); }
+  };
+  const localReview = reviewCriterion;
+  reviewCriterion = async value => {
+    const c = candidate(selectedId);
+    if (!c?.server) return localReview(value);
+    try {
+      await api(`/applications/${c.applicationId}/criteria/${selectedKey}/review`, {
+        method: "POST", body: JSON.stringify({review: value}),
+      });
+      await loadCandidates(state.currentJdId);
+      renderCv();
+    } catch (error) { toast(`Chưa lưu xác minh: ${error.message}`); }
+  };
+
   const token = () => sessionStorage.getItem(TOKEN_KEY) || "";
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const isServerId = value => uuidPattern.test(String(value || ""));
@@ -50,7 +128,7 @@
     const payload = contentType.includes("application/json") ? await response.json() : await response.text();
     if (!response.ok) {
       const detail = typeof payload === "object" ? payload.detail : payload;
-      throw new Error(detail || `HTTP ${response.status}`);
+      throw new Error(typeof detail === "string" ? detail : detail?.message || JSON.stringify(detail) || `HTTP ${response.status}`);
     }
     return payload;
   }
@@ -106,7 +184,8 @@
 
   async function loadJobs() {
     const items = await api("/jobs");
-    if (!Array.isArray(items) || !items.length) {
+    if (!Array.isArray(items)) throw new Error("Invalid jobs response");
+    if (!items.length) {
       setConnection("online", "Đã kết nối · database chưa có JD");
       return;
     }
@@ -126,31 +205,29 @@
   }
 
   function mapCandidate(item) {
-    const status = item.recruiter_status === "SHORTLIST" || item.recruiter_status === "HIRED"
-      ? "approved"
-      : item.recruiter_status === "REJECT" || item.recruiter_status === "WITHDRAWN"
-        ? "rejected"
-        : "pending";
+    const detail = item.detail || {};
+    const criteria = detail.criteria || [];
+    const status = ["SHORTLIST", "HIRED"].includes(item.recruiter_status) ? "approved"
+      : ["REJECT", "WITHDRAWN"].includes(item.recruiter_status) ? "rejected" : "pending";
+    const raw = detail.adjusted_score ?? item.adjusted_score ?? item.fit_score;
     return {
-      id: item.candidate_id,
-      applicationId: item.application_id,
-      name: item.candidate_name,
-      email: item.candidate_email,
-      status,
-      score: item.adjusted_score ?? item.fit_score ?? 0,
-      history: { text: `Ứng tuyển ${item.job_title}`, type: "history" },
-      gaps: "Mở chi tiết screening để xem khoảng trống kỹ năng.",
-      skills: [],
-      prod: [],
-      soft: [],
-      cv: `<b>${escapeHtml(item.candidate_name)}</b><br>Email: ${escapeHtml(item.candidate_email)}<br><div class="cv-section-title">Hồ sơ backend</div><p>CV phiên bản ${item.cv_version}. Dùng API screening để xem bằng chứng đã trích xuất.</p>`,
-      server: true,
+      id: item.candidate_id, applicationId: item.application_id, resumeId: item.resume_id,
+      name: item.candidate_name, email: item.candidate_email, status,
+      score: raw == null ? null : Number(raw), baseScore: detail.fit_score ?? item.fit_score,
+      history: { text: `?ng tuy?n ${item.job_title}`, type: "history" },
+      gaps: (detail.gaps || []).join(" ? ") || "Ch?a c? kho?ng tr?ng ???c ghi nh?n.",
+      criteria, skills: criteria.filter(c => c.category === "SKILL"), prod: [], soft: [],
+      cv: escapeHtml(detail.cv_text || "Ch?a x? l? CV. H?y ch?y x? l? v? s?ng l?c.").replace(/\n/g, "<br>"),
+      detail, server: true,
     };
   }
 
   async function loadCandidates(jobId) {
     if (!connected || !isServerId(jobId)) return;
     const items = await api(`/jobs/${jobId}/candidates`);
+    await Promise.all(items.map(async item => {
+      if (item.fit_score != null) item.detail = await api(`/applications/${item.application_id}/screening`);
+    }));
     const mapped = items.map(mapCandidate);
     const serverIds = new Set(mapped.map(item => item.id));
     for (let index = candidates.length - 1; index >= 0; index -= 1) {
@@ -166,7 +243,14 @@
     if (active) active.sampleIds = [...state.sampleIds];
     const key = signature();
     state.records[key] = state.records[key] || {};
-    for (const item of mapped) state.records[key][item.id] = { status: item.status, reviews: {} };
+    for (const item of mapped) state.records[key][item.id] = {
+      status: item.status,
+      reviews: Object.fromEntries(item.criteria.filter(c => c.recruiter_review).map(c => [c.key, c.recruiter_review])),
+    };
+    await Promise.all(mapped.map(async item => {
+      const questions = await api(`/applications/${item.applicationId}/interviews`);
+      if (questions.length) applyInterviewRecords(item, questions);
+    }));
     save();
     renderCandidates();
     renderCandidateHub();
@@ -229,13 +313,9 @@
     }
     for (const file of supported) {
       const defaultName = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
-      const candidateName = window.prompt(`Tên ứng viên cho ${file.name}:`, defaultName);
-      if (!candidateName) continue;
-      const candidateEmail = window.prompt(`Email ứng viên cho ${file.name}:`, "");
-      if (!candidateEmail) continue;
       const form = new FormData();
-      form.append("candidate_name", candidateName);
-      form.append("candidate_email", candidateEmail);
+      form.append("candidate_name", "");
+      form.append("candidate_email", "");
       form.append("job_id", state.currentJdId);
       form.append("file", file);
       try {
@@ -295,6 +375,8 @@
     if (!connected || !isServerId(state.currentJdId)) return;
     try {
       markBusy("Đang xác nhận tiêu chí…");
+      const current = job();
+      await api(`/jobs/${current.id}`, { method: "PUT", body: JSON.stringify(jobPayload(current.title, current.team, current.body, current.status)) });
       const analysis = await api(`/jobs/${state.currentJdId}/analyze`, { method: "POST" });
       await api(`/jobs/${state.currentJdId}/criteria`, {
         method: "POST",
@@ -361,7 +443,10 @@
   document.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button || !connected) return;
-    if (button.dataset.action === "confirm-jd") void confirmCriteriaOnServer();
+    if (button.dataset.action === "confirm-jd") {
+      event.preventDefault(); event.stopImmediatePropagation();
+      void confirmCriteriaOnServer(); return;
+    }
     if (button.dataset.viewJd && isServerId(button.dataset.viewJd)) {
       setTimeout(() => void loadCandidates(button.dataset.viewJd), 0);
     }
@@ -370,21 +455,14 @@
       void api(`/jobs/${button.dataset.jd}/status`, { method: "PATCH", body: JSON.stringify({ status }) })
         .catch(error => toast(`Chưa cập nhật được trạng thái JD: ${error.message}`));
     }
-    if (button.dataset.setStatus && button.dataset.candidate) {
-      const candidateItem = candidates.find(item => item.id === button.dataset.candidate);
-      if (candidateItem?.applicationId) {
-        void api(`/applications/${candidateItem.applicationId}/decision`, {
-          method: "POST",
-          body: JSON.stringify({
-            status: decisionMap[button.dataset.setStatus] || "PENDING",
-            reason: "Cập nhật từ Recruit Studio frontend",
-            reason_category: "OTHER",
-          }),
-        }).catch(error => toast(`Chưa lưu được quyết định: ${error.message}`));
-      }
-    }
-  });
 
+  }, true);
+
+  const walkthrough = document.createElement("a");
+  walkthrough.href = "/static/local-test.html";
+  walkthrough.textContent = "Test lu?ng ??y ?? (AI gi? l?p)";
+  walkthrough.style.cssText = "position:fixed;bottom:62px;right:18px;z-index:249;background:var(--surface);padding:10px;border:1px solid var(--line);border-radius:8px";
+  document.body.append(walkthrough);
   installConnectionControl();
   void checkConnection();
 })();

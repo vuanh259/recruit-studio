@@ -1038,7 +1038,10 @@ function matchTier(score){
 }
 function scoreInfo(c){
   let base;let kind;
-  if(isOriginalAi()&&!c.fromPool){
+  if(c.score !== undefined && c.score !== null && !isNaN(Number(c.score)) && Number(c.score) > 0){
+    base = Math.round(Number(c.score));
+    kind = 'Điểm đối chiếu AI';
+  } else if(isOriginalAi()&&!c.fromPool){
     const groups={hung:[96,95,90,92],nam:[88,78,85,75],mai:[72,88,80,68],an:[68,45,75,55]}[c.id];
     const sum=state.weights.reduce((a,b)=>a+b,0);
     base=sum?Math.round(groups.reduce((total,n,i)=>total+n*state.weights[i],0)/sum):null;
@@ -1054,6 +1057,11 @@ function scoreInfo(c){
 function scoreSourceLabel(stateKey){return stateKey==='match'?'AI: phù hợp':stateKey==='warn'?'Cần xác minh':stateKey==='err'?'Chưa có bằng chứng':'Đánh giá thủ công';}
 function reviewLabel(review){return review==='accepted'?'Recruiter xác nhận đúng':review==='rejected'?'Recruiter đánh dấu sai (-6đ)':null;}
 function scoreBreakdownData(c){
+  if(c.server){
+    const criteria=(c.criteria||[]).map(item=>({item,detail:criterionDetails(c,item),review:item.recruiter_review}));
+    const groups=(c.criteria||[]).map(item=>({label:item.label,description:'Ti?u ch? ?? l?u tr?n backend',evidence:item.quote||'Ch?a c? b?ng ch?ng',weight:Number(item.weight)*100,raw:Number(item.score),weighted:Number(item.score)*Number(item.weight)}));
+    return {mode:'server',base:c.baseScore,penalty:Math.max(0,(c.baseScore||0)-(c.score||0)),final:c.score,kind:'?i?m ?? l?u tr?n backend',formula:'T?ng ?i?m ti?u ch? ? tr?ng s?, tr? ?i?u ch?nh c?a recruiter.',groups,criteria};
+  }
   const weights=state.weights||[40,30,15,15];
   const groupsMap={hung:[96,95,90,92],nam:[88,78,85,75],mai:[72,88,80,68],an:[68,45,75,55]};
   const reviews=record(c).reviews||{};
@@ -1087,7 +1095,7 @@ function statusMarkup(c){
 }
 function initials(name){return name.split(' ').slice(-2).map(n=>n[0]).join('');}
 function personMarkup(c){return `<div class="person-cell"><span class="avatar">${escapeHtml(initials(c.name))}</span><div><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.history.text)}</small></div></div>`;}
-function allCriteria(c){if(isOriginalAi()&&!c.fromPool)return [...c.skills,...c.prod,...c.soft].map(x=>({...x}));return requirements().map((line,i)=>({key:'jd_'+i,label:line.replace(/^[-•]\s*/,''),state:'warn',lineIndex:i}));}
+function allCriteria(c){if(c.criteria&&Array.isArray(c.criteria)&&c.criteria.length)return c.criteria.map(x=>({...x}));if(isOriginalAi()&&!c.fromPool)return [...c.skills,...c.prod,...c.soft].map(x=>({...x}));return requirements().map((line,i)=>({key:'jd_'+i,label:line.replace(/^[-•]\s*/,''),state:'warn',lineIndex:i}));}
 function updateSummary(){
   const list=activeCandidates(),approved=list.filter(c=>record(c).status==='approved').length;
   const pendingCount=list.filter(c=>record(c).status==='pending').length;
@@ -1284,7 +1292,7 @@ function exportCandidatesCsv(){
 }
 function poolMatch(p){const terms=keywords(job().body);return terms.length?Math.round(terms.filter(t=>containsWord(p.skills,t)).length/terms.length*100):null;}
 function legacyRenderPool(){const q=normalize(state.poolQuery);const list=talentPool.filter(p=>normalize(p.name+' '+p.skills+' '+p.email).includes(q)).sort((a,b)=>(poolMatch(b)??-1)-(poolMatch(a)??-1));$('pool-rows').innerHTML=list.length?list.map(p=>`<tr><td><strong>${escapeHtml(p.name)}</strong><br><span class="muted small">${escapeHtml(p.email)}</span></td><td><div class="skill-tags">${p.skills.split(',').map(s=>`<span class="tag">${escapeHtml(s.trim())}</span>`).join('')}</div></td><td>${poolMatch(p)===null?'Chưa có từ khóa':poolMatch(p)+'%'}</td><td class="row-actions"><button class="button small-button" data-add-pool="${p.id}" ${state.poolIds.includes(p.id)?'disabled':''}>${state.poolIds.includes(p.id)?'✓ Đã thêm':'Thêm vào đợt'}</button></td></tr>`).join(''):'<tr><td colspan="4" class="empty-state">Không tìm thấy ứng viên.</td></tr>';$('pool-hint').textContent='Đối chiếu với '+(job().title||'JD mới')+' · Tỷ lệ từ khóa, chưa xét kinh nghiệm hoặc ngữ cảnh.';}
-function criterionDetails(c,item){const doc=new DOMParser().parseFromString(c.cv,'text/html');if(isOriginalAi()&&!c.fromPool){const node=doc.getElementById(item.key);const exp=c.explanations[item.key];const terms=keywords(item.label+' '+(exp?.t||''));const matchedLines=requirements().map((line,i)=>({line,i})).filter(({line})=>terms.some(t=>containsWord(line,t))).map(x=>x.i);return {title:exp?.t||item.label.replace(/\s*✓/g,''),reason:exp?.r||(node?'Bằng chứng trong CV: “'+node.textContent+'”. Cần xác minh mức độ đáp ứng khi phỏng vấn.':'Chưa tìm thấy đoạn bằng chứng cho tiêu chí này trong CV. Đây là thông tin còn thiếu, không khẳng định ứng viên không có kỹ năng.'),questions:exp?.q||[{priority:'Trung bình',criterion:item.label.replace(/\s*✓/g,''),question:'Bạn có thể trình bày một dự án cụ thể để làm rõ '+item.label.replace(/\s*✓/g,'')+' không?',reason:'Làm rõ kinh nghiệm thực tế của ứng viên.'}],evidenceIds:node?[item.key]:[],lines:matchedLines};}
+function criterionDetails(c,item){if(item&&item.quote){return {title:item.label,reason:`Bằng chứng trích xuất từ CV: “${item.quote}”`,questions:[{priority:'Cao',criterion:item.label,question:`Bạn hãy chia sẻ kinh nghiệm thực tế về ${item.label} trong các dự án trước đây.`,reason:`Làm rõ mức độ đáp ứng ${item.label}.`}],evidenceIds:[item.key],lines:item.lines||[item.lineIndex||0]};}const doc=new DOMParser().parseFromString(c.cv,'text/html');if(isOriginalAi()&&!c.fromPool){const node=doc.getElementById(item.key);const exp=c.explanations[item.key];const terms=keywords(item.label+' '+(exp?.t||''));const matchedLines=requirements().map((line,i)=>({line,i})).filter(({line})=>terms.some(t=>containsWord(line,t))).map(x=>x.i);return {title:exp?.t||item.label.replace(/\s*✓/g,''),reason:exp?.r||(node?'Bằng chứng trong CV: “'+node.textContent+'”. Cần xác minh mức độ đáp ứng khi phỏng vấn.':'Chưa tìm thấy đoạn bằng chứng cho tiêu chí này trong CV. Đây là thông tin còn thiếu, không khẳng định ứng viên không có kỹ năng.'),questions:exp?.q||[{priority:'Trung bình',criterion:item.label.replace(/\s*✓/g,''),question:'Bạn có thể trình bày một dự án cụ thể để làm rõ '+item.label.replace(/\s*✓/g,'')+' không?',reason:'Làm rõ kinh nghiệm thực tế của ứng viên.'}],evidenceIds:node?[item.key]:[],lines:matchedLines};}
 const line=requirements()[item.lineIndex]||item.label;const terms=keywords(line);const units=[...doc.querySelectorAll('.cv-unit')];const evidence=units.filter(el=>terms.some(t=>containsWord(el.textContent,t)));const matched=terms.filter(t=>containsWord(doc.body.textContent,t));return {title:line.replace(/^[-•]\s*/,''),reason:terms.length?(matched.length?'Tìm thấy từ khóa '+matched.join(', ')+'. Việc trùng từ khóa chưa chứng minh đủ mức độ kinh nghiệm hoặc toàn bộ yêu cầu.':'Chưa thấy từ khóa '+terms.join(', ')+' trong phần hồ sơ được cung cấp. Cần xác minh thêm.'):'Yêu cầu này cần đánh giá thủ công; mock không suy luận số năm, trách nhiệm hoặc kinh nghiệm từ ngữ cảnh.',questions:[{priority:'Cao',criterion:line.replace(/^[-•]\s*/,''),question:'Bạn có thể nêu bằng chứng hoặc dự án gần nhất liên quan đến yêu cầu này không?',reason:'Xác minh năng lực thực tế đối với yêu cầu JD.'}],evidenceIds:evidence.map(el=>el.id),lines:[item.lineIndex]};}
 function criterionStateLabel(item,review){
   if(review==='accepted')return 'Recruiter đã xác nhận đúng';

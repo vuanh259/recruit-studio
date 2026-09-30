@@ -1,6 +1,6 @@
 """Compensate external uploads only after checking the durable DB outcome."""
 
-from src.services.gdrive_service import drive_service
+from src.services.storage_service import storage_service as drive_service
 
 
 def cleanup_upload(conn, drive_file_id: str) -> bool:

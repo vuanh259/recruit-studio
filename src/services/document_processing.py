@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.services.db_utils import execute, one, rows
-from src.services.gdrive_service import drive_service
+from src.services.storage_service import storage_service as drive_service
 
 
 def normalize(text):

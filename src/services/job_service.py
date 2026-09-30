@@ -85,6 +85,19 @@ def analyze_jd(job_id=None, body_text=None, conn=None):
     content = job.body if job else (body_text or "").strip()
     if not content:
         raise HTTPException(422, "JD text is required")
+    from src.config import get_settings
+
+    if get_settings().ai_mode == "demo":
+        from src.services.demo_ai import demo_skills
+
+        skills = demo_skills(content) or ["Python", "SQL"]
+        return JDAnalysisResponse(
+            title=job.title if job else "JD demo",
+            department=job.department if job else None,
+            role_overview=content, required_skills=skills, preferred_skills=[],
+            experience_years="", responsibilities=[],
+            suggested_weights=job.weights if job else WeightsConfig(), criteria_count=len(skills),
+        )
     required, preferred, experience = [], [], []
     for line in content.splitlines():
         line = line.strip().lstrip("-• ")

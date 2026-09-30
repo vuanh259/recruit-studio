@@ -81,6 +81,7 @@ class JDAnalysisResponse(BaseModel):
 # --- Candidate & Application Pipeline Models ---
 class ApplicationListItemResponse(BaseModel):
     application_id: UUID
+    resume_id: UUID | None = None
     candidate_id: UUID
     candidate_name: str
     candidate_email: str

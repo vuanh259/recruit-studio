@@ -26,9 +26,14 @@ app = FastAPI(
 )
 
 settings = get_settings()
+origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
+for default_origin in ("http://localhost:8000", "http://127.0.0.1:8000"):
+    if default_origin not in origins:
+        origins.append(default_origin)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins.split(","),
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -47,4 +52,4 @@ async def frontend():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "env": settings.app_env}
+    return {"status": "ok", "env": settings.app_env, "ai_mode": settings.ai_mode}
