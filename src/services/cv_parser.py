@@ -4,7 +4,9 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
 from src.models.cv import StructuredCV
+from src.services.evidence_validator import validate_cv_evidence
 from src.services.llm import get_llm
+from src.services.text_normalizer import normalize_structured_cv
 
 # Text quá ngắn thường không chứa đủ thông tin để tạo một StructuredCV hữu ích.
 MIN_CV_TEXT_LENGTH = 80
@@ -70,9 +72,15 @@ class CVParser:
         try:
             result = await self._structured_llm.ainvoke(messages)
             # Một số fake/provider trả dict; model_validate giữ một output thống nhất.
-            if isinstance(result, StructuredCV):
-                return result
-            return StructuredCV.model_validate(result)
+            parsed = (
+                result
+                if isinstance(result, StructuredCV)
+                else StructuredCV.model_validate(result)
+            )
+            # Chuẩn hóa skill trước matching và loại evidence không có trong CV nguồn.
+            normalized = normalize_structured_cv(parsed)
+            validated, _issues = validate_cv_evidence(normalized, normalized_text)
+            return validated
         except (ValidationError, TypeError, ValueError) as exc:
             raise CVParsingError(
                 "INVALID_CV_STRUCTURE",

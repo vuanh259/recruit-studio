@@ -62,20 +62,21 @@ async def test_parse_cv_dict_into_structured_cv() -> None:
 
     assert isinstance(result, StructuredCV)
     assert result.personal_info.full_name == "Nguyen Van A"
-    assert result.projects[0].technologies == ["FastAPI", "LangGraph"]
+    assert result.projects[0].technologies == ["fastapi", "langgraph"]
     assert llm.requested_schema is StructuredCV
     assert "tuyệt đối không suy đoán" in runnable.messages[0].content
 
 
 @pytest.mark.asyncio
 async def test_parse_cv_accepts_structured_cv_instance() -> None:
-    """Structured output chuẩn không cần chuyển đổi lại qua dict."""
+    """Structured output chuẩn được giữ dữ liệu nhưng trả bản sao đã xử lý."""
     expected = StructuredCV(professional_summary="Backend Developer")
     parser = CVParser(llm=FakeLLM(FakeStructuredRunnable(response=expected)))
 
     result = await parser.parse(_valid_cv_text())
 
-    assert result is expected
+    assert result == expected
+    assert result is not expected
 
 
 @pytest.mark.asyncio
@@ -122,3 +123,27 @@ async def test_wrap_llm_provider_error() -> None:
 
     assert error.value.code == "CV_PARSE_FAILED"
     assert isinstance(error.value.__cause__, RuntimeError)
+
+
+@pytest.mark.asyncio
+async def test_parse_cv_normalizes_skills_and_filters_evidence() -> None:
+    """Parser trả canonical skill và không giữ evidence không có trong CV nguồn."""
+    runnable = FakeStructuredRunnable(
+        response={
+            "skills": [
+                {
+                    "name": "React.js",
+                    "evidence": [
+                        {"text": "Technical skills include Python, FastAPI and PostgreSQL"},
+                        {"text": "Led a global engineering department"},
+                    ],
+                },
+            ],
+        },
+    )
+
+    result = await CVParser(llm=FakeLLM(runnable)).parse(_valid_cv_text())
+
+    assert result.skills[0].normalized_name == "react"
+    assert len(result.skills[0].evidence) == 1
+    assert "Technical skills" in result.skills[0].evidence[0].text

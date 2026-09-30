@@ -67,13 +67,14 @@ async def test_parse_jd_dict_into_structured_jd() -> None:
 
 @pytest.mark.asyncio
 async def test_parse_jd_accepts_structured_jd_instance() -> None:
-    """Structured output chuẩn được trả thẳng mà không làm mất dữ liệu."""
+    """Structured output chuẩn được giữ dữ liệu nhưng trả bản sao đã xử lý."""
     expected = StructuredJD(job_title="Backend Developer")
     parser = JDParser(llm=FakeLLM(FakeStructuredRunnable(response=expected)))
 
     result = await parser.parse(_valid_jd_text())
 
-    assert result is expected
+    assert result == expected
+    assert result is not expected
 
 
 @pytest.mark.asyncio
@@ -124,3 +125,31 @@ async def test_wrap_llm_provider_error() -> None:
 
     assert error.value.code == "JD_PARSE_FAILED"
     assert isinstance(error.value.__cause__, RuntimeError)
+
+
+@pytest.mark.asyncio
+async def test_parse_jd_normalizes_skills_and_filters_evidence() -> None:
+    """JD parser chuẩn hóa cả must-have/preferred và loại evidence bịa."""
+    runnable = FakeStructuredRunnable(
+        response={
+            "required_skills": [
+                {
+                    "name": "Fast API",
+                    "evidence": [{"text": "Required skills are Python and FastAPI"}],
+                },
+            ],
+            "preferred_skills": [
+                {
+                    "name": "Postgres",
+                    "evidence": [{"text": "Oracle certification is mandatory"}],
+                },
+            ],
+        },
+    )
+
+    result = await JDParser(llm=FakeLLM(runnable)).parse(_valid_jd_text())
+
+    assert result.required_skills[0].normalized_name == "fastapi"
+    assert result.preferred_skills[0].normalized_name == "postgresql"
+    assert len(result.required_skills[0].evidence) == 1
+    assert result.preferred_skills[0].evidence == []
