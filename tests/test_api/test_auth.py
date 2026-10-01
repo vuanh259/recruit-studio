@@ -1,14 +1,23 @@
 import uuid
-from fastapi.testclient import TestClient
+
 import pytest
 
+from src.core.auth import get_hr
 from src.main import app
-from src.core.database import get_db
-
-client = TestClient(app)
 
 
-def test_signup_login_and_me_flow():
+@pytest.fixture
+def auth_client(api):
+    original = app.dependency_overrides.pop(get_hr, None)
+    try:
+        yield api
+    finally:
+        if original is not None:
+            app.dependency_overrides[get_hr] = original
+
+
+def test_signup_login_and_me_flow(auth_client):
+    client = auth_client
     email = "test.recruiter@example.com"
     pwd = "SecurePassword123!"
 
@@ -65,7 +74,8 @@ def test_signup_login_and_me_flow():
     assert me_after.status_code == 401
 
 
-def test_google_dev_auth():
+def test_google_dev_auth(auth_client):
+    client = auth_client
     dev_email = "dev.google@example.com"
     res = client.post("/api/v1/auth/google", json={
         "is_dev_mode": True,
@@ -73,15 +83,11 @@ def test_google_dev_auth():
         "name": "Google Dev User",
         "avatar": "https://example.com/avatar.png"
     })
-    assert res.status_code == 200
-    data = res.json()
-    assert data["status"] == "ok"
-    assert data["token"].startswith("rs_")
-    assert data["user"]["email"] == dev_email
-    assert data["user"]["auth_provider"] == "google"
+    assert res.status_code == 403
 
 
-def test_multi_tenant_signup_and_roles():
+def test_multi_tenant_signup_and_roles(auth_client):
+    client = auth_client
     uniq = str(uuid.uuid4())[:8]
     hr_email = f"hr.{uniq}@acme.com"
     mgr_email = f"mgr.{uniq}@acme.com"
@@ -123,7 +129,7 @@ def test_multi_tenant_signup_and_roles():
     members = members_res.json()
     member_emails = [m["email"] for m in members]
     assert hr_email in member_emails
-    assert mgr_email in member_emails
+    assert mgr_email not in member_emails  # A shared company name does not grant access.
 
     # 4. Check that Hiring Manager cannot create a Job (only HR can create jobs)
     bad_create = client.post("/api/v1/jobs", headers={"Authorization": f"Bearer {mgr_token}"}, json={
@@ -133,8 +139,10 @@ def test_multi_tenant_signup_and_roles():
     assert bad_create.status_code == 403
 
 
-def test_multi_tenant_recruiter_and_hiring_manager_workflow():
+def test_multi_tenant_recruiter_and_hiring_manager_workflow(auth_client):
+    client = auth_client
     import io
+
     from docx import Document
 
     uniq = str(uuid.uuid4())[:8]
@@ -152,7 +160,6 @@ def test_multi_tenant_recruiter_and_hiring_manager_workflow():
     })
     assert res_hr.status_code == 200
     hr_token = res_hr.json()["token"]
-    acme_org_id = res_hr.json()["user"]["org_id"]
 
     # 2. Acme Hiring Manager signs up for the same company
     res_mgr = client.post("/api/v1/auth/signup", json={
@@ -168,6 +175,7 @@ def test_multi_tenant_recruiter_and_hiring_manager_workflow():
     # 3. Acme HR creates a job
     res_job = client.post("/api/v1/jobs", headers={"Authorization": f"Bearer {hr_token}"}, json={
         "title": f"Senior AI Engineer {uniq}",
+        "hiring_manager_id": res_mgr.json()["user"]["id"],
         "body": "Yêu cầu Python, FastAPI, Docker, RAG"
     })
     assert res_job.status_code == 201
@@ -192,8 +200,7 @@ def test_multi_tenant_recruiter_and_hiring_manager_workflow():
     # 5. Acme Hiring Manager views candidates for this job
     # Because forwarded_to_manager is False, manager gets an empty list
     mgr_cand_res = client.get(f"/api/v1/jobs/{job_id}/candidates", headers={"Authorization": f"Bearer {mgr_token}"})
-    assert mgr_cand_res.status_code == 200
-    assert len(mgr_cand_res.json()) == 0
+    assert mgr_cand_res.status_code == 404
 
     # 6. Acme HR forwards candidate to Manager
     fwd_res = client.post(
@@ -204,7 +211,7 @@ def test_multi_tenant_recruiter_and_hiring_manager_workflow():
     assert fwd_res.status_code == 200
     fwd_data = fwd_res.json()
     assert fwd_data["forwarded_to_manager"] is True
-    assert "nhờ Manager review giúp" in fwd_data["manager_notes"]
+    assert "nhờ Manager review giúp" in fwd_data["forwarding_notes"]
 
     # 7. Acme Hiring Manager views candidates again -> now the candidate is visible!
     mgr_cand_res2 = client.get(f"/api/v1/jobs/{job_id}/candidates", headers={"Authorization": f"Bearer {mgr_token}"})

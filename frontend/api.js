@@ -6,6 +6,7 @@
   const statusMap = { OPEN: "active", DRAFT: "paused", PAUSED: "paused", CLOSED: "closed" };
   const decisionMap = { pending: "PENDING", approved: "SHORTLIST", rejected: "REJECT" };
   let connected = false;
+  let viewGeneration = 0;
   let weightTimer = null;
   let busy = false;
   let aiMode = "demo";
@@ -147,6 +148,7 @@
   const localRenderUploads = renderUploads;
   const localNavigate = navigate;
   const pages = new Set(['dashboard','workflow','jds','candidates','approved','results','analytics','pool']);
+  const hmAllowedPages = new Set(['candidates','approved','results','analytics']);
   const initialRoute = window.location ? new URL(window.location.href) : null;
   const initialJobId = initialRoute?.searchParams.get('jd') || state.currentJdId;
   const initialStep = Number(initialRoute?.searchParams.get('step')) || 1;
@@ -160,22 +162,29 @@
     if (state.page === 'workflow') url.searchParams.set('step', state.step);
     if (url.href !== window.location.href) window.history.pushState({}, '', url);
   }
-  navigate = page => { localNavigate(page); updateRoute(); };
+  navigate = page => {
+    if (window.__currentUser?.role === 'HIRING_MANAGER' && !hmAllowedPages.has(page)) page = 'candidates';
+    localNavigate(page);
+    updateRoute();
+  };
   if (window.addEventListener) window.addEventListener('popstate', () => {
     restoringHistory = true;
     const url = new URL(window.location.href);
     const id = url.searchParams.get('jd');
     if (id && id !== state.currentJdId && state.jobs.some(j => j.id === id)) activateJd(id);
     state.step = Math.min(4, Math.max(1, Number(url.searchParams.get('step')) || 1));
-    localNavigate(pages.has(url.pathname.slice(1)) ? url.pathname.slice(1) : 'dashboard');
+    let target = pages.has(url.pathname.slice(1)) ? url.pathname.slice(1) : 'dashboard';
+    if (window.__currentUser?.role === 'HIRING_MANAGER' && !hmAllowedPages.has(target)) target = 'candidates';
+    localNavigate(target);
     restoringHistory = false;
   });
 
   // IndexedDB preserves selected File objects across reloads, before any server upload.
   async function draftStore(mode, work) {
-    if (!window.indexedDB) return;
+    if (!window.indexedDB || !currentUser?.id) return;
+    const ownerId = currentUser.id;
     const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('recruit-studio-cv-drafts', 1);
+      const request = indexedDB.open(`recruit-studio-cv-drafts:${ownerId}`, 1);
       request.onupgradeneeded = () => request.result.createObjectStore('files', {keyPath:'key'});
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -190,12 +199,16 @@
       });
     } finally { db.close(); }
   }
-  const draftReady = draftStore('readonly', store => store.getAll()).then(rows => {
+  async function loadAccountDrafts() {
+    const ownerId = currentUser?.id;
+    const rows = await draftStore('readonly', store => store.getAll());
+    if (ownerId !== currentUser?.id) return;
+    pendingFiles.clear(); draftUploads.clear();
     for (const row of rows || []) {
       pendingFiles.set(row.key, row.file);
       if (row.upload) draftUploads.set(row.key, row.upload);
     }
-  }).catch(fail);
+  }
   function restoreDrafts(id) {
     state.files = [...pendingFiles].filter(([key]) => key.startsWith(id + ':')).map(([key, file]) => ({key,name:file.name,size:file.size,status:'queued',upload:draftUploads.get(key)}));
   }
@@ -227,7 +240,9 @@
   }
 
   async function loadTalentPool() {
+    const generation = viewGeneration;
     const rows = await api("/talent-pool");
+    if (generation !== viewGeneration) return;
     talentPool.splice(0, talentPool.length, ...rows.map(p => ({...p,
       previousRole: p.previous_role, lastApplied: p.last_applied,
       history: `Ứng tuyển ${p.previous_role || "đợt trước"} · Đã loại`, server: true,
@@ -252,7 +267,10 @@
     const saved = await api(isServerId(current.id) ? `/jobs/${current.id}` : "/jobs", {
       method: isServerId(current.id) ? "PUT" : "POST", body: JSON.stringify(payload),
     });
-    current.id = saved.id; current.server = true; current.updatedAt = saved.updated_at;
+    const mapped = mapJob(saved);
+    Object.assign(current, mapped);
+    current.server = true;
+    current.localEdits = false;
     state.currentJdId = saved.id;
     save();
     return current;
@@ -528,20 +546,54 @@
     result.updatedAt = questions.at(-1)?.updated_at;
     result.candidateName = item.name;
     result.jobTitle = job()?.title;
+    const scored = [1, 2, 3].flatMap(l => result.levelScores[l] || []).filter(s => s >= 1 && s <= 5);
+    if (scored.length) {
+      item.interviewScore = scored.reduce((a, b) => a + b, 0) / scored.length;
+    }
   }
 
   const localQuestionSets = buildInterviewQuestionSets;
   buildInterviewQuestionSets = c => c.serverQuestions || localQuestionSets(c);
+  let profileOpenVersion = 0;
+  async function prepareCandidateView(id) {
+    if (busy) return null;
+    const version = ++profileOpenVersion;
+    const generation = viewGeneration;
+    const item = candidate(id);
+    if (!item) return null;
+    if (item.server && item.jobId && item.jobId !== state.currentJdId) {
+      if (!state.jobs.some(j => j.id === item.jobId)) return null;
+      localActivateJd(item.jobId);
+      restoreDrafts(item.jobId);
+      state.hmViewingJd = item.jobId;
+      updateRoute();
+      await Promise.all([loadCandidates(item.jobId), fetchCriteria(job())]);
+    } else if (item.server && item.jobId) {
+      await loadCandidates(item.jobId);
+    }
+    if (version !== profileOpenVersion || generation !== viewGeneration || (item.jobId && item.jobId !== state.currentJdId)) return null;
+    return candidate(id);
+  }
+  const localOpenCv = openCv;
+  openCv = async id => {
+    try {
+      if (await prepareCandidateView(id)) localOpenCv(id);
+    } catch (error) { fail(error); }
+  };
   const localOpenInterview = openInterview;
   openInterview = async id => {
-    const c = candidate(id);
+    let c;
+    try { c = await prepareCandidateView(id); } catch (error) { fail(error); return; }
+    if (!c) return;
     if (!c?.server) return localOpenInterview(id);
     if (c.serverQuestions && (c.serverQuestions[1]?.length || c.serverQuestions[2]?.length || c.serverQuestions[3]?.length)) {
       localOpenInterview(id);
       return;
     }
     try {
-      const rows = await api(`/applications/${c.applicationId}/interviews/generate`, {method: "POST"});
+      const rows = currentUser?.role === 'HIRING_MANAGER'
+        ? await api(`/applications/${c.applicationId}/interviews`)
+        : await api(`/applications/${c.applicationId}/interviews/generate`, {method: "POST"});
       applyInterviewRecords(c, rows);
       localOpenInterview(id);
       persistCachedSnapshot();
@@ -558,7 +610,15 @@
     question.score = score;
     try {
       await api(`/interviews/${question.id}/score`, {method: "PUT", body: JSON.stringify({score})});
+      const allQuestions = [1, 2, 3].flatMap(lvl => c.serverQuestions?.[lvl] || []);
+      const scored = allQuestions.filter(q => q && q.score >= 1 && q.score <= 5);
+      if (scored.length > 0) {
+        c.interviewScore = scored.reduce((sum, q) => sum + Number(q.score), 0) / scored.length;
+      }
       persistCachedSnapshot();
+      if (typeof renderCandidates === "function") renderCandidates();
+      if (typeof renderCandidateHub === "function") renderCandidateHub();
+      if (typeof renderApproved === "function") renderApproved();
     } catch (error) {
       question.score = previousScore;
       localScore(index, previousScore);
@@ -682,8 +742,17 @@
   function updateUserUI(user) {
     currentUser = user;
     window.__currentUser = user;
+    state.role = user?.role || "RECRUITER";
     const isAuth = Boolean(user);
     const isHM = user?.role === "HIRING_MANAGER";
+    document.body.classList.toggle?.("hm-role", isHM);
+    if (isHM && !hmAllowedPages.has(state.page)) { navigate("candidates"); }
+    const roleSelect = document.getElementById("profile-role-select");
+    if (roleSelect) { roleSelect.value = user?.role || "RECRUITER"; roleSelect.disabled = !user || !["RECRUITER","HIRING_MANAGER"].includes(user.role); }
+    const accountId = document.getElementById("profile-account-id");
+    if (accountId) accountId.value = user?.id || "";
+    const devButton = document.getElementById("auth-google-dev-btn");
+    if (devButton) devButton.hidden = true;
     const roleLabel = isHM ? "Hiring Manager" : (user?.role === "ADMIN" ? "Admin" : "Recruiter");
     const workspaceName = user?.org_name || "Recruit Studio";
     const displayName = user?.full_name || (user?.email ? user.email.split("@")[0] : "");
@@ -692,7 +761,7 @@
     // 1. Sidebar profile trigger & menu
     const sbAvatar = document.getElementById("sidebar-user-avatar");
     if (sbAvatar) {
-      if (user?.avatar_url) sbAvatar.innerHTML = `<img src="${user.avatar_url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`;
+      if (user?.avatar_url) sbAvatar.innerHTML = `<img src="${escapeHtml(user.avatar_url)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`;
       else sbAvatar.textContent = isAuth ? inits : "?";
     }
     const sbName = document.getElementById("sidebar-user-name");
@@ -702,7 +771,7 @@
 
     const menuAvatar = document.getElementById("sidebar-menu-avatar");
     if (menuAvatar) {
-      if (user?.avatar_url) menuAvatar.innerHTML = `<img src="${user.avatar_url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`;
+      if (user?.avatar_url) menuAvatar.innerHTML = `<img src="${escapeHtml(user.avatar_url)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`;
       else menuAvatar.textContent = isAuth ? inits : "?";
     }
     const menuName = document.getElementById("sidebar-menu-name");
@@ -724,9 +793,9 @@
     if (topbarContainer) {
       if (isAuth) {
         topbarContainer.innerHTML = `
-          <div class="topbar-user-pill" id="topbar-user-pill" title="${user.email || ''}">
-            <span class="topbar-user-avatar">${user.avatar_url ? `<img src="${user.avatar_url}" alt="">` : inits}</span>
-            <span class="topbar-user-name">${displayName || "Recruiter"} <small style="opacity:0.75">(${roleLabel})</small></span>
+          <div class="topbar-user-pill" id="topbar-user-pill" title="${escapeHtml(user.email || '')}">
+            <span class="topbar-user-avatar">${user.avatar_url ? `<img src="${escapeHtml(user.avatar_url)}" alt="">` : inits}</span>
+            <span class="topbar-user-name">${escapeHtml(displayName || "Recruiter")} <small style="opacity:0.75">(${roleLabel})</small></span>
           </div>
           <button type="button" class="topbar-auth-logout" id="topbar-auth-logout" title="Đăng xuất">Đăng xuất</button>
         `;
@@ -761,7 +830,7 @@
       t.setAttribute?.("aria-selected", active ? "true" : "false");
     });
     const nameField = document.getElementById("auth-field-name");
-    const companyField = document.getElementById("auth-field-company");
+
     const roleField = document.getElementById("auth-field-role");
     const titleEl = document.getElementById("auth-modal-title");
     const descEl = document.getElementById("auth-modal-desc");
@@ -771,14 +840,14 @@
 
     if (tab === "signup") {
       if (nameField) nameField.hidden = false;
-      if (companyField) companyField.hidden = false;
+
       if (roleField) roleField.hidden = false;
       if (titleEl) titleEl.textContent = "Tạo tài khoản Recruiter / Hiring Manager";
-      if (descEl) descEl.textContent = "Đăng ký tài khoản theo công ty để bắt đầu cộng tác tuyển dụng.";
+      if (descEl) descEl.textContent = "Đăng ký tài khoản để bắt đầu cộng tác tuyển dụng.";
       if (submitBtn) submitBtn.textContent = "Tạo tài khoản";
     } else {
       if (nameField) nameField.hidden = true;
-      if (companyField) companyField.hidden = true;
+
       if (roleField) roleField.hidden = true;
       if (titleEl) titleEl.textContent = "Đăng nhập Recruit Studio";
       if (descEl) descEl.textContent = "Đăng nhập để đồng bộ dữ liệu tuyển dụng và bảo mật phiên làm việc.";
@@ -824,18 +893,72 @@
     if (alertEl) alertEl.hidden = true;
   }
 
+  async function switchWorkingRole(role) {
+    if (busy || !currentUser || !["RECRUITER", "HIRING_MANAGER"].includes(role)) {
+      updateUserUI(currentUser); return;
+    }
+    if (document.querySelector('dialog[open]')) {
+      toast("Hãy lưu hoặc đóng hộp thoại đang mở trước khi đổi vai trò."); updateUserUI(currentUser); return;
+    }
+    await operation("Đang đổi chế độ làm việc…", async () => {
+      // Keep local JD drafts and selection separately for each role.
+      save(true);
+      const previous = currentUser.role;
+      const viewKey = r => `recruit-role-view:${currentUser.id}:${r}`;
+      sessionStorage.setItem(viewKey(previous), JSON.stringify({jobs:state.jobs, currentJdId:state.currentJdId, step:state.step}));
+      const user = await api('/auth/role', {method:'PATCH', body:JSON.stringify({role})});
+      viewGeneration += 1;
+      updateUserUI(user);
+      candidateLoadVersions.clear(); candidateCache.clear();
+      sessionStorage.removeItem('recruit-studio-candidates');
+      getStorage()?.removeItem(SNAPSHOT_KEY);
+      candidates.splice(0); talentPool.splice(0);
+      state.jobs = [emptyJob()]; state.currentJdId = "local-draft";
+      state.sampleIds = []; state.poolIds = []; state.files = [];
+      state.records = {}; state.interviewResults = {}; state.step = 1; state.hmViewingJd = null;
+      let previousView;
+      try { previousView = JSON.parse(sessionStorage.getItem(viewKey(role)) || 'null'); } catch { /* No view saved. */ }
+      if (previousView) state.currentJdId = previousView.currentJdId;
+      await loadJobs(); await loadTalentPool();
+      if (role === 'HIRING_MANAGER') {
+        await loadManagerInbox();
+      }
+      if (role === 'RECRUITER' && previousView) {
+        for (const draft of previousView.jobs || []) {
+          const existing = state.jobs.find(j=>j.id===draft.id);
+          if (existing && (draft.localEdits || !isServerId(draft.id))) {
+            Object.assign(existing, {title:draft.title, team:draft.team, body:draft.body,
+              criteriaDraft:draft.criteriaDraft, criteriaConfirmed:draft.criteriaConfirmed,
+              confirmedBody:draft.confirmedBody, localEdits:draft.localEdits});
+          } else if (!existing && !isServerId(draft.id)) state.jobs.push(draft);
+        }
+      }
+      state.role = role;
+      state.step = role === 'HIRING_MANAGER' ? 4 : (previousView?.step || 1);
+      syncJobFields(); navigate(role === 'HIRING_MANAGER' ? 'candidates' : 'dashboard'); refreshViews();
+      persistCachedSnapshot();
+      toast(`Đã chuyển sang ${role === 'HIRING_MANAGER' ? 'Hiring Manager' : 'HR'}. Dữ liệu đã lưu được giữ nguyên.`);
+    });
+    updateUserUI(currentUser);
+  }
+  document.getElementById('profile-role-select')?.addEventListener('change', event => {
+    void switchWorkingRole(event.target.value);
+  });
+
   async function handleLogout() {
     try {
       if (token()) {
         await api("/auth/logout", { method: "POST" }).catch(() => {});
       }
     } finally {
+      viewGeneration += 1; connected = false;
       sessionStorage.removeItem(TOKEN_KEY);
       candidateCache.clear();
       sessionStorage.removeItem("recruit-studio-candidates");
       const storage = getStorage();
       if (storage) storage.removeItem(SNAPSHOT_KEY);
       currentUser = null;
+      pendingFiles.clear(); draftUploads.clear();
       candidates.splice(0); talentPool.splice(0);
       state.jobs = [emptyJob()]; state.currentJdId = "local-draft";
       state.sampleIds = []; state.poolIds = []; state.files = [];
@@ -868,7 +991,7 @@
     }
   }
 
-  async function submitSignup(email, password, fullName, companyName, role) {
+  async function submitSignup(email, password, fullName, role) {
     const submitBtn = document.getElementById("auth-submit-btn");
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Đang tạo tài khoản…"; }
     try {
@@ -878,7 +1001,7 @@
           email: email.trim(),
           password,
           full_name: fullName.trim(),
-          company_name: (companyName || "").trim() || null,
+          company_name: null,
           role: role || "RECRUITER",
         }),
       });
@@ -952,9 +1075,9 @@
         }
 
         if (currentAuthTab === "signup") {
-          const companyName = document.getElementById("auth-input-company")?.value || "";
+
           const role = document.querySelector('input[name="auth-role"]:checked')?.value || "RECRUITER";
-          await submitSignup(email, password, fullName, companyName, role);
+          await submitSignup(email, password, fullName, role);
         } else {
           await submitLogin(email, password);
         }
@@ -1040,7 +1163,18 @@
 
   async function preloadAllData() {
     await Promise.all([loadJobs(), loadTalentPool()]);
-    // Fetch other JD details on demand instead of flooding the database.
+    if (currentUser?.role === 'HIRING_MANAGER') await loadManagerInbox();
+  }
+
+  async function loadManagerInbox() {
+    const generation = viewGeneration;
+    const queue = state.jobs.filter(j => isServerId(j.id) && j.id !== state.currentJdId);
+    await Promise.all(Array.from({length: Math.min(3, queue.length)}, async () => {
+      while (queue.length && generation === viewGeneration) {
+        await loadCandidates(queue.shift().id, false);
+      }
+    }));
+    if (generation === viewGeneration) refreshViews();
   }
 
   async function checkConnection() {
@@ -1072,7 +1206,7 @@
       currentUser = me && (me.email || me.id) ? me : { full_name: "Recruiter Admin", role: "RECRUITER" };
       setConnection("online", `Đã kết nối · ${currentUser.full_name || "Recruiter"}`);
       updateUserUI(currentUser);
-      await draftReady;
+      await loadAccountDrafts();
       await preloadAllData();
     } catch (error) {
       connected = false;
@@ -1109,6 +1243,12 @@
     return {
       id: item.id,
       title: item.title,
+      hiringManagerId: item.hiring_manager_id || null,
+      hiringManagerName: item.hiring_manager_name || "",
+      hiringManagerEmail: item.hiring_manager_email || "",
+      recruiterId: item.recruiter_id || null,
+      recruiterName: item.recruiter_name || "",
+      recruiterEmail: item.recruiter_email || "",
       team: [item.department, item.hiring_manager].filter(Boolean).join(" · "),
       body: item.body || "",
       status: statusMap[item.status] || "paused",
@@ -1128,7 +1268,9 @@
   }
 
   async function loadJobs() {
+    const generation = viewGeneration;
     const items = await api("/jobs");
+    if (generation !== viewGeneration) return;
     if (!Array.isArray(items)) throw new Error("Invalid jobs response");
     if (!items.length) {
       state.jobs = [emptyJob()]; state.currentJdId = "local-draft";
@@ -1187,21 +1329,31 @@
       id: item.application_id, candidateId: item.candidate_id, applicationId: item.application_id, resumeId: item.resume_id,
       name: item.candidate_name, email: item.candidate_email, status,
       score: raw == null ? null : Number(raw), baseScore: detail.fit_score ?? item.fit_score,
-      history: { text: `Ứng tuyển ${item.job_title}`, type: "history" },
+      history: { text: `Ứng tuyển ${item.job_title}${item.sender_name || item.sender_email ? ` · HR gửi: ${item.sender_name || item.sender_email} (${item.sender_email || item.forwarded_by_user_id}) · ${new Date(item.forwarded_at).toLocaleString("vi-VN")}${item.forwarding_notes ? ` · Ghi chú HR: ${item.forwarding_notes}` : ""}` : ""}`, type: "history" },
       gaps: (detail.gaps || []).join(" · ") || "Chưa có khoảng trống được ghi nhận.",
       criteria, skills: criteria.filter(c => c.category === "SKILL"), prod: [], soft: [],
       cv: cvHtml,
       _plainText: (detail.cv_text || "").replace(/<[^>]*>/g, " ").trim(),
+      forwardingNotes: item.forwarding_notes || "",
       forwardedToManager: !!(item.forwarded_to_manager ?? detail.forwarded_to_manager),
       managerDecision: item.manager_decision ?? detail.manager_decision ?? "PENDING",
       managerNotes: item.manager_notes ?? detail.manager_notes ?? "",
       managerReviewedAt: item.manager_reviewed_at ?? detail.manager_reviewed_at ?? null,
+      interviewScore: item.interview_score != null ? Number(item.interview_score) : null,
+      interviewAnswered: Number(item.interview_answered || 0),
+      interviewStatus: item.interview_status || null,
+      senderName: item.sender_name || "",
+      senderEmail: item.sender_email || "",
+      recipientName: item.recipient_name || "",
+      recipientEmail: item.recipient_email || "",
+      forwardedAt: item.forwarded_at || null,
       detail, server: true,
     };
   }
 
-  async function loadCandidates(jobId) {
+  async function loadCandidates(jobId, hydrate = true) {
     if (!connected || !isServerId(jobId)) return;
+    const generation = viewGeneration;
     const version = (candidateLoadVersions.get(jobId) || 0) + 1;
     candidateLoadVersions.set(jobId, version);
     if (state.currentJdId === jobId && candidateCache.has(jobId) && !state.sampleIds.length) {
@@ -1219,11 +1371,11 @@
       paintCandidates(jobId, items.map(mapCandidate));
     }
     await Promise.all(items.map(async item => {
-      if (item.fit_score != null) {
+      if (hydrate && item.fit_score != null) {
         item.detail = await api(`/applications/${item.application_id}/screening`);
       }
     }));
-    if (version !== candidateLoadVersions.get(jobId)) return;
+    if (generation !== viewGeneration || version !== candidateLoadVersions.get(jobId)) return;
     const mapped = items.map(mapCandidate);
     for (const item of mapped) {
       item.jobId = jobId;
@@ -1282,10 +1434,15 @@
   }
 
   function jobPayload(title, team, body, status) {
+    let defaultManager = null;
+    try {
+      if (currentUser?.id) defaultManager = localStorage.getItem(`default_hiring_manager:${currentUser.id}`);
+    } catch { /* Optional browser storage. */ }
     return {
       title,
       department: team || null,
       hiring_manager: null,
+      hiring_manager_id: isServerId(job()?.id) ? (job()?.hiringManagerId ?? null) : (job()?.hiringManagerId || defaultManager || null),
       body,
       status: { active: "OPEN", paused: "PAUSED", closed: "CLOSED" }[status] || "OPEN",
     };
@@ -1308,7 +1465,12 @@
       const editing = state.jobs.find(item => item.id === editingJdId);
       const method = editing && isServerId(editing.id) ? "PUT" : "POST";
       const path = method === "PUT" ? `/jobs/${editing.id}` : "/jobs";
-      const savedJob = await api(path, { method, body: JSON.stringify(jobPayload(title, team, body, status)) });
+      const payload = jobPayload(title, team, body, status);
+      payload.hiring_manager_id = $("jd-edit-manager-id").value.trim() || null;
+      const savedJob = await api(path, { method, body: JSON.stringify(payload) });
+      if (payload.hiring_manager_id && currentUser?.id) {
+        try { localStorage.setItem(`default_hiring_manager:${currentUser.id}`, savedJob.hiring_manager_id || payload.hiring_manager_id); } catch {}
+      }
       const mapped = mapJob(savedJob);
       if (editing) Object.assign(editing, mapped);
       else state.jobs.push(mapped);
@@ -1458,6 +1620,22 @@
   }, true);
 
   document.addEventListener("click", event => {
+    const hmCard = event.target.closest("[data-hm-select-jd]");
+    if (hmCard && hmCard.dataset && hmCard.dataset.hmSelectJd) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const targetJobId = hmCard.dataset.hmSelectJd;
+      state.hmViewingJd = targetJobId;
+      if (typeof activateJd === "function") activateJd(targetJobId);
+      if (typeof renderCandidateHub === "function") renderCandidateHub();
+      return;
+    }
+    const hmBack = event.target.closest("#hm-back-to-catalog");
+    if (hmBack && hmBack.id === "hm-back-to-catalog") {
+      event.preventDefault(); event.stopImmediatePropagation();
+      state.hmViewingJd = null;
+      if (typeof renderCandidateHub === "function") renderCandidateHub();
+      return;
+    }
     const button = event.target.closest("button");
     if (!button) return;
     const isMutationAction = button.dataset.action === "confirm-jd" ||
@@ -1556,22 +1734,17 @@
       const c = (typeof candidate === "function" ? candidate(candId) : null) || candidates.find(item => item.id === candId || item.applicationId === candId);
       if (!c) { toast("Không tìm thấy thông tin ứng viên."); return; }
 
+      const receiver = job()?.hiringManagerName || job()?.hiringManagerEmail || job()?.hiringManagerId || "chưa cấu hình";
       const promptMsg = c.forwardedToManager
-        ? `Cập nhật ghi chú gửi Hiring Manager cho ứng viên “${c.name}”:`
-        : `Chuyển hồ sơ “${c.name}” sang Hiring Manager để đánh giá.\nNhập ghi chú hoặc yêu cầu đánh giá đính kèm (tùy chọn):`;
-      const notes = window.prompt(promptMsg, c.managerNotes || "");
+        ? `Gửi lại đến ${receiver}; ghi chú cho ứng viên “${c.name}”:`
+        : `Chuyển hồ sơ “${c.name}” đến ${receiver} để đánh giá.\nNhập ghi chú hoặc yêu cầu đánh giá đính kèm (tùy chọn):`;
+      const notes = window.prompt(promptMsg, c.forwardingNotes || "");
       if (notes === null) return;
 
       const trimmedNotes = notes.trim();
 
-      if (!connected || !c.server) {
-        c.forwardedToManager = true;
-        c.managerNotes = trimmedNotes;
-        if (typeof renderCv === "function" && selectedId) renderCv();
-        if (typeof renderCandidates === "function") renderCandidates();
-        toast(`Đã chuyển tiếp hồ sơ “${c.name}” cho Hiring Manager.`);
-        return;
-      }
+      if (!connected || !c.server) { toast("Đăng nhập và lưu hồ sơ trước khi gửi."); return; }
+      if (!job()?.hiringManagerId) { toast("Mở Sửa JD và cấu hình ID Hiring Manager trước khi gửi."); return; }
 
       void operation("Đang chuyển tiếp hồ sơ sang Hiring Manager…", async () => {
         const appId = c.applicationId || c.id;
@@ -1579,20 +1752,85 @@
           method: "POST",
           body: JSON.stringify({ notes: trimmedNotes || undefined }),
         });
+        await loadCandidates(state.currentJdId);
         c.forwardedToManager = true;
-        c.managerNotes = res.manager_notes || trimmedNotes;
+        c.forwardingNotes = trimmedNotes;
+        c.recipientName = res.recipient_name || job()?.hiringManagerName || "";
+        c.recipientEmail = res.recipient_email || job()?.hiringManagerEmail || "";
+        c.forwardedAt = res.forwarded_at || new Date().toISOString();
+        c.managerNotes = res.manager_notes || "";
         const cached = candidateCache.get(state.currentJdId);
         if (cached) {
           const item = cached.find(x => x.id === c.id || x.applicationId === c.id);
           if (item) {
             item.forwardedToManager = true;
+            item.forwardingNotes = c.forwardingNotes;
+            item.recipientName = c.recipientName;
+            item.recipientEmail = c.recipientEmail;
+            item.forwardedAt = c.forwardedAt;
             item.managerNotes = c.managerNotes;
           }
         }
         if (typeof renderCv === "function" && selectedId) renderCv();
         if (typeof renderCandidates === "function") renderCandidates();
+        if (typeof renderCandidateHub === "function") renderCandidateHub();
+        if (typeof renderApproved === "function") renderApproved();
         persistCachedSnapshot();
         toast(`Đã chuyển tiếp hồ sơ “${c.name}” cho Hiring Manager thành công.`);
+      });
+      return;
+    }
+    if (button.dataset?.action === "interview-forward" || button.id === "interview-forward-btn") {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const candId = interviewCandidateId || selectedId;
+      const c = (typeof candidate === "function" ? candidate(candId) : null) || candidates.find(item => item.id === candId || item.applicationId === candId);
+      if (!c) { toast("Không tìm thấy thông tin ứng viên để chuyển tiếp."); return; }
+
+      const receiver = job()?.hiringManagerName || job()?.hiringManagerEmail || job()?.hiringManagerId || "chưa cấu hình";
+      const defaultNote = c.forwardingNotes || (c.interviewScore != null ? `Điểm phỏng vấn: ${c.interviewScore.toFixed(1)}/5` : "");
+      const promptMsg = c.forwardedToManager
+        ? `Gửi lại hồ sơ và kết quả phỏng vấn đến ${receiver}; ghi chú cho ứng viên “${c.name}”:`
+        : `Chuyển thẳng hồ sơ “${c.name}” cùng kết quả phỏng vấn đến ${receiver} để đánh giá.\nNhập ghi chú hoặc yêu cầu đánh giá đính kèm (tùy chọn):`;
+      const notes = window.prompt(promptMsg, defaultNote);
+      if (notes === null) return;
+
+      const trimmedNotes = notes.trim();
+
+      if (!connected || !c.server) { toast("Đăng nhập và lưu hồ sơ trước khi gửi."); return; }
+      if (!job()?.hiringManagerId) { toast("Mở Sửa JD và cấu hình ID Hiring Manager trước khi gửi."); return; }
+
+      void operation("Đang chuyển thẳng hồ sơ sang Hiring Manager…", async () => {
+        const appId = c.applicationId || c.id;
+        const res = await api(`/applications/${appId}/forward`, {
+          method: "POST",
+          body: JSON.stringify({ notes: trimmedNotes || undefined }),
+        });
+        await loadCandidates(state.currentJdId);
+        c.forwardedToManager = true;
+        c.forwardingNotes = trimmedNotes;
+        c.recipientName = res.recipient_name || job()?.hiringManagerName || "";
+        c.recipientEmail = res.recipient_email || job()?.hiringManagerEmail || "";
+        c.forwardedAt = res.forwarded_at || new Date().toISOString();
+        c.managerNotes = res.manager_notes || "";
+        const cached = candidateCache.get(state.currentJdId);
+        if (cached) {
+          const item = cached.find(x => x.id === c.id || x.applicationId === c.id);
+          if (item) {
+            item.forwardedToManager = true;
+            item.forwardingNotes = c.forwardingNotes;
+            item.recipientName = c.recipientName;
+            item.recipientEmail = c.recipientEmail;
+            item.forwardedAt = c.forwardedAt;
+            item.managerNotes = c.managerNotes;
+          }
+        }
+        if (typeof closeInterview === "function") closeInterview();
+        if (typeof renderCv === "function" && selectedId) renderCv();
+        if (typeof renderCandidates === "function") renderCandidates();
+        if (typeof renderCandidateHub === "function") renderCandidateHub();
+        if (typeof renderApproved === "function") renderApproved();
+        persistCachedSnapshot();
+        toast(`Đã chuyển thẳng hồ sơ “${c.name}” cho Hiring Manager thành công.`);
       });
       return;
     }
@@ -1606,22 +1844,7 @@
       const notes = notesEl ? notesEl.value.trim() : "";
       const nextRecruiterStatus = decision === "ACCEPTED" ? "approved" : "rejected";
 
-      if (!connected || !c.server) {
-        c.managerDecision = decision;
-        c.managerNotes = notes;
-        c.managerReviewedAt = new Date().toISOString();
-        c.status = nextRecruiterStatus;
-        if (typeof record === "function") {
-          const r = record(c);
-          if (r) r.status = nextRecruiterStatus;
-        }
-        if (typeof renderCv === "function" && selectedId) renderCv();
-        if (typeof renderCandidates === "function") renderCandidates();
-        if (typeof renderApproved === "function") renderApproved();
-        if (typeof updateSummary === "function") updateSummary();
-        toast(decision === "ACCEPTED" ? `Đã duyệt phỏng vấn ứng viên “${c.name}”.` : `Đã từ chối hồ sơ ứng viên “${c.name}”.`);
-        return;
-      }
+      if (!connected || !c.server) { toast("Cần kết nối backend để lưu đánh giá."); return; }
 
       void operation("Đang lưu đánh giá của Hiring Manager…", async () => {
         const appId = c.applicationId || c.id;
@@ -1652,7 +1875,25 @@
         if (typeof renderApproved === "function") renderApproved();
         if (typeof updateSummary === "function") updateSummary();
         persistCachedSnapshot();
-        toast(decision === "ACCEPTED" ? `✓ Đã duyệt phỏng vấn ứng viên “${c.name}”.` : `✕ Đã từ chối hồ sơ ứng viên “${c.name}”.`);
+        toast(decision === "ACCEPTED" ? `✓ Đã duyệt để tuyển ứng viên “${c.name}”. HR sẽ nhận được kết quả để dừng tuyển tiếp.` : `✕ Đã từ chối hồ sơ ứng viên “${c.name}”.`);
+      });
+      return;
+    }
+    if (button.dataset.action === "pause-jd-status") {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const currentJob = job();
+      if (!currentJob) return;
+      void operation("Đang tạm dừng đợt tuyển…", async () => {
+        await api(`/jobs/${currentJob.id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: "PAUSED" }),
+        });
+        currentJob.status = "paused";
+        if (typeof renderJdLibrary === "function") renderJdLibrary();
+        if (typeof updateSummary === "function") updateSummary();
+        if (typeof syncJobFields === "function") syncJobFields();
+        persistCachedSnapshot();
+        toast(`Đã chuyển vị trí “${currentJob.title}” sang trạng thái Tạm dừng tuyển.`);
       });
       return;
     }
@@ -1670,14 +1911,38 @@
 
   }, true);
 
+  let hmSearchTimer = null;
   document.addEventListener("input", event => {
+    if (event.target && event.target.id === "jd-edit-manager-id") {
+      clearTimeout(hmSearchTimer);
+      const val = event.target.value.trim();
+      const datalist = document.getElementById("hm-suggestions");
+      if (!datalist) return;
+      if (!val || val.length < 2) {
+        datalist.innerHTML = "";
+        return;
+      }
+      hmSearchTimer = setTimeout(async () => {
+        try {
+          const users = await api(`/auth/users/search?q=${encodeURIComponent(val)}`);
+          if (Array.isArray(users)) {
+            datalist.innerHTML = users
+              .map(u => `<option value="${escapeHtml(u.email)}">${escapeHtml(u.full_name)} (${escapeHtml(u.role)})</option>`)
+              .join("");
+          }
+        } catch (_) {
+          // silently ignore suggestions errors
+        }
+      }, 250);
+      return;
+    }
     const field = event.target.dataset.criteriaField;
     if (field && job()?.criteriaDraft) {
       job().criteriaDraft[field] = event.target.textContent.split(";").map(s => s.trim()).filter(Boolean);
       job().criteriaConfirmed = false;
     }
     if (["job-title", "job-body"].includes(event.target.id)) {
-      job().criteriaConfirmed = false; job().criteriaDraft = null;
+      job().criteriaConfirmed = false; job().criteriaDraft = null; job().localEdits = true;
     }
   }, true);
 

@@ -1,8 +1,9 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from src.core.auth import get_current_user_optional, get_hr
+from src.core.access import require_application
+from src.core.auth import get_authenticated_user, get_hr
 from src.core.database import get_db
 from src.models.schemas import (
     ApplicationListItemResponse,
@@ -14,6 +15,7 @@ from src.models.schemas import (
     RecruiterDecisionResponse,
 )
 from src.services import screening_service, talent_pool_service
+from src.services.db_utils import rows
 
 router = APIRouter(tags=["Candidates & Pipeline"])
 
@@ -24,7 +26,7 @@ def get_job_candidates(
     status: str | None = Query(None),
     search: str | None = Query(None),
     conn=Depends(get_db, scope="function"),
-    current_user=Depends(get_current_user_optional),
+    current_user=Depends(get_authenticated_user),
 ):
     return screening_service.list_applications_for_job(job_id, status, search, conn, current_user)
 
@@ -55,7 +57,7 @@ def submit_manager_decision(
     application_id: UUID,
     payload: ManagerDecisionRequest,
     conn=Depends(get_db, scope="function"),
-    current_user=Depends(get_current_user_optional),
+    current_user=Depends(get_authenticated_user),
 ):
     """Hiring Manager gửi quyết định và nhận xét đánh giá ứng viên."""
     actor_id = current_user["id"] if current_user else "00000000-0000-0000-0000-000000000001"
@@ -63,5 +65,14 @@ def submit_manager_decision(
 
 
 @router.post("/jobs/{job_id}/applications")
-def attach_existing_cv(job_id: UUID, payload: AttachResumeRequest, conn=Depends(get_db, scope="function")):
+def attach_existing_cv(job_id: UUID, payload: AttachResumeRequest, conn=Depends(get_db, scope="function"), current_user=Depends(get_authenticated_user)):
+    source_apps = rows(conn, "SELECT id FROM job_applications WHERE resume_id=%s", (str(payload.resume_id),))
+    for source in source_apps:
+        try:
+            require_application(conn, source["id"], current_user, write=True)
+            break
+        except HTTPException:
+            continue
+    else:
+        raise HTTPException(404, "Không có quyền sử dụng CV này")
     return talent_pool_service.attach_resume(job_id, payload.resume_id, conn)

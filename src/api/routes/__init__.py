@@ -14,7 +14,7 @@ from src.api.routes import (
     screenings,
     talent_pool,
 )
-from src.core.auth import get_authenticated_user
+from src.core.access import authorize_resource
 from src.models.schemas import ChatRequest, ChatResponse
 
 # Public routes (no token required)
@@ -22,7 +22,7 @@ public_router = APIRouter()
 public_router.include_router(auth.router)
 
 # Protected routes (require valid authenticated user: Recruiter, Admin, or Hiring Manager)
-router = APIRouter(dependencies=[Depends(get_authenticated_user, scope="function")])
+router = APIRouter(dependencies=[Depends(authorize_resource, scope="function")])
 
 # Core Recruitment Pipeline Routes
 router.include_router(jobs.router)

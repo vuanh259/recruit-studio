@@ -36,7 +36,7 @@ def get_current_user_optional(
                 SELECT u.id, u.role, u.email, u.full_name, u.avatar_url, u.auth_provider, u.org_id, o.name AS org_name
                 FROM users u
                 LEFT JOIN organizations o ON o.id = u.org_id
-                WHERE u.auth_subject = %s
+                WHERE u.auth_subject = %s AND u.is_active = true
                 """,
                 (settings.HR_AUTH_SUBJECT,),
                 message="HR account is not provisioned",
@@ -125,7 +125,7 @@ def get_hr(
 
     legacy_user = one(
         conn,
-        "SELECT id, role FROM users WHERE auth_subject = %s",
+        "SELECT id, role FROM users WHERE auth_subject = %s AND is_active = true",
         (settings.HR_AUTH_SUBJECT,),
         message="HR account is not provisioned",
     )

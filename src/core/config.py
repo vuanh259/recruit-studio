@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     SUPABASE_BUCKET: str = ""
     HR_API_TOKEN: str = ""
     HR_AUTH_SUBJECT: str = "local-hr"
+    GOOGLE_CLIENT_ID: str = ""
 
 
 settings = Settings()

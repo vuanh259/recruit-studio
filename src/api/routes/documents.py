@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from starlette.concurrency import run_in_threadpool
 
+from src.core.auth import get_authenticated_user
 from src.core.database import get_db
 from src.models.processing import (
     DocumentProcessingResponse,
@@ -134,10 +135,11 @@ async def ingest_knowledge(
 async def search_documents(
     payload: RAGSearchRequest,
     conn=Depends(get_db),
+    current_user=Depends(get_authenticated_user),
 ):
     """Retrieve embedded CV/JD/knowledge chunks using cosine similarity."""
     try:
-        return await search_document_knowledge(conn, payload)
+        return await search_document_knowledge(conn, payload, current_user=current_user)
     except DocumentProcessingError as exc:
         raise _processing_http_error(exc) from exc
 
@@ -146,10 +148,11 @@ async def search_documents(
 async def answer_from_documents(
     payload: RAGSearchRequest,
     conn=Depends(get_db),
+    current_user=Depends(get_authenticated_user),
 ):
     """Retrieve relevant chunks and generate a grounded answer with sources."""
     try:
-        return await answer_document_question(conn, payload)
+        return await answer_document_question(conn, payload, current_user=current_user)
     except DocumentProcessingError as exc:
         raise _processing_http_error(exc) from exc
 

@@ -306,6 +306,8 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
 .topbar-login-btn:hover{opacity:.9}
 .profile-auth-btn{color:var(--accent)!important;font-weight:600}
 .profile-logout-btn{color:var(--red)!important}
+.hm-role [data-page="dashboard"],.hm-role [data-page="jds"],.hm-role [data-page="pool"],.hm-role .new-flow,.hm-role .nav-group:last-child,.hm-role [data-edit-jd],.hm-role [data-copy-jd],.hm-role [data-upload-jd],.hm-role [data-delete-jd],.hm-role [data-action="new-jd"],.hm-role [data-set-jd-status],.hm-role [data-next],.hm-role [data-step],.hm-role #active-jd-heading,.hm-role #active-jd-list{display:none!important}
+.hm-role [data-regenerate-question],.hm-role [data-action="regenerate-interview-set"],.hm-role #interview-forward-btn{display:none!important}
 </style></head>
 <body>
 <aside class="sidebar" aria-label="Điều hướng chính">
@@ -331,6 +333,8 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
         </div>
         <div class="profile-menu-meta"><span>Workspace</span><strong id="sidebar-menu-workspace">Recruit Studio</strong></div>
         <div class="profile-menu-meta"><span>Quyền</span><strong id="sidebar-menu-role">Recruiter</strong></div>
+        <div class="profile-menu-meta"><span>ID tài khoản</span><input id="profile-account-id" readonly aria-label="ID tài khoản để nhận hồ sơ" style="min-width:0;width:65%;font-size:10px"></div>
+        <label class="profile-menu-meta" for="profile-role-select"><span>Chế độ làm việc</span><select id="profile-role-select"><option value="RECRUITER">HR / Recruiter</option><option value="HIRING_MANAGER">Hiring Manager</option></select></label>
         <button type="button" class="profile-menu-item" id="theme-toggle"><span data-icon="moon"></span><span id="theme-label">Giao diện tối</span></button>
         <button type="button" class="profile-menu-item profile-auth-btn" id="profile-auth-action"><span data-icon="users"></span><span id="profile-auth-label">Đăng nhập / Đăng ký</span></button>
         <button type="button" class="profile-menu-item profile-logout-btn" id="profile-logout-btn" hidden><span data-icon="close"></span><span>Đăng xuất</span></button>
@@ -617,13 +621,35 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
 </section>
 
 <section class="page" id="page-candidates" hidden>
-  <div class="candidate-hub-header">
-    <div><span class="eyebrow">CANDIDATE WORKSPACE</span><h1>Ứng viên — <span id="candidate-hub-job">JD hiện tại</span></h1><p class="muted" style="margin-top:8px">Một nơi duy nhất để xem điểm CV, bằng chứng AI, trạng thái recruiter, lịch sử và tiến độ phỏng vấn của từng ứng viên.</p></div>
-    <div class="profile-mode-note"><span class="ai-source-badge">✦ AI phân tích</span><span class="human-source-badge">✓ Recruiter xác nhận</span></div>
+  <div id="hm-jd-catalog" style="display:none">
+    <div class="candidate-hub-header">
+      <div><span class="eyebrow">HIRING MANAGER WORKSPACE</span><h1>Vị trí tuyển dụng được chuyển tiếp</h1><p class="muted" style="margin-top:8px">Danh sách các JD match đã được HR sàng lọc và gửi hồ sơ sang cho bạn. Chọn một vị trí để xem chi tiết ứng viên.</p></div>
+    </div>
+    <div class="hm-jd-grid" id="hm-jd-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:16px"></div>
   </div>
-  <div class="candidate-hub-kpis" id="candidate-hub-kpis"></div>
-  <div class="list-toolbar"><label class="search"><span data-icon="search"></span><input type="search" id="candidate-hub-search" placeholder="Tìm tên, kỹ năng, trạng thái…" aria-label="Tìm ứng viên"></label><label class="filter-label"><select id="candidate-hub-filter"><option value="all">Tất cả trạng thái</option><option value="pending">Chờ duyệt</option><option value="pending">Chờ duyệt</option><option value="approved">Đã duyệt</option><option value="rejected">Đã loại</option></select></label></div>
-  <div class="section-card" style="overflow:hidden"><div id="candidate-hub-list"></div></div>
+  <div id="candidate-hub-content">
+    <div id="hm-viewing-banner" style="display:none;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button type="button" class="button small-button" id="hm-back-to-catalog" style="display:inline-flex;align-items:center;gap:4px;font-weight:600">
+          ← Danh sách JD match
+        </button>
+        <div>
+          <div style="font-size:11px;color:var(--secondary)">Vị trí đang xem:</div>
+          <strong id="hm-current-job-title" style="font-size:15px;color:var(--accent)">AI / LLM Engineer</strong>
+        </div>
+      </div>
+      <div style="font-size:12px;background:var(--surface);padding:6px 14px;border-radius:6px;border:1px solid var(--line)">
+        <span>Được gửi từ HR: </span><strong id="hm-current-hr-name" style="color:var(--accent)">HR Recruiter</strong>
+      </div>
+    </div>
+    <div class="candidate-hub-header" id="candidate-hub-header">
+      <div><span class="eyebrow">CANDIDATE WORKSPACE</span><h1>Ứng viên — <span id="candidate-hub-job">JD hiện tại</span></h1><p class="muted" style="margin-top:8px">Một nơi duy nhất để xem điểm CV, bằng chứng AI, trạng thái recruiter, lịch sử và tiến độ phỏng vấn của từng ứng viên.</p></div>
+      <div class="profile-mode-note"><span class="ai-source-badge">✦ AI phân tích</span><span class="human-source-badge">✓ Recruiter xác nhận</span></div>
+    </div>
+    <div class="candidate-hub-kpis" id="candidate-hub-kpis"></div>
+    <div class="list-toolbar"><label class="search"><span data-icon="search"></span><input type="search" id="candidate-hub-search" placeholder="Tìm tên, kỹ năng, trạng thái…" aria-label="Tìm ứng viên"></label><label class="filter-label"><select id="candidate-hub-filter"><option value="all">Tất cả trạng thái</option><option value="pending">Chờ duyệt</option><option value="approved">Đã duyệt</option><option value="rejected">Đã loại</option></select></label></div>
+    <div class="section-card" style="overflow:hidden"><div id="candidate-hub-list"></div></div>
+  </div>
 </section>
 <section class="page" id="page-approved" hidden>
   <div class="section-card">
@@ -707,7 +733,7 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
 <footer class="app-footer">Recruit Studio · Mock độc lập, lấy cảm hứng từ phong cách ChatGPT / OpenAI</footer>
 </main></div>
 
-<dialog id="jd-dialog" aria-labelledby="jd-editor-title"><form id="jd-edit-form" novalidate><header class="dialog-header"><h2 id="jd-editor-title">Tạo JD mới</h2><button type="button" class="icon-button" data-action="close-jd" aria-label="Đóng chỉnh sửa JD"><span data-icon="close"></span></button></header><div class="jd-editor-content"><label for="jd-edit-name">Tên vị trí *</label><input id="jd-edit-name" maxlength="120" required><label for="jd-edit-team">Phòng ban / Hiring Manager</label><input id="jd-edit-team" maxlength="150"><label for="jd-edit-status">Trạng thái tuyển dụng</label><select id="jd-edit-status"><option value="active">Đang tuyển</option><option value="paused">Tạm dừng</option><option value="closed">Đã đóng</option></select><label for="jd-edit-body">Nội dung JD *</label><textarea id="jd-edit-body" rows="8" required placeholder="Mô tả công việc và các yêu cầu…"></textarea><p class="hint" id="jd-editor-note"></p><p id="jd-edit-error" class="danger small" role="alert"></p></div><footer class="dialog-footer"><button type="button" class="button danger small-button" id="jd-editor-delete" style="margin-right:auto" hidden><span data-icon="trash"></span>Xóa JD</button><div class="decision-buttons"><button type="button" class="button" data-action="close-jd">Hủy</button><button type="submit" class="button primary">Lưu JD</button></div></footer></form></dialog>
+<dialog id="jd-dialog" aria-labelledby="jd-editor-title"><form id="jd-edit-form" novalidate><header class="dialog-header"><h2 id="jd-editor-title">Tạo JD mới</h2><button type="button" class="icon-button" data-action="close-jd" aria-label="Đóng chỉnh sửa JD"><span data-icon="close"></span></button></header><div class="jd-editor-content"><label for="jd-edit-name">Tên vị trí *</label><input id="jd-edit-name" maxlength="120" required><label for="jd-edit-team">Phòng ban / Hiring Manager</label><input id="jd-edit-team" maxlength="150"><label for="jd-edit-manager-id">Hiring Manager nhận hồ sơ (Gmail hoặc ID)</label><input id="jd-edit-manager-id" list="hm-suggestions" placeholder="Nhập Gmail hoặc dán ID tài khoản" maxlength="120" autocomplete="off"><datalist id="hm-suggestions"></datalist><p class="hint">Thiết lập người nhận cho lần gửi tiếp theo. Hồ sơ đã gửi giữ nguyên người nhận cho đến khi bạn gửi lại.</p><label for="jd-edit-status">Trạng thái tuyển dụng</label><select id="jd-edit-status"><option value="active">Đang tuyển</option><option value="paused">Tạm dừng</option><option value="closed">Đã đóng</option></select><label for="jd-edit-body">Nội dung JD *</label><textarea id="jd-edit-body" rows="8" required placeholder="Mô tả công việc và các yêu cầu…"></textarea><p class="hint" id="jd-editor-note"></p><p id="jd-edit-error" class="danger small" role="alert"></p></div><footer class="dialog-footer"><button type="button" class="button danger small-button" id="jd-editor-delete" style="margin-right:auto" hidden><span data-icon="trash"></span>Xóa JD</button><div class="decision-buttons"><button type="button" class="button" data-action="close-jd">Hủy</button><button type="submit" class="button primary">Lưu JD</button></div></footer></form></dialog>
 <dialog id="cv-dialog" aria-labelledby="cv-name">
   <header class="dialog-header">
     <div class="dialog-person"><div class="avatar" id="cv-avatar"></div><div><h2 id="cv-name"></h2><p id="cv-meta" class="muted small"></p></div></div>
@@ -798,7 +824,7 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
     <div class="interview-list-heading"><div><h3 id="interview-level-title">Bộ câu hỏi đề xuất</h3><p class="muted small" id="interview-level-description">Hỏi từng câu và chấm ngay từ 1–5 điểm. Điểm được lưu tự động vào kết quả tuyển dụng.</p></div><div class="interview-heading-actions"><span class="tag" id="interview-question-count"></span><button type="button" class="button small-button regenerate-set" data-action="regenerate-interview-set" title="Tạo một bộ câu hỏi khác cho mức đang chọn"><span data-icon="refresh"></span>Đổi cả bộ</button></div></div>
     <div id="generated-interview-questions" class="interview-list"></div>
   </div>
-  <footer class="dialog-footer"><span class="muted small" id="interview-save-note">Điểm được lưu tự động sau mỗi lần chấm.</span><div class="decision-buttons"><button class="button" data-action="view-interview-results">Xem kết quả tuyển dụng</button><button class="button primary" data-action="close-interview">Đóng</button></div></footer>
+  <footer class="dialog-footer"><span class="muted small" id="interview-save-note">Điểm được lưu tự động sau mỗi lần chấm.</span><div class="decision-buttons" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="button" id="interview-forward-btn" data-action="interview-forward" style="border:1px solid var(--accent);color:var(--accent);font-weight:600" title="Chuyển thẳng hồ sơ cùng kết quả phỏng vấn cho Hiring Manager">📤 Chuyển thẳng cho Hiring Manager</button><button type="button" class="button" data-action="view-interview-results">Xem kết quả tuyển dụng</button><button type="button" class="button primary" data-action="close-interview">Đóng</button></div></footer>
 </dialog>
 <dialog id="pool-insight-dialog" aria-labelledby="pool-insight-title">
   <header class="dialog-header">
@@ -929,10 +955,6 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
           <input type="text" id="auth-input-name" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="name">
         </div>
 
-        <div class="auth-field" id="auth-field-company" hidden>
-          <label for="auth-input-company">Tên công ty / Doanh nghiệp (Workspace)</label>
-          <input type="text" id="auth-input-company" placeholder="Ví dụ: VinUni, FPT Software, Tech Corp" autocomplete="organization">
-        </div>
 
         <div class="auth-field" id="auth-field-role" hidden>
           <label>Vai trò tài khoản</label>
@@ -1229,7 +1251,8 @@ function initials(name){return name.split(' ').slice(-2).map(n=>n[0]).join('');}
 function personMarkup(c){return `<div class="person-cell"><span class="avatar">${escapeHtml(initials(c.name))}</span><div><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.history.text)}</small></div></div>`;}
 function allCriteria(c){if(c.server)return (c.criteria||[]).map(x=>({...x}));if(c.criteria&&Array.isArray(c.criteria)&&c.criteria.length)return c.criteria.map(x=>({...x}));if(isOriginalAi()&&!c.fromPool)return [...c.skills,...c.prod,...c.soft].map(x=>({...x}));return requirements().map((line,i)=>({key:'jd_'+i,label:line.replace(/^[-•]\s*/,''),state:'warn',lineIndex:i}));}
 function updateSummary(){
-  const list=activeCandidates(),approved=list.filter(c=>record(c).status==='approved').length;
+  const isHm = (state.role === 'HIRING_MANAGER' || window.__currentUser?.role === 'HIRING_MANAGER');
+  const list=activeCandidates(),approved=isHm?candidates.filter(c=>c.managerDecision==='ACCEPTED').length:list.filter(c=>record(c).status==='approved').length;
   const pendingCount=list.filter(c=>record(c).status==='pending').length;
   const highMatch=list.filter(c=>(scoreInfo(c).value??0)>=85).length;
   const scored=list.map(c=>scoreInfo(c).value).filter(x=>x!==null);
@@ -1241,17 +1264,131 @@ function updateSummary(){
     ['Hồ sơ trong đợt',list.length,'Đã tiếp nhận vào JD này'],
     ['Hồ sơ đã duyệt',approved,pendingCount?pendingCount+' chờ duyệt':'Sẵn sàng phỏng vấn']
   ].map(([label,value,note])=>`<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}</div><small>${note}</small></div>`).join('');
-  for(const id of ['dashboard-job','workflow-job'])$(id).textContent=job().title||'JD mới';
-  $('dashboard-description').textContent=job().team||'Chưa có thông tin phòng ban';
+  for(const id of ['dashboard-job','workflow-job'])$(id).textContent=job()?.title||'JD mới';
+  $('dashboard-description').textContent=job()?.team||'Chưa có thông tin phòng ban';
   $('dashboard-progress').textContent=(list.length+state.files.length)+' hồ sơ · '+approved+' đã duyệt · '+pendingCount+' chờ duyệt';
-  $('dashboard-job-status').textContent=jdStatusNames[job().status]||'Đang tuyển';
+  $('dashboard-job-status').textContent=jdStatusNames[job()?.status]||'Đang tuyển';
   if($('results-count'))$('results-count').textContent=allInterviewResultEntries().length;
   syncActiveJob();
   renderActiveJds();
   if(state.page==='analytics'&&$('analytics-kpis'))renderAnalytics();
 }
-function candidateHubInterview(c){const entry=allInterviewResultEntries().find(r=>r.jobId===state.currentJdId&&r.candidateId===c.id);if(!entry)return {answered:0,average:null};const st=interviewScoreStats(entry);return {answered:st.answered,average:st.average};}
-function renderCandidateHub(){if(!$('candidate-hub-list'))return;const all=activeCandidates();const q=normalize(candidateHubQuery||'');const list=all.filter(c=>{const r=record(c);if(candidateHubFilter!=='all'&&r.status!==candidateHubFilter)return false;return normalize(c.name+' '+textFromCv(c)+' '+statusNames[r.status]).includes(q);});$('candidate-hub-count').textContent=all.length;$('candidate-hub-job').textContent=job().title||'JD hiện tại';const approved=all.filter(c=>record(c).status==='approved').length,pending=all.filter(c=>record(c).status==='pending').length,high=all.filter(c=>(scoreInfo(c).value??0)>=85).length;$('candidate-hub-kpis').innerHTML=[['TỔNG ỨNG VIÊN',all.length,'Trong JD hiện tại'],['PHÙ HỢP CAO',high,'✦ AI score ≥85'],['ĐÃ DUYỆT',approved,'✓ Recruiter quyết định'],['CHỜ DUYỆT',pending,'Chưa có quyết định cuối']].map(([l,v,n])=>`<div class="candidate-hub-kpi"><span>${l}</span><strong>${v}</strong><small>${n}</small></div>`).join('');$('candidate-hub-list').innerHTML=list.length?list.map(c=>{const r=record(c),s=scoreInfo(c),tier=matchTier(s.value),iv=candidateHubInterview(c),criteria=allCriteria(c),matched=criteria.filter(x=>x.state==='match').slice(0,3);return `<div class="candidate-hub-row"><div>${personMarkup(c)}<div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap"><span class="ai-source-badge">✦ AI phân tích CV</span>${Object.values(r.reviews||{}).length?'<span class="human-source-badge">✓ Có xác minh recruiter</span>':''}</div></div><div><span class="candidate-hub-score ${tier.cls}">${s.value??'—'}<small>/100</small></span><small class="muted" style="display:block">${tier.tag}</small></div><div class="candidate-hub-evidence">${matched.map(x=>`<span class="tag">${escapeHtml(x.label.replace(/\s*[✓?]/g,''))}</span>`).join('')||'<span class="muted small">Chưa có evidence mạnh</span>'}</div><div class="candidate-hub-status">${statusMarkup(c)}<small>${iv.answered?`Phỏng vấn ${iv.average.toFixed(2)}/5 · ${iv.answered} câu`:'Chưa có score phỏng vấn'}</small></div><div class="candidate-hub-actions"><button class="button small-button" data-open="${c.id}">Xem hồ sơ ứng viên ${icon('arrow')}</button></div></div>`;}).join(''):'<div class="empty-state">Không có ứng viên phù hợp với bộ lọc hiện tại.</div>';decorateIcons();}
+function candidateHubInterview(c){const entry=allInterviewResultEntries().find(r=>(!r.jobId||r.jobId===(c.jobId||state.currentJdId))&&r.candidateId===(c.applicationId||c.id));if(!entry){if(c.interviewScore!=null){return {answered:Number(c.interviewAnswered||0),average:Number(c.interviewScore)};}return {answered:0,average:null};}const st=interviewScoreStats(entry);return {answered:st.answered,average:st.average};}
+function isServerId(value){return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value||''));}
+function renderHmJdCatalog(){
+  const container=$('hm-jd-grid');
+  if(!container)return;
+  const jds=(state.jobs||[]).filter(j=>isServerId(j.id));
+  if(!jds.length){
+    container.innerHTML='<div class="empty-state" style="grid-column:1/-1">Chưa có JD nào được HR chuyển tiếp hồ sơ sang cho bạn.</div>';
+    return;
+  }
+  container.innerHTML=jds.map(j=>{
+    const total=j.server?(j.totalApplications||j.sampleIds?.length||0):(j.sampleIds?.length||0);
+    const hrName=j.recruiterName||j.recruiterEmail||'HR Recruiter';
+    const hrEmail=(j.recruiterEmail&&j.recruiterEmail!==hrName)?` (${escapeHtml(j.recruiterEmail)})`:'';
+    return `<div class="section-card hm-jd-card" style="margin:0;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);background:var(--surface)">
+      <div class="card-header" style="padding:16px 20px;border-bottom:1px solid var(--line);background:var(--card-bg)">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <span class="tag" style="font-size:11px;font-weight:600">${escapeHtml(j.team||j.department||'Tuyển dụng')}</span>
+            <span class="status-pill" style="font-size:11px"><span class="status-dot dot-${j.status}"></span>${jdStatusNames[j.status]||'Đang tuyển'}</span>
+          </div>
+          <h3 style="margin:0 0 4px;font-size:16px;font-weight:700;color:var(--text)">${escapeHtml(j.title||'JD chưa đặt tên')}</h3>
+        </div>
+      </div>
+      <div class="card-body" style="padding:16px 20px;display:flex;flex-direction:column;gap:14px;flex:1;justify-content:space-between">
+        <div style="background:var(--soft);border-radius:8px;padding:10px 14px;border:1px solid var(--line);display:flex;align-items:center;gap:10px">
+          <span style="font-size:20px">👤</span>
+          <div>
+            <div style="font-size:11px;color:var(--secondary)">Được gửi từ HR:</div>
+            <strong style="font-size:13px;color:var(--accent)">${escapeHtml(hrName)}</strong>
+            <small class="muted">${escapeHtml(hrEmail)}</small>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px">
+          <div>
+            <strong style="font-size:16px;color:var(--text)">${total}</strong>
+            <span class="muted small">ứng viên gửi tới</span>
+          </div>
+          <button type="button" class="button small-button primary" data-hm-select-jd="${escapeHtml(j.id)}">
+            Xem ứng viên (${total}) →
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderCandidateHub(){
+  if(!$('candidate-hub-list'))return;
+  const isHm = (state.role === 'HIRING_MANAGER' || window.__currentUser?.role === 'HIRING_MANAGER');
+  if(isHm&&!state.hmViewingJd){
+    if($('hm-jd-catalog'))$('hm-jd-catalog').style.display='block';
+    if($('candidate-hub-content'))$('candidate-hub-content').style.display='none';
+    renderHmJdCatalog();
+    return;
+  }
+  if($('hm-jd-catalog'))$('hm-jd-catalog').style.display='none';
+  if($('candidate-hub-content'))$('candidate-hub-content').style.display='block';
+  if($('hm-viewing-banner')){
+    if(isHm){
+      $('hm-viewing-banner').style.display='flex';
+      if($('candidate-hub-header'))$('candidate-hub-header').style.display='none';
+      if($('hm-current-job-title'))$('hm-current-job-title').textContent=job()?.title||'JD';
+      const hrText=job()?.recruiterName||job()?.recruiterEmail||'HR Recruiter';
+      if($('hm-current-hr-name'))$('hm-current-hr-name').textContent=hrText+(job()?.recruiterEmail&&job()?.recruiterEmail!==hrText?` (${job().recruiterEmail})`:'');
+    }else{
+      $('hm-viewing-banner').style.display='none';
+      if($('candidate-hub-header'))$('candidate-hub-header').style.display='flex';
+    }
+  }
+  const all=activeCandidates();
+  const q=normalize(candidateHubQuery||'');
+  const list=all.filter(c=>{
+    const r=record(c);
+    if(candidateHubFilter!=='all'&&r.status!==candidateHubFilter)return false;
+    return normalize(c.name+' '+textFromCv(c)+' '+statusNames[r.status]).includes(q);
+  });
+  $('candidate-hub-count').textContent=all.length;
+  $('candidate-hub-job').textContent=job()?.title||'JD hiện tại';
+  const approved=all.filter(c=>record(c).status==='approved').length,pending=all.filter(c=>record(c).status==='pending').length,high=all.filter(c=>(scoreInfo(c).value??0)>=85).length;
+  $('candidate-hub-kpis').innerHTML=[['TỔNG ỨNG VIÊN',all.length,'Trong vị trí này'],['PHÙ HỢP CAO',high,'✦ AI score ≥85'],['ĐÃ DUYỆT',approved,'✓ Recruiter quyết định'],['CHỜ DUYỆT',pending,'Chưa có quyết định cuối']].map(([l,v,n])=>`<div class="candidate-hub-kpi"><span>${l}</span><strong>${v}</strong><small>${n}</small></div>`).join('');
+  $('candidate-hub-list').innerHTML=list.length?list.map(c=>{
+    const r=record(c),s=scoreInfo(c),tier=matchTier(s.value),iv=candidateHubInterview(c),criteria=allCriteria(c),matched=criteria.filter(x=>x.state==='match').slice(0,3);
+    const ivScore=(iv.answered&&iv.average!=null)?iv.average:(c.interviewScore!=null?Number(c.interviewScore):null);
+    const recipient=c.recipientName||c.recipientEmail||job()?.hiringManagerName||job()?.hiringManagerEmail||'';
+    let forwardHtml='';
+    if(c.forwardedToManager){
+      if(isHm){
+        forwardHtml=c.managerDecision==='ACCEPTED'?'<div style="margin-top:4px"><span class="tag skill-match" style="background:#def6e9;color:#08764f;font-weight:600;border:1px solid #08764f">🎉 Bạn đã duyệt tuyển</span></div>':c.managerDecision==='REJECTED'?'<div style="margin-top:4px"><span class="tag danger">✕ Bạn đã từ chối</span></div>':'<div style="margin-top:4px"><span class="tag" style="background:#fef3c7;color:#92400e">⏳ Chờ bạn đánh giá</span></div>';
+      }else{
+        forwardHtml=`<div style="margin-top:4px;display:flex;flex-direction:column;gap:2px"><span class="tag" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-size:11px" title="Đã chuyển tiếp tới: ${escapeHtml(recipient)}">📤 Đã gửi: <strong>${escapeHtml(recipient||'Hiring Manager')}</strong></span>${c.managerDecision==='ACCEPTED'?'<span class="tag skill-match" style="background:#def6e9;color:#08764f;font-weight:600;border:1px solid #08764f">🎉 Manager duyệt tuyển</span>':c.managerDecision==='REJECTED'?'<span class="tag danger">✕ Manager từ chối</span>':'<span class="tag" style="background:#fef3c7;color:#92400e">⏳ Chờ Manager duyệt</span>'}</div>`;
+      }
+    }
+    return `<div class="candidate-hub-row">
+      <div>
+        ${personMarkup(c)}
+        <div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="ai-source-badge">✦ AI phân tích CV</span>
+          ${Object.values(r.reviews||{}).length?'<span class="human-source-badge">✓ Có xác minh recruiter</span>':''}
+        </div>
+      </div>
+      <div>
+        <span class="candidate-hub-score ${tier.cls}">${s.value??'—'}<small>/100</small></span>
+        <small class="muted" style="display:block">${tier.tag}</small>
+        ${ivScore!=null?`<div style="margin-top:4px"><span style="display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:5px;font-size:11px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe" title="Điểm đánh giá phỏng vấn">★ PV: ${ivScore.toFixed(1)}/5</span></div>`:`<div style="margin-top:4px"><span class="muted small" style="font-size:10px">Chưa có điểm PV</span></div>`}
+      </div>
+      <div class="candidate-hub-evidence">${matched.map(x=>`<span class="tag">${escapeHtml(x.label.replace(/\s*[✓?]/g,''))}</span>`).join('')||'<span class="muted small">Chưa có evidence mạnh</span>'}</div>
+      <div class="candidate-hub-status">
+        ${isHm?'<span class="tag" style="font-weight:600">Đã tiếp nhận</span>':statusMarkup(c)}
+        ${iv.answered?`<small style="display:block;margin-top:2px">Phỏng vấn: ${iv.average.toFixed(2)}/5 (${iv.answered} câu)</small>`:''}
+        ${forwardHtml}
+      </div>
+      <div class="candidate-hub-actions"><button class="button small-button" data-open="${c.id}">Xem hồ sơ ứng viên ${icon('arrow')}</button></div>
+    </div>`;
+  }).join(''):'<div class="empty-state">Không có ứng viên phù hợp với bộ lọc hiện tại.</div>';
+  decorateIcons();
+}
 function navigate(page){if(!['dashboard','workflow','candidates','approved','results','analytics','pool','jds'].includes(page))return;if(page!=='analytics'&&$('analytics-drawer')?.classList.contains('open'))closeAnalyticsDrawer();const prevPage=state.page;state.page=page;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='page-'+page);document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('page-title').textContent={jds:'Quản lý JD',dashboard:'Tổng quan',workflow:'Sàng lọc ứng viên',candidates:'Ứng viên',approved:'Hồ sơ đã duyệt',results:'Kết quả tuyển dụng',analytics:'Phân tích chiến dịch',pool:'Kho ứng viên'}[page];updateSummary();if(page==='workflow')renderStep();if(page==='candidates')renderCandidateHub();if(page==='approved')renderApproved();if(page==='results')renderRecruitmentResults();if(page==='analytics')renderAnalytics();if(page==='pool')renderPool();if(page==='jds')renderJdLibrary();if(prevPage!==page)window.scrollTo({top:0});}
 let jdSource='preset',jdCriteriaEditing=false;
 function setJdSource(source){
@@ -1332,12 +1469,17 @@ function renderCandidates(){
     const topSkills=c.skills.filter(x=>x.state==='match').slice(0,3);
     const gap=c.gaps||c.skills.find(x=>x.state!=='match')?.label||'Không phát hiện gap lớn';
     const r=record(c);
+    const iv=candidateHubInterview(c);
+    const ivScore=(iv.answered&&iv.average!=null)?iv.average:(c.interviewScore!=null?Number(c.interviewScore):null);
+    const isHm = (state.role === 'HIRING_MANAGER' || window.__currentUser?.role === 'HIRING_MANAGER');
+    const recipient=c.recipientName||c.recipientEmail||job()?.hiringManagerName||job()?.hiringManagerEmail||'';
     return `<tr>
       <td><strong>#${idx+1}</strong> ${personMarkup(c)}</td>
       <td>
         <div class="score-cell">
           ${scoreMarkup(c)}
           <span class="tier-tag ${tier.cls}">${tier.tag}</span>
+          ${ivScore!=null?`<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;margin-top:3px" title="Điểm đánh giá phỏng vấn">★ PV: ${ivScore.toFixed(1)}/5</span>`:'<span class="muted small" style="display:block;font-size:10px;margin-top:3px">Chưa có điểm PV</span>'}
         </div>
       </td>
       <td>
@@ -1373,14 +1515,21 @@ function renderCandidates(){
           </div>
         </div>
       <td class="row-actions"><div class="candidate-actions">
-        ${c.managerDecision==='ACCEPTED'?'<span class="tag skill-match" title="Hiring Manager đã duyệt: '+(escapeHtml(c.managerNotes)||'')+ '">✓ Manager duyệt</span>':c.managerDecision==='REJECTED'?'<span class="tag danger" title="Hiring Manager từ chối: '+(escapeHtml(c.managerNotes)||'')+ '">✕ Manager loại</span>':c.forwardedToManager?'<span class="tag" style="background:#fef3c7;color:#92400e" title="Hồ sơ đã chuyển tiếp, đang chờ Manager đánh giá">⏳ Chờ Manager</span>':''}
+        ${c.forwardedToManager ? (
+          isHm
+            ? (c.managerDecision==='ACCEPTED'?'<span class="tag skill-match" style="background:#def6e9;color:#08764f;font-weight:600;border:1px solid #08764f">🎉 Đã duyệt tuyển</span>':c.managerDecision==='REJECTED'?'<span class="tag danger">✕ Đã từ chối</span>':'<span class="tag" style="background:#fef3c7;color:#92400e">⏳ Chờ duyệt</span>')
+            : `<div style="display:inline-flex;flex-direction:column;gap:2px;align-items:flex-end">
+                <span class="tag" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-size:10px" title="Đã gửi cho Hiring Manager">📤 Gửi: <strong>${escapeHtml(recipient||'Manager')}</strong></span>
+                ${c.managerDecision==='ACCEPTED'?'<span class="tag skill-match" style="background:#def6e9;color:#08764f;font-weight:600;border:1px solid #08764f">🎉 Manager duyệt tuyển</span>':c.managerDecision==='REJECTED'?'<span class="tag danger">✕ Manager từ chối</span>':'<span class="tag" style="background:#fef3c7;color:#92400e">⏳ Chờ Manager</span>'}
+              </div>`
+        ) : ''}
         <button class="button small-button" data-open="${c.id}">Xem CV &amp; JD ${icon('arrow')}</button>
       </div></td>
     </tr>`;
   }).join(''):'<tr><td colspan="6" class="empty-state">Không có ứng viên phù hợp bộ lọc.</td></tr>';
   renderUnprocessedRows(term);
-  if($('step4-job-title'))$('step4-job-title').textContent=job().title||'JD chưa đặt tên';
-  if($('step4-job-team'))$('step4-job-team').textContent=job().team?'· '+job().team:'';
+  if($('step4-job-title'))$('step4-job-title').textContent=job()?.title||'JD chưa đặt tên';
+  if($('step4-job-team'))$('step4-job-team').textContent=job()?.team?'· '+job().team:'';
   if($('step4-metrics-pills')){
     const all=activeCandidates();
     const high=all.filter(c=>(scoreInfo(c).value??0)>=85).length;
@@ -1398,7 +1547,45 @@ function renderCandidates(){
   if($('candidate-count-tag'))$('candidate-count-tag').textContent=list.length+' ứng viên';
   $('score-description').textContent=isOriginalAi()?'Phân loại ứng viên theo PRD T-104: Phù hợp cao (≥85%), Tiềm năng (70-84%), Chưa phù hợp (<70%). Mỗi nhận xét đánh dấu sai trừ 6 điểm; Recruiter có toàn quyền quyết định Đã duyệt / Cần xem xét / Loại hồ sơ trực tiếp tại bảng hoặc trong chi tiết CV.':'JD đã đổi: số hiển thị là tỷ lệ trùng từ khóa được nhận diện, không phải điểm AI. Yêu cầu về số năm và ngữ cảnh cần bạn xác minh.';
 }
-function renderApproved(){const all=activeCandidates().filter(c=>record(c).status==='approved'),term=normalize(state.approvedQuery);const list=all.filter(c=>normalize(c.name+' '+c.history.text+' '+textFromCv(c)+' '+job().title).includes(term));$('approved-count-tag').textContent=all.length+' hồ sơ';$('approved-hint').textContent=all.length+' hồ sơ đã duyệt trong JD hiện tại · '+(job().title||'JD chưa đặt tên')+'.';$('approved-rows').innerHTML=list.length?list.map(c=>`<tr><td>${personMarkup(c)}</td><td><span class="tag">${escapeHtml(job().title||'JD chưa đặt tên')}</span></td><td><div class="collection-score-status">${scoreMarkup(c,true)}${statusMarkup(c)}</div></td><td class="row-actions"><div class="candidate-actions"><button class="button small-button" data-interview="${c.id}">${icon('sparkles')}Tạo câu hỏi phỏng vấn</button><button class="button small-button" data-open="${c.id}">Xem CV & JD ${icon('arrow')}</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="empty-state">'+(all.length?'Không tìm thấy hồ sơ phù hợp.':'Chưa có hồ sơ được duyệt cho JD hiện tại.')+'</td></tr>';}
+function renderApproved(){
+  const isHm = (state.role === 'HIRING_MANAGER' || window.__currentUser?.role === 'HIRING_MANAGER');
+  const all=(isHm
+    ? candidates.filter(c=>c.managerDecision==='ACCEPTED')
+    : activeCandidates().filter(c=>record(c).status==='approved')
+  );
+  const term=normalize(state.approvedQuery);
+  const list=all.filter(c=>normalize(c.name+' '+(c.history?.text||'')+' '+textFromCv(c)+' '+(c.jobTitle||job()?.title||'')).includes(term));
+  $('approved-count-tag').textContent=all.length+' hồ sơ';
+  $('approved-hint').textContent=isHm
+    ? `${all.length} hồ sơ do Hiring Manager duyệt để tuyển dụng.`
+    : `${all.length} hồ sơ đã duyệt trong JD hiện tại · ${(job()?.title||'JD chưa đặt tên')}.`;
+  $('approved-rows').innerHTML=list.length?list.map(c=>{
+    const iv=candidateHubInterview(c);
+    const ivScore=(iv.answered&&iv.average!=null)?iv.average:(c.interviewScore!=null?Number(c.interviewScore):null);
+    const jobTitle=c.jobTitle||job().title||'JD';
+    return `<tr>
+      <td>${personMarkup(c)}</td>
+      <td><span class="tag">${escapeHtml(jobTitle)}</span></td>
+      <td>
+        <div class="collection-score-status">
+          ${scoreMarkup(c,true)}
+          ${isHm
+            ? '<span class="tag skill-match" style="background:#def6e9;color:#08764f;font-weight:600;border:1px solid #08764f">✓ Đã duyệt để tuyển</span>'
+            : statusMarkup(c)
+          }
+          ${ivScore!=null?`<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;margin-left:4px" title="Điểm phỏng vấn">★ PV: ${ivScore.toFixed(1)}/5</span>`:'<span class="muted small" style="display:inline-block;font-size:10px;margin-left:4px">Chưa có điểm PV</span>'}
+        </div>
+      </td>
+      <td class="row-actions">
+        <div class="candidate-actions">
+          ${!isHm?`<button type="button" class="button small-button" data-forward="${c.id}" style="border:1px solid var(--accent);color:var(--accent)" title="Chuyển tiếp hồ sơ cho Hiring Manager">${c.forwardedToManager?'✓ Đã chuyển Manager':'📤 Đẩy sang Manager'}</button>`:''}
+          <button class="button small-button" data-interview="${c.id}">${icon('sparkles')}Xem câu hỏi &amp; Điểm PV</button>
+          <button class="button small-button" data-open="${c.id}">Xem CV &amp; JD ${icon('arrow')}</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="4" class="empty-state">${isHm?'Chưa có hồ sơ nào do Hiring Manager duyệt để tuyển.':(all.length?'Không tìm thấy hồ sơ phù hợp.':'Chưa có hồ sơ được duyệt cho JD hiện tại.')}</td></tr>`;
+}
 function exportCandidatesCsv(){
   const list=activeCandidates().sort((a,b)=>(scoreInfo(b).value??-1)-(scoreInfo(a).value??-1));
   const rows=[
@@ -1558,10 +1745,10 @@ function renderInterviewQuestions(){
   if(result){result.levelQuestionTexts[interviewLevel]=questions.map((base,index)=>interviewQuestionVariant(base,versions[index]||0,interviewLevel).question);result.questionCount=[1,2,3].reduce((n,l)=>n+(interviewQuestionSets[l]?.length||0),0);}
   $('generated-interview-questions').innerHTML=questions.map((base,index)=>{
     const q=interviewQuestionVariant(base,versions[index]||0,interviewLevel),prioCls=q.priority==='Cao'?'priority-high':q.priority==='Thấp'?'priority-low':'priority-medium',current=Number(result?.levelScores?.[interviewLevel]?.[index])||0;
-    return `<div class="interview-item"><div class="interview-header"><span class="interview-criterion">${escapeHtml(q.criterion)}</span><span class="interview-priority ${prioCls}">Ưu tiên: ${escapeHtml(q.priority)}</span></div><div class="interview-question-row"><div class="interview-question-copy"><div class="interview-q">“${escapeHtml(q.question)}”</div><div class="interview-reason"><small class="muted">Mục tiêu xác minh:</small> ${escapeHtml(q.reason)}</div></div><button type="button" class="button small-button regenerate-question" data-regenerate-question="${index}" title="Tạo một câu hỏi khác cho tiêu chí này" aria-label="Tạo lại câu hỏi ${index+1}">${icon('refresh')}Tạo lại</button></div><div class="question-score-wrap"><span class="question-score-label">Điểm câu hỏi</span><div class="score-scale" role="group" aria-label="Chấm điểm câu hỏi ${index+1}">${[1,2,3,4,5].map(n=>`<button type="button" class="score-btn ${current===n?'active':''}" data-question-score="${index}" data-score="${n}" aria-pressed="${current===n}">${n}</button>`).join('')}</div><span class="question-score-state">${current?current+'/5 · đã lưu':'Chưa chấm'}</span></div></div>`;
+    return `<div class="interview-item"><div class="interview-header"><span class="interview-criterion">${escapeHtml(q.criterion)}</span><span class="interview-priority ${prioCls}">Ưu tiên: ${escapeHtml(q.priority)}</span></div><div class="interview-question-row"><div class="interview-question-copy"><div class="interview-q">“${escapeHtml(q.question)}”</div><div class="interview-reason"><small class="muted">Mục tiêu xác minh:</small> ${escapeHtml(q.reason)}</div></div><button type="button" class="button small-button regenerate-question" data-regenerate-question="${index}" title="Tạo một câu hỏi khác cho tiêu chí này" aria-label="Tạo lại câu hỏi ${index+1}">${icon('refresh')}Tạo lại</button></div><div class="question-score-wrap"><span class="question-score-label">Điểm câu hỏi</span><div class="score-scale" role="group" aria-label="Chấm điểm câu hỏi ${index+1}">${[1,2,3,4,5].map(n=>`<button type="button" ${state.role==='HIRING_MANAGER'?'disabled':''} class="score-btn ${current===n?'active':''}" data-question-score="${index}" data-score="${n}" aria-pressed="${current===n}">${n}</button>`).join('')}</div><span class="question-score-state">${current?current+'/5 · đã lưu':'Chưa chấm'}</span></div></div>`;
   }).join('')||'<p class="muted small">Chưa đủ dữ liệu JD và CV để tạo câu hỏi.</p>';renderInterviewLevelSwitcher();renderInterviewScoreSummary();
 }
-function setInterviewQuestionScore(index,score){if(!interviewCandidateId||!Number.isInteger(index)||!interviewQuestionSets[interviewLevel]?.[index]||score<1||score>5)return;const r=getInterviewResult(),questions=interviewQuestionSets[interviewLevel],versions=interviewQuestionVersions[interviewLevel];r.levelScores[interviewLevel][index]=score;r.levelQuestionTexts[interviewLevel]=questions.map((base,i)=>interviewQuestionVariant(base,versions[i]||0,interviewLevel).question);r.questionCount=[1,2,3].reduce((n,l)=>n+(interviewQuestionSets[l]?.length||0),0);r.candidateName=candidate(interviewCandidateId)?.name||r.candidateName;r.jobTitle=job()?.title||r.jobTitle;r.updatedAt=new Date().toISOString();save();renderInterviewQuestions();renderRecruitmentResults();updateSummary();}
+function setInterviewQuestionScore(index,score){if(!interviewCandidateId||!Number.isInteger(index)||!interviewQuestionSets[interviewLevel]?.[index]||score<1||score>5)return;const r=getInterviewResult(),questions=interviewQuestionSets[interviewLevel],versions=interviewQuestionVersions[interviewLevel];r.levelScores[interviewLevel][index]=score;r.levelQuestionTexts[interviewLevel]=questions.map((base,i)=>interviewQuestionVariant(base,versions[i]||0,interviewLevel).question);r.questionCount=[1,2,3].reduce((n,l)=>n+(interviewQuestionSets[l]?.length||0),0);r.candidateName=candidate(interviewCandidateId)?.name||r.candidateName;r.jobTitle=job()?.title||r.jobTitle;r.updatedAt=new Date().toISOString();save();renderInterviewQuestions();renderRecruitmentResults();renderCandidates();renderCandidateHub();renderApproved();updateSummary();}
 function allInterviewResultEntries(){return Object.values(state.interviewResults||{}).filter(r=>{if(!r)return false;getInterviewResult(r.jobId,r.candidateId,false);return [1,2,3].some(l=>(r.levelScores?.[l]||[]).some(n=>Number(n)>=1&&Number(n)<=5));});}
 function resultTone(avg){return avg>=4?'high':avg>=3?'mid':'low';}
 function renderRecruitmentResults(){if(!$('results-rows'))return;const term=normalize(state.resultsQuery||'');const withStats=allInterviewResultEntries().map(r=>{const totalQuestions=[1,2,3].reduce((n,l)=>n+(r.levelQuestionTexts?.[l]?.length||6),0);return {r,totalQuestions,st:interviewScoreStats(r,totalQuestions)};});withStats.sort((a,b)=>b.st.average-a.st.average||b.st.answered-a.st.answered||String(b.r.updatedAt||'').localeCompare(String(a.r.updatedAt||'')));const list=withStats.filter(({r})=>normalize((r.candidateName||'')+' '+(r.jobTitle||'')).includes(term));$('results-count').textContent=withStats.length;$('results-count-tag').textContent=withStats.length+' ứng viên';$('results-hint').textContent=withStats.length?'Xếp hạng từ điểm cao xuống thấp. Điểm phỏng vấn = tổng điểm đã chấm / số câu đã chấm, trên thang 5. Bấm vào cột tổng điểm để xem chi tiết theo từng mức độ.':'Chưa có kết quả phỏng vấn. Hãy vào “Hồ sơ đã duyệt” → “Tạo câu hỏi phỏng vấn” và chấm điểm 1–5 cho từng câu.';$('results-rows').innerHTML=list.length?list.map(({r,totalQuestions,st},index)=>{const pct=totalQuestions?Math.round(st.answered/totalQuestions*100):0,avgTone=resultTone(st.average),key=interviewResultKey(r.jobId,r.candidateId);return `<tr><td><div class="person-cell"><span class="avatar">${escapeHtml(initials(r.candidateName||'?'))}</span><div><strong>#${index+1} · ${escapeHtml(r.candidateName||'Ứng viên')}</strong><small>${st.answered===totalQuestions&&totalQuestions?'Đã hoàn tất 3 mức':'Đang chấm phỏng vấn'}</small></div></div></td><td><span class="tag">${escapeHtml(r.jobTitle||'JD')}</span></td><td><div class="result-progress"><strong>${st.answered}/${totalQuestions} câu</strong><div class="result-progress-bar"><span style="width:${pct}%"></span></div><small class="muted">3 mức độ</small></div></td><td><button type="button" class="results-score-trigger" data-open-results-breakdown="${escapeHtml(key)}" title="Xem chi tiết điểm theo từng mức"><strong>${st.total} điểm</strong><small>${st.answered} câu đã chấm</small><small class="trigger-hint">Bấm để xem chi tiết</small></button></td><td><span class="result-average ${avgTone}">${st.average.toFixed(2)}<small>/5</small></span><br><small class="muted">${st.total} ÷ ${st.answered}</small></td><td class="small muted">${r.updatedAt?new Date(r.updatedAt).toLocaleString('vi-VN'):'—'}</td><td class="row-actions"><button class="button small-button" data-open-interview-result="${escapeHtml(key)}">Xem / chấm tiếp ${icon('arrow')}</button></td></tr>`;}).join(''):`<tr><td colspan="7" class="empty-state"><div class="results-empty-icon">${icon('results')}</div>${withStats.length?'Không tìm thấy kết quả phù hợp.':'Chưa có ứng viên nào được chấm điểm phỏng vấn.'}</td></tr>`;}
@@ -1654,16 +1841,19 @@ function renderCv(){
           <div style="font-weight:600;font-size:12px;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:6px">
             <span>💼</span><span>Đánh giá của Hiring Manager:</span>
             <span class="tag ${managerDecision==='ACCEPTED'?'skill-match':managerDecision==='REJECTED'?'danger':''}" style="margin-left:auto">
-              ${managerDecision==='ACCEPTED'?'✓ Đã duyệt phỏng vấn':managerDecision==='REJECTED'?'✕ Không phù hợp':'⏳ Chờ bạn đánh giá'}
+              ${managerDecision==='ACCEPTED'?'✓ Đã duyệt để tuyển':managerDecision==='REJECTED'?'✕ Không phù hợp':'⏳ Chờ bạn đánh giá'}
             </span>
           </div>
-          <textarea id="hm-notes-input" placeholder="Nhập nhận xét / lý do duyệt hoặc từ chối gửi lại cho HR..." rows="2" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--background);color:var(--text);resize:vertical;margin-bottom:8px">${escapeHtml(managerNotes)}</textarea>
-          <div style="display:flex;gap:8px;align-items:center">
+          <textarea id="hm-notes-input" placeholder="Nhập nhận xét / lý do duyệt tuyển hoặc từ chối gửi lại cho HR..." rows="2" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--background);color:var(--text);resize:vertical;margin-bottom:8px">${escapeHtml(managerNotes)}</textarea>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <button type="button" class="button small-button ${managerDecision==='ACCEPTED'?'':'primary'}" data-action="manager-accept" style="background:#10b981;border-color:#10b981">
-              ✓ Duyệt phỏng vấn
+              ✓ Duyệt để tuyển
             </button>
             <button type="button" class="button small-button danger" data-action="manager-reject">
               ✕ Từ chối hồ sơ
+            </button>
+            <button type="button" class="button small-button" data-interview="${c.id}" style="margin-left:auto;border:1px solid var(--amber);color:var(--amber)" title="Xem câu hỏi phỏng vấn và bảng điểm">
+              ${icon('sparkles')}Xem câu hỏi &amp; Điểm phỏng vấn
             </button>
           </div>
         </div>
@@ -1686,11 +1876,23 @@ function renderCv(){
           </button>
         </div>
         ${c.forwardedToManager ? `
-          <div style="font-size:11px;color:var(--secondary);display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span>✦ Phản hồi Manager:</span>
-            <strong>${managerDecision==='ACCEPTED'?'✓ Đã duyệt phỏng vấn':managerDecision==='REJECTED'?'✕ Từ chối':'Chờ phản hồi'}</strong>
+          <div style="font-size:11px;color:var(--secondary);display:flex;align-items:center;gap:8px;margin-top:2px;flex-wrap:wrap">
+            <span>📤 Đã gửi tới: <strong style="color:var(--text)">${escapeHtml(c.recipientName || c.recipientEmail || job().hiring_manager_name || 'Hiring Manager')}</strong></span>
+            <span>· Phản hồi Manager: <strong>${managerDecision==='ACCEPTED'?'✓ Đã duyệt để tuyển':managerDecision==='REJECTED'?'✕ Từ chối':'Chờ phản hồi'}</strong></span>
             ${managerNotes ? `<span class="muted">(“${escapeHtml(managerNotes)}”)</span>` : ''}
           </div>
+          ${managerDecision==='ACCEPTED' ? `
+            <div style="background:var(--green-bg);border:1px solid var(--green);border-radius:8px;padding:8px 12px;margin-top:4px;display:flex;align-items:center;gap:8px">
+              <span style="font-size:16px">🎉</span>
+              <div style="flex:1">
+                <strong style="color:var(--green);font-size:12px">Hiring Manager đã duyệt để tuyển ứng viên này!</strong>
+                <p class="muted small" style="margin:2px 0 0">Ghi chú: “${escapeHtml(managerNotes || 'Đồng ý tuyển dụng')}” · Bạn có thể dừng tuyển tiếp vị trí này.</p>
+              </div>
+              <button type="button" class="button small-button" data-action="pause-jd-status" style="white-space:nowrap;font-size:11px;border-color:var(--amber);color:var(--amber)" title="Tạm dừng tuyển vị trí JD này">
+                ⏸ Tạm dừng tuyển JD
+              </button>
+            </div>
+          ` : ''}
         ` : ''}
       `}
     </div>
@@ -1859,7 +2061,7 @@ function libraryStatus(j,id){const r=state.records[jobSignature(j)]?.[id];if(r)r
 function renderJdLibrary(){syncActiveJob();const query=normalize(state.jdQuery);const list=state.jobs.filter(j=>normalize(j.title+' '+j.team+' '+j.body).includes(query));$('jd-library-count').textContent=state.jobs.length+' JD đã lưu';$('jd-library-rows').innerHTML=list.length?list.map(j=>{const ids=[...j.sampleIds,...j.poolIds];const approved=ids.filter(id=>libraryStatus(j,id)==='approved').length,total=(j.server?Math.max(j.totalApplications||0,ids.length):ids.length)+(j.uploads||[]).length;return `<tr><td><div class="jd-library-name"><span class="avatar">${icon('briefcase')}</span><div><strong>${escapeHtml(j.title||'JD chưa đặt tên')}</strong><small class="muted">${escapeHtml(j.team||'Chưa có phòng ban')}</small>${j.id===state.currentJdId?'<span class="tag">Đang làm việc</span>':''}</div></div></td><td><div class="status-dropdown" data-jd="${escapeHtml(j.id)}"><button type="button" class="status-pill" data-toggle-jd-status="${escapeHtml(j.id)}" aria-expanded="false" aria-haspopup="true" title="Đổi trạng thái JD"><span class="status-dot dot-${j.status}"></span><span class="status-text">${jdStatusNames[j.status]||'Đang tuyển'}</span><span class="status-chevron"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></button><div class="status-menu" role="menu"><div class="status-menu-header">Trạng thái JD</div><button type="button" class="status-opt ${j.status==='active'?'selected':''}" data-set-jd-status="active" data-jd="${escapeHtml(j.id)}"><span class="opt-left"><span class="status-dot dot-active"></span>Đang tuyển</span>${j.status==='active'?'<span class="opt-check">✓</span>':''}</button><button type="button" class="status-opt ${j.status==='paused'?'selected':''}" data-set-jd-status="paused" data-jd="${escapeHtml(j.id)}"><span class="opt-left"><span class="status-dot dot-paused"></span>Tạm dừng</span>${j.status==='paused'?'<span class="opt-check">✓</span>':''}</button><button type="button" class="status-opt ${j.status==='closed'?'selected':''}" data-set-jd-status="closed" data-jd="${escapeHtml(j.id)}"><span class="opt-left"><span class="status-dot dot-closed"></span>Đã đóng</span>${j.status==='closed'?'<span class="opt-check">✓</span>':''}</button></div></div></td><td><strong>${total}</strong> hồ sơ<br><small class="muted">${approved} đã duyệt · ${ids.filter(id=>libraryStatus(j,id)==='pending').length} chờ duyệt</small></td><td class="small muted">${j.updatedAt?new Date(j.updatedAt).toLocaleDateString('vi-VN'):'—'}</td><td><div class="jd-row-actions"><button class="button small-button" data-edit-jd="${escapeHtml(j.id)}">Sửa JD</button><button class="button small-button" data-copy-jd="${escapeHtml(j.id)}" aria-label="Nhân bản ${escapeHtml(j.title)}">Nhân bản</button><button class="button small-button" data-upload-jd="${escapeHtml(j.id)}">${icon('upload')}Tải CV</button><button class="button small-button primary" data-view-jd="${escapeHtml(j.id)}">Xem CV (${total}) ${icon('arrow')}</button><button class="button small-button danger" data-delete-jd="${escapeHtml(j.id)}" aria-label="Xóa ${escapeHtml(j.title)}" title="Xóa JD này">${icon('trash')}Xóa</button></div></td></tr>`;}).join(''):'<tr><td colspan="5" class="empty-state">Không tìm thấy JD. Hãy tạo JD mới hoặc đổi từ khóa.</td></tr>';}
 function activateJd(id){const next=state.jobs.find(j=>j.id===id);if(!next)return;save();state.fileSessions[state.currentJdId]=state.files;state.currentJdId=id;state.sampleIds=[...next.sampleIds];state.poolIds=[...next.poolIds];state.weights=[...next.weights];state.files=(next.uploads||[]).map(f=>({...f}));state.filter='all';state.scoreFilter='all';state.query='';state.approvedQuery='';$('candidate-search').value='';$('approved-search').value='';$('candidate-filter').value='all';if($('score-filter'))$('score-filter').value='all';state.mode=id==='jd-ai'||id==='jd-backend'?'preset':'custom';state.preset=id==='jd-backend'?'backend':'ai';save();syncJobFields();updateSummary();}
 let editingJdId=null,jdReturnFocus=null;
-function openJdEditor(id,copy=false){const j=state.jobs.find(x=>x.id===id);editingJdId=copy?null:j?.id||null;jdReturnFocus=document.activeElement;$('jd-editor-title').textContent=copy?'Nhân bản JD':j?'Chỉnh sửa JD':'Tạo JD mới';$('jd-edit-name').value=j?(j.title+(copy?' — bản sao':'')):'';$('jd-edit-team').value=j?.team||'';$('jd-edit-status').value=copy?'paused':j?.status||'active';$('jd-edit-body').value=j?.body||'';$('jd-edit-error').textContent='';$('jd-editor-note').textContent=copy?'Bản sao có danh sách CV riêng, ban đầu chưa có hồ sơ.':j?'Khi đổi tên hoặc nội dung JD, hồ sơ vẫn được giữ; kết quả duyệt cho yêu cầu mới sẽ về chờ duyệt.':'Lưu JD để bắt đầu thêm và đối chiếu hồ sơ cho vị trí này.';const delBtn=$('jd-editor-delete');if(delBtn){delBtn.hidden=!(j&&!copy);delBtn.dataset.deleteJd=j?.id||'';}decorateIcons();$('jd-dialog').showModal();$('jd-edit-name').focus();}
+function openJdEditor(id,copy=false){const j=state.jobs.find(x=>x.id===id);editingJdId=copy?null:j?.id||null;jdReturnFocus=document.activeElement;$('jd-editor-title').textContent=copy?'Nhân bản JD':j?'Chỉnh sửa JD':'Tạo JD mới';$('jd-edit-name').value=j?(j.title+(copy?' — bản sao':'')):'';$('jd-edit-team').value=j?.team||'';let defaultHm='';try{const accountId=window.__currentUser?.id;defaultHm=accountId?localStorage.getItem(`default_hiring_manager:${accountId}`)||'':'';}catch{}$('jd-edit-manager-id').value=j?(j.hiringManagerEmail||j.hiringManagerId||''):defaultHm;$('jd-edit-status').value=copy?'paused':j?.status||'active';$('jd-edit-body').value=j?.body||'';$('jd-edit-error').textContent='';$('jd-editor-note').textContent=copy?'Bản sao có danh sách CV riêng, ban đầu chưa có hồ sơ.':j?'Khi đổi tên hoặc nội dung JD, hồ sơ vẫn được giữ; kết quả duyệt cho yêu cầu mới sẽ về chờ duyệt.':'Lưu JD để bắt đầu thêm và đối chiếu hồ sơ cho vị trí này.';const delBtn=$('jd-editor-delete');if(delBtn){delBtn.hidden=!(j&&!copy);delBtn.dataset.deleteJd=j?.id||'';}decorateIcons();$('jd-dialog').showModal();$('jd-edit-name').focus();}
 async function receiveJdFile(file){
   if(!file)return;const extension=(file.name.split('.').pop()||'').toLowerCase();
   if(!['pdf','docx'].includes(extension)){toast('JD chỉ hỗ trợ PDF hoặc DOCX.');return;}

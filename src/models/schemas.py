@@ -36,7 +36,7 @@ class JobCreate(BaseModel):
     title: str = Field(..., min_length=2, max_length=255, description="Tiêu đề vị trí tuyển dụng")
     department: str | None = Field(None, max_length=100, description="Phòng ban tuyển dụng")
     hiring_manager: str | None = Field(None, max_length=100, description="Hiring Manager phụ trách")
-    hiring_manager_id: UUID | None = None
+    hiring_manager_id: UUID | str | None = None
     body: str = Field(..., min_length=10, description="Mô tả công việc và yêu cầu tuyển dụng")
     status: Literal["DRAFT", "OPEN", "PAUSED", "CLOSED"] = "OPEN"
 
@@ -52,6 +52,10 @@ class JobResponse(BaseModel):
     hiring_manager: str | None = None
     hiring_manager_id: UUID | None = None
     hiring_manager_name: str | None = None
+    hiring_manager_email: str | None = None
+    recruiter_id: UUID | None = None
+    recruiter_name: str | None = None
+    recruiter_email: str | None = None
     org_id: UUID | None = None
     org_name: str | None = None
     body: str
@@ -100,8 +104,17 @@ class ApplicationListItemResponse(BaseModel):
     drive_file_id: str | None = None
     interview_status: str | None = None  # None, "in_progress", "completed"
     interview_score: float | None = None
+    interview_answered: int = 0
     applied_at: datetime
     org_id: UUID | None = None
+    forwarded_to_user_id: UUID | None = None
+    forwarded_by_user_id: UUID | None = None
+    forwarding_notes: str | None = None
+    sender_name: str | None = None
+    sender_email: str | None = None
+    recipient_name: str | None = None
+    recipient_email: str | None = None
+    forwarded_at: datetime | None = None
     forwarded_to_manager: bool = False
     manager_decision: str = "PENDING"
     manager_notes: str | None = None
@@ -405,3 +418,7 @@ class AuthResponse(BaseModel):
     user: UserProfile
 
 
+
+
+class RoleSwitchRequest(BaseModel):
+    role: Literal["RECRUITER", "HIRING_MANAGER"]

@@ -1,17 +1,18 @@
-import hashlib
 import re
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import HTTPAuthorizationCredentials
 
 from src.core.auth import bearer, get_current_user
+from src.core.config import settings
 from src.core.database import get_db
 from src.models.schemas import (
     AuthResponse,
     GoogleAuthRequest,
     LoginRequest,
     OrgMemberResponse,
+    RoleSwitchRequest,
     SignUpRequest,
     UserProfile,
 )
@@ -44,7 +45,9 @@ def get_or_create_organization(conn, company_name: str | None, default_user_name
         slug = slug_raw if slug_raw else f"org-{uuid4().hex[:8]}"
 
         # Look for existing org by slug or name
-        cur.execute("SELECT id, name FROM organizations WHERE slug = %s OR lower(name) = %s", (slug, clean_name.lower()))
+        cur.execute(
+            "SELECT id, name FROM organizations WHERE slug = %s OR lower(name) = %s", (slug, clean_name.lower())
+        )
         row = cur.fetchone()
         if row:
             return str(row[0]), row[1]
@@ -153,18 +156,17 @@ def login(payload: LoginRequest, conn=Depends(get_db, scope="function")):
 
 @router.post("/google", response_model=AuthResponse)
 def google_auth(payload: GoogleAuthRequest, conn=Depends(get_db, scope="function")):
-    """Sign in or sign up via Google (supports real Google ID Token or instant Dev/Local mode)."""
+    """Sign in or sign up using a verified Google ID token."""
     sub = None
     email = None
     name = None
     picture = None
 
     if payload.is_dev_mode:
-        email = (payload.email or "google.dev@example.com").strip().lower()
-        name = payload.name or "Google Developer"
-        picture = payload.avatar or "https://api.dicebear.com/7.x/bottts/svg?seed=google_dev"
-        sub = f"dev-google-{hashlib.sha256(email.encode()).hexdigest()[:16]}"
+        raise HTTPException(403, "Đăng nhập giả lập đã tắt; hãy dùng tài khoản và mật khẩu.")
     elif payload.credential:
+        if not settings.GOOGLE_CLIENT_ID.strip():
+            raise HTTPException(503, "Google sign-in is not configured")
         verified = verify_google_id_token(payload.credential)
         if not verified:
             raise HTTPException(401, "Mã Google Token không hợp lệ hoặc đã hết hạn")
@@ -173,7 +175,7 @@ def google_auth(payload: GoogleAuthRequest, conn=Depends(get_db, scope="function
         name = verified.get("name") or "Google User"
         picture = verified.get("picture")
     else:
-        raise HTTPException(400, "Vui lòng cung cấp Google credential hoặc bật chế độ dev")
+        raise HTTPException(400, "Vui lòng cung cấp Google credential hợp lệ")
 
     if not email:
         raise HTTPException(400, "Không lấy được thông tin email từ Google")
@@ -252,21 +254,23 @@ def get_me(current_user: dict = Depends(get_current_user)):
 
 @router.get("/members", response_model=list[OrgMemberResponse])
 def get_org_members(current_user: dict = Depends(get_current_user), conn=Depends(get_db, scope="function")):
-    """List colleagues in the same company/organization to assign or forward candidates."""
-    org_id = current_user.get("org_id")
+    """List the current account and explicit collaborators, never a company directory."""
     with conn.cursor() as cur:
-        if org_id:
-            cur.execute(
-                "SELECT id, full_name, email, role FROM users WHERE org_id = %s AND is_active = true ORDER BY role, full_name",
-                (org_id,),
-            )
-        else:
-            cur.execute("SELECT id, full_name, email, role FROM users WHERE is_active = true ORDER BY role, full_name")
+        cur.execute(
+            "SELECT u.id, u.full_name, u.email, u.role FROM users u "
+            "WHERE u.is_active = true AND (u.id = %s OR EXISTS ("
+            "SELECT 1 FROM jobs j WHERE j.deleted_at IS NULL AND "
+            "((j.recruiter_id = %s AND j.hiring_manager_id = u.id) OR "
+            "(j.hiring_manager_id = %s AND j.recruiter_id = u.id))) OR EXISTS ("
+            "SELECT 1 FROM job_applications a JOIN jobs j ON j.id = a.job_id "
+            "WHERE j.deleted_at IS NULL AND a.forwarded_to_manager = true AND "
+            "((a.forwarded_by_user_id = %s AND a.forwarded_to_user_id = u.id) OR "
+            "(a.forwarded_to_user_id = %s AND a.forwarded_by_user_id = u.id)))) "
+            "ORDER BY u.role, u.full_name, u.id",
+            (current_user["id"],) * 5,
+        )
         rows_data = cur.fetchall()
-    return [
-        OrgMemberResponse(id=r[0], full_name=r[1] or "Thành viên", email=r[2] or "", role=r[3])
-        for r in rows_data
-    ]
+    return [OrgMemberResponse(id=r[0], full_name=r[1] or "Thành viên", email=r[2] or "", role=r[3]) for r in rows_data]
 
 
 @router.post("/logout")
@@ -274,3 +278,48 @@ def logout(credentials: HTTPAuthorizationCredentials = Depends(bearer), conn=Dep
     if credentials and credentials.credentials:
         delete_session(conn, credentials.credentials.strip())
     return {"status": "ok", "message": "Đã đăng xuất"}
+
+
+@router.patch("/role", response_model=UserProfile)
+def switch_role(
+    payload: RoleSwitchRequest, current_user=Depends(get_current_user), conn=Depends(get_db, scope="function")
+):
+    if current_user["role"] not in ("RECRUITER", "HIRING_MANAGER"):
+        raise HTTPException(403, "Tài khoản này không hỗ trợ tự đổi vai trò")
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE users SET role=%s WHERE id=%s AND is_active=true RETURNING id", (payload.role, current_user["id"])
+        )
+        if not cur.fetchone():
+            raise HTTPException(401, "Tài khoản không còn hoạt động")
+    return UserProfile(**{**current_user, "role": payload.role})
+
+
+@router.get("/users/search", response_model=list[OrgMemberResponse])
+def search_users(
+    q: str = Query(..., min_length=1),
+    current_user: dict = Depends(get_current_user),
+    conn=Depends(get_db, scope="function"),
+):
+    """Resolve an active hiring manager by exact email address or account UUID."""
+    clean_q = q.strip()
+    if not clean_q:
+        return []
+    try:
+        user_id = str(UUID(clean_q))
+    except ValueError:
+        user_id = None
+    with conn.cursor() as cur:
+        if user_id:
+            cur.execute(
+                "SELECT id, full_name, email, role FROM users WHERE id=%s AND is_active=true AND role IN ('RECRUITER','HIRING_MANAGER')",
+                (user_id,),
+            )
+        else:
+            cur.execute(
+                "SELECT id, full_name, email, role FROM users "
+                "WHERE lower(email)=lower(%s) AND is_active=true AND role IN ('RECRUITER','HIRING_MANAGER')",
+                (clean_q,),
+            )
+        rows_data = cur.fetchall()
+    return [OrgMemberResponse(id=r[0], full_name=r[1] or "Thành viên", email=r[2] or "", role=r[3]) for r in rows_data]

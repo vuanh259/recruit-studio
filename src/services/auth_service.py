@@ -1,7 +1,7 @@
 import hashlib
 import os
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 ITERATIONS = 100_000
 
@@ -32,7 +32,7 @@ def create_session(conn, user_id: str, duration_days: int = 30) -> str:
     """Create a persistent user session in user_sessions table and return the raw token."""
     raw_token = "rs_" + secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    expires_at = datetime.now(timezone.utc) + timedelta(days=duration_days)
+    expires_at = datetime.now(UTC) + timedelta(days=duration_days)
     with conn.cursor() as cur:
         cur.execute(
             "INSERT INTO user_sessions (user_id, token_hash, expires_at) VALUES (%s, %s, %s)",
@@ -87,6 +87,11 @@ def delete_session(conn, token: str) -> bool:
 
 def verify_google_id_token(credential: str, client_id: str | None = None) -> dict | None:
     """Verify Google OAuth2 ID Token using Google Auth library."""
+    from src.core.config import settings
+
+    audience = (client_id or settings.GOOGLE_CLIENT_ID).strip()
+    if not audience:
+        return None
     from google.auth.transport import requests
     from google.oauth2 import id_token
 
@@ -94,8 +99,10 @@ def verify_google_id_token(credential: str, client_id: str | None = None) -> dic
         id_info = id_token.verify_oauth2_token(
             credential,
             requests.Request(),
-            client_id if client_id else None,
+            audience,
         )
+        if not id_info.get("sub") or id_info.get("email_verified") is not True:
+            return None
         return {
             "sub": id_info.get("sub"),
             "email": id_info.get("email"),

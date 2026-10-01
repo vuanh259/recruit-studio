@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
 from src.api.routes.resumes import validate_document
-from src.core.auth import get_current_user_optional, get_hr
+from src.core.auth import get_authenticated_user, get_hr
 from src.core.database import get_db
 from src.models.schemas import (
     ConfirmedCriteria,
@@ -21,7 +21,7 @@ router = APIRouter(prefix="/jobs", tags=["Jobs & JDs"])
 
 
 @router.get("", response_model=list[JobResponse])
-def get_jobs(conn=Depends(get_db, scope="function"), current_user=Depends(get_current_user_optional)):
+def get_jobs(conn=Depends(get_db, scope="function"), current_user=Depends(get_authenticated_user)):
     return job_service.list_jobs(conn, current_user)
 
 
@@ -30,7 +30,7 @@ def create_job(
     payload: JobCreate,
     conn=Depends(get_db, scope="function"),
     actor=Depends(get_hr, scope="function"),
-    current_user=Depends(get_current_user_optional),
+    current_user=Depends(get_authenticated_user),
 ):
     org_id = current_user.get("org_id") if current_user else None
     return job_service.create_job(payload, conn, actor, org_id)
@@ -42,7 +42,7 @@ def upload_jd(
     file: UploadFile = File(...),
     conn=Depends(get_db, scope="function"),
     actor=Depends(get_hr, scope="function"),
-    current_user=Depends(get_current_user_optional),
+    current_user=Depends(get_authenticated_user),
 ):
     content, name, mime = validate_document(file)
     body = extract_text(content, mime)
@@ -62,10 +62,9 @@ def analyze_draft_jd(payload: JDAnalysisRequest):
 def get_job_detail(
     job_id: UUID,
     conn=Depends(get_db, scope="function"),
-    current_user=Depends(get_current_user_optional),
+    current_user=Depends(get_authenticated_user),
 ):
-    org_id = current_user.get("org_id") if current_user else None
-    return job_service.get_job(job_id, conn, org_id)
+    return job_service.get_job(job_id, conn, current_user=current_user)
 
 
 @router.put("/{job_id}", response_model=JobResponse)

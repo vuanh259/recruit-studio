@@ -8,7 +8,8 @@ from src.services.db_utils import execute, one, rows
 
 JOB_QUERY = """
 SELECT j.*, d.id AS jd_id, d.version AS jd_version, coalesce(d.content, '') AS body,
- o.name AS org_name, hm.full_name AS hiring_manager_name,
+ o.name AS org_name, hm.full_name AS hiring_manager_name, hm.email AS hiring_manager_email,
+ recruiter.full_name AS recruiter_name, recruiter.email AS recruiter_email,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id) AS total_applications,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('PENDING','REVIEW')) AS pending_count,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('SHORTLIST','HIRED')) AS approved_count,
@@ -16,26 +17,40 @@ SELECT j.*, d.id AS jd_id, d.version AS jd_version, coalesce(d.content, '') AS b
 FROM (SELECT * FROM jobs WHERE deleted_at IS NULL) j
 LEFT JOIN organizations o ON o.id = j.org_id
 LEFT JOIN users hm ON hm.id = j.hiring_manager_id
+LEFT JOIN users recruiter ON recruiter.id = j.recruiter_id
 LEFT JOIN LATERAL (SELECT * FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1) d ON true
 """
 
 
+def job_query_for_user(current_user=None):
+    if current_user and current_user.get("role") == "HIRING_MANAGER":
+        return JOB_QUERY.replace(
+            "WHERE a.job_id=j.id",
+            "WHERE a.job_id=j.id AND a.forwarded_to_manager=true AND a.forwarded_to_user_id=%s",
+        ), [str(current_user["id"])] * 4
+    return JOB_QUERY, []
+
+
 def list_jobs(conn, current_user=None):
-    query = JOB_QUERY
-    params = []
+    query, params = job_query_for_user(current_user)
     conditions = []
-    if current_user and current_user.get("org_id"):
-        conditions.append("(j.org_id = %s OR j.org_id IS NULL)")
-        params.append(str(current_user["org_id"]))
+    if current_user and current_user.get("role") == "HIRING_MANAGER":
+        conditions.append("EXISTS (SELECT 1 FROM job_applications a WHERE a.job_id=j.id "
+                          "AND a.forwarded_to_manager=true AND a.forwarded_to_user_id=%s)")
+        params.append(str(current_user["id"]))
+    elif current_user and current_user.get("role") != "ADMIN":
+        conditions.append("j.recruiter_id=%s")
+        params.append(str(current_user["id"]))
     if conditions:
         query += " WHERE " + " AND ".join(conditions)
     query += " ORDER BY j.created_at DESC, j.id"
     return [JobResponse(**row) for row in rows(conn, query, tuple(params) if params else ())]
 
 
-def get_job(job_id, conn, org_id=None):
-    query = JOB_QUERY + " WHERE j.id=%s"
-    params = [str(job_id)]
+def get_job(job_id, conn, org_id=None, current_user=None):
+    query, params = job_query_for_user(current_user)
+    query += " WHERE j.id=%s"
+    params.append(str(job_id))
     if org_id:
         query += " AND (j.org_id=%s OR j.org_id IS NULL)"
         params.append(str(org_id))
@@ -48,10 +63,36 @@ def delete_job(job_id, conn):
     return {"status": "deleted", "job_id": str(job_id)}
 
 
+def resolve_hiring_manager_id(conn, raw_value):
+    if not raw_value:
+        return None
+    val = str(raw_value).strip()
+    if not val:
+        return None
+    import uuid
+    try:
+        u = uuid.UUID(val)
+        row = one(
+            conn,
+            "SELECT id FROM users WHERE id=%s AND is_active=true AND role IN ('RECRUITER','HIRING_MANAGER')",
+            (str(u),),
+            "ID người nhận không hợp lệ hoặc tài khoản không hoạt động",
+        )
+        return str(row["id"])
+    except ValueError:
+        row = one(
+            conn,
+            "SELECT id FROM users WHERE LOWER(email)=LOWER(%s) AND is_active=true AND role IN ('RECRUITER','HIRING_MANAGER')",
+            (val,),
+            f"Không tìm thấy tài khoản với email '{val}'",
+        )
+        return str(row["id"])
+
+
 def create_job(payload, conn, actor_id, org_id=None, drive_file_id=None):
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
-    hm_id = str(payload.hiring_manager_id) if payload.hiring_manager_id else None
+    hm_id = resolve_hiring_manager_id(conn, payload.hiring_manager_id)
     row = one(
         conn,
         "INSERT INTO jobs(title,department,hiring_manager,hiring_manager_id,org_id,status,recruiter_id) "
@@ -71,7 +112,10 @@ def update_job(job_id, payload, conn):
     current = get_job(job_id, conn)
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
-    hm_id = str(payload.hiring_manager_id) if payload.hiring_manager_id else None
+    if "hiring_manager_id" in payload.model_fields_set:
+        hm_id = resolve_hiring_manager_id(conn, payload.hiring_manager_id)
+    else:
+        hm_id = str(current.hiring_manager_id) if current.hiring_manager_id else None
     execute(
         conn,
         "UPDATE jobs SET title=%s,department=%s,hiring_manager=%s,hiring_manager_id=%s,status=%s,updated_at=now() WHERE id=%s",

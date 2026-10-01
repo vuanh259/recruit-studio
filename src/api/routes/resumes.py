@@ -11,6 +11,8 @@ from fastapi.responses import StreamingResponse
 from psycopg2 import IntegrityError
 from starlette.datastructures import Headers
 
+from src.core.access import require_job
+from src.core.auth import get_authenticated_user
 from src.core.database import get_db
 from src.models.schemas import DriveResumeImport
 from src.services.document_processing import process_resume
@@ -99,8 +101,11 @@ def upload_cv(
     job_id: UUID = Form(...),
     file: UploadFile = File(...),
     conn=Depends(get_db, scope="function"),
+    current_user=Depends(get_authenticated_user),
 ):
     """HR upload: resolve by email and replace the library's current CV pointer."""
+    if isinstance(current_user, dict):
+        require_job(conn, job_id, current_user, write=True)
     content, name, mime = validate_document(file)
     extracted_name, extracted_email = extract_candidate_metadata(content, mime, name)
 
@@ -257,10 +262,10 @@ def process_uploaded_cv(resume_id: UUID, conn=Depends(get_db, scope="function"))
 
 
 @router.post("/import-drive")
-def import_drive_cv(payload: DriveResumeImport, conn=Depends(get_db, scope="function")):
+def import_drive_cv(payload: DriveResumeImport, conn=Depends(get_db, scope="function"), current_user=Depends(get_authenticated_user)):
     content, name, mime = fetch_drive_document(payload.url)
     file = UploadFile(file=content, filename=name, headers=Headers({"content-type": mime}))
     try:
-        return upload_cv(payload.candidate_name, payload.candidate_email, payload.job_id, file, conn)
+        return upload_cv(payload.candidate_name, payload.candidate_email, payload.job_id, file, conn, current_user)
     finally:
         content.close()

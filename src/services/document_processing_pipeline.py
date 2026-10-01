@@ -271,6 +271,7 @@ async def search_document_knowledge(
     conn,
     request: RAGSearchRequest,
     *,
+    current_user: dict | None = None,
     embedding_client: Any | None = None,
 ) -> RAGSearchResponse:
     client = embedding_client or _gemini_embeddings()
@@ -283,6 +284,39 @@ async def search_document_knowledge(
         ProcessingSourceType.JD: "dc.structured_jd_id IS NOT NULL",
         ProcessingSourceType.KNOWLEDGE: "dc.knowledge_id IS NOT NULL",
     }.get(request.source_type, "TRUE")
+    visibility_filter = "TRUE"
+    visibility_params = ()
+    if current_user and current_user.get("role") != "ADMIN":
+        user_id = str(current_user["id"])
+        if current_user.get("role") == "HIRING_MANAGER":
+            cv_access = (
+                "a.forwarded_to_manager=true AND a.forwarded_to_user_id=%s"
+            )
+            jd_access = (
+                "EXISTS (SELECT 1 FROM job_applications a WHERE a.job_id=j.id "
+                "AND a.forwarded_to_manager=true AND a.forwarded_to_user_id=%s)"
+            )
+        else:
+            cv_access = "j.recruiter_id=%s"
+            jd_access = "j.recruiter_id=%s"
+        visibility_filter = f"""
+            (
+              EXISTS (
+                SELECT 1 FROM structured_cv sc
+                JOIN candidate_resumes r ON r.id=sc.resume_id
+                JOIN job_applications a ON a.resume_id=r.id
+                JOIN jobs j ON j.id=a.job_id
+                WHERE sc.id=dc.structured_cv_id AND j.deleted_at IS NULL AND {cv_access}
+              )
+              OR EXISTS (
+                SELECT 1 FROM structured_jd sj
+                JOIN jds d ON d.id=sj.jd_id
+                JOIN jobs j ON j.id=d.job_id
+                WHERE sj.id=dc.structured_jd_id AND j.deleted_at IS NULL AND {jd_access}
+              )
+            )
+        """
+        visibility_params = (user_id, user_id)
 
     try:
         with conn.cursor() as cur:
@@ -299,7 +333,7 @@ async def search_document_knowledge(
             JOIN embedding_models em ON em.id = ce.model_id
             JOIN document_chunks dc ON dc.id = ce.chunk_id
             WHERE em.name = %s AND em.revision = %s
-              AND em.dimensions = %s AND {source_filter}
+              AND em.dimensions = %s AND {source_filter} AND {visibility_filter}
               AND 1 - (ce.embedding <=> %s::vector) >= %s
             ORDER BY ce.embedding <=> %s::vector, dc.id
             LIMIT %s
@@ -309,6 +343,7 @@ async def search_document_knowledge(
                     settings.active_embedding_model,
                     EMBEDDING_REVISION,
                     len(vector),
+                    *visibility_params,
                     vector_literal,
                     request.minimum_similarity,
                     vector_literal,
@@ -345,14 +380,14 @@ async def answer_document_question(
     conn,
     request: RAGSearchRequest,
     *,
+    current_user: dict | None = None,
     embedding_client: Any | None = None,
     llm: Any | None = None,
 ) -> RAGAnswerResponse:
-    retrieval = await search_document_knowledge(
-        conn,
-        request,
-        embedding_client=embedding_client,
-    )
+    search_options = {"embedding_client": embedding_client}
+    if current_user is not None:
+        search_options["current_user"] = current_user
+    retrieval = await search_document_knowledge(conn, request, **search_options)
     if not retrieval.results:
         return RAGAnswerResponse(
             query=request.query,

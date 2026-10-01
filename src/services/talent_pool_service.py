@@ -4,19 +4,19 @@ from src.services.db_utils import one, rows
 def list_talent_pool(search_query=None, conn=None, current_user=None):
     where_clauses = ["(%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)"]
     params = [search_query, f"%{search_query}%", f"%{search_query}%"]
-    if current_user and current_user.get("org_id"):
-        where_clauses.append("(c.org_id = %s OR c.org_id IS NULL)")
-        params.append(str(current_user["org_id"]))
+    if current_user and current_user.get("role") == "HIRING_MANAGER":
+        return []
+    if current_user and current_user.get("role") != "ADMIN":
+        where_clauses.append("j.recruiter_id=%s")
+        params.append(str(current_user["id"]))
     where_sql = " AND ".join(where_clauses)
     data = rows(
         conn,
         f"""
         SELECT c.id,c.full_name,c.email,r.id AS resume_id,r.last_uploaded_at,j.title,
                coalesce(s.data->'skills','[]'::jsonb) AS skills
-        FROM candidates c JOIN candidate_resumes r ON r.id=c.current_resume_id
-        JOIN LATERAL (SELECT job_id FROM job_applications WHERE candidate_id=c.id AND recruiter_status='REJECT'
-                      ORDER BY created_at DESC,id DESC LIMIT 1) a ON true
-        JOIN jobs j ON j.id=a.job_id
+        FROM candidates c JOIN job_applications a ON a.candidate_id=c.id AND a.recruiter_status='REJECT'
+        JOIN candidate_resumes r ON r.id=a.resume_id JOIN jobs j ON j.id=a.job_id
         LEFT JOIN LATERAL (SELECT data FROM structured_cv WHERE resume_id=r.id ORDER BY revision DESC LIMIT 1) s ON true
         WHERE {where_sql}
         ORDER BY r.last_uploaded_at DESC,c.id
