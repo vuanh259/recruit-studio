@@ -1,10 +1,16 @@
 from src.services.db_utils import one, rows
 
 
-def list_talent_pool(search_query=None, conn=None):
+def list_talent_pool(search_query=None, conn=None, current_user=None):
+    where_clauses = ["(%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)"]
+    params = [search_query, f"%{search_query}%", f"%{search_query}%"]
+    if current_user and current_user.get("org_id"):
+        where_clauses.append("(c.org_id = %s OR c.org_id IS NULL)")
+        params.append(str(current_user["org_id"]))
+    where_sql = " AND ".join(where_clauses)
     data = rows(
         conn,
-        """
+        f"""
         SELECT c.id,c.full_name,c.email,r.id AS resume_id,r.last_uploaded_at,j.title,
                coalesce(s.data->'skills','[]'::jsonb) AS skills
         FROM candidates c JOIN candidate_resumes r ON r.id=c.current_resume_id
@@ -12,10 +18,10 @@ def list_talent_pool(search_query=None, conn=None):
                       ORDER BY created_at DESC,id DESC LIMIT 1) a ON true
         JOIN jobs j ON j.id=a.job_id
         LEFT JOIN LATERAL (SELECT data FROM structured_cv WHERE resume_id=r.id ORDER BY revision DESC LIMIT 1) s ON true
-        WHERE (%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)
+        WHERE {where_sql}
         ORDER BY r.last_uploaded_at DESC,c.id
     """,
-        (search_query, f"%{search_query}%", f"%{search_query}%"),
+        tuple(params),
     )
     return [
         {
@@ -34,7 +40,7 @@ def list_talent_pool(search_query=None, conn=None):
 
 
 def attach_resume(job_id, resume_id, conn):
-    job = one(conn, "SELECT status FROM jobs WHERE id=%s FOR SHARE", (str(job_id),), "Job not found")
+    job = one(conn, "SELECT status, org_id FROM jobs WHERE id=%s FOR SHARE", (str(job_id),), "Job not found")
     from fastapi import HTTPException
 
     if job["status"] != "OPEN":
@@ -50,7 +56,7 @@ def attach_resume(job_id, resume_id, conn):
         return {"application_id": str(existing[0]["id"]), "reused": True}
     app = one(
         conn,
-        "INSERT INTO job_applications(candidate_id,job_id,resume_id) VALUES (%s,%s,%s) RETURNING id",
-        (resume["candidate_id"], str(job_id), str(resume_id)),
+        "INSERT INTO job_applications(candidate_id,job_id,resume_id,org_id) VALUES (%s,%s,%s,%s) RETURNING id",
+        (resume["candidate_id"], str(job_id), str(resume_id), job.get("org_id")),
     )
     return {"application_id": str(app["id"]), "reused": False}

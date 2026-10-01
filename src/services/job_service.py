@@ -8,20 +8,38 @@ from src.services.db_utils import execute, one, rows
 
 JOB_QUERY = """
 SELECT j.*, d.id AS jd_id, d.version AS jd_version, coalesce(d.content, '') AS body,
+ o.name AS org_name, hm.full_name AS hiring_manager_name,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id) AS total_applications,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('PENDING','REVIEW')) AS pending_count,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('SHORTLIST','HIRED')) AS approved_count,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status='REJECT') AS rejected_count
-FROM (SELECT * FROM jobs WHERE deleted_at IS NULL) j LEFT JOIN LATERAL (SELECT * FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1) d ON true
+FROM (SELECT * FROM jobs WHERE deleted_at IS NULL) j
+LEFT JOIN organizations o ON o.id = j.org_id
+LEFT JOIN users hm ON hm.id = j.hiring_manager_id
+LEFT JOIN LATERAL (SELECT * FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1) d ON true
 """
 
 
-def list_jobs(conn):
-    return [JobResponse(**row) for row in rows(conn, JOB_QUERY + " ORDER BY j.created_at DESC, j.id")]
+def list_jobs(conn, current_user=None):
+    query = JOB_QUERY
+    params = []
+    conditions = []
+    if current_user and current_user.get("org_id"):
+        conditions.append("(j.org_id = %s OR j.org_id IS NULL)")
+        params.append(str(current_user["org_id"]))
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+    query += " ORDER BY j.created_at DESC, j.id"
+    return [JobResponse(**row) for row in rows(conn, query, tuple(params) if params else ())]
 
 
-def get_job(job_id, conn):
-    return JobResponse(**one(conn, JOB_QUERY + " WHERE j.id=%s", (str(job_id),), "Job not found"))
+def get_job(job_id, conn, org_id=None):
+    query = JOB_QUERY + " WHERE j.id=%s"
+    params = [str(job_id)]
+    if org_id:
+        query += " AND (j.org_id=%s OR j.org_id IS NULL)"
+        params.append(str(org_id))
+    return JobResponse(**one(conn, query, tuple(params), "Job not found"))
 
 
 def delete_job(job_id, conn):
@@ -30,13 +48,15 @@ def delete_job(job_id, conn):
     return {"status": "deleted", "job_id": str(job_id)}
 
 
-def create_job(payload, conn, actor_id, drive_file_id=None):
+def create_job(payload, conn, actor_id, org_id=None, drive_file_id=None):
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
+    hm_id = str(payload.hiring_manager_id) if payload.hiring_manager_id else None
     row = one(
         conn,
-        "INSERT INTO jobs(title,department,hiring_manager,status,recruiter_id) VALUES (%s,%s,%s,%s,%s) RETURNING id",
-        (payload.title.strip(), payload.department, payload.hiring_manager, payload.status, actor_id),
+        "INSERT INTO jobs(title,department,hiring_manager,hiring_manager_id,org_id,status,recruiter_id) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+        (payload.title.strip(), payload.department, payload.hiring_manager, hm_id, org_id, payload.status, actor_id),
     )
     execute(
         conn,
@@ -51,10 +71,11 @@ def update_job(job_id, payload, conn):
     current = get_job(job_id, conn)
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
+    hm_id = str(payload.hiring_manager_id) if payload.hiring_manager_id else None
     execute(
         conn,
-        "UPDATE jobs SET title=%s,department=%s,hiring_manager=%s,status=%s,updated_at=now() WHERE id=%s",
-        (payload.title.strip(), payload.department, payload.hiring_manager, payload.status, str(job_id)),
+        "UPDATE jobs SET title=%s,department=%s,hiring_manager=%s,hiring_manager_id=%s,status=%s,updated_at=now() WHERE id=%s",
+        (payload.title.strip(), payload.department, payload.hiring_manager, hm_id, payload.status, str(job_id)),
     )
     if payload.body.strip() != current.body:
         execute(

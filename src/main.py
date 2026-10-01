@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from src.api.routes import router
+from src.api.routes import public_router, router
 from src.config import get_settings
 
 
@@ -40,6 +40,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(public_router, prefix="/api/v1")
 app.include_router(router, prefix="/api/v1")
 
 frontend_dir = Path(__file__).resolve().parent.parent / "frontend"

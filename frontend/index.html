@@ -267,6 +267,45 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
 @media(max-width:640px){.candidate-hub-kpis{grid-template-columns:1fr}.candidate-hub-row{grid-template-columns:1fr}.analytics-filterbar{align-items:stretch}.analytics-filterbar label{width:100%}}
 
 .pool-skill-tag{cursor:pointer;border-color:var(--line);transition:.15s}.pool-skill-tag:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}.pool-match-score-button{border:0;background:transparent;padding:3px 5px;border-radius:8px;cursor:pointer}.pool-match-score-button:hover{background:var(--accent-soft)}.pool-match-score-button .pool-match-score{display:block}.pool-match-score-button small{display:block;font-size:9px;color:var(--secondary);margin-top:1px}.interview-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.regenerate-set{white-space:nowrap}.skill-evidence-hero{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:14px;margin-bottom:14px}.skill-evidence-hero span{font-size:10px;color:var(--secondary);letter-spacing:.8px}.skill-evidence-hero strong{display:block;font-size:20px;margin-top:3px}.archived-cv-view{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px;font-size:12px;line-height:1.9}.archived-cv-view .evidence-highlight{background:var(--highlight);box-shadow:0 0 0 2px var(--highlight);border-radius:4px}.pool-score-formula{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:15px;margin-bottom:14px}.pool-score-formula strong{font-size:18px}.pool-score-formula p{font-size:12px;color:var(--secondary);margin-top:5px}.pool-score-term-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pool-score-term-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface)}.pool-score-term-card h4{margin-bottom:9px}.pool-score-term-list{display:flex;gap:6px;flex-wrap:wrap}.pool-score-term-list .tag.missing{opacity:.66}@media(max-width:700px){.pool-score-term-grid{grid-template-columns:1fr}.interview-heading-actions{width:100%;justify-content:flex-start}}
+/* Modern Auth Modal & Topbar Auth Pill */
+.auth-dialog{width:min(430px,calc(100vw - 32px));border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 24px 60px rgba(0,0,0,0.22);padding:0;overflow:hidden}
+.auth-dialog::backdrop{background:#0006;backdrop-filter:blur(4px)}
+.auth-card{display:flex;flex-direction:column}
+.auth-header-copy h2{font-size:17px;margin:0 0 3px}
+.auth-body{padding:18px 22px 22px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:10px;border:1px solid var(--line);margin-bottom:16px}
+.auth-tab{border:0;background:transparent;color:var(--secondary);font-size:12px;font-weight:600;padding:8px 12px;border-radius:7px;cursor:pointer;transition:all .15s}
+.auth-tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.auth-alert{padding:9px 13px;border-radius:8px;font-size:12px;margin-bottom:14px;line-height:1.5}
+.auth-alert.error{background:var(--red-bg);color:var(--red);border:1px solid rgba(181,46,61,0.25)}
+.auth-alert.success{background:var(--green-bg);color:var(--green);border:1px solid rgba(22,115,71,0.25)}
+.auth-social-block{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px}
+.google-auth-button{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s ease}
+.google-auth-button:hover{background:var(--hover);border-color:#4285F4;box-shadow:0 2px 8px rgba(66,133,244,0.15)}
+.auth-dev-badge{font-size:10px;color:var(--secondary)}
+.auth-divider{display:flex;align-items:center;text-align:center;color:var(--secondary);font-size:11px;margin:12px 0}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;border-bottom:1px solid var(--line)}
+.auth-divider span{padding:0 9px}
+.auth-form{display:flex;flex-direction:column;gap:11px}
+.auth-field label{font-size:11.5px;font-weight:600;color:var(--text);margin-bottom:4px;display:block}
+.auth-field input{width:100%;box-sizing:border-box}
+.auth-field[hidden]{display:none!important}
+.auth-submit-btn{width:100%;min-height:36px;margin-top:4px;font-size:13px}
+.auth-token-collapse{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.auth-token-collapse summary{cursor:pointer;font-size:11px;color:var(--secondary);font-weight:500;user-select:none}
+.auth-token-collapse summary:hover{color:var(--accent)}
+.auth-token-box{background:var(--soft);border-radius:8px;padding:10px;margin-top:8px;border:1px solid var(--line)}
+.topbar-auth-container{display:inline-flex;align-items:center;gap:8px}
+.topbar-user-pill{display:inline-flex;align-items:center;gap:7px;padding:3px 9px 3px 5px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:11px;color:var(--text);font-weight:550;cursor:pointer;transition:all .15s}
+.topbar-user-pill:hover{background:var(--hover);border-color:var(--secondary)}
+.topbar-user-avatar{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:700;display:grid;place-items:center;flex-shrink:0;overflow:hidden}
+.topbar-user-avatar img{width:100%;height:100%;object-fit:cover}
+.topbar-auth-logout{border:0;background:transparent;color:var(--secondary);font-size:11px;cursor:pointer;padding:3px 6px;border-radius:4px;text-decoration:underline}
+.topbar-auth-logout:hover{color:var(--red)}
+.topbar-login-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:7px;font-size:11px;font-weight:600;background:var(--accent);color:var(--accent-on);border:0;cursor:pointer;transition:opacity .15s}
+.topbar-login-btn:hover{opacity:.9}
+.profile-auth-btn{color:var(--accent)!important;font-weight:600}
+.profile-logout-btn{color:var(--red)!important}
 </style></head>
 <body>
 <aside class="sidebar" aria-label="Điều hướng chính">
@@ -281,24 +320,26 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
     <div class="demo-label"><span class="dot"></span>Phiên bản tương tác · Dữ liệu mẫu</div>
     <div class="profile-shell">
       <button type="button" class="profile-trigger" id="profile-trigger" aria-expanded="false" aria-controls="profile-menu">
-        <span class="profile-avatar">AN</span>
-        <span class="profile-copy"><strong>Nguyễn Thị An</strong><small>Recruiter · Product team</small></span>
+        <span class="profile-avatar" id="sidebar-user-avatar">AN</span>
+        <span class="profile-copy"><strong id="sidebar-user-name">Nguyễn Thị An</strong><small id="sidebar-user-role">Recruiter · Product team</small></span>
         <span class="profile-chevron" aria-hidden="true">⌃</span>
       </button>
       <div class="profile-menu" id="profile-menu" hidden>
         <div class="profile-menu-head">
-          <span class="profile-avatar large">AN</span>
-          <div><strong>Nguyễn Thị An</strong><small>Recruiter · Product team</small></div>
+          <span class="profile-avatar large" id="sidebar-menu-avatar">AN</span>
+          <div><strong id="sidebar-menu-name">Nguyễn Thị An</strong><small id="sidebar-menu-email">Recruiter · Product team</small></div>
         </div>
-        <div class="profile-menu-meta"><span>Workspace</span><strong>Recruit Studio</strong></div>
-        <div class="profile-menu-meta"><span>Quyền</span><strong>Recruiter</strong></div>
+        <div class="profile-menu-meta"><span>Workspace</span><strong id="sidebar-menu-workspace">Recruit Studio</strong></div>
+        <div class="profile-menu-meta"><span>Quyền</span><strong id="sidebar-menu-role">Recruiter</strong></div>
         <button type="button" class="profile-menu-item" id="theme-toggle"><span data-icon="moon"></span><span id="theme-label">Giao diện tối</span></button>
+        <button type="button" class="profile-menu-item profile-auth-btn" id="profile-auth-action"><span data-icon="users"></span><span id="profile-auth-label">Đăng nhập / Đăng ký</span></button>
+        <button type="button" class="profile-menu-item profile-logout-btn" id="profile-logout-btn" hidden><span data-icon="close"></span><span>Đăng xuất</span></button>
         <div class="profile-save-state"><span class="dot"></span><span>Thay đổi được lưu tự động</span></div>
       </div>
     </div>
   </div>
 </aside>
-<div class="app-shell"><header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong id="page-title">Tổng quan</strong></div><div style="display:flex;align-items:center;gap:9px"><span class="system-state" id="system-state"><span class="state-dot"></span><span id="system-state-text">Đã lưu</span></span><span class="top-note"><span class="human-source-badge">✓ Recruiter quyết định</span></span></div></header>
+<div class="app-shell"><header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong id="page-title">Tổng quan</strong></div><div style="display:flex;align-items:center;gap:9px"><span class="system-state" id="system-state"><span class="state-dot"></span><span id="system-state-text">Đã lưu</span></span><span class="top-note"><span class="human-source-badge">✓ Recruiter quyết định</span></span><div id="topbar-auth-container" class="topbar-auth-container"></div></div></header>
 <main id="main">
 <section class="page" id="page-dashboard">
   <div class="section-card">
@@ -843,6 +884,97 @@ tr:has(.status-dropdown.open){position:relative;z-index:50}
   </div>
   <footer class="dialog-footer"><span class="muted small">Chi tiết này cho biết recruiter đã chấm ở từng mức độ như thế nào.</span><button class="button primary" data-action="close-results-breakdown">Đóng</button></footer>
 </dialog>
+<dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-modal-title">
+  <div class="auth-card">
+    <header class="dialog-header">
+      <div class="auth-header-copy">
+        <h2 id="auth-modal-title">Tài khoản Recruiter</h2>
+        <p class="muted small" id="auth-modal-desc">Đăng nhập để đồng bộ dữ liệu tuyển dụng và bảo mật phiên làm việc</p>
+      </div>
+      <button type="button" class="icon-button" data-action="close-auth" aria-label="Đóng cửa sổ"><span data-icon="close"></span></button>
+    </header>
+
+    <div class="auth-body">
+      <!-- Tab Switcher -->
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">Đăng nhập</button>
+        <button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Tạo tài khoản</button>
+      </div>
+
+      <!-- Alert Notification -->
+      <div id="auth-alert" class="auth-alert" hidden role="alert"></div>
+
+      <!-- Google 1-Click Action -->
+      <div class="auth-social-block">
+        <button type="button" class="google-auth-button" id="auth-google-dev-btn">
+          <svg class="google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+          <span id="auth-google-text">Đăng nhập nhanh với Google</span>
+        </button>
+        <span class="auth-dev-badge">Local/Dev ready · Hỗ trợ đăng nhập 1 chạm</span>
+      </div>
+
+      <div class="auth-divider">
+        <span>hoặc tiếp tục với email</span>
+      </div>
+
+      <!-- Main Form -->
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="auth-field" id="auth-field-name" hidden>
+          <label for="auth-input-name">Họ và tên</label>
+          <input type="text" id="auth-input-name" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="name">
+        </div>
+
+        <div class="auth-field" id="auth-field-company" hidden>
+          <label for="auth-input-company">Tên công ty / Doanh nghiệp (Workspace)</label>
+          <input type="text" id="auth-input-company" placeholder="Ví dụ: VinUni, FPT Software, Tech Corp" autocomplete="organization">
+        </div>
+
+        <div class="auth-field" id="auth-field-role" hidden>
+          <label>Vai trò tài khoản</label>
+          <div class="role-selector" style="display:flex;gap:10px;margin-top:4px">
+            <label style="flex:1;display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:12px">
+              <input type="radio" name="auth-role" value="RECRUITER" checked>
+              <span><strong>HR / Recruiter</strong><br><small class="muted">Tạo JD &amp; Sàng lọc CV</small></span>
+            </label>
+            <label style="flex:1;display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:12px">
+              <input type="radio" name="auth-role" value="HIRING_MANAGER">
+              <span><strong>Hiring Manager</strong><br><small class="muted">Duyệt phỏng vấn</small></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label for="auth-input-email">Địa chỉ Email</label>
+          <input type="email" id="auth-input-email" required placeholder="recruiter@congty.com" autocomplete="email">
+        </div>
+
+        <div class="auth-field">
+          <label for="auth-input-password">Mật khẩu</label>
+          <input type="password" id="auth-input-password" required minlength="6" placeholder="Tối thiểu 6 ký tự" autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="button primary auth-submit-btn" id="auth-submit-btn">Đăng nhập</button>
+      </form>
+
+      <!-- Advanced / Manual HR Token Collapsible for Dev/Testing -->
+      <details class="auth-token-collapse">
+        <summary>Nhập mã HR_API_TOKEN thủ công (Dành cho dev / test)</summary>
+        <div class="auth-token-box">
+          <p class="muted small">Dành cho việc kiểm thử API hoặc kết nối với token nội bộ trực tiếp.</p>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input type="text" id="auth-manual-token" placeholder="rs_... hoặc token hệ thống">
+            <button type="button" class="button small-button" id="auth-apply-token-btn">Lưu token</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>    const candidates = [
       {
@@ -1240,8 +1372,10 @@ function renderCandidates(){
             </button>
           </div>
         </div>
-      </td>
-      <td class="row-actions"><div class="candidate-actions"><button class="button small-button" data-open="${c.id}">Xem CV & JD ${icon('arrow')}</button></div></td>
+      <td class="row-actions"><div class="candidate-actions">
+        ${c.managerDecision==='ACCEPTED'?'<span class="tag skill-match" title="Hiring Manager đã duyệt: '+(escapeHtml(c.managerNotes)||'')+ '">✓ Manager duyệt</span>':c.managerDecision==='REJECTED'?'<span class="tag danger" title="Hiring Manager từ chối: '+(escapeHtml(c.managerNotes)||'')+ '">✕ Manager loại</span>':c.forwardedToManager?'<span class="tag" style="background:#fef3c7;color:#92400e" title="Hồ sơ đã chuyển tiếp, đang chờ Manager đánh giá">⏳ Chờ Manager</span>':''}
+        <button class="button small-button" data-open="${c.id}">Xem CV &amp; JD ${icon('arrow')}</button>
+      </div></td>
     </tr>`;
   }).join(''):'<tr><td colspan="6" class="empty-state">Không có ứng viên phù hợp bộ lọc.</td></tr>';
   renderUnprocessedRows(term);
@@ -1509,20 +1643,56 @@ function renderCv(){
   const isPending=r.status==='pending';
   const isRejected=r.status==='rejected';
 
+  const isManager = window.__currentUser?.role === 'HIRING_MANAGER';
+  const managerDecision = c.managerDecision || 'PENDING';
+  const managerNotes = c.managerNotes || '';
+
   $('decision-buttons').innerHTML=`
-    <div class="status-decision-panel">
-      <span class="decision-label">Chuyển trạng thái:</span>
-      <div class="status-segmented-control" role="group" aria-label="Quyết định trạng thái ứng viên">
-        <button type="button" class="status-seg-btn ${isPending?'active':''}" data-decision="pending" title="Đưa hồ sơ về trạng thái chờ quyết định">
-          <span>•</span> Chờ duyệt
-        </button>
-        <button type="button" class="status-seg-btn seg-approved ${isApproved?'active':''}" data-decision="approved" title="Duyệt hồ sơ phỏng vấn">
-          <span>✓</span> Đã duyệt
-        </button>
-        <button type="button" class="status-seg-btn seg-rejected ${isRejected?'active':''}" data-decision="rejected" title="Loại hồ sơ không phù hợp">
-          <span>✕</span> Đã loại
-        </button>
-      </div>
+    <div style="display:flex;flex-direction:column;gap:8px;width:100%">
+      ${isManager ? `
+        <div class="manager-eval-box" style="padding:10px 12px;background:var(--surface);border:1px solid #10b981;border-radius:8px">
+          <div style="font-weight:600;font-size:12px;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:6px">
+            <span>💼</span><span>Đánh giá của Hiring Manager:</span>
+            <span class="tag ${managerDecision==='ACCEPTED'?'skill-match':managerDecision==='REJECTED'?'danger':''}" style="margin-left:auto">
+              ${managerDecision==='ACCEPTED'?'✓ Đã duyệt phỏng vấn':managerDecision==='REJECTED'?'✕ Không phù hợp':'⏳ Chờ bạn đánh giá'}
+            </span>
+          </div>
+          <textarea id="hm-notes-input" placeholder="Nhập nhận xét / lý do duyệt hoặc từ chối gửi lại cho HR..." rows="2" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--background);color:var(--text);resize:vertical;margin-bottom:8px">${escapeHtml(managerNotes)}</textarea>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button type="button" class="button small-button ${managerDecision==='ACCEPTED'?'':'primary'}" data-action="manager-accept" style="background:#10b981;border-color:#10b981">
+              ✓ Duyệt phỏng vấn
+            </button>
+            <button type="button" class="button small-button danger" data-action="manager-reject">
+              ✕ Từ chối hồ sơ
+            </button>
+          </div>
+        </div>
+      ` : `
+        <div class="status-decision-panel">
+          <span class="decision-label">Chuyển trạng thái:</span>
+          <div class="status-segmented-control" role="group" aria-label="Quyết định trạng thái ứng viên">
+            <button type="button" class="status-seg-btn ${isPending?'active':''}" data-decision="pending" title="Đưa hồ sơ về trạng thái chờ quyết định">
+              <span>•</span> Chờ duyệt
+            </button>
+            <button type="button" class="status-seg-btn seg-approved ${isApproved?'active':''}" data-decision="approved" title="Duyệt hồ sơ phỏng vấn">
+              <span>✓</span> Đã duyệt
+            </button>
+            <button type="button" class="status-seg-btn seg-rejected ${isRejected?'active':''}" data-decision="rejected" title="Loại hồ sơ không phù hợp">
+              <span>✕</span> Đã loại
+            </button>
+          </div>
+          <button type="button" class="button small-button" data-forward="${c.id}" style="margin-left:8px;border:1px solid var(--accent);color:var(--accent)" title="Chuyển tiếp hồ sơ cho Hiring Manager đánh giá">
+            ${c.forwardedToManager ? '✓ Đã chuyển Manager' : '📤 Đẩy sang Manager'}
+          </button>
+        </div>
+        ${c.forwardedToManager ? `
+          <div style="font-size:11px;color:var(--secondary);display:flex;align-items:center;gap:6px;margin-top:2px">
+            <span>✦ Phản hồi Manager:</span>
+            <strong>${managerDecision==='ACCEPTED'?'✓ Đã duyệt phỏng vấn':managerDecision==='REJECTED'?'✕ Từ chối':'Chờ phản hồi'}</strong>
+            ${managerNotes ? `<span class="muted">(“${escapeHtml(managerNotes)}”)</span>` : ''}
+          </div>
+        ` : ''}
+      `}
     </div>
   `;
 }

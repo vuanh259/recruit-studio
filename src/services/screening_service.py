@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -60,13 +61,32 @@ def screening_is_stale(run, conn):
     )
 
 
-def list_applications_for_job(job_id, status_filter=None, search_query=None, conn=None):
+def list_applications_for_job(job_id, status_filter=None, search_query=None, conn=None, current_user=None):
     one(conn, "SELECT id FROM jobs WHERE id=%s", (str(job_id),), "Job not found")
-    data = rows(
-        conn,
-        """
+
+    where_clauses = ["a.job_id=%s"]
+    params = [str(job_id)]
+
+    if status_filter and status_filter != "ALL":
+        where_clauses.append("a.recruiter_status=%s")
+        params.append(status_filter)
+
+    if search_query:
+        where_clauses.append("(c.full_name ILIKE %s OR c.email ILIKE %s)")
+        params.extend([f"%{search_query}%", f"%{search_query}%"])
+
+    if current_user:
+        if current_user.get("org_id"):
+            where_clauses.append("(a.org_id = %s OR a.org_id IS NULL)")
+            params.append(str(current_user["org_id"]))
+        if current_user.get("role") == "HIRING_MANAGER":
+            where_clauses.append("a.forwarded_to_manager = true")
+
+    where_sql = " AND ".join(where_clauses)
+    query = f"""
         SELECT a.id AS application_id,a.resume_id,a.candidate_id,c.full_name AS candidate_name,c.email AS candidate_email,
                a.job_id,j.title AS job_title,r.cv_version,r.drive_file_id,a.recruiter_status,a.created_at AS applied_at,
+               a.org_id, a.forwarded_to_manager, a.manager_decision, a.manager_notes, a.manager_reviewed_at,
                s.id AS screening_result_id,s.fit_score,sc.average_score AS interview_score,
                CASE WHEN sc.answered_questions=0 THEN NULL
                     WHEN sc.answered_questions=sc.total_questions THEN 'completed' ELSE 'in_progress' END AS interview_status
@@ -75,19 +95,10 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         LEFT JOIN LATERAL (SELECT id,fit_score FROM screening_results WHERE application_id=a.id AND status='COMPLETED'
                            ORDER BY created_at DESC,id DESC LIMIT 1) s ON true
         LEFT JOIN interview_scorecards sc ON sc.application_id=a.id
-        WHERE a.job_id=%s AND (%s IS NULL OR a.recruiter_status=%s)
-          AND (%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)
+        WHERE {where_sql}
         ORDER BY s.fit_score DESC NULLS LAST,a.created_at DESC,a.id
-    """,
-        (
-            str(job_id),
-            status_filter if status_filter != "ALL" else None,
-            status_filter,
-            search_query,
-            f"%{search_query}%",
-            f"%{search_query}%",
-        ),
-    )
+    """
+    data = rows(conn, query, tuple(params))
     for item in data:
         score = float(item["fit_score"]) if item["fit_score"] is not None else None
         rejected = (
@@ -248,6 +259,10 @@ def get_screening_detail(application_id, conn):
         "adjusted_score": adjusted,
         "match_tier": tier(adjusted),
         "recruiter_status": app["recruiter_status"],
+        "forwarded_to_manager": app.get("forwarded_to_manager", False),
+        "manager_decision": app.get("manager_decision", "PENDING"),
+        "manager_notes": app.get("manager_notes"),
+        "manager_reviewed_at": app.get("manager_reviewed_at"),
         "criteria": items,
         "cv_text": one(conn, "SELECT extracted_text FROM structured_cv WHERE id=%s", (run["structured_cv_id"],))[
             "extracted_text"
@@ -325,4 +340,73 @@ def update_application_decision(application_id, payload, conn, actor_id):
         "reason": payload.reason,
         "reason_category": payload.reason_category,
         "updated_at": event["created_at"],
+    }
+
+
+def forward_application_to_manager(application_id, payload, conn, actor_id):
+    app = one(
+        conn, "SELECT * FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found"
+    )
+    note_text = (payload.notes or "").strip()
+    execute(
+        conn,
+        "UPDATE job_applications SET forwarded_to_manager=true, manager_notes=COALESCE(%s, manager_notes) WHERE id=%s",
+        (note_text if note_text else None, str(application_id)),
+    )
+    event = one(
+        conn,
+        "INSERT INTO application_status_history(application_id,actor_id,old_status,new_status,reason,reason_category) "
+        "VALUES (%s,%s,%s,%s,%s,%s) RETURNING created_at",
+        (
+            str(application_id),
+            actor_id,
+            app["recruiter_status"],
+            app["recruiter_status"],
+            f"Đã chuyển tiếp cho Hiring Manager. Ghi chú: {note_text or 'Không có'}",
+            "OTHER",
+        ),
+    )
+    return {
+        "application_id": str(application_id),
+        "forwarded_to_manager": True,
+        "manager_notes": note_text,
+        "updated_at": event["created_at"],
+    }
+
+
+def submit_manager_decision(application_id, payload, conn, actor_id):
+    app = one(
+        conn, "SELECT * FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found"
+    )
+    now_ts = datetime.now(timezone.utc)
+    note_text = (payload.notes or "").strip()
+    new_recruiter_status = "SHORTLIST" if payload.decision == "ACCEPTED" else ("REJECT" if payload.decision == "REJECTED" else app["recruiter_status"])
+
+    execute(
+        conn,
+        "UPDATE job_applications SET manager_decision=%s, manager_notes=%s, manager_reviewed_at=%s, recruiter_status=%s WHERE id=%s",
+        (payload.decision, note_text if note_text else None, now_ts, new_recruiter_status, str(application_id)),
+    )
+    event = one(
+        conn,
+        "INSERT INTO application_status_history(application_id,actor_id,old_status,new_status,reason,reason_category) "
+        "VALUES (%s,%s,%s,%s,%s,%s) RETURNING created_at",
+        (
+            str(application_id),
+            actor_id,
+            app["recruiter_status"],
+            new_recruiter_status,
+            f"Hiring Manager quyết định: {payload.decision}. Ghi chú: {note_text or 'Không có'}",
+            "INTERVIEW_SCORE" if payload.decision == "ACCEPTED" else "OTHER",
+        ),
+    )
+    return {
+        "application_id": str(application_id),
+        "decision": payload.decision,
+        "manager_decision": payload.decision,
+        "notes": note_text or None,
+        "manager_notes": note_text or None,
+        "reviewed_at": event["created_at"],
+        "manager_reviewed_at": event["created_at"],
+        "recruiter_status": new_recruiter_status,
     }

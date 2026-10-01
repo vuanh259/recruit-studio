@@ -583,6 +583,10 @@
   };
   const localDecide = decide;
   decide = async (value, candidateId = selectedId, toggle = false) => {
+    if (window.__currentUser?.role === "HIRING_MANAGER") {
+      toast("Hiring Manager vui lòng mở chi tiết hồ sơ để thực hiện đánh giá Duyệt hoặc Từ chối.");
+      return;
+    }
     const c = candidate(candidateId);
     if (!c?.server) return localDecide(value, candidateId, toggle);
     const prevStatus = record(c).status;
@@ -664,6 +668,331 @@
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const isServerId = value => uuidPattern.test(String(value || ""));
 
+  let currentUser = null;
+  let currentAuthTab = "login";
+
+  function formatInitials(name) {
+    if (!name || typeof name !== "string") return "?";
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function updateUserUI(user) {
+    currentUser = user;
+    window.__currentUser = user;
+    const isAuth = Boolean(user);
+    const isHM = user?.role === "HIRING_MANAGER";
+    const roleLabel = isHM ? "Hiring Manager" : (user?.role === "ADMIN" ? "Admin" : "Recruiter");
+    const workspaceName = user?.org_name || "Recruit Studio";
+    const displayName = user?.full_name || (user?.email ? user.email.split("@")[0] : "");
+    const inits = formatInitials(displayName || user?.email || "AN");
+
+    // 1. Sidebar profile trigger & menu
+    const sbAvatar = document.getElementById("sidebar-user-avatar");
+    if (sbAvatar) {
+      if (user?.avatar_url) sbAvatar.innerHTML = `<img src="${user.avatar_url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`;
+      else sbAvatar.textContent = isAuth ? inits : "?";
+    }
+    const sbName = document.getElementById("sidebar-user-name");
+    if (sbName) sbName.textContent = isAuth ? (user.full_name || user.email) : "Chưa đăng nhập";
+    const sbRole = document.getElementById("sidebar-user-role");
+    if (sbRole) sbRole.textContent = isAuth ? `${roleLabel} · ${workspaceName}` : "Bấm để đăng nhập";
+
+    const menuAvatar = document.getElementById("sidebar-menu-avatar");
+    if (menuAvatar) {
+      if (user?.avatar_url) menuAvatar.innerHTML = `<img src="${user.avatar_url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`;
+      else menuAvatar.textContent = isAuth ? inits : "?";
+    }
+    const menuName = document.getElementById("sidebar-menu-name");
+    if (menuName) menuName.textContent = isAuth ? (user.full_name || user.email) : "Khách";
+    const menuEmail = document.getElementById("sidebar-menu-email");
+    if (menuEmail) menuEmail.textContent = isAuth ? user.email : "Chưa xác thực tài khoản";
+    const menuRole = document.getElementById("sidebar-menu-role");
+    if (menuRole) menuRole.textContent = isAuth ? roleLabel : "Khách";
+    const menuWorkspace = document.getElementById("sidebar-menu-workspace");
+    if (menuWorkspace) menuWorkspace.textContent = isAuth ? workspaceName : "Recruit Studio";
+
+    const authActionBtn = document.getElementById("profile-auth-action");
+    if (authActionBtn) authActionBtn.hidden = isAuth;
+    const logoutBtn = document.getElementById("profile-logout-btn");
+    if (logoutBtn) logoutBtn.hidden = !isAuth;
+
+    // 2. Topbar user pill / login button
+    const topbarContainer = document.getElementById("topbar-auth-container");
+    if (topbarContainer) {
+      if (isAuth) {
+        topbarContainer.innerHTML = `
+          <div class="topbar-user-pill" id="topbar-user-pill" title="${user.email || ''}">
+            <span class="topbar-user-avatar">${user.avatar_url ? `<img src="${user.avatar_url}" alt="">` : inits}</span>
+            <span class="topbar-user-name">${displayName || "Recruiter"} <small style="opacity:0.75">(${roleLabel})</small></span>
+          </div>
+          <button type="button" class="topbar-auth-logout" id="topbar-auth-logout" title="Đăng xuất">Đăng xuất</button>
+        `;
+        document.getElementById("topbar-user-pill")?.addEventListener("click", () => {
+          if (typeof toggleProfileMenu === "function") toggleProfileMenu();
+        });
+        document.getElementById("topbar-auth-logout")?.addEventListener("click", handleLogout);
+      } else {
+        topbarContainer.innerHTML = `
+          <button type="button" class="topbar-login-btn" id="topbar-auth-login">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span>Đăng nhập / Đăng ký</span>
+          </button>
+        `;
+        document.getElementById("topbar-auth-login")?.addEventListener("click", () => openAuthModal("login"));
+      }
+    }
+
+    // 3. Bottom connection widget button label
+    const connBtn = document.getElementById("api-token-button");
+    if (connBtn) connBtn.textContent = isAuth ? "Tài khoản" : "Đăng nhập";
+  }
+
+  function setAuthTab(tab) {
+    currentAuthTab = tab;
+    const dialog = document.getElementById("auth-dialog");
+    if (!dialog) return;
+    const tabs = dialog.querySelectorAll ? dialog.querySelectorAll("[data-auth-tab]") : [];
+    tabs.forEach(t => {
+      const active = t.dataset.authTab === tab;
+      t.classList?.toggle?.("active", active);
+      t.setAttribute?.("aria-selected", active ? "true" : "false");
+    });
+    const nameField = document.getElementById("auth-field-name");
+    const companyField = document.getElementById("auth-field-company");
+    const roleField = document.getElementById("auth-field-role");
+    const titleEl = document.getElementById("auth-modal-title");
+    const descEl = document.getElementById("auth-modal-desc");
+    const submitBtn = document.getElementById("auth-submit-btn");
+    const alertEl = document.getElementById("auth-alert");
+    if (alertEl) alertEl.hidden = true;
+
+    if (tab === "signup") {
+      if (nameField) nameField.hidden = false;
+      if (companyField) companyField.hidden = false;
+      if (roleField) roleField.hidden = false;
+      if (titleEl) titleEl.textContent = "Tạo tài khoản Recruiter / Hiring Manager";
+      if (descEl) descEl.textContent = "Đăng ký tài khoản theo công ty để bắt đầu cộng tác tuyển dụng.";
+      if (submitBtn) submitBtn.textContent = "Tạo tài khoản";
+    } else {
+      if (nameField) nameField.hidden = true;
+      if (companyField) companyField.hidden = true;
+      if (roleField) roleField.hidden = true;
+      if (titleEl) titleEl.textContent = "Đăng nhập Recruit Studio";
+      if (descEl) descEl.textContent = "Đăng nhập để đồng bộ dữ liệu tuyển dụng và bảo mật phiên làm việc.";
+      if (submitBtn) submitBtn.textContent = "Đăng nhập";
+    }
+  }
+
+  function showAuthAlert(message, type = "error") {
+    const alertEl = document.getElementById("auth-alert");
+    if (!alertEl) return;
+    alertEl.className = `auth-alert ${type}`;
+    alertEl.textContent = message;
+    alertEl.hidden = false;
+  }
+
+  function openAuthModal(tab = "login") {
+    const dialog = document.getElementById("auth-dialog");
+    if (!dialog || typeof dialog.showModal !== "function") {
+      configureTokenFallback();
+      return;
+    }
+    setAuthTab(tab);
+    const tokenInput = document.getElementById("auth-manual-token");
+    if (tokenInput) tokenInput.value = token();
+    const alertEl = document.getElementById("auth-alert");
+    if (alertEl) alertEl.hidden = true;
+    try {
+      if (!dialog.open) {
+        dialog.showModal();
+        if (document.body) document.body.style.overflow = "hidden";
+      }
+    } catch {
+      // polyfill or already open
+    }
+  }
+
+  function closeAuthModal() {
+    const dialog = document.getElementById("auth-dialog");
+    if (!dialog || !dialog.open) return;
+    try { dialog.close(); } catch {}
+    if (document.body) document.body.style.overflow = "";
+    const alertEl = document.getElementById("auth-alert");
+    if (alertEl) alertEl.hidden = true;
+  }
+
+  async function handleLogout() {
+    try {
+      if (token()) {
+        await api("/auth/logout", { method: "POST" }).catch(() => {});
+      }
+    } finally {
+      sessionStorage.removeItem(TOKEN_KEY);
+      candidateCache.clear();
+      sessionStorage.removeItem("recruit-studio-candidates");
+      const storage = getStorage();
+      if (storage) storage.removeItem(SNAPSHOT_KEY);
+      currentUser = null;
+      candidates.splice(0); talentPool.splice(0);
+      state.jobs = [emptyJob()]; state.currentJdId = "local-draft";
+      state.sampleIds = []; state.poolIds = []; state.files = [];
+      state.records = {}; state.interviewResults = {};
+      refreshViews();
+      updateUserUI(null);
+      setConnection("idle", "Đã đăng xuất · cần đăng nhập");
+      if (typeof toast === "function") toast("Đã đăng xuất khỏi tài khoản.");
+    }
+  }
+
+  async function submitLogin(email, password) {
+    const submitBtn = document.getElementById("auth-submit-btn");
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Đang đăng nhập…"; }
+    try {
+      const res = await api("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      sessionStorage.setItem(TOKEN_KEY, res.token);
+      currentUser = res.user;
+      updateUserUI(res.user);
+      closeAuthModal();
+      if (typeof toast === "function") toast(`Chào mừng ${res.user.full_name || res.user.email}!`);
+      await checkConnection();
+    } catch (err) {
+      showAuthAlert(err.message || "Đăng nhập không thành công.", "error");
+    } finally {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Đăng nhập"; }
+    }
+  }
+
+  async function submitSignup(email, password, fullName, companyName, role) {
+    const submitBtn = document.getElementById("auth-submit-btn");
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Đang tạo tài khoản…"; }
+    try {
+      const res = await api("/auth/signup", {
+        method: "POST",
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          full_name: fullName.trim(),
+          company_name: (companyName || "").trim() || null,
+          role: role || "RECRUITER",
+        }),
+      });
+      sessionStorage.setItem(TOKEN_KEY, res.token);
+      currentUser = res.user;
+      updateUserUI(res.user);
+      closeAuthModal();
+      if (typeof toast === "function") toast(`Đăng ký thành công! Chào mừng ${res.user.full_name || res.user.email} (${res.user.role === 'HIRING_MANAGER' ? 'Hiring Manager' : 'Recruiter'}).`);
+      await checkConnection();
+    } catch (err) {
+      showAuthAlert(err.message || "Đăng ký không thành công.", "error");
+    } finally {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Tạo tài khoản"; }
+    }
+  }
+
+  async function submitGoogleDevAuth() {
+    const btn = document.getElementById("auth-google-dev-btn");
+    if (btn) btn.disabled = true;
+    try {
+      const res = await api("/auth/google", {
+        method: "POST",
+        body: JSON.stringify({
+          is_dev_mode: true,
+          email: "recruiter.local@gmail.com",
+          name: "Recruiter Pro (Google)",
+        }),
+      });
+      sessionStorage.setItem(TOKEN_KEY, res.token);
+      currentUser = res.user;
+      updateUserUI(res.user);
+      closeAuthModal();
+      if (typeof toast === "function") toast(`Đăng nhập Google thành công: ${res.user.full_name}!`);
+      await checkConnection();
+    } catch (err) {
+      showAuthAlert(err.message || "Đăng nhập Google không thành công.", "error");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function installAuthModalListeners() {
+    const dialog = document.getElementById("auth-dialog");
+    if (!dialog) return;
+
+    if (dialog.querySelectorAll) {
+      dialog.querySelectorAll("[data-auth-tab]").forEach(tabBtn => {
+        tabBtn.addEventListener("click", () => setAuthTab(tabBtn.dataset.authTab));
+      });
+      dialog.querySelectorAll("[data-action='close-auth']").forEach(closeBtn => {
+        closeBtn.addEventListener("click", closeAuthModal);
+      });
+    }
+
+    const googleBtn = document.getElementById("auth-google-dev-btn");
+    if (googleBtn) {
+      googleBtn.addEventListener("click", submitGoogleDevAuth);
+    }
+
+    const authForm = document.getElementById("auth-form");
+    if (authForm) {
+      authForm.addEventListener("submit", async event => {
+        if (event && event.preventDefault) event.preventDefault();
+        const email = document.getElementById("auth-input-email")?.value || "";
+        const password = document.getElementById("auth-input-password")?.value || "";
+        const fullName = document.getElementById("auth-input-name")?.value || "";
+
+        if (!email.trim() || !password) {
+          showAuthAlert("Vui lòng điền đầy đủ email và mật khẩu.");
+          return;
+        }
+
+        if (currentAuthTab === "signup") {
+          const companyName = document.getElementById("auth-input-company")?.value || "";
+          const role = document.querySelector('input[name="auth-role"]:checked')?.value || "RECRUITER";
+          await submitSignup(email, password, fullName, companyName, role);
+        } else {
+          await submitLogin(email, password);
+        }
+      });
+    }
+
+    const applyTokenBtn = document.getElementById("auth-apply-token-btn");
+    if (applyTokenBtn) {
+      applyTokenBtn.addEventListener("click", async () => {
+        const val = document.getElementById("auth-manual-token")?.value || "";
+        if (val.trim()) {
+          sessionStorage.setItem(TOKEN_KEY, val.trim());
+        } else {
+          sessionStorage.removeItem(TOKEN_KEY);
+        }
+        closeAuthModal();
+        setConnection("idle", "Đang kết nối lại…");
+        await checkConnection();
+      });
+    }
+
+    const profileAuthBtn = document.getElementById("profile-auth-action");
+    if (profileAuthBtn) {
+      profileAuthBtn.addEventListener("click", () => {
+        if (typeof closeProfileMenu === "function") closeProfileMenu();
+        openAuthModal("login");
+      });
+    }
+
+    const profileLogoutBtn = document.getElementById("profile-logout-btn");
+    if (profileLogoutBtn) {
+      profileLogoutBtn.addEventListener("click", () => {
+        if (typeof closeProfileMenu === "function") closeProfileMenu();
+        handleLogout();
+      });
+    }
+  }
+
   function installConnectionControl() {
     const style = document.createElement("style");
     style.textContent = `
@@ -679,7 +1008,8 @@
     control.className = "api-connection";
     control.innerHTML = '<span class="api-connection-dot"></span><span id="api-connection-text">Đang kiểm tra backend…</span><button type="button" id="api-token-button">Cấu hình</button>';
     document.body.append(control);
-    document.getElementById("api-token-button").addEventListener("click", configureToken);
+    document.getElementById("api-token-button").addEventListener("click", () => openAuthModal("login"));
+    installAuthModalListeners();
   }
 
   function setConnection(mode, message) {
@@ -721,12 +1051,27 @@
       if (label) label.textContent = `Dữ liệu lưu thật · AI ${aiMode === "demo" ? "giả lập" : "live"}`;
       if (!token()) {
         connected = false;
-        setConnection("idle", `Backend ${health.status === "ok" ? "sẵn sàng" : "không rõ"} · cần HR token`);
+        setConnection("idle", `Backend ${health.status === "ok" ? "sẵn sàng" : "không rõ"} · cần đăng nhập`);
+        updateUserUI(null);
         return;
       }
-      await api("/status");
+      let me = null;
+      try {
+        me = await api("/auth/me");
+      } catch (authErr) {
+        if (authErr?.message?.includes("401") || authErr?.message?.includes("Chưa đăng nhập")) {
+          sessionStorage.removeItem(TOKEN_KEY);
+          connected = false;
+          setConnection("idle", "Phiên đăng nhập đã hết hạn · cần đăng nhập lại");
+          updateUserUI(null);
+          return;
+        }
+      }
+      await api("/status").catch(() => {});
       connected = true;
-      setConnection("online", "Đã kết nối backend");
+      currentUser = me && (me.email || me.id) ? me : { full_name: "Recruiter Admin", role: "RECRUITER" };
+      setConnection("online", `Đã kết nối · ${currentUser.full_name || "Recruiter"}`);
+      updateUserUI(currentUser);
       await draftReady;
       await preloadAllData();
     } catch (error) {
@@ -736,6 +1081,10 @@
   }
 
   async function configureToken() {
+    openAuthModal();
+  }
+
+  function configureTokenFallback() {
     const value = window.prompt("Nhập HR_API_TOKEN cho phiên trình duyệt này. Token chỉ được giữ trong sessionStorage.", token());
     if (value === null) return;
     candidateCache.clear();
@@ -752,7 +1101,7 @@
       refreshViews();
     }
     setConnection("idle", "Đang kết nối lại…");
-    await checkConnection();
+    void checkConnection();
   }
 
   function mapJob(item) {
@@ -843,6 +1192,10 @@
       criteria, skills: criteria.filter(c => c.category === "SKILL"), prod: [], soft: [],
       cv: cvHtml,
       _plainText: (detail.cv_text || "").replace(/<[^>]*>/g, " ").trim(),
+      forwardedToManager: !!(item.forwarded_to_manager ?? detail.forwarded_to_manager),
+      managerDecision: item.manager_decision ?? detail.manager_decision ?? "PENDING",
+      managerNotes: item.manager_notes ?? detail.manager_notes ?? "",
+      managerReviewedAt: item.manager_reviewed_at ?? detail.manager_reviewed_at ?? null,
       detail, server: true,
     };
   }
@@ -1118,8 +1471,22 @@
       event.preventDefault(); event.stopImmediatePropagation();
       void confirmCriteriaOnServer(); return;
     }
+    if (button.dataset.action === "new-jd" && window.__currentUser?.role === "HIRING_MANAGER") {
+      event.preventDefault(); event.stopImmediatePropagation();
+      toast("Chỉ HR/Recruiter mới có quyền tạo JD mới.");
+      return;
+    }
+    if (button.dataset.editJd && window.__currentUser?.role === "HIRING_MANAGER") {
+      event.preventDefault(); event.stopImmediatePropagation();
+      toast("Chỉ HR/Recruiter mới có quyền chỉnh sửa JD.");
+      return;
+    }
     if (button.dataset.setJdStatus && isServerId(button.dataset.jd)) {
       event.preventDefault(); event.stopImmediatePropagation();
+      if (window.__currentUser?.role === "HIRING_MANAGER") {
+        toast("Chỉ HR/Recruiter mới có quyền đổi trạng thái JD.");
+        return;
+      }
       const status = { active: "OPEN", paused: "PAUSED", closed: "CLOSED" }[button.dataset.setJdStatus];
       const targetJob = state.jobs.find(j => j.id === button.dataset.jd);
       const prevStatus = targetJob?.status;
@@ -1149,6 +1516,10 @@
     }
     if (button.dataset.deleteJd) {
       event.preventDefault(); event.stopImmediatePropagation();
+      if (window.__currentUser?.role === "HIRING_MANAGER") {
+        toast("Chỉ HR/Recruiter mới có quyền xóa JD.");
+        return;
+      }
       const id = button.dataset.deleteJd;
       if (!window.confirm('Xóa JD này khỏi danh sách? Lịch sử sàng lọc vẫn được lưu để đối chiếu.')) return;
       void operation('Đang xóa JD…', async () => {
@@ -1176,6 +1547,112 @@
         persistCachedSnapshot();
         toast('Đã xóa JD.');
         await loadJobs();
+      });
+      return;
+    }
+    if (button.dataset.forward) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const candId = button.dataset.forward;
+      const c = (typeof candidate === "function" ? candidate(candId) : null) || candidates.find(item => item.id === candId || item.applicationId === candId);
+      if (!c) { toast("Không tìm thấy thông tin ứng viên."); return; }
+
+      const promptMsg = c.forwardedToManager
+        ? `Cập nhật ghi chú gửi Hiring Manager cho ứng viên “${c.name}”:`
+        : `Chuyển hồ sơ “${c.name}” sang Hiring Manager để đánh giá.\nNhập ghi chú hoặc yêu cầu đánh giá đính kèm (tùy chọn):`;
+      const notes = window.prompt(promptMsg, c.managerNotes || "");
+      if (notes === null) return;
+
+      const trimmedNotes = notes.trim();
+
+      if (!connected || !c.server) {
+        c.forwardedToManager = true;
+        c.managerNotes = trimmedNotes;
+        if (typeof renderCv === "function" && selectedId) renderCv();
+        if (typeof renderCandidates === "function") renderCandidates();
+        toast(`Đã chuyển tiếp hồ sơ “${c.name}” cho Hiring Manager.`);
+        return;
+      }
+
+      void operation("Đang chuyển tiếp hồ sơ sang Hiring Manager…", async () => {
+        const appId = c.applicationId || c.id;
+        const res = await api(`/applications/${appId}/forward`, {
+          method: "POST",
+          body: JSON.stringify({ notes: trimmedNotes || undefined }),
+        });
+        c.forwardedToManager = true;
+        c.managerNotes = res.manager_notes || trimmedNotes;
+        const cached = candidateCache.get(state.currentJdId);
+        if (cached) {
+          const item = cached.find(x => x.id === c.id || x.applicationId === c.id);
+          if (item) {
+            item.forwardedToManager = true;
+            item.managerNotes = c.managerNotes;
+          }
+        }
+        if (typeof renderCv === "function" && selectedId) renderCv();
+        if (typeof renderCandidates === "function") renderCandidates();
+        persistCachedSnapshot();
+        toast(`Đã chuyển tiếp hồ sơ “${c.name}” cho Hiring Manager thành công.`);
+      });
+      return;
+    }
+    if (button.dataset.action === "manager-accept" || button.dataset.action === "manager-reject") {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const decision = button.dataset.action === "manager-accept" ? "ACCEPTED" : "REJECTED";
+      const c = (typeof candidate === "function" ? candidate(selectedId) : null) || candidates.find(item => item.id === selectedId || item.applicationId === selectedId);
+      if (!c) { toast("Không tìm thấy thông tin ứng viên."); return; }
+
+      const notesEl = document.getElementById("hm-notes-input");
+      const notes = notesEl ? notesEl.value.trim() : "";
+      const nextRecruiterStatus = decision === "ACCEPTED" ? "approved" : "rejected";
+
+      if (!connected || !c.server) {
+        c.managerDecision = decision;
+        c.managerNotes = notes;
+        c.managerReviewedAt = new Date().toISOString();
+        c.status = nextRecruiterStatus;
+        if (typeof record === "function") {
+          const r = record(c);
+          if (r) r.status = nextRecruiterStatus;
+        }
+        if (typeof renderCv === "function" && selectedId) renderCv();
+        if (typeof renderCandidates === "function") renderCandidates();
+        if (typeof renderApproved === "function") renderApproved();
+        if (typeof updateSummary === "function") updateSummary();
+        toast(decision === "ACCEPTED" ? `Đã duyệt phỏng vấn ứng viên “${c.name}”.` : `Đã từ chối hồ sơ ứng viên “${c.name}”.`);
+        return;
+      }
+
+      void operation("Đang lưu đánh giá của Hiring Manager…", async () => {
+        const appId = c.applicationId || c.id;
+        const res = await api(`/applications/${appId}/manager-decision`, {
+          method: "POST",
+          body: JSON.stringify({ decision, notes: notes || undefined }),
+        });
+        c.managerDecision = res.manager_decision;
+        c.managerNotes = res.manager_notes || notes;
+        c.managerReviewedAt = res.manager_reviewed_at;
+        c.status = nextRecruiterStatus;
+        if (typeof record === "function") {
+          const r = record(c);
+          if (r) r.status = nextRecruiterStatus;
+        }
+        const cached = candidateCache.get(state.currentJdId);
+        if (cached) {
+          const item = cached.find(x => x.id === c.id || x.applicationId === c.id);
+          if (item) {
+            item.managerDecision = res.manager_decision;
+            item.managerNotes = c.managerNotes;
+            item.managerReviewedAt = res.manager_reviewed_at;
+            item.status = nextRecruiterStatus;
+          }
+        }
+        if (typeof renderCv === "function" && selectedId) renderCv();
+        if (typeof renderCandidates === "function") renderCandidates();
+        if (typeof renderApproved === "function") renderApproved();
+        if (typeof updateSummary === "function") updateSummary();
+        persistCachedSnapshot();
+        toast(decision === "ACCEPTED" ? `✓ Đã duyệt phỏng vấn ứng viên “${c.name}”.` : `✕ Đã từ chối hồ sơ ứng viên “${c.name}”.`);
       });
       return;
     }
