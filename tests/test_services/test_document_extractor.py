@@ -6,7 +6,9 @@ import pytest
 from docx import Document
 
 from src.models.document import DocumentType
+from src.services import document_extractor
 from src.services.document_extractor import (
+    MAX_FILE_SIZE,
     DocumentExtractionError,
     extract_document,
 )
@@ -145,3 +147,61 @@ def test_reject_regular_zip_renamed_as_docx() -> None:
         extract_document(buffer.getvalue(), "fake.docx")
 
     assert error.value.code == "INVALID_DOCX_SIGNATURE"
+
+
+def test_reject_file_larger_than_configured_limit() -> None:
+    """Một CV vượt giới hạn phải bị chặn trước khi đọc cấu trúc file."""
+    oversized_content = b"x" * (MAX_FILE_SIZE + 1)
+
+    with pytest.raises(DocumentExtractionError) as error:
+        extract_document(oversized_content, "candidate.pdf")
+
+    assert error.value.code == "FILE_TOO_LARGE"
+
+
+def test_extract_pdf_longer_than_two_pages() -> None:
+    """Extractor giữ cùng hợp đồng với upload và không áp đặt độ dài CV."""
+    document = pymupdf.open()
+    for page_number in range(3):
+        page = document.new_page()
+        page.insert_text(
+            (72, 72),
+            f"Page {page_number + 1}: Backend Developer Python FastAPI PostgreSQL experience.",
+        )
+    content = document.tobytes()
+    document.close()
+
+    result = extract_document(content, "long-candidate.pdf")
+
+    assert result.page_count == 3
+    assert "Page 3" in result.text
+
+
+def test_reject_docx_with_too_many_archive_entries(monkeypatch) -> None:
+    """Giới hạn entry bảo vệ pipeline khỏi DOCX/ZIP có cấu trúc bất thường."""
+    content = _create_docx_bytes(
+        paragraph=(
+            "Nguyen Van A is a Backend Developer with Python, FastAPI, and PostgreSQL."
+        ),
+    )
+    monkeypatch.setattr(document_extractor, "MAX_DOCX_ENTRIES", 1)
+
+    with pytest.raises(DocumentExtractionError) as error:
+        extract_document(content, "candidate.docx")
+
+    assert error.value.code == "DOCX_TOO_MANY_ENTRIES"
+
+
+def test_reject_docx_with_large_uncompressed_content(monkeypatch) -> None:
+    """Kiểm tra kích thước sau giải nén mà không cần tạo file test hàng chục MB."""
+    content = _create_docx_bytes(
+        paragraph=(
+            "Nguyen Van A is a Backend Developer with Python, FastAPI, and PostgreSQL."
+        ),
+    )
+    monkeypatch.setattr(document_extractor, "MAX_DOCX_UNCOMPRESSED_SIZE", 100)
+
+    with pytest.raises(DocumentExtractionError) as error:
+        extract_document(content, "candidate.docx")
+
+    assert error.value.code == "DOCX_ARCHIVE_TOO_LARGE"

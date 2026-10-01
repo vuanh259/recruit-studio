@@ -19,6 +19,7 @@ from src.models.matching import (
     RankingCandidate,
     SkillAssessment,
 )
+from src.services.text_normalizer import normalize_skill_name
 
 SCORING_VERSION = "hybrid-fit-v1"
 
@@ -39,31 +40,6 @@ class _CandidateSkill:
     normalized: str
     evidence: tuple[SourceEvidence, ...]
 
-
-_ALIAS_GROUPS = (
-    {"postgres", "postgresql"},
-    {"k8s", "kubernetes"},
-    {"js", "javascript"},
-    {"ts", "typescript"},
-    {"node", "nodejs", "node.js"},
-    {"react", "reactjs", "react.js"},
-    {"vue", "vuejs", "vue.js"},
-    {"aws", "amazon web services"},
-    {"gcp", "google cloud", "google cloud platform"},
-    {"ml", "machine learning"},
-    {"nlp", "natural language processing"},
-    {"llm", "large language model", "large language models"},
-    {"rag", "retrieval augmented generation"},
-    {"ci cd", "cicd", "continuous integration continuous delivery"},
-    {"pytorch", "torch"},
-    {"fast api", "fastapi"},
-)
-
-_ALIASES = {
-    normalize: sorted(group, key=len)[0]
-    for group in _ALIAS_GROUPS
-    for normalize in group
-}
 
 _DEGREE_RANKS = {
     "high school": 1,
@@ -89,8 +65,7 @@ def normalize_term(value: str) -> str:
 
 
 def canonical_term(value: str) -> str:
-    normalized = normalize_term(value)
-    return _ALIASES.get(normalized, normalized)
+    return normalize_term(normalize_skill_name(value))
 
 
 def lexical_similarity(left: str, right: str) -> float:

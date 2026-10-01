@@ -7,8 +7,11 @@ from docx import Document
 
 from src.models.document import DocumentType, ExtractedDocument
 
-# Giới hạn tài nguyên cho một CV/JD. Có thể chuyển sang Settings khi tích hợp API.
+# Giữ cùng hợp đồng 10 MiB với API upload để file đã nhận luôn có thể được xử lý.
 MAX_FILE_SIZE = 10 * 1024 * 1024
+# DOCX là ZIP nên kích thước sau giải nén có thể lớn hơn nhiều file upload.
+MAX_DOCX_UNCOMPRESSED_SIZE = 20 * 1024 * 1024
+MAX_DOCX_ENTRIES = 500
 # Văn bản quá ngắn thường là file rỗng hoặc PDF scan chỉ chứa hình ảnh.
 MIN_EXTRACTED_CHARACTERS = 50
 
@@ -91,7 +94,8 @@ def _validate_docx_signature(content: bytes) -> None:
 
     try:
         with ZipFile(BytesIO(content)) as archive:
-            entries = set(archive.namelist())
+            archive_entries = archive.infolist()
+            entries = {entry.filename for entry in archive_entries}
     except (BadZipFile, OSError) as exc:
         raise DocumentExtractionError(
             "INVALID_DOCX_SIGNATURE",
@@ -102,6 +106,19 @@ def _validate_docx_signature(content: bytes) -> None:
         raise DocumentExtractionError(
             "INVALID_DOCX_SIGNATURE",
             "Tep ZIP khong chua cau truc tai lieu Word bat buoc.",
+        )
+
+    if len(archive_entries) > MAX_DOCX_ENTRIES:
+        raise DocumentExtractionError(
+            "DOCX_TOO_MANY_ENTRIES",
+            "Tep DOCX chua qua nhieu thanh phan nen khong the xu ly an toan.",
+        )
+
+    uncompressed_size = sum(entry.file_size for entry in archive_entries)
+    if uncompressed_size > MAX_DOCX_UNCOMPRESSED_SIZE:
+        raise DocumentExtractionError(
+            "DOCX_ARCHIVE_TOO_LARGE",
+            "Kich thuoc DOCX sau giai nen vuot qua gioi han an toan.",
         )
 
 
