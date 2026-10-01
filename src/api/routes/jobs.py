@@ -60,6 +60,11 @@ def update_job(job_id: UUID, payload: JobCreate, conn=Depends(get_db, scope="fun
     return job_service.update_job(job_id, payload, conn)
 
 
+@router.delete("/{job_id}")
+def delete_job(job_id: UUID, conn=Depends(get_db, scope="function")):
+    return job_service.delete_job(job_id, conn)
+
+
 @router.patch("/{job_id}/status", response_model=JobResponse)
 def update_job_status(job_id: UUID, payload: JobStatusUpdate, conn=Depends(get_db, scope="function")):
     return job_service.update_job_status(job_id, payload.status, conn)

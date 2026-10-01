@@ -47,10 +47,21 @@ app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
 
 
 @app.get("/", include_in_schema=False)
+@app.get("/dashboard", include_in_schema=False)
+@app.get("/workflow", include_in_schema=False)
+@app.get("/jds", include_in_schema=False)
+@app.get("/candidates", include_in_schema=False)
+@app.get("/approved", include_in_schema=False)
+@app.get("/results", include_in_schema=False)
+@app.get("/analytics", include_in_schema=False)
+@app.get("/pool", include_in_schema=False)
 async def frontend():
     return FileResponse(frontend_dir / "index.html")
 
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "env": settings.app_env, "ai_mode": settings.ai_mode}
+    from src.services.screening_engine import get_screening_engine
+    engine = get_screening_engine()
+    return {"status": "ok", "env": settings.app_env, "ai_mode": settings.ai_mode,
+            "screening_engine": engine.version, "screening_model": engine.model}

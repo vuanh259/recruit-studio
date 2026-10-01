@@ -61,7 +61,21 @@ def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tup
         text = extract_text(content, mime)
         emails = re.findall(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", text)
         if emails:
-            email = emails[0].strip().lower()
+            candidate_email = emails[0].strip().lower()
+            generic_placeholders = {
+                "example.cv@email.com",
+                "your.email@example.com",
+                "email@example.com",
+                "candidate@email.com",
+                "example@email.com",
+                "example@example.com",
+                "user@example.com",
+                "name@email.com",
+                "yourname@email.com",
+                "sample@email.com",
+            }
+            if candidate_email not in generic_placeholders and not candidate_email.endswith("@example.com"):
+                email = candidate_email
 
         lines = [line.strip() for line in text.splitlines() if line.strip()]
         for line in lines[:8]:
@@ -98,8 +112,7 @@ def upload_cv(
     if not email:
         email = extracted_email
     if not email:
-        safe_name = re.sub(r"[^a-zA-Z0-9]", "", full_name).lower() or "candidate"
-        email = f"{safe_name}.{uuid4().hex[:6]}@candidate.local"
+        email = f"cv-{hashlib.sha256(content).hexdigest()}@candidate.local"
 
     if not full_name or email.count("@") != 1 or not all(email.split("@")) or any(c.isspace() for c in email):
         raise HTTPException(422, "Invalid candidate name or email")

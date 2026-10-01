@@ -23,6 +23,14 @@ async def test_frontend_is_served(client):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('page', ['dashboard', 'workflow', 'jds', 'candidates', 'approved', 'results', 'analytics', 'pool'])
+async def test_frontend_direct_page_reload(client, page):
+    response = await client.get(f'/{page}?step=3')
+    assert response.status_code == 200
+    assert '<script src="/static/api.js"></script>' in response.text
+
+
+@pytest.mark.asyncio
 async def test_chat_empty_message(client):
     response = await client.post("/api/v1/chat", json={"message": ""})
     assert response.status_code == 422  # Validation error

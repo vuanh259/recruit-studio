@@ -240,3 +240,21 @@ def test_docx_and_filename_validation():
     _, name, mime = resumes.validate_document(document(data.getvalue(), "../cv.docx", resumes.DOCX_MIME))
     assert name == "cv.docx"
     assert mime == resumes.DOCX_MIME
+
+
+def test_missing_email_identity_is_stable_across_retries(upload_context, monkeypatch):
+    _, cur, _, _, kwargs = upload_context
+    monkeypatch.setattr(resumes, "extract_candidate_metadata", lambda *args: ("No Email", ""))
+    kwargs["candidate_email"] = ""
+    app_id, resume_id = uuid4(), uuid4()
+    identities = []
+    for filename in ["original.pdf", "renamed.pdf"]:
+        cur.reset_mock()
+        cur.fetchone.side_effect = [("PENDING",), ("OPEN",), (CANDIDATE_ID,),
+            (app_id, resume_id, "original-file", 1, hashlib.sha256(CONTENT).hexdigest())]
+        kwargs["file"] = document(name=filename)
+        resumes.upload_cv(**kwargs)
+        insert = next(c for c in cur.execute.call_args_list if "INSERT INTO candidates" in c.args[0])
+        identities.append(insert.args[1][2])
+    assert identities[0] == identities[1]
+    assert identities[0].endswith("@candidate.local")

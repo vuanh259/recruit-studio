@@ -53,3 +53,50 @@ def test_edited_jd_requires_confirmation_before_new_screening(api, workflow):
     detail = api.get(f"/api/v1/applications/{workflow['upload']['application_id']}/screening").json()
     assert detail["screening_stale"] is True
     assert detail["fit_score"] == 100
+
+
+def test_pluggable_engine_persists_scores_and_provenance(api, workflow, pg_db, monkeypatch):
+    from src.services import screening_service
+    from src.services.screening_engine import CriterionAssessment
+
+    class Engine:
+        version = "adapter-test-v1"
+        model = "test-model"
+        prompt_version = "test-prompt"
+
+        def assess_all(self, cv, jd, criteria, weights):
+            assert cv["data"] is not None
+            assert jd["data"] is not None
+            assert weights["required_skills"] > 0
+            return {str(c["id"]): CriterionAssessment(
+                50, "PARTIAL", [{"quote": cv["extracted_text"], "source_id": str(cv["id"])}],
+                "Adapter result",
+            ) for c in criteria}
+
+    monkeypatch.setattr(screening_service, "get_screening_engine", lambda: Engine())
+    response = api.post(f"/api/v1/applications/{workflow['upload']['application_id']}/screening")
+    assert response.status_code == 200, response.text
+    assert response.json()["fit_score"] == 50
+    with pg_db.cursor() as cur:
+        cur.execute("SELECT scoring_version,analyzer_model,prompt_version FROM screening_results WHERE id=%s",
+                    (response.json()["screening_result_id"],))
+        assert cur.fetchone() == ("adapter-test-v1", "test-model", "test-prompt")
+
+
+def test_new_document_engine_creates_revision_and_stales_screening(api, workflow, monkeypatch):
+    from src.services import document_processing, screening_service
+    from src.services.document_engine import TextDocumentEngine
+
+    class UpdatedParser(TextDocumentEngine):
+        version = "text-extraction-test-v2"
+
+    monkeypatch.setattr(document_processing, "get_document_engine", lambda: UpdatedParser())
+    monkeypatch.setattr(screening_service, "get_document_engine", lambda: UpdatedParser())
+    url = f"/api/v1/applications/{workflow['upload']['application_id']}/screening"
+    assert api.get(url).json()["screening_stale"] is True
+    processed = api.post(f"/api/v1/resumes/{workflow['upload']['resume_id']}/process")
+    assert processed.status_code == 200, processed.text
+    assert processed.json()["status"] == "READY"
+    rerun = api.post(url)
+    assert rerun.status_code == 200, rerun.text
+    assert api.get(url).json()["screening_stale"] is False

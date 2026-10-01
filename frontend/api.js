@@ -9,11 +9,196 @@
   let weightTimer = null;
   let busy = false;
   let aiMode = "demo";
-  let loadVersion = 0;
+  const candidateLoadVersions = new Map();
+  let initialBootDone = false;
+  const SNAPSHOT_KEY = "recruit-studio-live-snapshot-v2";
+  const getStorage = () => {
+    try {
+      if (typeof window !== "undefined" && window.sessionStorage) return window.sessionStorage;
+      if (typeof sessionStorage !== "undefined") return sessionStorage;
+    } catch { /* Storage unavailable */ }
+    return null;
+  };
+  const candidateCache = new Map();
+  try {
+    for (const [id, rows] of JSON.parse(sessionStorage.getItem('recruit-studio-candidates') || '[]')) candidateCache.set(id, rows);
+  } catch { /* Ignore obsolete or unavailable session cache. */ }
+
+  let snapshotSaveTimer = null;
+  function persistCachedSnapshot(immediate = false) {
+    const run = () => {
+      const storage = getStorage();
+      if (!storage) return;
+      try {
+        const snapshot = {
+          version: 1,
+          timestamp: Date.now(),
+          currentJdId: state.currentJdId,
+          step: state.step,
+          page: state.page,
+          jobs: (state.jobs || []).map(j => ({ ...j })),
+          candidates: (candidates || []).map(c => ({
+            id: c.id, candidateId: c.candidateId, applicationId: c.applicationId, resumeId: c.resumeId,
+            name: c.name, email: c.email, status: c.status, score: c.score, baseScore: c.baseScore,
+            history: c.history, gaps: c.gaps, criteria: c.criteria, skills: c.skills,
+            jobId: c.jobId, server: c.server, detail: c.detail, cv: c.cv
+          })),
+          talentPool: (talentPool || []).map(p => ({ ...p })),
+          records: state.records || {},
+          interviewResults: state.interviewResults || {},
+          candidateCache: [...candidateCache.entries()],
+        };
+        storage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+      } catch { /* Ignore storage quota */ }
+    };
+    clearTimeout(snapshotSaveTimer);
+    if (immediate) run();
+    else snapshotSaveTimer = setTimeout(run, 250);
+  }
+
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("beforeunload", () => {
+      persistCachedSnapshot(true);
+    });
+  }
+
+  const localSave = typeof save === "function" ? save : () => {};
+  let saveTimer = null;
+  save = (immediate = false) => {
+    if (typeof syncActiveJob === "function") syncActiveJob();
+    if (typeof syncUploadRegistry === "function") syncUploadRegistry();
+    const run = () => {
+      try {
+        const { files, fileSessions, page, step, maxStep, query, approvedQuery, poolQuery, resultsQuery, filter, scoreFilter, jdQuery, ...persistent } = state;
+        const storage = getStorage();
+        if (storage && typeof storageKey !== "undefined") storage.setItem(storageKey, JSON.stringify(persistent));
+        if (typeof markSaved === "function") markSaved();
+      } catch {
+        if (typeof setSystemState === "function") setSystemState("error", "Chưa lưu được");
+      }
+    };
+    clearTimeout(saveTimer);
+    if (immediate) run();
+    else saveTimer = setTimeout(run, 150);
+  };
+
+  const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+  function restoreCachedSnapshot() {
+    const storage = getStorage();
+    if (!storage) return false;
+    try {
+      const raw = storage.getItem(SNAPSHOT_KEY);
+      if (!raw) return false;
+      const snapshot = JSON.parse(raw);
+      if (!snapshot || !Array.isArray(snapshot.jobs) || !snapshot.jobs.length) return false;
+      if (snapshot.timestamp && (Date.now() - snapshot.timestamp > SNAPSHOT_MAX_AGE_MS)) {
+        try { storage.removeItem(SNAPSHOT_KEY); } catch { /* Ignore */ }
+        return false;
+      }
+
+      state.jobs = snapshot.jobs;
+      const previousId = isServerId(initialJobId) ? initialJobId : snapshot.currentJdId;
+      state.currentJdId = state.jobs.some(item => item.id === previousId) ? previousId : state.jobs[0].id;
+
+      if (Array.isArray(snapshot.candidates) && snapshot.candidates.length) {
+        candidates.splice(0, candidates.length, ...snapshot.candidates);
+      }
+      if (Array.isArray(snapshot.talentPool) && snapshot.talentPool.length) {
+        talentPool.splice(0, talentPool.length, ...snapshot.talentPool);
+      }
+      if (Array.isArray(snapshot.candidateCache)) {
+        for (const [id, rows] of snapshot.candidateCache) {
+          candidateCache.set(id, rows);
+        }
+      }
+      if (snapshot.records && typeof snapshot.records === "object") {
+        state.records = snapshot.records;
+      }
+      if (snapshot.interviewResults && typeof snapshot.interviewResults === "object") {
+        state.interviewResults = snapshot.interviewResults;
+      }
+
+      const active = state.jobs.find(item => item.id === state.currentJdId);
+      if (active) {
+        const cached = candidateCache.get(state.currentJdId);
+        if (cached && cached.length) {
+          state.sampleIds = cached.map(c => c.id);
+          active.sampleIds = [...state.sampleIds];
+        } else if (Array.isArray(active.sampleIds) && active.sampleIds.length) {
+          state.sampleIds = [...active.sampleIds];
+        } else {
+          state.sampleIds = candidates.filter(c => c.jobId === state.currentJdId).map(c => c.id);
+          active.sampleIds = [...state.sampleIds];
+        }
+        state.poolIds = Array.isArray(active.poolIds) ? [...active.poolIds] : [];
+        state.weights = Array.isArray(active.weights) ? [...active.weights] : [40, 30, 15, 15];
+      }
+
+      state.step = Math.min(4, Math.max(1, initialStep || snapshot.step || 1));
+      return true;
+    } catch {
+      return false;
+    }
+  }
   const pendingFiles = new Map();
+  const draftUploads = new Map();
   const localGoStep = goStep;
   const localActivateJd = activateJd;
   const localRenderUploads = renderUploads;
+  const localNavigate = navigate;
+  const pages = new Set(['dashboard','workflow','jds','candidates','approved','results','analytics','pool']);
+  const initialRoute = window.location ? new URL(window.location.href) : null;
+  const initialJobId = initialRoute?.searchParams.get('jd') || state.currentJdId;
+  const initialStep = Number(initialRoute?.searchParams.get('step')) || 1;
+  let restoringHistory = false;
+  function updateRoute() {
+    if (!window.history || restoringHistory) return;
+    const url = new URL(window.location.href);
+    url.pathname = '/' + (state.page || 'dashboard');
+    url.search = '';
+    if (isServerId(state.currentJdId)) url.searchParams.set('jd', state.currentJdId);
+    if (state.page === 'workflow') url.searchParams.set('step', state.step);
+    if (url.href !== window.location.href) window.history.pushState({}, '', url);
+  }
+  navigate = page => { localNavigate(page); updateRoute(); };
+  if (window.addEventListener) window.addEventListener('popstate', () => {
+    restoringHistory = true;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get('jd');
+    if (id && id !== state.currentJdId && state.jobs.some(j => j.id === id)) activateJd(id);
+    state.step = Math.min(4, Math.max(1, Number(url.searchParams.get('step')) || 1));
+    localNavigate(pages.has(url.pathname.slice(1)) ? url.pathname.slice(1) : 'dashboard');
+    restoringHistory = false;
+  });
+
+  // IndexedDB preserves selected File objects across reloads, before any server upload.
+  async function draftStore(mode, work) {
+    if (!window.indexedDB) return;
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('recruit-studio-cv-drafts', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('files', {keyPath:'key'});
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = db.transaction('files', mode);
+        const request = work(transaction.objectStore('files'));
+        transaction.oncomplete = () => resolve(request.result);
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    } finally { db.close(); }
+  }
+  const draftReady = draftStore('readonly', store => store.getAll()).then(rows => {
+    for (const row of rows || []) {
+      pendingFiles.set(row.key, row.file);
+      if (row.upload) draftUploads.set(row.key, row.upload);
+    }
+  }).catch(fail);
+  function restoreDrafts(id) {
+    state.files = [...pendingFiles].filter(([key]) => key.startsWith(id + ':')).map(([key, file]) => ({key,name:file.name,size:file.size,status:'queued',upload:draftUploads.get(key)}));
+  }
 
   function fail(error) {
     setSystemState("error", "Chưa hoàn tất");
@@ -28,7 +213,7 @@
     markBusy(label);
     try { await work(); markSaved(); }
     catch (error) { fail(error); }
-    finally { busy = false; document.body.classList.remove("backend-busy"); }
+    finally { busy = false; document.body.classList.remove("backend-busy"); if (state.page === "workflow" && state.step === 3) renderUploads(); }
   }
 
   function refreshViews() {
@@ -47,6 +232,8 @@
       previousRole: p.previous_role, lastApplied: p.last_applied,
       history: `Ứng tuyển ${p.previous_role || "đợt trước"} · Đã loại`, server: true,
     })));
+    persistCachedSnapshot();
+    renderPool();
   }
   poolEntries = () => talentPool.map(p => ({key:`legacy-${p.id}`,kind:"legacy",id:p.id,sourceIds:[]}));
   attachPoolEntry = key => void operation("Đang thêm hồ sơ vào đợt tuyển…", async () => {
@@ -87,14 +274,14 @@
       current.criteriaConfirmed ? "✓ Tiêu chí đã lưu trên backend" : "Kiểm tra và xác nhận tiêu chí trước khi tải CV";
   };
 
-  async function fetchCriteria(current) {
+  async function fetchCriteria(current, analyze = false) {
+    if (!current?.id || !isServerId(current.id)) return;
     const saved = await api(`/jobs/${current.id}/criteria`);
-    if (state.currentJdId !== current.id) return;
     if (saved.confirmed) {
       current.criteriaDraft = saved.criteria;
       current.criteriaConfirmed = true;
       current.confirmedBody = current.body;
-    } else {
+    } else if (analyze) {
       const analysis = await api(`/jobs/${current.id}/analyze`, {method: "POST"});
       current.criteriaDraft = {
         required_skills: analysis.required_skills || [], preferred_skills: analysis.preferred_skills || [],
@@ -106,10 +293,32 @@
   }
 
   activateJd = id => {
-    if (busy) { toast("Vui lòng chờ thao tác hiện tại hoàn tất."); return; }
+    if (busy) return toast("Đang xử lý, vui lòng chờ trước khi đổi JD.");
     localActivateJd(id);
+    restoreDrafts(id);
+    if (candidateCache.has(id)) {
+      paintCandidates(id, candidateCache.get(id));
+    }
+    updateRoute();
     if (connected && isServerId(id)) {
-      state.files = [];
+      void Promise.all([loadCandidates(id), fetchCriteria(job())]).catch(fail);
+    }
+  };
+
+  viewJdCandidates = id => {
+    if (busy) return toast("Đang xử lý, vui lòng chờ trước khi đổi JD.");
+    state.step = 4;
+    localActivateJd(id);
+    restoreDrafts(id);
+    if (candidateCache.has(id)) {
+      paintCandidates(id, candidateCache.get(id));
+    }
+    localNavigate('workflow');
+    const jobHeading = $('workflow-job');
+    if (jobHeading) jobHeading.textContent = (job()?.title || 'JD') + ' · Hồ sơ riêng của JD';
+    renderStep();
+    updateRoute();
+    if (connected && isServerId(id)) {
       void Promise.all([loadCandidates(id), fetchCriteria(job())]).catch(fail);
     }
   };
@@ -130,6 +339,7 @@
       const key = `${current.id}:${file.name}:${file.size}:${file.lastModified}`;
       if (pendingFiles.has(key)) continue;
       pendingFiles.set(key, file);
+      void draftStore('readwrite', store => store.put({key, file})).catch(fail);
       state.files.push({key, name: file.name, size: file.size, status: "queued"});
     }
     save(); renderUploads(); updateSummary();
@@ -137,31 +347,114 @@
     else toast("Đã nhận CV. Bấm Chạy sàng lọc để xử lý và xem kết quả.");
   };
 
+  const localReceiveGoogleDriveLink = typeof receiveGoogleDriveLink === "function" ? receiveGoogleDriveLink : () => {};
+  receiveGoogleDriveLink = value => {
+    if (busy) { toast("Đang xử lý hồ sơ, vui lòng chờ."); return; }
+    if (!connected) return localReceiveGoogleDriveLink(value);
+    const current = job();
+    if (!current.criteriaConfirmed || current.confirmedBody !== current.body) {
+      toast("Hãy xác nhận tiêu chí JD ở bước 1 trước khi thêm CV."); localGoStep(1); return;
+    }
+    const sourceUrl = (value || "").trim();
+    const fileId = googleDriveFileId(sourceUrl);
+    if (!fileId) {
+      toast("Link không hợp lệ. Hãy dùng link chia sẻ từ Google Drive (drive.google.com hoặc docs.google.com).");
+      $("drive-url")?.focus();
+      return;
+    }
+    if (state.files.length + activeCandidates().length >= 50) {
+      toast("Tối đa 50 hồ sơ mỗi đợt.");
+      return;
+    }
+    if (state.files.some(f => f.source === "google-drive" && f.driveFileId === fileId)) {
+      toast("CV từ Google Drive này đã có trong danh sách.");
+      return;
+    }
+    const name = `CV_GoogleDrive_${fileId.slice(-8)}.pdf`;
+    const key = `drive:${current.id}:${fileId}`;
+    state.files.push({
+      key,
+      name,
+      size: null,
+      source: "google-drive",
+      sourceUrl,
+      driveFileId: fileId,
+      status: "queued",
+    });
+    if ($("drive-url")) $("drive-url").value = "";
+    save();
+    renderUploads();
+    updateSummary();
+    toast("Đã thêm CV từ Google Drive vào hàng đợi. Bấm Chạy sàng lọc để nạp và chấm điểm.");
+  };
+
   renderUploads = () => {
     if (!connected) return localRenderUploads();
-    const uploaded = activeCandidates().filter(c => c.server).map(c => `<div class="upload-row">${icon("file")}<div><strong>${escapeHtml(c.name)}</strong><small>Đã lưu trên Supabase · ${c.score == null ? "Chờ sàng lọc" : "Đã sàng lọc"}</small></div><span class="status ${c.score == null ? "pending" : "approved"}">${c.score == null ? "Đã tải" : "Sẵn sàng"}</span></div>`);
-    const queued = state.files.map((f, index) => `<div class="upload-row">${icon("file")}<div><strong>${escapeHtml(f.name)}</strong><small>${escapeHtml(f.error || ({queued:"Chờ tải lên",uploading:"Đang tải lên Supabase",processing:"Đang xử lý CV",screening:"Đang sàng lọc",done:"Hoàn tất"}[f.status] || "Chờ xử lý"))}</small></div><span class="status ${f.error ? "rejected" : "pending"}">${f.error ? "Cần thử lại" : "Đã nhận"}</span>${!busy ? `<button class="icon-button" data-remove-file="${index}" aria-label="Bỏ ${escapeHtml(f.name)}">${icon("trash")}</button>` : ""}</div>`);
-    $("upload-list").innerHTML = [...uploaded, ...queued].join("") || '<div class="empty-state">Kéo thả CV vào đây hoặc dùng CV mẫu để thử luồng.</div>';
+    const uploaded = activeCandidates().filter(c => c.server && !state.files.some(f => f.upload?.application_id === c.applicationId)).map(c => `<div class="upload-row">${icon("file")}<div><strong>${escapeHtml(c.name)}</strong><small>Đã lưu trên Supabase · ${c.score == null ? "Chờ sàng lọc" : "Đã sàng lọc"}</small></div><span class="status ${c.score == null ? "pending" : "approved"}">${c.score == null ? "Đã tải" : "Sẵn sàng"}</span></div>`);
+    const queued = state.files.map((f, index) => {
+      const fromDrive = f.source === "google-drive";
+      const iconName = fromDrive ? "external" : "file";
+      const statusText = f.error || ({
+        queued: fromDrive ? "Chờ nạp từ Google Drive" : "Chờ tải lên",
+        uploading: fromDrive ? "Đang nạp từ Google Drive…" : "Đang tải lên Supabase…",
+        uploaded: "Đã lưu trên Supabase · Sẵn sàng",
+        processing: "Đang xử lý CV",
+        screening: "Đang sàng lọc",
+        done: "Hoàn tất"
+      }[f.status] || "Chờ xử lý");
+      return `<div class="upload-row">${icon(iconName)}<div><strong>${escapeHtml(f.name)}</strong><small>${escapeHtml(statusText)}</small></div><span class="status ${f.error ? "rejected" : f.status === "uploaded" ? "approved" : "pending"}">${f.error ? "Cần thử lại" : f.status === "uploaded" ? "Sẵn sàng" : f.status === "uploading" ? "Đang nạp" : "Đã nhận"}</span>${fromDrive && f.sourceUrl ? `<a class="icon-button" href="${escapeHtml(f.sourceUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Mở tệp trên Google Drive">${icon('external')}</a>` : ""}${!busy ? `<button class="icon-button" data-remove-file="${index}" aria-label="Bỏ ${escapeHtml(f.name)}">${icon("trash")}</button>` : ""}</div>`;
+    });
+    $("upload-list").innerHTML = [...uploaded, ...queued].join("") || '<div class="empty-state">Kéo thả CV vào đây, dán link Google Drive hoặc dùng CV mẫu để thử.</div>';
   };
+
+  function screeningKey(id) {
+    const key = `screening-run:${id}`;
+    const signature = JSON.stringify([job().id, job().body, job().criteriaDraft, state.weights]);
+    let stored;
+    try { stored = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { /* Old key format. */ }
+    if (stored?.signature !== signature) {
+      stored = {signature, value:crypto.randomUUID()};
+      sessionStorage.setItem(key, JSON.stringify(stored));
+    }
+    return stored.value;
+  }
 
   async function runScreening() {
     const current = job();
     if (!current.criteriaConfirmed || current.confirmedBody !== current.body) {
       localGoStep(1); throw new Error("Nội dung JD cần được xác nhận trước khi sàng lọc.");
     }
+    const batch = [...state.files];
     await syncWeights();
     await loadCandidates(current.id);
     const targets = [];
     const errors = [];
-    for (const entry of state.files) {
+    for (const entry of batch) {
       try {
         entry.error = null;
         if (!entry.upload) {
-          const file = pendingFiles.get(entry.key);
-          if (!file) throw new Error("Vui lòng chọn lại tệp từ máy.");
-          entry.status = "uploading"; renderUploads();
-          const form = new FormData(); form.append("job_id", current.id); form.append("file", file);
-          entry.upload = await api("/resumes/upload", {method: "POST", body: form});
+          if (entry.source === "google-drive" && entry.sourceUrl) {
+            entry.status = "uploading"; renderUploads();
+            markBusy(`Đang nạp CV từ Google Drive: ${entry.name}…`);
+            entry.upload = await api("/resumes/import-drive", {
+              method: "POST",
+              body: JSON.stringify({
+                url: entry.sourceUrl,
+                candidate_name: "",
+                candidate_email: "",
+                job_id: current.id,
+              }),
+            });
+            draftUploads.set(entry.key, entry.upload);
+          } else {
+            const file = pendingFiles.get(entry.key);
+            if (!file) throw new Error("Vui lòng chọn lại tệp từ máy.");
+            entry.status = "uploading"; renderUploads();
+            const form = new FormData(); form.append("job_id", current.id); form.append("file", file);
+            entry.upload = await api("/resumes/upload", {method: "POST", body: form});
+            draftUploads.set(entry.key, entry.upload);
+            await draftStore('readwrite', store => store.put({key:entry.key, file, upload:entry.upload}));
+          }
         }
         targets.push({applicationId: entry.upload.application_id, resumeId: entry.upload.resume_id, entry});
       } catch (error) { entry.error = error.message; errors.push(`${entry.name}: ${error.message}`); }
@@ -176,8 +469,13 @@
         const processed = await api(`/resumes/${target.resumeId}/process`, {method: "POST"});
         if (processed.status !== "READY") throw new Error(processed.error || "Không đọc được văn bản CV.");
         if (target.entry) { target.entry.status = "screening"; renderUploads(); }
-        await api(`/applications/${target.applicationId}/screening`, {method:"POST", headers:{"Idempotency-Key":crypto.randomUUID()}});
-        if (target.entry) { target.entry.status = "done"; pendingFiles.delete(target.entry.key); }
+        await api(`/applications/${target.applicationId}/screening`, {method:"POST", headers:{"Idempotency-Key":screeningKey(target.applicationId)}});
+        sessionStorage.removeItem(`screening-run:${target.applicationId}`);
+        if (target.entry) {
+          target.entry.status = "done"; pendingFiles.delete(target.entry.key);
+          draftUploads.delete(target.entry.key);
+          await draftStore('readwrite', store => store.delete(target.entry.key));
+        }
       } catch (error) {
         if (target.entry) target.entry.error = error.message;
         errors.push(`${target.entry?.name || target.name}: ${error.message}`);
@@ -185,24 +483,37 @@
     }
     state.files = state.files.filter(f => f.status !== "done");
     await loadCandidates(current.id);
+    persistCachedSnapshot();
     if (activeCandidates().length) localGoStep(4);
     else renderUploads();
+    updateRoute();
     if (errors.length) throw new Error(`Một số hồ sơ chưa hoàn tất: ${errors.join(" · ")}. Quay lại bước Hồ sơ để thử lại.`);
     toast("Đã lưu và sàng lọc hồ sơ. Bạn có thể xem bằng chứng, duyệt và tạo phỏng vấn.");
   }
 
   goStep = target => {
-    if (target <= 1) return localGoStep(target);
-    void operation("Đang chuyển bước…", async () => {
-      if (!job().criteriaConfirmed || job().confirmedBody !== job().body) {
-        localGoStep(1); throw new Error("Bấm Xác nhận JD ở bước 1 trước khi tiếp tục.");
+    if (busy) return toast("Đang xử lý, vui lòng chờ.");
+    if (target <= 1) { localGoStep(target); updateRoute(); return; }
+    if (!job().criteriaConfirmed || job().confirmedBody !== job().body) {
+      localGoStep(1); toast("Bấm Xác nhận JD ở bước 1 trước khi tiếp tục."); return;
+    }
+    if (target >= 3 && !weightsValid()) {
+      toast("Tổng trọng số phải bằng 100%."); return;
+    }
+    if (target === 4) {
+      if (!state.files.length && !activeCandidates().length) {
+        localGoStep(3); toast("Thêm ít nhất một CV trước khi chạy sàng lọc."); return;
       }
-      if (target >= 3) await syncWeights();
-      if (target === 4) {
-        if (!state.files.length && !activeCandidates().length) { localGoStep(3); throw new Error("Thêm ít nhất một CV trước khi chạy sàng lọc."); }
+      void operation("Đang sàng lọc hồ sơ…", async () => {
         await runScreening();
-      } else localGoStep(target);
-    });
+      });
+      return;
+    }
+    if (target >= 3 && connected && isServerId(state.currentJdId)) {
+      void syncWeights().catch(fail);
+    }
+    localGoStep(target);
+    updateRoute();
   };
 
   function applyInterviewRecords(item, questions) {
@@ -225,10 +536,15 @@
   openInterview = async id => {
     const c = candidate(id);
     if (!c?.server) return localOpenInterview(id);
+    if (c.serverQuestions && (c.serverQuestions[1]?.length || c.serverQuestions[2]?.length || c.serverQuestions[3]?.length)) {
+      localOpenInterview(id);
+      return;
+    }
     try {
       const rows = await api(`/applications/${c.applicationId}/interviews/generate`, {method: "POST"});
       applyInterviewRecords(c, rows);
       localOpenInterview(id);
+      persistCachedSnapshot();
     } catch (error) { toast(error.message); }
   };
   const localScore = setInterviewQuestionScore;
@@ -237,10 +553,17 @@
     if (!c?.server) return localScore(index, score);
     const question = c.serverQuestions?.[interviewLevel]?.[index];
     if (!question) return;
+    const previousScore = question.score;
+    localScore(index, score);
+    question.score = score;
     try {
       await api(`/interviews/${question.id}/score`, {method: "PUT", body: JSON.stringify({score})});
-      localScore(index, score);
-    } catch (error) { toast(`Chưa lưu điểm: ${error.message}`); }
+      persistCachedSnapshot();
+    } catch (error) {
+      question.score = previousScore;
+      localScore(index, previousScore);
+      toast(`Chưa lưu điểm: ${error.message}`);
+    }
   };
   const localVariant = regenerateInterviewQuestion;
   regenerateInterviewQuestion = async index => {
@@ -262,27 +585,80 @@
   decide = async (value, candidateId = selectedId, toggle = false) => {
     const c = candidate(candidateId);
     if (!c?.server) return localDecide(value, candidateId, toggle);
-    const next = toggle && record(c).status === value && value !== "pending" ? "pending" : value;
+    const prevStatus = record(c).status;
+    const next = toggle && prevStatus === value && value !== "pending" ? "pending" : value;
+    localDecide(next, candidateId, false);
+    if (typeof renderCv === "function" && selectedId) renderCv();
     try {
-      await api(`/applications/${c.applicationId}/decision`, {method: "POST", body: JSON.stringify({
-        status: decisionMap[next], reason: "Recruiter xác nhận trên giao diện", reason_category: "OTHER",
+      await api(`/applications/${c.applicationId}/decision`, {method:"POST", body:JSON.stringify({
+        status:decisionMap[next], reason:"Recruiter xác nhận trên giao diện", reason_category:"OTHER",
       })});
-      localDecide(next, candidateId, false);
-      await loadTalentPool();
-    } catch (error) { toast(`Chưa lưu quyết định: ${error.message}`); }
+      c.status = next;
+      void loadTalentPool();
+      persistCachedSnapshot();
+    } catch (error) {
+      localDecide(prevStatus, candidateId, false);
+      if (typeof renderCv === "function" && selectedId) renderCv();
+      toast(`Chưa lưu quyết định: ${error.message}`);
+    }
   };
   const localReview = reviewCriterion;
   reviewCriterion = async value => {
     const c = candidate(selectedId);
     if (!c?.server) return localReview(value);
+    const criterionKey = selectedKey;
+    const r = record(c);
+    const prevReview = r.reviews ? r.reviews[criterionKey] : undefined;
+    localReview(value);
+    if (typeof renderCv === "function") renderCv();
     try {
-      await api(`/applications/${c.applicationId}/criteria/${selectedKey}/review`, {
-        method: "POST", body: JSON.stringify({review: value}),
+      await api(`/applications/${c.applicationId}/criteria/${criterionKey}/review`, {
+        method:"POST", body:JSON.stringify({review:value}),
       });
-      await loadCandidates(state.currentJdId);
-      renderCv();
-    } catch (error) { toast(`Chưa lưu xác minh: ${error.message}`); }
+      persistCachedSnapshot();
+    } catch (error) {
+      if (prevReview !== undefined) r.reviews[criterionKey] = prevReview;
+      else delete r.reviews[criterionKey];
+      if (typeof renderCv === "function") renderCv();
+      if (typeof renderCandidates === "function") renderCandidates();
+      if (typeof renderApproved === "function") renderApproved();
+      if (typeof updateSummary === "function") updateSummary();
+      toast(`Chưa lưu xác minh: ${error.message}`);
+    }
   };
+
+  if (typeof textFromCv !== "undefined") {
+    const originalTextFromCv = textFromCv;
+    textFromCv = c => {
+      if (!c) return "";
+      if (c._plainText) return c._plainText;
+      if (c.detail?.cv_text) {
+        c._plainText = c.detail.cv_text;
+        return c._plainText;
+      }
+      if (typeof c.cv === "string") {
+        c._plainText = c.cv.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        return c._plainText;
+      }
+      return originalTextFromCv(c);
+    };
+  }
+
+  if (typeof scoreInfo !== "undefined") {
+    const localScoreInfo = scoreInfo;
+    scoreInfo = c => {
+      if (!c) return { value: null, kind: "" };
+      if (c.server) {
+        // The backend is the sole authority for adjusted scores.
+        const base = c.score == null ? (c.baseScore ?? null) : Number(c.score);
+        return {
+          value: base == null ? null : Math.max(0, base),
+          kind: "Điểm đã lưu trên backend",
+        };
+      }
+      return localScoreInfo(c);
+    };
+  }
 
   const token = () => sessionStorage.getItem(TOKEN_KEY) || "";
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -320,7 +696,9 @@
     if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-    const response = await fetch(`${API_ROOT}${path}`, { ...options, headers });
+    const signal = options.signal || (typeof AbortSignal !== "undefined" && AbortSignal.timeout
+      ? AbortSignal.timeout(options.method && options.method !== "GET" ? 180000 : 30000) : undefined);
+    const response = await fetch(`${API_ROOT}${path}`, { ...options, headers, signal });
     const contentType = response.headers.get("content-type") || "";
     const payload = contentType.includes("application/json") ? await response.json() : await response.text();
     if (!response.ok) {
@@ -328,6 +706,11 @@
       throw new Error(typeof detail === "string" ? detail : detail?.message || JSON.stringify(detail) || `HTTP ${response.status}`);
     }
     return payload;
+  }
+
+  async function preloadAllData() {
+    await Promise.all([loadJobs(), loadTalentPool()]);
+    // Fetch other JD details on demand instead of flooding the database.
   }
 
   async function checkConnection() {
@@ -344,8 +727,8 @@
       await api("/status");
       connected = true;
       setConnection("online", "Đã kết nối backend");
-      await loadJobs();
-      await loadTalentPool();
+      await draftReady;
+      await preloadAllData();
     } catch (error) {
       connected = false;
       setConnection("error", `Chưa kết nối · ${error.message}`);
@@ -355,8 +738,19 @@
   async function configureToken() {
     const value = window.prompt("Nhập HR_API_TOKEN cho phiên trình duyệt này. Token chỉ được giữ trong sessionStorage.", token());
     if (value === null) return;
+    candidateCache.clear();
+    sessionStorage.removeItem('recruit-studio-candidates');
+    const storage = getStorage();
+    if (storage) storage.removeItem(SNAPSHOT_KEY);
     if (value.trim()) sessionStorage.setItem(TOKEN_KEY, value.trim());
-    else sessionStorage.removeItem(TOKEN_KEY);
+    else {
+      sessionStorage.removeItem(TOKEN_KEY);
+      candidates.splice(0); talentPool.splice(0);
+      state.jobs = [emptyJob()]; state.currentJdId = "local-draft";
+      state.sampleIds = []; state.poolIds = []; state.files = [];
+      state.records = {}; state.interviewResults = {};
+      refreshViews();
+    }
     setConnection("idle", "Đang kết nối lại…");
     await checkConnection();
   }
@@ -392,23 +786,42 @@
       state.sampleIds = []; state.poolIds = []; state.files = [];
       refreshViews();
       setConnection("online", "Đã kết nối · database chưa có JD");
+      persistCachedSnapshot();
       return;
     }
-    const previousId = state.currentJdId;
+    const previousId = isServerId(state.currentJdId) ? state.currentJdId : initialJobId;
     state.jobs = items.map(mapJob);
     state.currentJdId = state.jobs.some(item => item.id === previousId) ? previousId : state.jobs[0].id;
     const active = state.jobs.find(item => item.id === state.currentJdId);
-    state.sampleIds = [...active.sampleIds];
+    if (candidateCache.has(state.currentJdId)) {
+      const cached = candidateCache.get(state.currentJdId);
+      state.sampleIds = cached.map(item => item.id);
+      active.sampleIds = [...state.sampleIds];
+    } else {
+      state.sampleIds = [...active.sampleIds];
+    }
+    for (const j of state.jobs) {
+      if (candidateCache.has(j.id)) {
+        j.sampleIds = candidateCache.get(j.id).map(c => c.id);
+      }
+    }
     state.poolIds = [];
     state.weights = [...active.weights];
-    state.files = [];
+    restoreDrafts(state.currentJdId);
     save();
     syncJobFields();
     renderJdLibrary();
     updateSummary();
-    await loadCandidates(state.currentJdId);
-    await fetchCriteria(job());
+    await Promise.all([loadCandidates(state.currentJdId), fetchCriteria(job())]);
+    if (!initialBootDone) {
+      initialBootDone = true;
+      state.step = Math.min(4, Math.max(1, initialStep));
+      const targetPage = initialRoute && pages.has(initialRoute.pathname.slice(1)) ? initialRoute.pathname.slice(1) : (state.page || 'dashboard');
+      localNavigate(targetPage);
+    }
     refreshViews();
+    updateRoute();
+    persistCachedSnapshot();
   }
 
   function mapCandidate(item) {
@@ -422,49 +835,88 @@
       return `${anchors}<span class="cv-unit">${escapeHtml(line)}</span>`;
     }).join("<br>");
     return {
-      id: item.candidate_id, applicationId: item.application_id, resumeId: item.resume_id,
+      id: item.application_id, candidateId: item.candidate_id, applicationId: item.application_id, resumeId: item.resume_id,
       name: item.candidate_name, email: item.candidate_email, status,
       score: raw == null ? null : Number(raw), baseScore: detail.fit_score ?? item.fit_score,
       history: { text: `Ứng tuyển ${item.job_title}`, type: "history" },
       gaps: (detail.gaps || []).join(" · ") || "Chưa có khoảng trống được ghi nhận.",
       criteria, skills: criteria.filter(c => c.category === "SKILL"), prod: [], soft: [],
       cv: cvHtml,
+      _plainText: (detail.cv_text || "").replace(/<[^>]*>/g, " ").trim(),
       detail, server: true,
     };
   }
 
   async function loadCandidates(jobId) {
     if (!connected || !isServerId(jobId)) return;
-    const version = ++loadVersion;
+    const version = (candidateLoadVersions.get(jobId) || 0) + 1;
+    candidateLoadVersions.set(jobId, version);
+    if (state.currentJdId === jobId && candidateCache.has(jobId) && !state.sampleIds.length) {
+      paintCandidates(jobId, candidateCache.get(jobId));
+    }
     const items = await api(`/jobs/${jobId}/candidates`);
+    const cachedRows = candidateCache.get(jobId) || [];
+    const cachedDetailMap = new Map(cachedRows.map(c => [c.id, c.detail]));
+    for (const item of items) {
+      if (!item.detail && cachedDetailMap.has(item.application_id)) {
+        item.detail = cachedDetailMap.get(item.application_id);
+      }
+    }
+    if (!candidateCache.has(jobId) && version === candidateLoadVersions.get(jobId) && state.currentJdId === jobId) {
+      paintCandidates(jobId, items.map(mapCandidate));
+    }
     await Promise.all(items.map(async item => {
-      if (item.fit_score != null) item.detail = await api(`/applications/${item.application_id}/screening`);
+      if (item.fit_score != null) {
+        item.detail = await api(`/applications/${item.application_id}/screening`);
+      }
     }));
+    if (version !== candidateLoadVersions.get(jobId)) return;
     const mapped = items.map(mapCandidate);
-    if (version !== loadVersion || state.currentJdId !== jobId) return;
+    for (const item of mapped) {
+      item.jobId = jobId;
+      const index = candidates.findIndex(c => c.id === item.id);
+      if (index >= 0) candidates[index] = item;
+      else candidates.push(item);
+    }
+    candidateCache.set(jobId, mapped);
+    try { sessionStorage.setItem('recruit-studio-candidates', JSON.stringify([...candidateCache])); } catch { /* Cache is optional. */ }
+    const targetJob = state.jobs.find(j => j.id === jobId);
+    if (targetJob) { targetJob.sampleIds = mapped.map(item => item.id); targetJob.totalApplications = mapped.length; }
+    persistCachedSnapshot();
+
+    if (version !== candidateLoadVersions.get(jobId) || state.currentJdId !== jobId) return;
+    paintCandidates(jobId, mapped);
+    // Interview history must not delay showing the candidate list and CVs.
+    if (state.currentJdId === jobId) {
+      void Promise.all(mapped.map(async item => {
+        const questions = await api(`/applications/${item.applicationId}/interviews`);
+        if (version === candidateLoadVersions.get(jobId) && state.currentJdId === jobId && questions.length) applyInterviewRecords(item, questions);
+      })).then(() => {
+        if (version === candidateLoadVersions.get(jobId) && state.currentJdId === jobId) { renderRecruitmentResults(); updateSummary(); }
+      }).catch(fail);
+    }
+  }
+
+  function paintCandidates(jobId, mapped) {
     const serverIds = new Set(mapped.map(item => item.id));
     for (let index = candidates.length - 1; index >= 0; index -= 1) {
-      if (candidates[index].server && !serverIds.has(candidates[index].id)) candidates.splice(index, 1);
+      if (candidates[index].server && candidates[index].jobId === jobId && !serverIds.has(candidates[index].id)) candidates.splice(index, 1);
     }
     for (const item of mapped) {
+      item.jobId = jobId;
       const index = candidates.findIndex(candidate => candidate.id === item.id);
       if (index >= 0) candidates[index] = item;
       else candidates.push(item);
     }
     state.sampleIds = mapped.map(item => item.id);
     const active = state.jobs.find(item => item.id === jobId);
-    if (active) active.sampleIds = [...state.sampleIds];
+    if (active) { active.sampleIds = [...state.sampleIds]; active.totalApplications = mapped.length; }
     const key = signature();
     state.records[key] = state.records[key] || {};
     for (const item of mapped) state.records[key][item.id] = {
       status: item.status,
       reviews: Object.fromEntries(item.criteria.filter(c => c.recruiter_review).map(c => [c.key, c.recruiter_review])),
     };
-    await Promise.all(mapped.map(async item => {
-      const questions = await api(`/applications/${item.applicationId}/interviews`);
-      if (state.currentJdId === jobId && questions.length) applyInterviewRecords(item, questions);
-    }));
-    if (version !== loadVersion || state.currentJdId !== jobId) return;
     save();
     renderCandidates();
     renderCandidateHub();
@@ -472,6 +924,8 @@
     renderUploads();
     renderRecruitmentResults();
     updateSummary();
+    if (selectedId && candidate(selectedId) && typeof renderCv === "function") renderCv();
+    persistCachedSnapshot();
   }
 
   function jobPayload(title, team, body, status) {
@@ -514,10 +968,13 @@
       syncJobFields();
       await fetchCriteria(job());
       await loadCandidates(mapped.id);
-      navigate("workflow");
-      localGoStep(1);
       renderJdLibrary();
       updateSummary();
+      persistCachedSnapshot();
+      if (state.page === "workflow" && state.step !== 1) {
+        localGoStep(1);
+      }
+      updateRoute();
       toast(`Đã lưu JD “${title}” vào backend.`);
     } catch (error) {
       setSystemState("error", "Lưu backend thất bại");
@@ -544,14 +1001,25 @@
       state.poolIds = [];
       state.weights = [...mapped.weights];
       state.files = [];
+      jdSource = "upload";
+      setJdSource("upload");
+      if ($("jd-upload-status")) $("jd-upload-status").hidden = false;
+      if ($("jd-upload-name")) $("jd-upload-name").textContent = `${file.name} · Đã phân tích trên máy chủ`;
       save();
       syncJobFields();
       renderJdLibrary();
       updateSummary();
       markSaved();
+      persistCachedSnapshot();
       toast(`Đã tạo JD “${mapped.title}” từ ${file.name}.`);
       await fetchCriteria(job());
-      navigate("workflow"); localGoStep(1);
+      if (state.page !== "workflow") {
+        navigate("workflow");
+      }
+      if (state.step !== 1) {
+        localGoStep(1);
+      }
+      updateRoute();
     } catch (error) {
       setSystemState("error", "Upload JD thất bại");
       toast(`${file.name}: ${error.message}`);
@@ -563,7 +1031,7 @@
       markBusy("Đang xác nhận tiêu chí…");
       const current = await ensureJobSaved();
       if (!current.criteriaDraft) {
-        await fetchCriteria(current);
+        await fetchCriteria(current, true);
         renderJdAnalysis();
         toast("Đã phân tích JD. Kiểm tra tiêu chí, rồi bấm Xác nhận JD và tiếp tục.");
         return;
@@ -575,8 +1043,10 @@
       current.criteriaConfirmed = true; current.confirmedBody = current.body;
       jdCriteriaEditing = false;
       save(); renderJdAnalysis();
+      persistCachedSnapshot();
       toast("Đã xác nhận tiêu chí JD trên backend.");
       localGoStep(2);
+      updateRoute();
     });
   }
 
@@ -592,6 +1062,7 @@
           preferred_projects: state.weights[3] / 100,
         }),
       });
+      persistCachedSnapshot();
   }
 
   document.addEventListener("submit", event => {
@@ -601,7 +1072,14 @@
     }
     if (event.target.id === "drive-upload-form") {
       event.preventDefault(); event.stopImmediatePropagation();
-      toast("Dùng PDF/DOCX từ máy để lưu vào Supabase.");
+      const input = $("drive-url");
+      const val = input ? input.value.trim() : "";
+      if (val) {
+        receiveGoogleDriveLink(val);
+      } else {
+        toast("Vui lòng dán link Google Drive trước khi bấm.");
+        input?.focus();
+      }
     }
   }, true);
 
@@ -629,7 +1107,11 @@
   document.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
-    if (busy && !button.dataset.action?.startsWith("close-")) {
+    const isMutationAction = button.dataset.action === "confirm-jd" ||
+      button.dataset.next === "4" ||
+      button.dataset.deleteJd !== undefined ||
+      button.dataset.action === "restore-samples";
+    if (busy && isMutationAction) {
       event.preventDefault(); event.stopImmediatePropagation(); toast("Đang xử lý, vui lòng chờ."); return;
     }
     if (button.dataset.action === "confirm-jd") {
@@ -639,11 +1121,18 @@
     if (button.dataset.setJdStatus && isServerId(button.dataset.jd)) {
       event.preventDefault(); event.stopImmediatePropagation();
       const status = { active: "OPEN", paused: "PAUSED", closed: "CLOSED" }[button.dataset.setJdStatus];
-      void operation("Đang lưu trạng thái JD…", async () => {
-        await api(`/jobs/${button.dataset.jd}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
-        state.jobs.find(j => j.id === button.dataset.jd).status = button.dataset.setJdStatus;
-        save(); renderJdLibrary(); updateSummary();
-      });
+      const targetJob = state.jobs.find(j => j.id === button.dataset.jd);
+      const prevStatus = targetJob?.status;
+      if (targetJob) targetJob.status = button.dataset.setJdStatus;
+      save(); renderJdLibrary(); updateSummary();
+      void api(`/jobs/${button.dataset.jd}/status`, { method: "PATCH", body: JSON.stringify({ status }) })
+        .then(() => { persistCachedSnapshot(); })
+        .catch(err => {
+          if (targetJob) targetJob.status = prevStatus;
+          save(); renderJdLibrary(); updateSummary();
+          fail(err);
+        });
+      return;
     }
     if (button.dataset.action === "restore-samples") {
       event.preventDefault(); event.stopImmediatePropagation();
@@ -653,13 +1142,53 @@
         receiveFiles([new File([await r.blob()], "local-demo-cv.pdf", {type:"application/pdf",lastModified:0})]);
       }).catch(fail);
     }
-    if (button.dataset.deleteJd || button.dataset.removeCandidate) {
+    if (button.dataset.viewJd) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      viewJdCandidates(button.dataset.viewJd);
+      return;
+    }
+    if (button.dataset.deleteJd) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const id = button.dataset.deleteJd;
+      if (!window.confirm('Xóa JD này khỏi danh sách? Lịch sử sàng lọc vẫn được lưu để đối chiếu.')) return;
+      void operation('Đang xóa JD…', async () => {
+        await api(`/jobs/${id}`, {method:'DELETE'});
+        candidateCache.delete(id);
+        try { sessionStorage.setItem('recruit-studio-candidates', JSON.stringify([...candidateCache])); } catch { /* Cache is optional. */ }
+        for (const key of pendingFiles.keys()) if (key.startsWith(id + ':')) {
+          pendingFiles.delete(key);
+          await draftStore('readwrite', store => store.delete(key));
+        }
+        state.jobs = state.jobs.filter(j => j.id !== id);
+        if (!state.jobs.length) state.jobs = [emptyJob()];
+        for (let index = candidates.length - 1; index >= 0; index -= 1) {
+          if (candidates[index].jobId === id) candidates.splice(index, 1);
+        }
+        if (state.currentJdId === id) {
+          const next = state.jobs[0];
+          state.currentJdId = next.id; state.sampleIds = [...next.sampleIds];
+          state.poolIds = []; state.weights = [...next.weights]; restoreDrafts(next.id);
+        }
+        closeJdEditor();
+        renderJdLibrary();
+        refreshViews();
+        updateRoute();
+        persistCachedSnapshot();
+        toast('Đã xóa JD.');
+        await loadJobs();
+      });
+      return;
+    }
+    if (button.dataset.removeCandidate) {
       event.preventDefault(); event.stopImmediatePropagation();
       toast("Hồ sơ đã lưu trên backend. Dùng trạng thái Đã đóng cho JD hoặc Loại cho ứng viên.");
     }
     if (button.dataset.removeFile !== undefined) {
       const entry = state.files[Number(button.dataset.removeFile)];
-      if (entry) pendingFiles.delete(entry.key);
+      if (entry) {
+        pendingFiles.delete(entry.key);
+        void draftStore('readwrite', store => store.delete(entry.key)).catch(fail);
+      }
     }
 
   }, true);
@@ -674,19 +1203,22 @@
       job().criteriaConfirmed = false; job().criteriaDraft = null;
     }
   }, true);
-  // The main application is a connected workflow; old prototype records must
-  // never be shown as if they had been loaded from the database.
-  candidates.splice(0); talentPool.splice(0);
-  state.records = {}; state.interviewResults = {}; state.uploadRegistry = [];
-  state.sampleIds = []; state.poolIds = []; state.files = [];
-  state.jobs = [emptyJob()]; state.currentJdId = "local-draft";
-  state.weights = [40,30,15,15]; state.step = 1; state.maxStep = 1;
-  const style = document.createElement("style");
-  style.textContent = ".backend-busy [data-step],.backend-busy [data-next],.backend-busy [data-action=confirm-jd]{opacity:.6;cursor:wait}.backend-busy input,.backend-busy textarea,.backend-busy [contenteditable=true]{pointer-events:none}";
-  document.head.append(style);
-  for (const selector of ["#drive-upload-form", "#drive-help", ".upload-divider"]) {
-    const element = document.querySelector(selector); if (element) element.hidden = true;
+
+  try { window.localStorage?.removeItem("recruit-studio-live-snapshot-v1"); } catch { /* Old persistent cache. */ }
+  const restored = Boolean(token()) && restoreCachedSnapshot();
+  if (!restored) {
+    candidates.splice(0); talentPool.splice(0);
+    state.records = {}; state.interviewResults = {}; state.uploadRegistry = [];
+    state.sampleIds = []; state.poolIds = []; state.files = [];
+    state.jobs = [emptyJob()]; state.currentJdId = "local-draft";
+    state.weights = [40,30,15,15]; state.step = 1; state.maxStep = 1;
+  } else {
+    syncJobFields();
+    if (job()?.criteriaDraft) renderJdAnalysis();
   }
+  const style = document.createElement("style");
+  style.textContent = ".backend-busy [data-step],.backend-busy [data-next],.backend-busy [data-action=confirm-jd]{opacity:.75;cursor:wait;transition:opacity .15s ease}.backend-busy input,.backend-busy textarea,.backend-busy [contenteditable=true]{pointer-events:none}";
+  document.head.append(style);
   const runButton = document.querySelector('[data-next="4"]');
   if (runButton) runButton.textContent = "Chạy sàng lọc và xem kết quả";
   const sampleButton = document.querySelector('[data-action="restore-samples"]');
@@ -694,6 +1226,7 @@
   const prototypeTag = document.querySelector("#page-workflow > .page-heading .tag");
   if (prototypeTag) prototypeTag.textContent = "Quy trình kết nối backend";
   refreshViews();
+  if (initialRoute) localNavigate(pages.has(initialRoute.pathname.slice(1)) ? initialRoute.pathname.slice(1) : 'dashboard');
   installConnectionControl();
   void checkConnection();
 })();

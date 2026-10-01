@@ -4,7 +4,8 @@ from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.services.db_utils import execute, one, rows
-from src.services.document_processing import contains
+from src.services.document_engine import get_document_engine
+from src.services.screening_engine import get_screening_engine
 
 
 def tier(score):
@@ -34,6 +35,11 @@ def adjustments(run_id, conn):
 
 
 def screening_is_stale(run, conn):
+    engine = get_screening_engine()
+    parser = get_document_engine()
+    if (run["scoring_version"] != engine.version or run["analyzer_model"] != engine.model
+            or run["prompt_version"] != engine.prompt_version):
+        return True
     current = one(conn, "SELECT weights FROM jobs WHERE id=%s", (run["job_id"],))
     jd = rows(
         conn,
@@ -42,13 +48,14 @@ def screening_is_stale(run, conn):
         (run["job_id"],),
     )
     cv = rows(
-        conn, "SELECT id FROM structured_cv WHERE resume_id=%s ORDER BY revision DESC LIMIT 1", (run["resume_id"],)
+        conn, "SELECT id,parser_version,model FROM structured_cv WHERE resume_id=%s ORDER BY revision DESC LIMIT 1", (run["resume_id"],)
     )
     return (
         not jd
         or str(jd[0]["id"]) != str(run["structured_jd_id"])
         or not cv
         or str(cv[0]["id"]) != str(run["structured_cv_id"])
+        or cv[0]["parser_version"] != parser.version or cv[0]["model"] != parser.model
         or current["weights"] != run["scoring_config"]
     )
 
@@ -146,30 +153,25 @@ def run_screening(application_id, conn, run_key=None):
     total = sum(weights[key] for key in groups)
     if total <= 0:
         raise HTTPException(409, "Confirmed criteria must have positive weights")
+    engine = get_screening_engine()
+    assessments = engine.assess_all(cv, jd, criteria, weights)
+    if set(assessments) != {str(c["id"]) for c in criteria}:
+        raise HTTPException(502, "Matching engine returned an incomplete criterion set")
+    for assessment in assessments.values():
+        assessment.validate()
     run = one(
         conn,
         "INSERT INTO screening_results(application_id,resume_id,job_id,jd_id,structured_cv_id,structured_jd_id,"
         "run_key,status,scoring_version,scoring_config,analyzer_model,prompt_version) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,'RUNNING','text-evidence-v1',%s,'deterministic','none') RETURNING id",
-        (str(application_id), app["resume_id"], app["job_id"], jd["jd_id"], cv["id"], jd["id"], run_key, Json(weights)),
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,'RUNNING',%s,%s,%s,%s) RETURNING id",
+        (str(application_id), app["resume_id"], app["job_id"], jd["jd_id"], cv["id"], jd["id"], run_key, engine.version, Json(weights), engine.model, engine.prompt_version),
     )
     fit = 0
     for group, entries in groups.items():
         weight = weights[group] / total / len(entries)
         for criterion in entries:
-            matched = contains(cv["extracted_text"], criterion["description"])
-            evidence = []
-            if matched:
-                # Return the actual source text, not a generated quote.
-                lines = cv["extracted_text"].splitlines()
-                evidence = [
-                    {"quote": line, "line": i + 1, "source_id": str(cv["id"])}
-                    for i, line in enumerate(lines)
-                    if contains(line, criterion["description"])
-                ]
-                if not evidence:
-                    evidence = [{"quote": cv["extracted_text"], "source_id": str(cv["id"])}]
-            score = 100 if matched else 0
+            assessment = assessments[str(criterion["id"])]
+            score = assessment.score
             fit += score * weight
             execute(
                 conn,
@@ -179,11 +181,11 @@ def run_screening(application_id, conn, run_key=None):
                     run["id"],
                     jd["id"],
                     criterion["id"],
-                    "MATCHED" if matched else "UNKNOWN",
+                    assessment.outcome,
                     score,
                     weight,
-                    Json(evidence),
-                    "Exact text evidence" if matched else "Not found in text; HR verification needed",
+                    Json(assessment.evidence),
+                    assessment.explanation,
                 ),
             )
     execute(
@@ -191,7 +193,7 @@ def run_screening(application_id, conn, run_key=None):
         "UPDATE screening_results SET status='COMPLETED',fit_score=%s,completed_at=now(),explanation=%s WHERE id=%s",
         (
             round(fit, 2),
-            Json({"method": "Exact text coverage of HR-confirmed criteria; not semantic inference"}),
+            Json({"method": engine.version, "model": engine.model}),
             run["id"],
         ),
     )

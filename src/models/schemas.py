@@ -318,6 +318,7 @@ class AttachResumeRequest(BaseModel):
 
 class DriveResumeImport(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
-    candidate_name: str = Field(min_length=1, max_length=200)
-    candidate_email: str = Field(min_length=3, max_length=320)
+    candidate_name: str = Field(default="", max_length=200)
+    candidate_email: str = Field(default="", max_length=320)
     job_id: UUID
+

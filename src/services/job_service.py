@@ -12,7 +12,7 @@ SELECT j.*, d.id AS jd_id, d.version AS jd_version, coalesce(d.content, '') AS b
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('PENDING','REVIEW')) AS pending_count,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('SHORTLIST','HIRED')) AS approved_count,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status='REJECT') AS rejected_count
-FROM jobs j LEFT JOIN LATERAL (SELECT * FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1) d ON true
+FROM (SELECT * FROM jobs WHERE deleted_at IS NULL) j LEFT JOIN LATERAL (SELECT * FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1) d ON true
 """
 
 
@@ -22,6 +22,12 @@ def list_jobs(conn):
 
 def get_job(job_id, conn):
     return JobResponse(**one(conn, JOB_QUERY + " WHERE j.id=%s", (str(job_id),), "Job not found"))
+
+
+def delete_job(job_id, conn):
+    one(conn, "UPDATE jobs SET deleted_at=now(),status='CLOSED',updated_at=now() "
+        "WHERE id=%s AND deleted_at IS NULL RETURNING id", (str(job_id),), "Job not found")
+    return {"status": "deleted", "job_id": str(job_id)}
 
 
 def create_job(payload, conn, actor_id, drive_file_id=None):
@@ -41,7 +47,7 @@ def create_job(payload, conn, actor_id, drive_file_id=None):
 
 
 def update_job(job_id, payload, conn):
-    one(conn, "SELECT id FROM jobs WHERE id=%s FOR UPDATE", (str(job_id),), "Job not found")
+    one(conn, "SELECT id FROM jobs WHERE id=%s AND deleted_at IS NULL FOR UPDATE", (str(job_id),), "Job not found")
     current = get_job(job_id, conn)
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
@@ -62,7 +68,7 @@ def update_job(job_id, payload, conn):
 def update_job_status(job_id, status, conn):
     one(
         conn,
-        "UPDATE jobs SET status=%s,updated_at=now() WHERE id=%s RETURNING id",
+        "UPDATE jobs SET status=%s,updated_at=now() WHERE id=%s AND deleted_at IS NULL RETURNING id",
         (status, str(job_id)),
         "Job not found",
     )
@@ -72,7 +78,7 @@ def update_job_status(job_id, status, conn):
 def update_job_weights(job_id, weights, conn):
     one(
         conn,
-        "UPDATE jobs SET weights=%s,updated_at=now() WHERE id=%s RETURNING id",
+        "UPDATE jobs SET weights=%s,updated_at=now() WHERE id=%s AND deleted_at IS NULL RETURNING id",
         (Json(weights.model_dump()), str(job_id)),
         "Job not found",
     )
@@ -90,7 +96,7 @@ def analyze_jd(job_id=None, body_text=None, conn=None):
     if get_settings().ai_mode == "demo":
         from src.services.demo_ai import demo_skills
 
-        skills = demo_skills(content) or ["Python", "SQL"]
+        skills = demo_skills(content) or [line.strip() for line in content.splitlines() if line.strip()]
         return JDAnalysisResponse(
             title=job.title if job else "JD demo",
             department=job.department if job else None,
