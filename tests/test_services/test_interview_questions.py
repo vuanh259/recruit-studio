@@ -64,7 +64,7 @@ def test_refresh_keeps_scored_questions(monkeypatch):
     detail = {"cv_text": "Xây pipeline xử lý ảnh sản phẩm bằng Python và Docker.",
               "jd_body": "Yêu cầu sử dụng Git để kiểm soát phiên bản mã nguồn.", "criteria": []}
     updated = []
-    monkeypatch.setattr(interview_service, "one", lambda *_args: {"id": "app"})
+    monkeypatch.setattr(interview_service, "one", lambda *_args: {"id": "app", "recruiter_status": "SHORTLIST"})
     monkeypatch.setattr(interview_service, "get_interview_questions", lambda *_args: existing)
     monkeypatch.setattr(interview_service, "get_screening_detail", lambda *_args: detail)
     monkeypatch.setattr(interview_service, "_llm_enabled", lambda: False)

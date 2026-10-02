@@ -11,24 +11,29 @@ export default function ResumeIntake({ confirmed, onComplete }) {
   const { job, candidates, uploadResume, screen, notify, refresh } = useWorkspace(); const [entries, setEntries] = useState([]); const [ready, setReady] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [source, setSource] = useState('file'); const [driveUrl, setDriveUrl] = useState('');
   const [dragging, setDragging] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [removingId, setRemovingId] = useState(null);
   const [phase, setPhase] = useState('idle');
   const stopRequested = useRef(false);
   const uploadAbort = useRef(null);
-  useEffect(() => { let active = true; setReady(false); readDrafts(job.id).then(rows => { if (active) setEntries(rows.map(row => ({ ...row, status: ['done', 'duplicate'].includes(row.status) ? row.status : row.upload ? 'uploaded' : 'ready' }))); }).catch(() => { if (active) setError('Trình duyệt không lưu được tệp nháp. Giữ trang mở đến khi hoàn tất upload.'); }).finally(() => { if (active) setReady(true); }); return () => { active = false; }; }, [job.id]);
+  useEffect(() => { let active = true; setReady(false); readDrafts(job.id).then(rows => { if (active) setEntries(rows.filter(row => row.status !== 'error').map(row => ({ ...row, status: ['done', 'duplicate'].includes(row.status) ? row.status : row.upload ? 'uploaded' : 'ready' }))); }).catch(() => { if (active) setError('Trình duyệt không lưu được tệp nháp. Giữ trang mở đến khi hoàn tất upload.'); }).finally(() => { if (active) setReady(true); }); return () => { active = false; }; }, [job.id]);
   useEffect(() => { if (ready) writeDrafts(job.id, entries).catch(() => setError('Không thể lưu tệp nháp trong trình duyệt.')); }, [entries, ready, job.id]);
   const update = (id, patch) => setEntries(current => current.map(row => row.id === id ? { ...row, ...patch } : row));
   async function addFiles(files) {
     if (checking || busy) return;
     setError('');
-    const accepted = []; const errors = [];
-    for (const file of files) {
-      try { validateFile(file); accepted.push({ id: crypto.randomUUID(), file, source: 'file', label: file.name, status: 'checking' }); }
-      catch (err) { errors.push(`${file.name}: ${err.message}`); }
-    }
-    if (entries.length + accepted.length > 50) { setError('Tối đa 50 CV mỗi lượt. Hoàn tất lượt này rồi bấm “Lượt mới”.'); return; }
-    setEntries(current => [...current, ...accepted]);
-    if (!accepted.length) { setError(errors.join(' ')); return; }
+    if (entries.length + files.length > 50) { setError('Tối đa 50 CV mỗi lượt. Hoàn tất lượt này rồi bấm “Lượt mới”.'); return; }
     setChecking(true);
+    const accepted = []; const errors = [];
+    const checkedFiles = await Promise.all(files.map(async file => {
+      try { validateFile(file); await api.preflightResume(file); return { file }; }
+      catch (err) { return { file, error: err.message }; }
+    }));
+    for (const result of checkedFiles) {
+      if (result.error) errors.push(`${result.file.name}: ${result.error}`);
+      else accepted.push({ id: crypto.randomUUID(), file: result.file, source: 'file', label: result.file.name, status: 'checking' });
+    }
+    setEntries(current => [...current, ...accepted]);
+    if (!accepted.length) { setError(errors.join(' ')); setChecking(false); return; }
     const seen = new Set(entries.map(row => row.hash).filter(Boolean));
     try {
       const hashes = [];
@@ -51,6 +56,15 @@ export default function ResumeIntake({ confirmed, onComplete }) {
       errors.push(`Chưa kiểm tra được CV đã lưu: ${err.message}. Hệ thống vẫn kiểm tra khi tải lên.`);
     } finally { setChecking(false); setError(errors.join(' ')); }
   }
+  async function removeExisting(row) {
+    setRemovingId(row.application_id); setError('');
+    try {
+      await api.detachApplication(row.application_id);
+      setEntries(current => current.filter(entry => entry.known?.application_id !== row.application_id && entry.upload?.application_id !== row.application_id));
+      refresh(); notify(`Đã gỡ ${row.candidate_name} khỏi đợt tuyển. CV vẫn còn trong kho.`);
+    } catch (err) { setError(err.message); }
+    finally { setRemovingId(null); }
+  }
   function addDrive() {
     try {
       const url = new URL(driveUrl.trim());
@@ -72,7 +86,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
     };
     if (!confirmed) { setError('Xác nhận tiêu chí ở bước 2 trước khi sàng lọc.'); setPhase('idle'); setBusy(false); return; }
     if (job.status !== 'OPEN') { setError('Đợt tuyển đang tạm dừng hoặc đã đóng. Mở lại đợt tuyển để tiếp tục.'); setPhase('idle'); setBusy(false); return; }
-    const existing = candidates.filter(row => row.fit_score == null); let completed = 0; let duplicates = 0;
+    let completed = 0; let duplicates = 0;
     for (const entry of entries.filter(row => !['done', 'duplicate'].includes(row.status))) {
       if (stopRequested.current) break;
       try {
@@ -96,7 +110,6 @@ export default function ResumeIntake({ confirmed, onComplete }) {
       try { mark(entry.id, { status: 'screening' }); await screen({ application_id: uploaded.application_id }, screeningKey(job, uploaded.application_id)); clearScreeningKey(uploaded.application_id); mark(entry.id, { status: 'done' }); completed++; }
       catch (err) { failures.push(`${entry.label}: ${err.message}`); mark(entry.id, { status: 'error', error: err.message }); }
     }
-    for (const candidate of existing) { if (uploadedRows.some(row => row.uploaded.application_id === candidate.application_id)) continue; try { await screen(candidate, screeningKey(job, candidate.application_id)); clearScreeningKey(candidate.application_id); completed++; } catch (err) { failures.push(`${candidate.candidate_name}: ${err.message}`); } }
     try { await writeDrafts(job.id, batchEntries); } catch { setError('Không thể lưu trạng thái lượt CV trong trình duyệt.'); }
     refresh(); setPhase('idle'); setBusy(false); if (failures.length) setError(failures.join(' · ')); else if (completed) { notify(`Đã sàng lọc ${completed} CV${stopRequested.current ? ' sau khi dừng upload' : ''}.`); onComplete(); } else if (duplicates) { notify('Các CV này đã có trong JD và đã được sàng lọc.'); onComplete(); } else if (candidates.length) onComplete();
   }
@@ -127,6 +140,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
       </article>)}</div>}
     </fieldset>
     {candidates.length > 0 && <div className="existing-resumes"><Check size={16} /><span>Đợt tuyển đã có {candidates.length} hồ sơ{unscored > 0 ? `, ${unscored} hồ sơ chưa được sàng lọc` : ''}.</span></div>}
-    <div className="step-footer"><Link className="button" to={`/pool?jd=${encodeURIComponent(job.id)}`}>Chọn từ kho ứng viên</Link>{!busy && entries.some(row => ['done', 'duplicate'].includes(row.status)) && <Button type="button" onClick={() => setEntries(current => current.filter(row => !['done', 'duplicate'].includes(row.status)))}>Lượt mới</Button>}{busy && phase === 'uploading' && <Button type="button" onClick={stopUpload}>Dừng upload, sàng lọc CV đã nhận</Button>}<Button type="submit" variant="primary" busy={busy} disabled={!ready || checking || !confirmed || job.status !== 'OPEN' || (!remaining && !candidates.length)}>{busy ? phase === 'uploading' ? 'Đang tải CV…' : 'Đang sàng lọc…' : remaining || unscored ? 'Tải lên và sàng lọc' : 'Xem kết quả'}<ArrowRight size={17} /></Button></div>
+    {candidates.length > 0 && <section className="attached-resumes" aria-label="CV đã có trong đợt tuyển"><h3>CV đã có trong đợt tuyển</h3>{candidates.map(row => <div className="attached-resume" key={row.application_id}><FileText size={17} /><span><strong>{row.candidate_name}</strong><small>{row.file_name || `CV phiên bản ${row.cv_version}`} · {row.cv_processing_status === 'FAILED' ? 'Tệp cần kiểm tra lại' : row.fit_score == null ? 'Chưa sàng lọc' : 'Đã sàng lọc'}</small></span><Badge tone={row.cv_processing_status === 'FAILED' ? 'red' : row.fit_score == null ? 'amber' : 'green'}>{row.cv_processing_status === 'FAILED' ? 'Không hợp lệ' : row.fit_score == null ? 'Chờ quét' : 'Hợp lệ'}</Badge><Button type="button" variant="text" busy={removingId === row.application_id} onClick={() => removeExisting(row)}>Gỡ</Button></div>)}</section>}
+    <div className="step-footer"><Link className="button" to={`/pool?jd=${encodeURIComponent(job.id)}`}>Chọn từ kho ứng viên</Link>{!busy && entries.some(row => ['done', 'duplicate'].includes(row.status)) && <Button type="button" onClick={() => setEntries(current => current.filter(row => !['done', 'duplicate'].includes(row.status)))}>Lượt mới</Button>}{busy && phase === 'uploading' && <Button type="button" onClick={stopUpload}>Dừng upload, sàng lọc CV đã nhận</Button>}<Button type="submit" variant="primary" busy={busy} disabled={!ready || checking || !confirmed || job.status !== 'OPEN' || (!remaining && !candidates.length)}>{busy ? phase === 'uploading' ? 'Đang tải CV…' : 'Đang sàng lọc…' : remaining ? 'Tải lên và sàng lọc' : 'Xem kết quả'}<ArrowRight size={17} /></Button></div>
   </form>;
 }

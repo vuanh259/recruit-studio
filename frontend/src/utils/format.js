@@ -4,6 +4,7 @@ export const scoreLabel = value => value == null ? '—' : Math.round(Number(val
 export const normalizeText = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
 export const matches = (value, query) => normalizeText(value).includes(normalizeText(query));
 export const splitCriteria = value => [...new Set(value.split(/\n|,/).map(item => item.trim()).filter(Boolean))];
+export const splitCriteriaLines = value => [...new Set(value.split(/\n/).map(item => item.trim()).filter(Boolean))];
 export function validateFile(file) {
   if (!/\.(pdf|docx)$/i.test(file.name)) throw new Error('Chỉ hỗ trợ tệp PDF hoặc DOCX.');
   if (file.size > 10 * 1024 * 1024) throw new Error('Dung lượng tối đa là 10 MB mỗi tệp.');

@@ -1,28 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Database, FileText, Plus, RefreshCw } from 'lucide-react';
-import { useWorkspace } from '../context/WorkspaceContext.jsx';
+import { ChevronDown, ExternalLink, FileText, Plus, Trash2 } from 'lucide-react';
 import { api } from '../services/api.js';
+import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { PageHeading, Badge, Avatar, Button, SearchInput, Alert, EmptyState, Loading } from '../components/ui/Primitives.jsx';
-import CandidateDetail from '../components/workspace/CandidateDetail.jsx';
-import { useAsync } from '../hooks/useAsync.js';
+import Modal from '../components/ui/Modal.jsx';
+import DocumentViewer from '../components/workspace/DocumentViewer.jsx';
 import { matches, dateLabel } from '../utils/format.js';
 
 export default function TalentPoolPage() {
-  const { job, attachResume, revision } = useWorkspace();
-  const [tab, setTab] = useState('library');
+  const { jobs, refresh } = useWorkspace();
   const [rows, setRows] = useState([]);
-  const [recommendations, setRecommendations] = useState([]);
-  const [selected, setSelected] = useState(null);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
-  const { run, busy, error, setError } = useAsync();
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [document, setDocument] = useState(null);
+  const [documentError, setDocumentError] = useState('');
+  const [deleting, setDeleting] = useState(null);
+  const [expandedId, setExpandedId] = useState(null);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
     async function loadLibrary() {
-      setLoading(true);
-      setError('');
       try {
         const all = [];
         while (true) {
@@ -40,59 +42,85 @@ export default function TalentPoolPage() {
     }
     loadLibrary();
     return () => { active = false; controller.abort(); };
-  }, [revision]);
+  }, []);
 
-  async function findRecommendations() {
-    run(async () => {
-      if (!job?.jd_id) throw new Error('JD này chưa có phiên bản để tìm đề xuất.');
-      const data = await api.recommendations(job.jd_id);
-      setRecommendations(data.items || []);
-    });
+  useEffect(() => {
+    if (!selected) return undefined;
+    let active = true;
+    let url;
+    setDocument(null);
+    setDocumentError('');
+    api.resumeBlob(selected.drive_file_id).then(blob => {
+      if (!active) return;
+      url = URL.createObjectURL(blob);
+      setDocument({ url, mime: blob.type, blob });
+    }).catch(err => { if (active) setDocumentError(err.message); });
+    return () => { active = false; if (url) URL.revokeObjectURL(url); };
+  }, [selected]);
+
+  async function removeCandidate() {
+    if (!deleting) return;
+    setBusyId(deleting.candidate_id);
+    setError('');
+    try {
+      await api.removeFromLibrary(deleting.candidate_id);
+      setRows(current => current.filter(person => person.candidate_id !== deleting.candidate_id));
+      setDeleting(null);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  function openApplication(person, application) {
-    setSelected({
-      ...application,
-      candidate_name: person.full_name,
-      candidate_email: person.email,
-      adjusted_score: application.fit_score,
-    });
+  async function attachCandidate(person, job) {
+    setBusyId(person.candidate_id);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.attach(job.id, person.resume_id);
+      if (!result.reused) {
+        setRows(current => current.map(row => row.candidate_id === person.candidate_id ? {
+          ...row,
+          applications: [{ application_id: result.application_id, job_id: job.id, job_title: job.title }, ...(row.applications || [])],
+        } : row));
+      }
+      setNotice(result.reused ? `${person.full_name} đã có CV này trong ${job.title}.` : `Đã thêm CV của ${person.full_name} vào ${job.title}.`);
+      setExpandedId(null);
+      refresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  const inTab = tab === 'rejected'
-    ? rows.filter(person => person.applications?.some(application => application.ever_rejected))
-    : rows;
-  const visible = inTab.filter(person => matches(
+  const openJobs = jobs.filter(job => job.status === 'OPEN');
+
+  const visible = rows.filter(person => matches(
     `${person.full_name} ${person.email} ${(person.applications || []).map(application => application.job_title).join(' ')}`,
     query,
   ));
 
   return <>
-    <PageHeading eyebrow="TÁI SỬ DỤNG" title="Kho ứng viên" description="Gồm ứng viên từ tất cả đợt tuyển đã lưu. Mỗi người có CV mới nhất và lịch sử đánh giá riêng theo từng JD.">
-      <Badge>{inTab.length} ứng viên</Badge>
+    <PageHeading eyebrow="HỒ SƠ" title="Kho ứng viên" description="Xem CV hiện tại và các vị trí ứng viên đã ứng tuyển.">
+      <Badge>{rows.length} ứng viên</Badge>
     </PageHeading>
-    <p className="pool-explanation">“Từng bị loại” nghĩa là ứng viên đã bị loại ở ít nhất một đợt tuyển; các đợt khác có thể có quyết định khác. Mở từng đợt bên dưới để xem đánh giá và đúng phiên bản CV đã dùng khi đó.</p>
-    <div className="pool-tabs tabs">
-      <button className={tab === 'library' ? 'active' : ''} onClick={() => setTab('library')}>Tất cả ứng viên</button>
-      <button className={tab === 'rejected' ? 'active' : ''} onClick={() => setTab('rejected')}>Từng bị loại</button>
-    </div>
     <div className="list-toolbar"><SearchInput value={query} onChange={setQuery} placeholder="Tìm ứng viên, email, vị trí…" /><span className="result-count">{visible.length} kết quả</span></div>
     <Alert>{error}</Alert>
+    {notice && <div className="pool-notice" role="status">{notice}</div>}
     {loading ? <Loading /> : visible.length ? <div className="pool-grid">{visible.map(person => <article className="pool-card" key={person.candidate_id}>
-      <div className="pool-card-head"><Avatar name={person.full_name} size="large" /><div><h3>{person.full_name}</h3><p>{person.email}</p></div><Badge tone="neutral">CV mới nhất</Badge></div>
-      <div className="pool-meta"><span><strong>Tệp hiện tại</strong>{person.file_name}</span><span><strong>Phiên bản</strong>{person.cv_version}</span><span><strong>Cập nhật</strong>{dateLabel(person.resume_created_at)}</span></div>
-      <div className="pool-history"><h4>Lịch sử ứng tuyển · {person.applications?.length || 0} đợt</h4>
-        {(person.applications || []).map(application => <div className="pool-history-row" key={application.application_id}>
-          <div className="pool-history-heading"><strong>{application.job_title}</strong><Badge status={application.recruiter_status} /></div>
-          <small>{dateLabel(application.applied_at)} · CV phiên bản {application.cv_version} · {application.screening_result_id ? `Điểm AI ${Math.round(Number(application.fit_score))}` : 'Chưa sàng lọc'}</small>
-          {application.decision_reason && <p>Lý do quyết định gần nhất: {application.decision_reason}</p>}
-          {application.rejection_reason && application.rejection_reason !== application.decision_reason && <p>Lý do từng loại: {application.rejection_reason}</p>}
-          <Button variant="outline" onClick={() => openApplication(person, application)}><FileText size={15} />{application.screening_result_id ? 'Xem đánh giá & CV' : 'Xem CV gốc'}</Button>
-        </div>)}
+      <div className="pool-card-head"><Avatar name={person.full_name} size="large" /><div><h3>{person.full_name}</h3><p>{person.email}</p></div></div>
+      <div className="pool-meta"><span><strong>CV hiện tại</strong>{person.file_name}</span><span><strong>Cập nhật</strong>{dateLabel(person.resume_created_at)}</span></div>
+      <div className="pool-history"><h4>Vị trí đã ứng tuyển</h4>
+        {(person.applications || []).length ? [...new Set(person.applications.map(application => application.job_title))].map(title => <p key={title}>{title}</p>) : <p>Chưa có vị trí ứng tuyển</p>}
       </div>
-      <Button variant="outline" busy={busy} disabled={!job || job.status !== 'OPEN' || !person.resume_id} onClick={() => run(() => attachResume(person))}><Plus size={16} />Thêm CV mới nhất vào {job?.title || 'đợt tuyển'}</Button>
+      <div className="pool-actions"><Button variant="outline" disabled={!person.drive_file_id} onClick={() => setSelected(person)}><FileText size={15} />Xem CV</Button><Button variant="outline" onClick={() => setDeleting(person)}><Trash2 size={15} />Xóa ứng viên</Button><Button variant="outline" disabled={!person.resume_id || !openJobs.length} title={!openJobs.length ? 'Chưa có đợt tuyển đang mở' : undefined} aria-expanded={expandedId === person.candidate_id} aria-controls={expandedId === person.candidate_id ? `pool-jobs-${person.candidate_id}` : undefined} onClick={() => setExpandedId(current => current === person.candidate_id ? null : person.candidate_id)}><Plus size={15} />Thêm CV vào đợt tuyển <ChevronDown size={14} /></Button></div>
+      {expandedId === person.candidate_id && <div id={`pool-jobs-${person.candidate_id}`} className="pool-job-menu" aria-label={`Chọn đợt tuyển cho ${person.full_name}`}>
+        {openJobs.map(job => <Button key={job.id} variant="text" busy={busyId === person.candidate_id} onClick={() => attachCandidate(person, job)}>{job.title}</Button>)}
+      </div>}
     </article>)}</div> : <EmptyState title={query ? 'Chưa tìm thấy hồ sơ' : 'Kho ứng viên đang trống'}>Ứng viên sẽ xuất hiện ở đây sau khi CV được thêm vào một đợt tuyển.</EmptyState>}
-    {tab === 'rejected' && <section className="recommendation-panel"><div><Database size={24} /><h2>Khám phá ứng viên phù hợp lại.</h2><p>Đối chiếu kỹ năng của CV từng bị loại với JD hiện tại. Chỉ đề xuất khi độ khớp kỹ năng &gt;85 và thỏa điều kiện thời gian.</p></div><Button variant="dark" onClick={findRecommendations} busy={busy} disabled={!job}><RefreshCw size={16} />Tìm đề xuất</Button>{recommendations.length > 0 && <div className="recommendation-list">{recommendations.map(row => <article key={row.resume_id}><Avatar name={row.full_name} /><div><strong>{row.full_name}</strong><small>{row.email}</small></div><Badge tone="green">{Math.round(row.score)}% độ khớp kỹ năng</Badge><Button busy={busy} disabled={!job || job.status !== 'OPEN'} onClick={() => run(() => attachResume(row))}>Thêm vào JD</Button></article>)}</div>}</section>}
-    {selected && <CandidateDetail key={selected.application_id} candidate={selected} onClose={() => setSelected(null)} readOnly initialTab={selected.screening_result_id ? 'compare' : 'original'} />}
+    {selected && <Modal title={`CV của ${selected.full_name}`} onClose={() => setSelected(null)} wide><Alert>{documentError}</Alert>{!document && !documentError ? <Loading /> : document ? <DocumentViewer url={document.url} mime={document.mime} blob={document.blob} filename={selected.file_name || 'CV.docx'} title={`CV của ${selected.full_name}`} /> : null}</Modal>}
+    {deleting && <Modal title="Xóa ứng viên khỏi kho?" onClose={() => setDeleting(null)} footer={<div className="pool-actions"><Button variant="outline" onClick={() => setDeleting(null)}>Hủy</Button><Button variant="primary" busy={busyId === deleting.candidate_id} onClick={removeCandidate}>Xóa khỏi kho</Button></div>}><p>Ứng viên {deleting.full_name} sẽ không còn trong Kho ứng viên. Lịch sử ứng tuyển và kết quả đánh giá trước đây vẫn được giữ.</p></Modal>}
   </>;
 }

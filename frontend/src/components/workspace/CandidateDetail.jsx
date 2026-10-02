@@ -8,23 +8,110 @@ import Modal from '../ui/Modal.jsx';
 import { candidateStatus } from '../../utils/candidateStatus.js';
 import { Alert, Avatar, Badge, Button, Loading, Score } from '../ui/Primitives.jsx';
 import DocumentPane from './DocumentPane.jsx';
+import DocumentViewer from './DocumentViewer.jsx';
 import ScoreExplanation from './ScoreExplanation.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
 
-function EvidenceCard({ criterion, selected, onSelect, onReview, busy, readOnly = false }) {
-  const review = criterion.recruiter_review;
-  const tone = review === 'accepted' ? 'green' : review === 'rejected' ? 'red' : criterion.state === 'match' ? 'green' : 'amber';
-  const stateLabel = review === 'accepted' ? 'Đã xác nhận' : review === 'rejected' ? 'Đã bác bỏ' : criterion.state === 'match' ? 'Có bằng chứng' : 'Cần xác minh';
+import { getMatchedSkillsForQuote, getSkillsForCriterion } from '../../utils/scoring.js';
 
-  return <article className={`compare-criterion ${selected ? 'is-selected' : ''}`} tabIndex={0} role="group" onClick={onSelect} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(); } }}>
+function EvidenceCard({
+  criterion,
+  selected,
+  onSelect,
+  onReview,
+  busy,
+  readOnly = false,
+  allSkills = [],
+  selectedEvidenceIndex = 0,
+  onSelectEvidenceIndex,
+}) {
+  const review = criterion.recruiter_review;
+  const rawEvidence = (criterion.evidence?.length ? criterion.evidence : criterion.quote ? [{ quote: criterion.quote, locator: criterion.locator }] : []).filter(item => item.quote);
+  const hasEvidence = rawEvidence.length > 0;
+  const tone = review === 'accepted' ? 'green' : review === 'rejected' ? 'red' : criterion.state === 'match' && hasEvidence ? 'green' : 'amber';
+  const stateLabel = review === 'accepted' ? 'Đã xác nhận' : review === 'rejected' ? 'Đã bác bỏ'
+    : criterion.state === 'match' ? hasEvidence ? 'Khớp yêu cầu' : 'Khớp, thiếu trích dẫn'
+      : criterion.state === 'warn' ? 'Khớp một phần'
+        : criterion.state === 'unknown' ? 'Cần phỏng vấn'
+          : hasEvidence ? 'Có trích dẫn, chưa khớp' : 'Chưa đủ bằng chứng';
+
+  const visualState = review === 'rejected' ? 'rejected' : review === 'accepted' || criterion.state === 'match' && hasEvidence ? 'matched' : 'review';
+
+  const criterionSkills = getSkillsForCriterion(criterion, allSkills);
+  const displayEvidence = selected ? rawEvidence : rawEvidence.slice(0, 1);
+
+  return <article className={`compare-criterion is-${visualState} ${selected ? 'is-selected' : ''}`} tabIndex={0} role="group" onClick={onSelect} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(); } }}>
     <button className="compare-criterion-select" aria-pressed={selected} aria-label={`Đối chiếu ${criterion.label} trên JD và CV`}>
       <span className={`criterion-icon ${criterion.state}`}>{criterion.state === 'match' ? <Check size={15} /> : <FileText size={15} />}</span>
       <strong>{criterion.label}</strong>
       <Badge tone={tone}>{stateLabel}</Badge>
     </button>
-    {criterion.quote ? <button className="compare-quote" aria-label={`Tìm đoạn trích của ${criterion.label} trong CV`}>
-      <span>“{criterion.quote}”</span><small>Dòng / vị trí: {criterion.locator || 'Chưa có'}</small>
-    </button> : <p className="compare-no-quote">Chưa tìm thấy trích dẫn trong CV.</p>}
+    {criterionSkills?.length > 0 && (
+      <div className="compare-skills-box">
+        <div className="compare-skills-header">
+          <span>Yêu cầu kỹ năng ({criterionSkills.filter(s => s.matched).length}/{criterionSkills.length} khớp):</span>
+        </div>
+        <div className="compare-skills-chips">
+          {criterionSkills.map((skill, sIdx) => (
+            <span
+              key={`${skill.requirement}-${sIdx}`}
+              className={`skill-chip ${skill.matched ? 'is-matched' : 'is-missing'}`}
+              title={skill.matched ? `Khớp với: ${skill.candidate_skill || skill.requirement}` : 'Chưa tìm thấy trong CV'}
+            >
+              {skill.matched ? <Check size={11} /> : <X size={11} />}
+              <strong>{skill.requirement}</strong>
+              {skill.matched && skill.candidate_skill && skill.candidate_skill.toLowerCase() !== skill.requirement.toLowerCase() && (
+                <small>({skill.candidate_skill})</small>
+              )}
+            </span>
+          ))}
+        </div>
+      </div>
+    )}
+    {hasEvidence ? (
+      <div className="compare-quotes-container">
+        {displayEvidence.map((ev, idx) => {
+          const matched = ev.requirement || ev.candidate_skill
+            ? [ev.requirement || ev.candidate_skill]
+            : getMatchedSkillsForQuote(ev.quote, allSkills).map(s => s.requirement);
+          const uniqueSkillNames = [...new Set(matched.filter(Boolean))];
+          const skillLabel = uniqueSkillNames.length ? uniqueSkillNames.join(' · ') : null;
+          const isQuoteActive = selected && selectedEvidenceIndex === idx;
+
+          return (
+            <button
+              key={`${ev.quote}-${idx}`}
+              type="button"
+              className={`compare-quote ${isQuoteActive ? 'is-active-quote' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onSelectEvidenceIndex) {
+                  onSelectEvidenceIndex(idx);
+                } else {
+                  onSelect();
+                }
+              }}
+              aria-label={`Tìm đoạn trích của ${criterion.label} trong CV`}
+            >
+              {skillLabel && (
+                <div className="compare-quote-skill-tag">
+                  <Check size={11} />
+                  <span>Kỹ năng: <strong>{skillLabel}</strong></span>
+                </div>
+              )}
+              <span>“{ev.quote}”</span>
+              <small>Dòng / vị trí: {ev.locator || 'Chưa có'}</small>
+            </button>
+          );
+        })}
+        {!selected && rawEvidence.length > 1 && (
+          <small className="compare-more-quotes">+{rawEvidence.length - 1} đoạn trích khác (bấm để xem toàn bộ)</small>
+        )}
+      </div>
+    ) : (
+      <p className="compare-no-quote">Chưa có trích dẫn được lưu cho tiêu chí này.</p>
+    )}
+    {criterion.explanation && <p className="compare-criterion-explanation">{criterion.explanation}</p>}
     {!readOnly && <div className="compare-review">
       <span>Kiểm định của recruiter</span>
       <Button variant="outline" busy={busy} onClick={() => onReview(criterion, 'accepted')}><Check size={14} />Xác nhận</Button>
@@ -58,7 +145,7 @@ export default function CandidateDetail({ candidate, onClose, readOnly = false, 
     api.resumeBlob(candidate.drive_file_id).then(blob => {
       if (!active) return;
       url = URL.createObjectURL(blob);
-      setOriginal({ url, mime: blob.type });
+      setOriginal({ url, mime: blob.type, blob });
     }).catch(err => { if (active) setOriginalError(err.message); });
     return () => { active = false; if (url) URL.revokeObjectURL(url); };
   }, [tab, candidate.drive_file_id]);
@@ -138,14 +225,27 @@ export default function CandidateDetail({ candidate, onClose, readOnly = false, 
     <div className="detail-meta"><span>{candidate.job_title}</span>{info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}<Badge status={status} /><span>CV phiên bản {candidate.cv_version || 1}</span></div>
     <div className="tabs"><button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button><button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>{candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}</div>
     <Alert>{error}</Alert>
-    {tab === 'original' ? <div className="original-cv"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original?.mime === 'application/pdf' ? <iframe title={`CV gốc của ${candidate.candidate_name}`} src={original.url} /> : original ? <p>CV gốc là tệp Word. <a href={original.url} download={candidate.file_name || 'CV.docx'}>Tải tệp để xem <ExternalLink size={14} /></a></p> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
+    {tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
       {info?.screening_stale && <Alert>JD, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi. Dùng “Chấm lại toàn bộ” ở bước đánh giá để cập nhật điểm.</Alert>}
       <p className="compare-instruction">Chọn một tiêu chí hoặc đoạn trích để xem phần tương ứng trong JD và CV. Nội dung gốc luôn được giữ nguyên.</p>
       <div className="comparison-grid">
         <section className="compare-evidence" aria-label="Danh sách đánh giá bằng chứng">
           <div className="compare-evidence-heading"><span className="eyebrow">ĐÁNH GIÁ BẰNG CHỨNG</span><strong>{criteria.length} tiêu chí</strong></div>
           <div className="compare-evidence-scroll">
-            {criteria.length ? criteria.map(criterion => <EvidenceCard key={criterion.key} criterion={criterion} selected={selected?.key === criterion.key} onSelect={() => showEvidence(criterion)} onReview={reviewCriterion} busy={busy} readOnly={readOnly} />)
+            {criteria.length ? criteria.map(criterion => (
+              <EvidenceCard
+                key={criterion.key}
+                criterion={criterion}
+                selected={selected?.key === criterion.key}
+                selectedEvidenceIndex={selected?.key === criterion.key ? selectedEvidenceIndex : 0}
+                allSkills={info?.skill_assessments || []}
+                onSelect={() => showEvidence(criterion, 0)}
+                onSelectEvidenceIndex={idx => showEvidence(criterion, idx)}
+                onReview={reviewCriterion}
+                busy={busy}
+                readOnly={readOnly}
+              />
+            ))
               : <p className="compare-document-empty">Hồ sơ chưa có đánh giá. Chạy sàng lọc để đối chiếu bằng chứng.</p>}
           </div>
         </section>

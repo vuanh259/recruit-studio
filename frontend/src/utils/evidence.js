@@ -76,11 +76,46 @@ function wordMatches(value, words) {
   return words.filter(word => findPhraseRanges(value, word, 1).length > 0).length;
 }
 
+function jdGroup(label) {
+  const normalized = normalizedPhrase(label);
+  if (/^(?:ky nang bat buoc|ky nang ho tro|ky nang uu tien)/u.test(normalized)) return 'skills';
+  if (/^kinh nghiem lien quan/u.test(normalized)) return 'experience';
+  if (/^hoc van/u.test(normalized)) return 'education';
+  return null;
+}
+
+const JD_GROUP_CUES = {
+  skills: /\b(?:ky nang|skills?|cong nghe|chuyen mon|lap trinh|frameworks?|yeu cau ky thuat)\b/u,
+  experience: /\b(?:kinh nghiem|experience|nam|years?)\b/u,
+  education: /\b(?:hoc van|bang cap|tot nghiep|dai hoc|cu nhan|education|degrees?)\b/u,
+};
+
+function bestJDGroupLine(text, quote, group) {
+  const lines = contentLines(text);
+  const quoteWords = distinctiveWords(quote);
+  const cue = JD_GROUP_CUES[group];
+  const ranked = lines.map((line, index) => {
+    const normalized = normalizedPhrase(line.value);
+    const hits = wordMatches(line.value, quoteWords);
+    const hasCue = cue.test(normalized);
+    const nearbyCue = lines.slice(Math.max(0, index - 3), index).some(previous => cue.test(normalizedPhrase(previous.value)));
+    const substantive = normalized.length >= 24 && !/^\d+(?:\.\d+)*\s*[.:]?$/.test(normalized);
+    const eligible = substantive && (hits >= 2 || (hits >= 1 && (hasCue || nearbyCue)) || hasCue);
+    const score = hits * 5 + (hasCue ? 6 : 0) + (nearbyCue ? 2 : 0)
+      + (/\b(?:yeu cau|toi thieu|thanh thao|tot nghiep|bat buoc)\b/u.test(normalized) ? 2 : 0);
+    return { line, eligible, score };
+  }).filter(item => item.eligible);
+  ranked.sort((a, b) => b.score - a.score || a.line.start - b.line.start);
+  const match = ranked[0]?.line;
+  return match ? [{ start: match.start, end: match.end }] : [];
+}
+
 function bestLine(text, label, quote, side) {
   const lines = contentLines(text);
   if (!lines.length) return [];
 
-  if (side === 'cv' && quote) {
+  if (side === 'cv') {
+    if (!quote) return [];
     const exact = findPhraseRanges(text, quote, 1)[0];
     if (exact) {
       const line = lines.reduce((best, current) => {
@@ -89,7 +124,11 @@ function bestLine(text, label, quote, side) {
       }, { line: null, overlap: 0 }).line;
       if (line) return [{ start: line.start, end: line.end }];
     }
+    return [];
   }
+
+  const group = jdGroup(label);
+  if (group) return bestJDGroupLine(text, quote, group);
 
   const labelWords = distinctiveWords(label);
   const quoteWords = distinctiveWords(quote);
@@ -99,13 +138,15 @@ function bestLine(text, label, quote, side) {
     const quoteHits = wordMatches(line.value, quoteWords);
     // A heading with only the label is weaker than a sentence that also
     // contains concrete terms from the cited CV evidence.
-    const score = (exactLabel ? 3 : 0) + labelHits * 2 + quoteHits * 4
+    const requirementLine = side === 'jd' && /(?:^|\s|:)(?:yêu cầu|tốt nghiệp|ít nhất|tối thiểu|thành thạo|có kinh nghiệm)(?:\s|:)/iu.test(line.value);
+    const score = (exactLabel ? 3 : 0) + labelHits * 2 + (side === 'cv' ? quoteHits * 4 : 0)
+      + (requirementLine ? 4 : 0)
       + (line.value.trim().length >= 30 ? 1 : 0);
     return { line, score, labelHits, quoteHits, exactLabel };
   }).filter(item => {
     const labelSupported = labelWords.length > 0 && item.labelHits >= Math.min(2, labelWords.length);
     const quoteSupported = quoteWords.length > 0 && item.quoteHits >= Math.min(2, quoteWords.length);
-    return side === 'jd' ? item.exactLabel || labelSupported || quoteSupported : quoteSupported || labelSupported;
+    return side === 'jd' ? item.exactLabel || labelSupported : quoteSupported || labelSupported;
   });
   ranked.sort((a, b) => b.score - a.score || a.line.start - b.line.start);
   const match = ranked[0]?.line;

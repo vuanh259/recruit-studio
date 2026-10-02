@@ -4,6 +4,8 @@ def test_questions_scores_persist_and_regeneration_is_safe(api, workflow, monkey
     monkeypatch.setattr(interview_service, "_llm_enabled", lambda: False)
     app_id = workflow["upload"]["application_id"]
     url = f"/api/v1/applications/{app_id}"
+    assert api.post(url + "/interviews/generate").status_code == 409
+    assert api.post(url + "/decision", json={"status": "SHORTLIST", "reason": "Đủ điều kiện phỏng vấn"}).status_code == 200
     generated = api.post(url + "/interviews/generate")
     assert generated.status_code == 200, generated.text
     questions = generated.json()

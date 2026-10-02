@@ -49,6 +49,15 @@ def test_exact_alias_matching_and_evidence():
     assert result.required_skills_coverage == 98.0
 
 
+def test_repeated_skill_evidence_is_shown_once():
+    source = SourceEvidence(text="Built Python and FastAPI services")
+    cv = make_cv(skills=[CVSkill(name="Python", evidence=[source]), CVSkill(name="FastAPI", evidence=[source])])
+    jd = StructuredJD(required_skills=[SkillRequirement(name="Python"), SkillRequirement(name="FastAPI")])
+    result = analyze_match(cv, jd)
+    criterion = next(item for item in result.criteria if item.key == "required_skills")
+    assert criterion.evidence == [source]
+
+
 def test_missing_required_skill_reduces_score_and_creates_questions():
     cv = make_cv(skills=[CVSkill(name="Python")])
     jd = StructuredJD(
@@ -81,6 +90,54 @@ def test_experience_and_preferred_skill_use_configured_weights():
     experience = next(item for item in result.criteria if item.key == "relevant_experience")
     assert experience.score == 50.0
     assert "2 năm" in experience.explanation
+
+
+def test_relevant_experience_checks_role_as_well_as_years():
+    jd = StructuredJD(experience_requirements=[ExperienceRequirement(
+        minimum_years_total=4, relevant_roles=["Backend Engineer"],
+    )])
+    unrelated = make_cv(years=4)
+    unrelated.work_experience = [WorkExperience(position="Sales Executive")]
+    related = make_cv(years=4)
+    evidence = SourceEvidence(text="Backend Engineer building APIs")
+    related.work_experience = [WorkExperience(position="Backend Engineer", evidence=[evidence])]
+
+    unrelated_score = next(item for item in analyze_match(unrelated, jd).criteria if item.key == "relevant_experience")
+    related_score = next(item for item in analyze_match(related, jd).criteria if item.key == "relevant_experience")
+
+    assert unrelated_score.score == 0
+    assert unrelated_score.evidence == []
+    assert related_score.score == 100
+    assert related_score.evidence == [evidence]
+    relevant_years_jd = StructuredJD(experience_requirements=[ExperienceRequirement(
+        minimum_years_relevant=4, relevant_roles=["Backend Engineer"],
+    )])
+    relevant_years_score = next(item for item in analyze_match(unrelated, relevant_years_jd).criteria if item.key == "relevant_experience")
+    assert relevant_years_score.score == 0
+
+
+def test_unrelated_work_quote_is_visible_without_raising_experience_score():
+    source = SourceEvidence(text="Sales Executive | Example Co")
+    cv = make_cv(years=4)
+    cv.work_experience = [WorkExperience(position="Sales Executive", evidence=[source])]
+    jd = StructuredJD(experience_requirements=[ExperienceRequirement(
+        minimum_years_total=4, relevant_roles=["Backend Engineer"],
+    )])
+    experience = next(item for item in analyze_match(cv, jd).criteria if item.key == "relevant_experience")
+    assert experience.score == 0
+    assert experience.evidence == [source]
+
+
+def test_related_project_gets_partial_experience_credit_with_evidence():
+    cv = make_cv()
+    evidence = SourceEvidence(text="Built a payment platform in a capstone project")
+    cv.projects = [ProjectExperience(name="Payment platform", evidence=[evidence])]
+    jd = StructuredJD(experience_requirements=[ExperienceRequirement(relevant_domains=["payment platform"])])
+
+    experience = next(item for item in analyze_match(cv, jd).criteria if item.key == "relevant_experience")
+
+    assert experience.score == 65
+    assert experience.evidence == [evidence]
 
 
 def test_education_rule_scores_degree_and_field():

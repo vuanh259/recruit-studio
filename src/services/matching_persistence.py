@@ -6,9 +6,17 @@ from uuid import UUID, uuid4
 from psycopg2.extras import Json
 
 from src.config import get_settings
+from src.models.common import SourceEvidence
 from src.models.cv import StructuredCV
-from src.models.jd import BehavioralRequirement, EducationRequirement, ExperienceRequirement, SkillRequirement, StructuredJD
+from src.models.jd import (
+    BehavioralRequirement,
+    EducationRequirement,
+    ExperienceRequirement,
+    SkillRequirement,
+    StructuredJD,
+)
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights, PersistedMatchResponse
+from src.services.evidence_validator import evidence_exists_in_source
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.matching_service import analyze_match
 
@@ -23,6 +31,29 @@ class ParsedDocumentNotReadyError(RuntimeError):
 
 class ScreeningRunConflictError(RuntimeError):
     pass
+
+
+def _ground_experience_evidence(cv: StructuredCV, source_text: str) -> StructuredCV:
+    """Recover missing work quotes only from verbatim lines in the stored CV."""
+    if not source_text:
+        return cv
+    grounded = cv.model_copy(deep=True)
+    lines = [line.strip() for line in source_text.splitlines() if line.strip()]
+    for item in grounded.work_experience:
+        if item.evidence:
+            continue
+        position = (item.position or "").strip()
+        company = (item.company or "").strip()
+        candidates = [
+            (int(bool(company and len(company) >= 4 and evidence_exists_in_source(company, line))) * 2
+             + int(bool(position and len(position) >= 4 and evidence_exists_in_source(position, line))), line)
+            for line in lines if len(line) <= 300
+        ]
+        if candidates:
+            strength, line = max(candidates, key=lambda candidate: candidate[0])
+            if strength:
+                item.evidence = [SourceEvidence(text=line, section="work_experience")]
+    return grounded
 
 
 def get_persisted_match_by_run_key(
@@ -71,14 +102,14 @@ async def run_and_persist_application_match_ai(
             cur.execute(
                 """
                 SELECT a.resume_id, a.job_id,
-                       parsed_cv.id, parsed_cv.data,
+                       parsed_cv.id, parsed_cv.data, parsed_cv.extracted_text,
                        current_jd.id, parsed_jd.id, parsed_jd.data,
                        confirmed_jd.data,
                        j.weights
                 FROM job_applications a
                 JOIN jobs j ON j.id = a.job_id
                 LEFT JOIN LATERAL (
-                    SELECT id, data FROM structured_cv
+                    SELECT id, data, extracted_text FROM structured_cv
                     WHERE resume_id = a.resume_id ORDER BY revision DESC LIMIT 1
                 ) parsed_cv ON true
                 LEFT JOIN LATERAL (
@@ -106,6 +137,7 @@ async def run_and_persist_application_match_ai(
                 job_id,
                 structured_cv_id,
                 cv_data,
+                cv_text,
                 jd_id,
                 structured_jd_id,
                 jd_data,
@@ -116,6 +148,7 @@ async def run_and_persist_application_match_ai(
                 raise ParsedDocumentNotReadyError("CV and JD must be parsed before matching")
 
             cv = StructuredCV.model_validate(_adapt_legacy_cv(cv_data))
+            cv = _ground_experience_evidence(cv, cv_text or "")
             jd = _apply_confirmed_jd_criteria(
                 StructuredJD.model_validate(_adapt_legacy_jd(jd_data)),
                 confirmed_jd_data,
@@ -195,6 +228,8 @@ def _persist_criteria(cur, screening_result_id, structured_jd_id, result: MatchA
                 "page": item.page_number,
                 "section": item.section,
                 "confidence": item.confidence,
+                "requirement": getattr(item, "requirement", None),
+                "candidate_skill": getattr(item, "candidate_skill", None),
             }
             for item in criterion.evidence
         ]
@@ -239,9 +274,21 @@ def _apply_confirmed_jd_criteria(jd: StructuredJD, confirmed: dict | None) -> St
 
 def _confirmed_experience(value: str) -> ExperienceRequirement:
     years = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:năm|years?)", value, re.IGNORECASE)
-    if years:
-        return ExperienceRequirement(minimum_years_total=float(years.group(1).replace(",", ".")))
-    return ExperienceRequirement(relevant_roles=[value])
+    parts = [part.strip() for part in value.split(" · ") if part.strip()]
+    context = [part for part in parts if not re.search(r"\d+(?:[.,]\d+)?\s*(?:năm|years?)", part, re.IGNORECASE)]
+    if not context:
+        remainder = value.replace(years.group(0), "", 1) if years else value
+        remainder = re.sub(r"^(?:(?:tối thiểu|at least|of|kinh nghiệm|experience|liên quan)\s*)+", "", remainder.strip(), flags=re.IGNORECASE)
+        if remainder.strip(" ·.:"):
+            context = [remainder.strip(" ·.:")]
+    context = [piece.strip() for part in context for piece in part.split(",") if piece.strip()]
+    years_value = float(years.group(1).replace(",", ".")) if years else None
+    relevant_years = bool(years and re.search(r"(?:liên quan|relevant)", value, re.IGNORECASE))
+    return ExperienceRequirement(
+        minimum_years_relevant=years_value if relevant_years else None,
+        minimum_years_total=years_value if years and not relevant_years else None,
+        relevant_roles=context,
+    )
 
 
 def run_and_persist_application_match(

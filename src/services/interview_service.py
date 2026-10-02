@@ -171,7 +171,9 @@ def _draft_questions(seeds, previous=None):
 
 
 def generate_interview_questions(application_id, conn):
-    one(conn, "SELECT id FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found")
+    application = one(conn, "SELECT id,recruiter_status FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found")
+    if application["recruiter_status"] not in {"SHORTLIST", "HIRED"}:
+        raise HTTPException(409, "Chỉ tạo câu hỏi phỏng vấn cho hồ sơ đã duyệt.")
     existing = get_interview_questions(application_id, conn)
     if existing:
         return existing  # Repeated clicks never erase scored questions.
@@ -214,7 +216,9 @@ def _select_question_criteria(criteria):
 
 
 def refresh_unscored_questions(application_id, conn):
-    one(conn, "SELECT id FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found")
+    application = one(conn, "SELECT id,recruiter_status FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found")
+    if application["recruiter_status"] not in {"SHORTLIST", "HIRED"}:
+        raise HTTPException(409, "Chỉ tạo câu hỏi phỏng vấn cho hồ sơ đã duyệt.")
     existing = get_interview_questions(application_id, conn)
     if not existing:
         return generate_interview_questions(application_id, conn)

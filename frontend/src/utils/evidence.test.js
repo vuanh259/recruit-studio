@@ -18,13 +18,13 @@ test('selecting a criterion highlights one complete JD and CV line', () => {
   assert.equal(ranges.cv.length, 1);
 });
 
-test('uses a relevant full line when the exact quote differs', () => {
+test('never highlights a CV line when the cited quote is absent', () => {
   const jd = 'Có kinh nghiệm triển khai mô hình RAG.';
   const cv = 'Giới thiệu\nTriển khai hệ thống RAG cho khách hàng.';
   const ranges = getEvidenceHighlights(jd, cv, { label: 'Triển khai RAG', quote: 'Khác với bản CV', locator: '2' });
   assert.equal(ranges.jd.length, 1);
   assert.equal(jd.slice(ranges.jd[0].start, ranges.jd[0].end), 'Có kinh nghiệm triển khai mô hình RAG.');
-  assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), 'Triển khai hệ thống RAG cho khách hàng.');
+  assert.deepEqual(ranges.cv, []);
 });
 
 test('education evidence favors the requirement sentence over a repeated heading', () => {
@@ -46,6 +46,26 @@ test('a quote spanning hard newlines selects its most relevant source line', () 
 test('missing evidence leaves the documents readable without fabricated matches', () => {
   const ranges = getEvidenceHighlights('JD yêu cầu SQL.', 'CV có Python.', { label: 'RAG', quote: null, locator: null });
   assert.deepEqual(ranges, { jd: [], cv: [] });
+});
+test('a generic JD heading alone is not marked as a requirement', () => {
+  const ranges = getEvidenceHighlights('Kinh nghiệm liên quan\nMô tả công việc chung.', 'CV có Python.', { label: 'Kinh nghiệm liên quan', quote: null });
+  assert.deepEqual(ranges.jd, []);
+});
+
+test('required skills highlight the concrete JD requirement as well as the CV evidence', () => {
+  const jd = 'Mô tả công việc: phát triển sản phẩm AI.\nYêu cầu chuyên môn: thành thạo Python, PyTorch và FastAPI.\nQuyền lợi: làm việc linh hoạt.';
+  const cv = 'Lập trình: Python, PyTorch, FastAPI';
+  const ranges = getEvidenceHighlights(jd, cv, { label: 'Kỹ năng bắt buộc', quote: cv });
+  assert.equal(jd.slice(ranges.jd[0].start, ranges.jd[0].end), 'Yêu cầu chuyên môn: thành thạo Python, PyTorch và FastAPI.');
+  assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), cv);
+});
+
+test('experience highlights the JD years and role requirement', () => {
+  const jd = 'Vị trí: Mid-level AI Engineer chuyên sâu về GenAI\nYêu cầu kinh nghiệm: tối thiểu 3 năm triển khai hệ thống RAG.\nPhúc lợi hấp dẫn.';
+  const cv = 'AI Engineer | CyberSoft Solutions\n01/2022 - Hiện tại';
+  const ranges = getEvidenceHighlights(jd, cv, { label: 'Kinh nghiệm liên quan', quote: 'AI Engineer | CyberSoft Solutions' });
+  assert.equal(jd.slice(ranges.jd[0].start, ranges.jd[0].end), 'Yêu cầu kinh nghiệm: tối thiểu 3 năm triển khai hệ thống RAG.');
+  assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), 'AI Engineer | CyberSoft Solutions');
 });
 
 test('one generic shared word does not select an unrelated line', () => {

@@ -4,7 +4,7 @@ import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { Button, Alert, Loading, Badge } from '../ui/Primitives.jsx';
 import Select from '../ui/Select.jsx';
-import { splitCriteria, weightsPayload } from '../../utils/format.js';
+import { splitCriteria, splitCriteriaLines, weightsPayload } from '../../utils/format.js';
 import { levelRubric } from '../../data/levelRubric.js';
 
 const fields = [['required_skills', 'Kỹ năng bắt buộc', 'Python, SQL, RAG'], ['preferred_skills', 'Kỹ năng bổ trợ', 'Docker, PostgreSQL'], ['experience_requirements', 'Kinh nghiệm liên quan', 'Xây dựng API'], ['education_requirements', 'Học vấn & chứng chỉ', 'Yêu cầu cụ thể trong JD']];
@@ -34,9 +34,18 @@ export default function CriteriaEditor({ onConfirmed }) {
   const [level, setLevel] = useState('');
   const [behavior, setBehavior] = useState([]);
 
+  function applyAnalysis(result, availableProfiles = profiles) {
+    const next = result.criteria || result;
+    setCriteria(Object.fromEntries(fields.map(([key]) => [key, (next[key] || (key === 'experience_requirements' && next.experience_years ? [next.experience_years] : [])).join('\n')])));
+    if (next.seniority_level && availableProfiles[next.seniority_level]) {
+      setLevel(next.seniority_level);
+      setBehavior(availableProfiles[next.seniority_level].competencies);
+    }
+  }
+
   useEffect(() => {
     let active = true;
-    loadCriteria().then(result => {
+    loadCriteria().then(async result => {
       if (!active) return;
       const saved = result.criteria || {};
       const loadedProfiles = result.rubric || levelRubric;
@@ -46,14 +55,21 @@ export default function CriteriaEditor({ onConfirmed }) {
       const selectedLevel = saved.seniority_level || '';
       setLevel(selectedLevel);
       setBehavior(saved.behavioral_requirements?.length ? saved.behavioral_requirements : loadedProfiles[selectedLevel]?.competencies || []);
+      if (!result.confirmed) {
+        try {
+          const analysis = await analyze();
+          if (active) applyAnalysis(analysis, loadedProfiles);
+        } catch (err) {
+          if (active) run(() => Promise.reject(err));
+        }
+      }
     }).catch(err => { if (active) run(() => Promise.reject(err)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [job.id]);
 
   async function suggest() {
     run(async () => {
-      const result = await analyze(); const next = result.criteria || result;
-      setCriteria(Object.fromEntries(fields.map(([key]) => [key, (next[key] || (key === 'experience_requirements' && next.experience_years ? [next.experience_years] : [])).join('\n')])));
+      applyAnalysis(await analyze());
     });
   }
   function chooseLevel(value) { setLevel(value); setBehavior(profiles[value]?.competencies || []); }
@@ -62,11 +78,10 @@ export default function CriteriaEditor({ onConfirmed }) {
   async function submit(event) {
     event.preventDefault();
     run(async () => {
-      const payload = Object.fromEntries(fields.map(([key]) => [key, splitCriteria(criteria[key] || '')]));
-      payload.seniority_level = level;
-      payload.behavioral_requirements = behavior.filter(item => item.expectation.trim() && item.label.trim()).map(({ key, label, expectation, anchors }) => ({ key, label: label.trim(), expectation: expectation.trim(), anchors }));
+      const payload = Object.fromEntries(fields.map(([key]) => [key, key === 'experience_requirements' ? splitCriteriaLines(criteria[key] || '') : splitCriteria(criteria[key] || '')]));
+      payload.seniority_level = level || null;
+      payload.behavioral_requirements = level ? behavior.filter(item => item.expectation.trim() && item.label.trim()).map(({ key, label, expectation, anchors }) => ({ key, label: label.trim(), expectation: expectation.trim(), anchors })) : [];
       if (!Object.values(payload).some(value => Array.isArray(value) && value.length)) throw new Error('Hãy xác nhận ít nhất một tiêu chí từ JD.');
-      if (!payload.behavioral_requirements.length) throw new Error('Cần giữ ít nhất một tiêu chí hành vi để áp dụng khung level.');
       if (!fields.some(([key]) => payload[key].length && weights[weightIndex[key]] > 0)) throw new Error('Hãy cấp trọng số lớn hơn 0 cho ít nhất một nhóm tiêu chí chuyên môn để có điểm tổng hợp.');
       await confirmCriteria(payload, weightsPayload(weights)); onConfirmed();
     });
@@ -74,17 +89,17 @@ export default function CriteriaEditor({ onConfirmed }) {
   const sum = weights.reduce((a, b) => a + b, 0);
   const profile = profiles[level];
   return <>
-      <div className="section-heading"><div><h2>Tiêu chí do bạn thiết lập.</h2><p className="muted">Điểm CV dựa trên yêu cầu chuyên môn có thể đối chiếu; khung năng lực theo cấp bậc dùng để phỏng vấn.</p></div><Button variant="outline" busy={busy} onClick={suggest}><Sparkles size={16} />Gợi ý từ JD</Button></div>
+      <div className="section-heading"><div><h2>Tiêu chí quét từ JD.</h2><p className="muted">Hệ thống tự lấy kỹ năng, kinh nghiệm liên quan và học vấn từ JD. Bạn chỉnh trọng số trước khi đối chiếu CV.</p></div><Button variant="outline" busy={busy} onClick={suggest}><Sparkles size={16} />Quét lại JD</Button></div>
     <Alert>{error}</Alert>
     {loading ? <Loading /> : <form onSubmit={submit}><fieldset disabled={busy}>
-      <div className="criteria-layout"><div className="criteria-fields">{fields.map(([key, label, placeholder]) => <label className="field" key={key}>{label}<textarea rows={3} value={criteria[key] || ''} onChange={event => setCriteria(current => ({ ...current, [key]: event.target.value }))} placeholder={placeholder} /><small className="hint">Mỗi dòng một tiêu chí, hoặc ngăn cách bằng dấu phẩy.</small></label>)}</div>
+      <div className="criteria-layout"><div className="criteria-fields">{fields.map(([key, label, placeholder]) => <label className="field" key={key}>{label}<textarea rows={3} value={criteria[key] || ''} onChange={event => setCriteria(current => ({ ...current, [key]: event.target.value }))} placeholder={placeholder} /><small className="hint">{key === 'experience_requirements' ? 'Mỗi dòng một yêu cầu; giữ vai trò/lĩnh vực cùng số năm trên cùng dòng.' : 'Mỗi dòng một tiêu chí, hoặc ngăn cách bằng dấu phẩy.'}</small></label>)}</div>
         <aside className="weights-panel"><h3>Trọng số điểm CV</h3><p>Chỉ bốn nhóm chuyên môn tham gia Fit Score. Các nhóm đang hoạt động được chuẩn hóa về 100%.</p>{weightFields.map(([key, label], index) => <label className="weight-control" key={key}><span>{label}<input aria-label={`Trọng số ${label}`} type="number" min="0" max="100" value={weights[index]} onChange={event => setWeights(current => current.map((value, i) => i === index ? Number(event.target.value) : value))} /></span><input type="range" aria-label={`Điều chỉnh ${label}`} min="0" max="100" value={weights[index]} onChange={event => setWeights(current => current.map((value, i) => i === index ? Number(event.target.value) : value))} /></label>)}<div className="weights-total"><strong>Tổng trọng số</strong><Badge tone={sum === 100 ? 'green' : 'amber'}>{sum}% / 100%</Badge></div><div className="quiet-note"><Check size={17} /><span>Năng lực hành vi không cộng hay trừ điểm CV; hỏi và ghi nhận ở bước phỏng vấn.</span></div></aside>
       </div>
-      <section className="level-rubric-editor"><div className="level-rubric-heading"><div><span className="eyebrow">KHUNG PHỎNG VẤN THEO CẤP BẬC</span><h3>Ứng viên cần thể hiện cách làm việc ở cấp nào?</h3></div><label className="field level-select-field">Cấp bậc<Select ariaLabel="Cấp bậc tuyển dụng" value={level} onChange={chooseLevel} options={[{ value: '', label: 'Chọn cấp bậc' }, ...Object.entries(profiles).map(([key, item]) => ({ value: key, label: item.label }))]} /></label></div><p className="muted">{profile?.description || 'Chọn cấp bậc để nạp khung kỳ vọng có thể quan sát.'} Hãy sửa kỳ vọng cho sát JD, nêu đầu việc, quyết định và kết quả cần nghe. CV chỉ gợi ý điểm cần hỏi; mức năng lực được xác minh khi phỏng vấn.</p>
+      <section className="level-rubric-editor"><div className="level-rubric-heading"><div><span className="eyebrow">KHUNG PHỎNG VẤN THEO CẤP BẬC</span><h3>Ứng viên cần thể hiện cách làm việc ở cấp nào?</h3></div><label className="field level-select-field">Cấp bậc<Select ariaLabel="Cấp bậc tuyển dụng" value={level} onChange={chooseLevel} options={[{ value: '', label: 'Chọn cấp bậc' }, ...Object.entries(profiles).map(([key, item]) => ({ value: key, label: item.label }))]} /></label></div><p className="muted">{profile?.description || 'Chọn cấp bậc để nạp khung kỳ vọng có thể quan sát.'} Bạn có thể sửa kỳ vọng cho sát JD. CV chỉ gợi ý điểm cần hỏi; mức năng lực được xác minh khi phỏng vấn.</p>
         <div className="behavior-criteria-list">{behavior.map(item => <article className="behavior-criterion-editor" key={item.key}><div className="behavior-criterion-title"><input aria-label="Tên năng lực" value={item.label} onChange={event => updateBehavior(item.key, 'label', event.target.value)} /><button type="button" className="icon-button" onClick={() => setBehavior(current => current.filter(entry => entry.key !== item.key))} aria-label={`Xóa ${item.label}`}><Trash2 size={15} /></button></div><textarea aria-label={`Kỳ vọng ${item.label}`} rows={2} value={item.expectation} onChange={event => updateBehavior(item.key, 'expectation', event.target.value)} placeholder="Mô tả hành vi có thể quan sát và đánh giá."/><small>Gợi ý dấu hiệu: {item.anchors.join(' · ')}</small></article>)}</div>
         <Button type="button" variant="outline" onClick={addBehavior}><Plus size={15} />Thêm năng lực</Button>
       </section>
-      <div className="step-footer"><p className="muted">Tiêu chí và rubric được lưu theo phiên bản JD; lần sàng lọc kế tiếp dùng cấu hình này.</p><Button type="submit" variant="primary" disabled={sum !== 100 || !level || behavior.filter(item => item.expectation.trim()).length === 0} busy={busy}>Xác nhận & thêm hồ sơ <ArrowRight size={17} /></Button></div>
+      <div className="step-footer"><p className="muted">Tiêu chí được tự quét từ JD; bạn chỉ cần chỉnh trọng số. Khung cấp bậc là tùy chọn cho phỏng vấn.</p><Button type="submit" variant="primary" disabled={sum !== 100} busy={busy}>Xác nhận & thêm hồ sơ <ArrowRight size={17} /></Button></div>
     </fieldset></form>}
   </>;
 }

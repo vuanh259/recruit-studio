@@ -2,16 +2,17 @@ from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.models.schemas import JDAnalysisResponse, JobResponse, WeightsConfig
-from src.services.db_utils import execute, one, rows
 from src.services.competency_rubric import LEVEL_RUBRIC
+from src.services.db_utils import execute, one, rows
+from src.services.fast_jd_analyzer import quick_parse_jd
 from src.services.jd_parser import JDParser
 
 JOB_QUERY = """
 SELECT j.*, d.id AS jd_id, d.version AS jd_version, coalesce(d.content, '') AS body,
- (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id) AS total_applications,
+ (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status <> 'WITHDRAWN') AS total_applications,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('PENDING','REVIEW')) AS pending_count,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('SHORTLIST','HIRED')) AS approved_count,
- (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('REJECT','WITHDRAWN')) AS rejected_count
+ (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status='REJECT') AS rejected_count
 FROM (SELECT * FROM jobs WHERE deleted_at IS NULL) j LEFT JOIN LATERAL (SELECT * FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1) d ON true
 """
 
@@ -91,13 +92,15 @@ async def analyze_jd(job_id=None, body_text=None, conn=None):
     content = job.body if job else (body_text or "").strip()
     if not content:
         raise HTTPException(422, "JD text is required")
-    parsed = await JDParser().parse(content)
+    parsed = quick_parse_jd(content)
+    if parsed is None:
+        parsed = await JDParser().parse(content)
     experience = []
     for item in parsed.experience_requirements:
         details = [*item.relevant_roles, *item.relevant_domains]
         years = item.minimum_years_relevant or item.minimum_years_total
         if years is not None:
-            details.insert(0, f"Tối thiểu {years:g} năm kinh nghiệm")
+            details.insert(0, f"Tối thiểu {years:g} năm kinh nghiệm {'liên quan' if item.minimum_years_relevant is not None else ''}".strip())
         if details:
             experience.append(" · ".join(details))
     education = [
@@ -118,6 +121,8 @@ async def analyze_jd(job_id=None, body_text=None, conn=None):
         required_skills=[item.name for item in parsed.required_skills],
         preferred_skills=[item.name for item in parsed.preferred_skills],
         experience_years="; ".join(experience),
+        experience_requirements=experience,
+        seniority_level=parsed.seniority_level.lower() if parsed.seniority_level and parsed.seniority_level.lower() in LEVEL_RUBRIC else None,
         responsibilities=parsed.responsibilities,
         education_requirements=education,
         suggested_weights=job.weights if job else WeightsConfig(),

@@ -43,7 +43,7 @@ def attach_resume(job_id, resume_id, conn):
     one(conn, "SELECT id FROM candidates WHERE id=%s FOR UPDATE", (resume["candidate_id"],))
     existing = rows(
         conn,
-        "SELECT id FROM job_applications WHERE candidate_id=%s AND job_id=%s AND resume_id=%s",
+        "SELECT id FROM job_applications WHERE candidate_id=%s AND job_id=%s AND resume_id=%s AND recruiter_status <> 'WITHDRAWN'",
         (resume["candidate_id"], str(job_id), str(resume_id)),
     )
     if existing:

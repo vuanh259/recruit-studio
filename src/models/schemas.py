@@ -83,6 +83,8 @@ class JDAnalysisResponse(BaseModel):
     required_skills: list[str]
     preferred_skills: list[str]
     experience_years: str
+    experience_requirements: list[str] = Field(default_factory=list)
+    seniority_level: str | None = None
     education_requirements: list[str] = Field(default_factory=list)
     responsibilities: list[str]
     suggested_weights: WeightsConfig
@@ -107,6 +109,8 @@ class ApplicationListItemResponse(BaseModel):
     recruiter_status: str  # Existing records may retain legacy statuses.
     drive_file_id: str | None = None
     file_name: str | None = None
+    cv_processing_status: str | None = None
+    cv_error_code: str | None = None
     interview_status: str | None = None  # None, "in_progress", "completed"
     interview_score: float | None = None
     applied_at: datetime
@@ -157,6 +161,8 @@ class CriterionEvidence(BaseModel):
     recruiter_review: str | None = None  # None, "accepted", "rejected"
     review_note: str | None = None
     explanation: str | None = None
+    requirement: str | None = None
+    candidate_skill: str | None = None
     evidence: list[dict] = Field(default_factory=list)
 
 

@@ -13,9 +13,13 @@ from psycopg2 import IntegrityError
 from starlette.datastructures import Headers
 
 from src.core.database import get_db
+from src.core.auth import get_hr
 from src.services.db_utils import rows
 from src.models.schemas import DriveResumeImport
 from src.services.document_processing import process_resume
+from src.models.classification import DocumentCategory
+from src.services.document_classifier import classify_document
+from src.services.document_extractor import DocumentExtractionError, extract_document
 from src.services.drive_import import fetch_drive_document
 from src.services.storage_service import storage_service as drive_service
 from src.services.upload_cleanup import cleanup_upload
@@ -58,6 +62,21 @@ def validate_document(file: UploadFile) -> tuple[bytes, str, str]:
     return content, name, mime
 
 
+@router.post("/preflight")
+def preflight_cv(file: UploadFile = File(...)):
+    """Reject a non-CV before the browser adds it to an upload batch."""
+    content, name, _mime = validate_document(file)
+    try:
+        extracted = extract_document(content, name)
+    except DocumentExtractionError as exc:
+        raise HTTPException(422, exc.message) from exc
+    classification = classify_document(extracted.text)
+    if classification.category != DocumentCategory.CV:
+        message = "Tệp này là JD, hãy chọn CV ứng viên." if classification.category == DocumentCategory.JD else "Không nhận diện được nội dung CV trong tệp này."
+        raise HTTPException(422, message)
+    return {"valid": True, "file_name": name}
+
+
 def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tuple[str, str]:
     """Auto-extract candidate email and name from document content."""
     from src.services.document_processing import extract_text
@@ -85,8 +104,15 @@ def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tup
                 email = candidate_email
 
         lines = [line.strip() for line in text.splitlines() if line.strip()]
+        for line in lines[:12]:
+            named = re.match(r"^(?:họ\s*(?:và\s*)?tên|full\s*name|name)\s*:\s*(.+)$", line, re.I)
+            if named and 3 <= len(named.group(1).strip()) <= 60:
+                name = named.group(1).strip()
+                break
         for line in lines[:8]:
-            if re.match(r"^(curriculum vitae|resume|cv|hồ sơ xin việc|profile|thông tin ứng viên)$", line, re.I):
+            if name:
+                break
+            if re.match(r"^(curriculum vitae|resume|cv|hồ sơ xin việc|profile|thông tin ứng viên)(?:\b|\s*[-–:])", line, re.I):
                 continue
             if 3 <= len(line) <= 60 and not re.search(r"[@:/\\0-9+]", line):
                 name = line
@@ -165,7 +191,7 @@ def upload_cv(
             cur.execute(
                 "SELECT a.id, r.id, r.drive_file_id, r.cv_version, r.content_sha256 "
                 "FROM job_applications a JOIN candidate_resumes r ON r.id = a.resume_id "
-                "WHERE a.candidate_id = %s AND a.job_id = %s AND r.content_sha256 = %s",
+                "WHERE a.candidate_id = %s AND a.job_id = %s AND a.recruiter_status <> 'WITHDRAWN' AND r.content_sha256 = %s",
                 (candidate_key, job_key, digest),
             )
             application = cur.fetchone()
@@ -264,7 +290,7 @@ def check_stored_cvs(payload: ResumeHashCheck, conn=Depends(get_db, scope="funct
             "r.cv_version, c.full_name, a.id "
             "FROM candidate_resumes r JOIN candidates c ON c.id = r.candidate_id "
             "LEFT JOIN LATERAL (SELECT id FROM job_applications "
-            "WHERE resume_id = r.id AND job_id = %s ORDER BY created_at DESC LIMIT 1) a ON true "
+            "WHERE resume_id = r.id AND job_id = %s AND recruiter_status <> 'WITHDRAWN' ORDER BY created_at DESC LIMIT 1) a ON true "
             "WHERE r.content_sha256 = ANY(%s) "
             "ORDER BY r.content_sha256, r.created_at, r.id",
             (str(payload.job_id), hashes),
@@ -340,6 +366,23 @@ def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db, scop
     for item in items:
         item["applications"] = by_candidate[item["candidate_id"]]
     return {"items": items}
+
+
+@router.delete("/library/{candidate_id}", status_code=204)
+def remove_candidate_from_library(
+    candidate_id: UUID,
+    conn=Depends(get_db, scope="function"),
+    _actor=Depends(get_hr, scope="function"),
+):
+    """Remove the current CV from the library while retaining recruitment history."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE candidates SET current_resume_id=NULL "
+            "WHERE id=%s AND current_resume_id IS NOT NULL RETURNING id",
+            (str(candidate_id),),
+        )
+        if cur.fetchone() is None:
+            raise HTTPException(404, "Candidate is not in the library")
 
 
 @router.post("/{resume_id}/process")

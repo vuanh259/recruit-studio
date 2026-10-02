@@ -21,7 +21,7 @@ from src.models.matching import (
 )
 from src.services.text_normalizer import normalize_skill_name
 
-SCORING_VERSION = "hybrid-fit-v3-cv-evidence"
+SCORING_VERSION = "hybrid-fit-v5-project-experience"
 
 
 class MatchingInputError(ValueError):
@@ -339,17 +339,11 @@ def _collect_candidate_skills(cv: StructuredCV) -> list[_CandidateSkill]:
     for skill in cv.skills:
         add(skill.normalized_name or skill.name, skill.evidence)
     for experience in cv.work_experience:
-        evidence = experience.evidence
-        if not evidence and experience.description:
-            evidence = [SourceEvidence(text=experience.description, section="work_experience")]
         for technology in experience.technologies:
-            add(technology, evidence)
+            add(technology, experience.evidence)
     for project in cv.projects:
-        evidence = project.evidence
-        if not evidence and project.description:
-            evidence = [SourceEvidence(text=project.description, section="projects")]
         for technology in project.technologies:
-            add(technology, evidence)
+            add(technology, project.evidence)
     return list(collected.values())
 
 
@@ -427,7 +421,17 @@ def _coverage_explanation(assessments: list[SkillAssessment], label: str) -> str
 
 
 def _assessment_evidence(assessments: list[SkillAssessment]) -> list[SourceEvidence]:
-    return [evidence for item in assessments if item.matched for evidence in item.evidence]
+    seen = set()
+    evidence = []
+    for item in assessments:
+        if not item.matched:
+            continue
+        for source in item.evidence:
+            key = source.text.strip().casefold()
+            if key not in seen:
+                seen.add(key)
+                evidence.append(source)
+    return evidence
 
 
 def _experience_score(
@@ -442,32 +446,55 @@ def _experience_score(
         for value in (requirement.minimum_years_total, requirement.minimum_years_relevant)
         if value is not None
     ]
-    evidence = [item for experience in cv.work_experience for item in experience.evidence]
-    if minimums:
-        required_years = max(minimums)
-        actual_years = cv.total_experience_years or 0.0
-        score = 100.0 if required_years == 0 else min(100.0, actual_years / required_years * 100)
-        return (
-            score,
-            f"CV thể hiện {actual_years:g} năm so với yêu cầu tối thiểu {required_years:g} năm.",
-            evidence,
-        )
-
     requested = {
         normalize_term(value)
         for requirement in jd.experience_requirements
         for value in [*requirement.relevant_roles, *requirement.relevant_domains]
         if normalize_term(value)
     }
-    if not requested:
-        return None
-    actual_text = " ".join(
-        normalize_term(" ".join(filter(None, [item.position, item.description, *item.technologies])))
+    work = [
+        (normalize_term(" ".join(filter(None, [item.position, item.description, *item.responsibilities,
+                                                   *item.achievements, *item.technologies]))), item.evidence)
         for item in cv.work_experience
-    )
-    matched = sum(1 for value in requested if value in actual_text)
-    score = matched / len(requested) * 100
-    return score, f"Khớp {matched}/{len(requested)} vai trò hoặc domain kinh nghiệm.", evidence
+    ]
+    projects = [
+        (normalize_term(" ".join(filter(None, [item.name, item.role, item.description,
+                                                   *item.responsibilities, *item.outcomes,
+                                                   *item.technologies]))), item.evidence)
+        for item in cv.projects
+    ]
+    work_matched = [term for term in requested if any(term in text for text, _ in work)]
+    project_matched = [term for term in requested if term not in work_matched
+                       and any(term in text for text, _ in projects)]
+    relevant_evidence = [source for text, evidence in work if any(term in text for term in work_matched)
+                         for source in evidence]
+    relevant_evidence.extend(source for text, evidence in projects
+                             if any(term in text for term in project_matched) for source in evidence)
+    # A work-history quote is useful for review even when its role or domain
+    # does not satisfy the JD; the score and explanation still record that gap.
+    if not relevant_evidence:
+        relevant_evidence = [source for _, evidence in work for source in evidence]
+    actual_years = cv.total_experience_years or 0.0
+    if minimums:
+        required_years = max(minimums)
+        years_score = 100.0 if required_years == 0 else min(100.0, actual_years / required_years * 100)
+    else:
+        years_score = None
+    if requested:
+        relevance_score = (len(work_matched) + 0.65 * len(project_matched)) / len(requested) * 100
+        if years_score is not None and any(item.minimum_years_relevant is not None for item in jd.experience_requirements):
+            years_score = min(years_score, relevance_score)
+        score = relevance_score if years_score is None else (0.4 * years_score + 0.6 * relevance_score if relevance_score else 0)
+        explanation = f"Khớp {len(work_matched)} yêu cầu qua kinh nghiệm làm việc, {len(project_matched)} qua dự án, trên tổng {len(requested)} vai trò hoặc lĩnh vực liên quan"
+        if years_score is not None:
+            explanation += f"; CV ghi {actual_years:g}/{required_years:g} năm kinh nghiệm tổng, cần xác minh thời gian thực sự liên quan."
+        else:
+            explanation += "."
+        return round(score, 2), explanation, relevant_evidence
+    if years_score is not None:
+        evidence = [source for _, sources in work for source in sources]
+        return years_score, f"CV thể hiện {actual_years:g} năm so với yêu cầu tối thiểu {required_years:g} năm.", evidence
+    return None
 
 
 def _education_score(

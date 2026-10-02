@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException, UploadFile
+from docx import Document
 from starlette.datastructures import Headers
 
 from src.api.routes import resumes
@@ -17,6 +18,47 @@ CANDIDATE_ID = uuid4()
 
 def document(content=CONTENT, name="cv.pdf", mime="application/pdf"):
     return UploadFile(file=io.BytesIO(content), filename=name, headers=Headers({"content-type": mime}))
+
+
+def test_docx_cv_heading_is_not_used_as_candidate_name():
+    cv = Document()
+    cv.add_paragraph("CURRICULUM VITAE - SENIOR MLOPS ENGINEER")
+    cv.add_paragraph("Họ và tên: Hoàng Minh Quân")
+    cv.add_paragraph("Email: quan@company.vn")
+    cv.add_paragraph("Kinh nghiệm làm việc: 4 năm phát triển nền tảng MLOps.")
+    stream = io.BytesIO()
+    cv.save(stream)
+    name, email = resumes.extract_candidate_metadata(stream.getvalue(), resumes.DOCX_MIME, "CV_Senior.docx")
+    assert name == "Hoàng Minh Quân"
+    assert email == "quan@company.vn"
+
+
+def test_preflight_accepts_cv_docx_and_rejects_jd_docx():
+    def as_file(lines, name):
+        doc = Document()
+        for line in lines:
+            doc.add_paragraph(line)
+        stream = io.BytesIO()
+        doc.save(stream)
+        return document(stream.getvalue(), name, resumes.DOCX_MIME)
+
+    cv = as_file([
+        "CURRICULUM VITAE - SENIOR MLOPS ENGINEER",
+        "Họ và tên: Hoàng Minh Quân | Email: quan@company.vn",
+        "Kinh nghiệm làm việc: 4 năm phát triển Python và Docker.",
+        "Học vấn: Cử nhân Khoa học Máy tính. Kỹ năng: Kubernetes, MLflow.",
+    ], "candidate.docx")
+    assert resumes.preflight_cv(cv)["valid"] is True
+
+    jd = as_file([
+        "JOB DESCRIPTION: SENIOR MLOPS ENGINEER",
+        "JOB RESPONSIBILITIES: build model serving systems and monitoring.",
+        "JOB REQUIREMENTS: Python, Docker, Kubernetes and 3 years experience.",
+        "BENEFITS: training, insurance and full-time employment.",
+    ], "job.docx")
+    with pytest.raises(HTTPException) as error:
+        resumes.preflight_cv(jd)
+    assert error.value.status_code == 422
 
 
 @pytest.fixture

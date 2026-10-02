@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitCriteria, validateFile, weightsPayload, matches } from './format.js';
+import { splitCriteria, splitCriteriaLines, validateFile, weightsPayload, matches } from './format.js';
 
 test('criteria normalization preserves order while removing duplicates', () => {
   assert.deepEqual(splitCriteria('Python, SQL\nPython, RAG'), ['Python', 'SQL', 'RAG']);
   assert.equal(matches('Nguyễn Minh Anh', 'nguyen minh'), true);
+});
+test('experience criteria keep commas inside one requirement', () => {
+  assert.deepEqual(splitCriteriaLines('2 năm Backend, hệ thống thanh toán\n1 năm API'), ['2 năm Backend, hệ thống thanh toán', '1 năm API']);
 });
 test('weights must be valid and total exactly 100 percent', () => {
   assert.deepEqual(weightsPayload([40, 30, 15, 15]), { required_skills: .4, relevant_experience: .3, education: .15, preferred_projects: .15 });

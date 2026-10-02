@@ -87,7 +87,8 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         conn,
         """
         SELECT a.id AS application_id,a.resume_id,a.candidate_id,c.full_name AS candidate_name,c.email AS candidate_email,
-               a.job_id,j.title AS job_title,r.cv_version,r.drive_file_id,r.file_name,a.recruiter_status,a.created_at AS applied_at,
+               a.job_id,j.title AS job_title,r.cv_version,r.drive_file_id,r.file_name,r.processing_status AS cv_processing_status,
+               r.error_code AS cv_error_code,a.recruiter_status,a.created_at AS applied_at,
                s.id AS screening_result_id,s.fit_score,s.scoring_version,coalesce(rv.rejected_reviews,0) AS rejected_reviews,
                sc.average_score AS interview_score,
                CASE WHEN sc.answered_questions=0 THEN NULL
@@ -107,7 +108,8 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
             ) latest
         ) rv ON true
         LEFT JOIN interview_scorecards sc ON sc.application_id=a.id
-        WHERE (%s::uuid IS NULL OR a.job_id=%s::uuid) AND (%s IS NULL OR a.recruiter_status=%s)
+        WHERE a.recruiter_status <> 'WITHDRAWN'
+          AND (%s::uuid IS NULL OR a.job_id=%s::uuid) AND (%s IS NULL OR a.recruiter_status=%s)
           AND (%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)
         ORDER BY s.fit_score DESC NULLS LAST,a.created_at DESC,a.id
     """,
@@ -262,6 +264,8 @@ def get_screening_detail(application_id, conn):
                 "recruiter_review": review.get("review"),
                 "review_note": review.get("note"),
                 "explanation": row.get("explanation"),
+                "requirement": evidence.get("requirement"),
+                "candidate_skill": evidence.get("candidate_skill"),
                 "evidence": [
                     {
                         "quote": item.get("quote"),
@@ -269,6 +273,8 @@ def get_screening_detail(application_id, conn):
                         "page": item.get("page"),
                         "section": item.get("section"),
                         "confidence": item.get("confidence"),
+                        "requirement": item.get("requirement"),
+                        "candidate_skill": item.get("candidate_skill"),
                     }
                     for item in (row["evidence"] or [])
                     if isinstance(item, dict)

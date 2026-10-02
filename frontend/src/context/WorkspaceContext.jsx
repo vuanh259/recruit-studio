@@ -174,12 +174,19 @@ export function WorkspaceProvider({ children }) {
     setNotice('Đã thêm hồ sơ vào đợt tuyển.');
   }
 
+  async function detachCandidate(row) {
+    await api.detachApplication(row.application_id);
+    setLiveCandidates(current => current.filter(item => item.application_id !== row.application_id));
+    refresh();
+    setNotice(`Đã gỡ ${row.candidate_name} khỏi đợt tuyển. CV vẫn còn trong kho.`);
+  }
+
   const value = {
     connected, jobs, job, candidates, selectedId: job?.id || '', selectJob: setSelectedId,
     loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
     setSettingsOpen, saveJob, uploadJob, changeJobStatus, deleteJob,
     loadCriteria, analyze, confirmCriteria, decision, detail, review, uploadResume,
-    screen, attachResume, updateInterviewScore,
+    screen, attachResume, detachCandidate, updateInterviewScore,
   };
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

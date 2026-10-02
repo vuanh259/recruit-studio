@@ -31,6 +31,7 @@ export const api = {
   confirmCriteria: (id, body) => request(`/jobs/${id}/criteria`, { method: 'POST', body }),
   weights: (id, body) => request(`/jobs/${id}/weights`, { method: 'PUT', body }),
   upload: (form, signal) => request('/resumes/upload', { method: 'POST', body: form, signal }),
+  preflightResume: file => { const form = new FormData(); form.append('file', file); return request('/resumes/preflight', { method: 'POST', body: form }); },
   importDrive: (body, signal) => request('/resumes/import-drive', { method: 'POST', body, signal }),
   checkResumes: body => request('/resumes/check', { method: 'POST', body }),
   resumeBlob: async driveId => {
@@ -41,7 +42,7 @@ export const api = {
     return response.blob();
   },
   // Document-search vectors are optional; skill matching generates its own vectors.
-  pipeline: (id, key) => request(`/applications/${id}/pipeline`, { method: 'POST', headers: { 'Idempotency-Key': key }, body: { embed: false, use_embeddings: true, enhance_with_llm: true } }),
+  pipeline: (id, key) => request(`/applications/${id}/pipeline`, { method: 'POST', headers: { 'Idempotency-Key': key }, body: { embed: false, use_embeddings: false, enhance_with_llm: false } }),
   detail: id => request(`/applications/${id}/screening`),
   review: (id, key, review, note) => request(`/applications/${id}/criteria/${encodeURIComponent(key)}/review`, { method: 'POST', body: { review, note } }),
   decision: (id, status, reason) => request(`/applications/${id}/decision`, { method: 'POST', body: { status, reason, reason_category: status === 'REJECT' ? 'OTHER' : null } }),
@@ -53,7 +54,9 @@ export const api = {
   scorecard: id => request(`/applications/${id}/scorecard`),
   analytics: (id, signal) => request(`/analytics/campaign/${id}`, { signal }),
   library: (offset = 0, signal) => request(`/resumes/library?limit=100&offset=${offset}`, { signal }),
+  removeFromLibrary: id => request(`/resumes/library/${id}`, { method: 'DELETE' }),
   pool: signal => request('/talent-pool', { signal }),
   recommendations: (id, signal) => request(`/jds/${id}/recommendations`, { signal }),
   attach: (id, resume_id) => request(`/jobs/${id}/applications`, { method: 'POST', body: { resume_id } }),
+  detachApplication: id => request(`/applications/${id}`, { method: 'DELETE' }),
 };
