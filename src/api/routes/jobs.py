@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from src.api.routes.resumes import validate_document
 from src.core.auth import get_hr
@@ -14,10 +14,18 @@ from src.models.schemas import (
     WeightsConfig,
 )
 from src.services import job_service
+from src.services.competency_rubric import LEVEL_RUBRIC
 from src.services.document_processing import extract_text
 from src.services.document_upload import upload_with_record
+from src.services.jd_parser import JDParsingError
+from src.services.ai_provider import AIProviderConfigurationError
 
 router = APIRouter(prefix="/jobs", tags=["Jobs & JDs"])
+
+
+@router.get("/level-rubric")
+def get_level_rubric():
+    return LEVEL_RUBRIC
 
 
 @router.get("", response_model=list[JobResponse])
@@ -46,8 +54,14 @@ def upload_jd(
 
 
 @router.post("/analyze-draft")
-def analyze_draft_jd(payload: JDAnalysisRequest):
-    return job_service.analyze_jd(body_text=payload.body)
+async def analyze_draft_jd(payload: JDAnalysisRequest):
+    try:
+        return await job_service.analyze_jd(body_text=payload.body)
+    except AIProviderConfigurationError as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
+    except JDParsingError as exc:
+        status = 422 if exc.code in {"JD_TEXT_TOO_SHORT", "JD_TEXT_TOO_LONG"} else 503
+        raise HTTPException(status, detail={"code": exc.code, "message": exc.message}) from exc
 
 
 @router.get("/{job_id}", response_model=JobResponse)
@@ -76,8 +90,14 @@ def update_job_weights(job_id: UUID, payload: WeightsConfig, conn=Depends(get_db
 
 
 @router.post("/{job_id}/analyze")
-def analyze_saved_job(job_id: UUID, conn=Depends(get_db, scope="function")):
-    return job_service.analyze_jd(job_id=job_id, conn=conn)
+async def analyze_saved_job(job_id: UUID, conn=Depends(get_db, scope="function")):
+    try:
+        return await job_service.analyze_jd(job_id=job_id, conn=conn)
+    except AIProviderConfigurationError as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
+    except JDParsingError as exc:
+        status = 422 if exc.code in {"JD_TEXT_TOO_SHORT", "JD_TEXT_TOO_LONG"} else 503
+        raise HTTPException(status, detail={"code": exc.code, "message": exc.message}) from exc
 
 
 @router.post("/{job_id}/criteria")

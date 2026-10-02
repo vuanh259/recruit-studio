@@ -250,7 +250,7 @@ def build_api_document(output_path: str):
         "• Nhóm A: Candidate Portal (Dành riêng cho Ứng viên tự do):\n"
         "   - Sơ đồ góc trên bên phải có nhánh 'Ứng viên (Candidate)'. Hiện tại hệ thống đang thiết kế để HR nộp/upload thay ứng viên (B2B Recruitment Studio). Nếu muốn mở rộng thành cổng việc làm đại chúng, có thể bổ sung: GET /portal/jobs (tìm kiếm việc làm công khai), POST /portal/apply (ứng viên tự nộp hồ sơ), và GET /portal/my-status (ứng viên tự tra cứu tiến độ hồ sơ qua mã bảo mật/email).\n"
         "• Nhóm B: Dynamic Auth Login (OAuth / JWT Endpoint):\n"
-        "   - Hiện tại hệ thống bảo mật bằng Static Bearer Token cấu hình qua HR_API_TOKEN. Cơ chế này đơn giản, bảo mật cho API nội bộ và test tự động. Nếu muốn mở rộng màn hình Login có form Username/Password trên Web, có thể bổ sung API POST /auth/login trả về Access Token JWT.\n"
+        "   - Hệ thống đã có đăng ký chờ duyệt và đăng nhập email/mật khẩu. POST /auth/login trả về session token có hạn dùng; HR Manager duyệt thành viên và quản lý quyền. Xem docs/accounts.md.\n"
         "• Nhóm C: RAG Knowledge Base Manager:\n"
         "   - Sơ đồ có khối 'domain_knowledge (RAG)' trong PostgreSQL pgvector. Hiện tại hệ thống đã tích hợp LangGraph Agent (/chat) và vector matching. Nếu muốn HR có thể tự tải lên tài liệu sổ tay quy chuẩn tuyển dụng riêng của công ty, có thể thêm API POST /knowledge-base/upload."
     )
@@ -265,7 +265,7 @@ def build_api_document(output_path: str):
     
     doc.add_paragraph(
         "Tất cả các API dưới đây đều nằm dưới tiền tố /api/v1 (trừ /health nằm ở root). "
-        "Các API được đánh dấu 🔒 Yêu cầu Auth bắt buộc phải gửi kèm Header Authorization: Bearer <HR_API_TOKEN>."
+        "Các API được đánh dấu 🔒 Yêu cầu Auth bắt buộc phải gửi kèm Header Authorization: Bearer <session_token>."
     )
     
     # 2.1 Quản lý Jobs & JDs
@@ -436,14 +436,14 @@ def build_api_document(output_path: str):
     
     add_code_block(doc, '''// api.js — Module kết nối Backend Recruit Studio
 const API_BASE = "http://127.0.0.1:8000/api/v1";
-// Token HR lấy từ biến môi trường HR_API_TOKEN trong file .env
-const HR_TOKEN = "your_secret_hr_token_at_least_32_characters";
+// Session được lưu sau khi đăng nhập qua POST /auth/login; không đặt token cố định trong source.
+const getSessionToken = () => sessionStorage.getItem("recruit-studio-session");
 
 // 1. Hàm gọi API chung cho định dạng JSON
 async function apiRequest(endpoint, method = "GET", body = null, requireAuth = false) {
   const headers = { "Content-Type": "application/json" };
   if (requireAuth) {
-    headers["Authorization"] = `Bearer ${HR_TOKEN}`;
+    headers["Authorization"] = `Bearer ${getSessionToken()}`;
   }
   
   const options = { method, headers };

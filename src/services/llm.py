@@ -1,16 +1,26 @@
-from langchain_google_genai import ChatGoogleGenerativeAI
-
 from src.config import get_settings
+from src.services.ai_provider import AIProviderConfigurationError
 
 
-def get_llm() -> ChatGoogleGenerativeAI:
+def get_llm():
     settings = get_settings()
-    if settings.ai_mode == "demo":
-        from src.services.demo_ai import DemoLLM
+    if settings.ai_provider == "openai":
+        if not settings.openai_api_key:
+            raise AIProviderConfigurationError("Set OPENAI_API_KEY in .env to use OpenAI.")
+        from langchain_openai import ChatOpenAI
 
-        return DemoLLM()
+        return ChatOpenAI(
+            model=settings.model_name,
+            api_key=settings.openai_api_key,
+            temperature=settings.llm_temperature,
+            timeout=settings.llm_timeout_seconds,
+            max_retries=settings.llm_max_retries,
+        )
+
     if not settings.google_api_key:
-        raise RuntimeError("GOOGLE_API_KEY is required to use Gemini")
+        raise AIProviderConfigurationError("Set GOOGLE_API_KEY in .env to use Gemini.")
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
     return ChatGoogleGenerativeAI(
         model=settings.model_name,
         api_key=settings.google_api_key,

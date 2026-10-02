@@ -1,17 +1,18 @@
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
-
 from src.config import get_settings
+from src.services.ai_provider import AIProviderConfigurationError
 
 
-def get_embeddings() -> GoogleGenerativeAIEmbeddings:
+def get_embeddings():
     settings = get_settings()
-    if settings.ai_mode == "demo":
-        from src.services.demo_ai import DemoEmbeddings
+    if settings.ai_provider == "openai":
+        if not settings.openai_api_key:
+            raise AIProviderConfigurationError("Set OPENAI_API_KEY in .env to use OpenAI embeddings.")
+        from langchain_openai import OpenAIEmbeddings
 
-        return DemoEmbeddings()
+        return OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key)
+
     if not settings.google_api_key:
-        raise RuntimeError("GOOGLE_API_KEY is required to use Gemini embeddings")
-    return GoogleGenerativeAIEmbeddings(
-        model=settings.embedding_model,
-        google_api_key=settings.google_api_key,
-    )
+        raise AIProviderConfigurationError("Set GOOGLE_API_KEY in .env to use Gemini embeddings.")
+    from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
+    return GoogleGenerativeAIEmbeddings(model=settings.embedding_model, google_api_key=settings.google_api_key)

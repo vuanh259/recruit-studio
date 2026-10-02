@@ -87,3 +87,25 @@ def test_classify_ambiguous_content_as_other() -> None:
 
     assert result.category == DocumentCategory.OTHER
     assert abs(result.cv_score - result.jd_score) < 2
+
+
+def test_job_description_with_cv_like_requirement_names_is_still_jd() -> None:
+    text = """1. Thông tin chung
+Vị trí: MLOps Engineer (Junior/Mid/Senior)
+2. Mục tiêu công việc
+Xây dựng hệ thống huấn luyện mô hình và triển khai lên production.
+3. Trách nhiệm chính
+Thiết kế pipeline CI/CD, model serving và monitoring.
+4. Yêu cầu năng lực (Requirements)
+Kinh nghiệm làm việc với Python, Docker và Kubernetes.
+Học vấn liên quan tới máy tính; từng tham gia dự án AI.
+Chứng chỉ cloud là lợi thế. Technical skills và kỹ năng phối hợp nhóm.
+5. Quyền lợi và Phúc lợi (Benefits)
+Bảo hiểm và đào tạo chuyên môn.
+"""
+
+    result = classify_document(text)
+
+    assert result.category == DocumentCategory.JD
+    assert result.jd_score > result.cv_score
+    assert "yêu cầu năng lực" in result.matched_signals

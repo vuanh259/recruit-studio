@@ -61,19 +61,19 @@ def main():
     parts.append('<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#536f98"/></marker></defs>')
     rect(0, 0, W, H, "#ffffff", radius=0)
     text(40, 48, "RECRUIT STUDIO", 19, "#366fca", True)
-    text(40, 91, "System Architecture · Neon + Supabase", 36, bold=True)
-    text(40, 122, "Kiến trúc hiện tại • File PDF/DOCX có text • Không OCR • Local workflow", 19, MUTED)
+    text(40, 91, "System Architecture · PostgreSQL + AI providers", 36, bold=True)
+    text(40, 122, "React · FastAPI · OpenAI · PostgreSQL/pgvector · Storage provider", 19, MUTED)
     rect(1375, 37, 385, 69, "#fff3d4", "#e9ca80")
-    text(1397, 65, "AI_MODE=demo", 22, "#8c5d12", True)
-    text(1397, 91, "Giả lập AI · Database và file lưu thật", 16, "#8c5d12")
+    text(1397, 65, "AI_MODE=live", 22, "#177c58", True)
+    text(1397, 91, "AI và dữ liệu thật; cấu hình bắt buộc", 16, "#177c58")
 
     panel(148, 216, 1, "FRONTEND", "Giao diện phục vụ Recruiter / HR", "#eff6ff", "#bbd5f5")
     card(46, 235, 398, 106, "Recruiter / HR", "Tạo JD • Upload CV • Xác minh • Duyệt", [], "#366fca")
     text(66, 323, "Đánh giá phỏng vấn và xem kết quả", 17, MUTED)
-    card(469, 235, 762, 106, "Recruit Studio Web", "HTML + JavaScript • / • frontend/api.js", [], "#366fca")
+    card(469, 235, 762, 106, "Recruit Studio Web", "React + Vite • / • frontend/src", [], "#366fca")
     text(489, 323, "JD → hồ sơ ứng viên → screening → shortlist → phỏng vấn", 17, MUTED)
-    card(1256, 235, 495, 106, "Local Test Walkthrough", "/static/local-test.html", [], "#366fca")
-    text(1276, 323, "CV/JD mẫu + các bước test tuần tự", 17, MUTED)
+    card(1256, 235, 495, 106, "Candidate Evidence Viewer", "JD · CV · AI explanation", [], "#366fca")
+    text(1276, 323, "Dữ liệu tải từ backend có xác thực", 17, MUTED)
     arrow(444, 287, 465, 287)
     arrow(850, 345, 850, 380)
 
@@ -84,22 +84,22 @@ def main():
     text(501, 491, "Jobs · Resumes · Screening · Matching · Documents / RAG · Interviews · Analytics", 17, MUTED)
     arrow(850, 514, 850, 548)
 
-    panel(548, 365, 3, "CORE SERVICES", "Xử lý dữ liệu thật; thay thế phần cần model bằng bộ giả lập khi test local", "#faf5ff", "#d9c8ed")
+    panel(548, 365, 3, "CORE SERVICES", "Xử lý tài liệu và đối chiếu bằng provider AI đã cấu hình", "#faf5ff", "#d9c8ed")
     card(46, 637, 325, 247, "01  Document I/O", "PDF / DOCX → văn bản", [
         "• Kiểm tra loại file và dung lượng", "• PyMuPDF / python-docx", "• File gốc → Supabase Storage",
         "• Tải lại để đọc / xử lý CV", "• PDF scan: yêu cầu file có text", "• Theo dõi upload và cleanup"], "#366fca")
     card(392, 637, 325, 247, "02  Parse & RAG", "Structured CV / JD + chunks", [
-        "• Chuẩn hóa kỹ năng CV / JD", "• Chia đoạn và tạo embedding", "• Truy xuất pgvector trên Neon",
-        "• Trả lời kèm nguồn tài liệu", "• Demo: từ khóa + hash vector", "• Live: parser / LLM / embedding"], "#7954b8")
+        "• Chuẩn hóa kỹ năng CV / JD", "• Chia đoạn và tạo embedding", "• Truy xuất pgvector",
+        "• Trả lời kèm nguồn tài liệu", "• OpenAI parser / matching", "• OpenAI embeddings"], "#7954b8")
     card(738, 637, 325, 247, "03  Matching", "CV ↔ JD • Fit Score 0–100", [
-        "• Exact / alias matching", "• Kinh nghiệm và học vấn", "• Trọng số và xếp hạng",
-        "• Semantic / LLM: tùy chọn", "• Giải thích và bằng chứng", "• Lưu screening vào Neon"], "#a37114")
+        "• Exact / alias / semantic", "• Kinh nghiệm và học vấn", "• Trọng số theo JD",
+        "• Rubric hành vi theo level", "• Giải thích và bằng chứng", "• Lưu screening vào PostgreSQL"], "#a37114")
     card(1084, 637, 325, 247, "04  HR Workflow", "Recruiter kiểm tra và quyết định", [
         "• Xác minh từng tiêu chí", "• Shortlist / Reject / Pending", "• Câu hỏi phỏng vấn 3 mức",
         "• Lưu điểm 1–5 và ghi chú", "• Scorecard / thống kê", "• Lịch sử quyết định / review"], "#a75072")
-    card(1430, 637, 321, 247, "05  AI Adapter", "Chế độ cấu hình ở backend", [
-        "DEMO — đang sử dụng", "• Không gọi API model thật", "• Kết quả xác định để test luồng",
-        "LIVE — kết nối khi sẵn sàng", "• LLM và embedding provider", "• Không cần đổi lớp lưu trữ"], "#177c58")
+    card(1430, 637, 321, 247, "05  AI Provider", "Bắt buộc dùng dịch vụ thật", [
+        "OpenAI LLM", "• OPENAI_API_KEY required", "• LLM phân tích JD / CV",
+        "OpenAI embeddings", "• Semantic matching", "• Không có mock fallback"], "#177c58")
     for x in (375, 721, 1067):
         arrow(x, 756, x + 12, 756)
     arrow(1428, 756, 1413, 756, dashed=True)
@@ -121,10 +121,10 @@ def main():
 
     panel(1200, 122, 5, "OUTPUT", "Dữ liệu đọc lại từ backend", "#eff6ff", "#bbd5f5")
     text(479, 1245, "Fit Score + bằng chứng → recruiter duyệt → phỏng vấn → scorecard + analytics", 23, bold=True)
-    text(479, 1281, "Lưu thật trên Neon / Supabase • Kết quả AI demo dùng để kiểm thử, chưa phải đánh giá model", 18, MUTED)
+    text(479, 1281, "Lưu hồ sơ, điểm và bằng chứng trên PostgreSQL • Thiếu dịch vụ thật sẽ trả lỗi", 18, MUTED)
     arrow(932, 1164, 932, 1196)
-    text(40, 1353, "Phạm vi hiện tại: HR web + local test. Không có portal ứng viên / OCR. Upload mới không dùng Google Drive.", 16, MUTED)
-    text(1760, 1353, "30.09.2026", 16, MUTED, anchor="end")
+    text(40, 1353, "Phạm vi: HR web, tuyển dụng, evidence review, scorecard, analytics và talent pool.", 16, MUTED)
+    text(1760, 1353, "01.10.2026", 16, MUTED, anchor="end")
     parts.append("</svg>")
     svg = OUT / "recruit-studio-architecture.svg"
     svg.write_text("\n".join(parts), encoding="utf-8")

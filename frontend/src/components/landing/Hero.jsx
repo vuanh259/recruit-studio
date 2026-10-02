@@ -1,0 +1,3 @@
+import { ArrowDown } from 'lucide-react';
+import { LinkButton, Arrow } from '../ui/Primitives.jsx';
+export default function Hero() { return <section className="landing-hero" id="solution"><span className="hero-kicker"><i />TUYỂN DỤNG VỚI MỘT GÓC NHÌN RÕ HƠN</span><h1>Tìm đúng người.<br />Rõ từng quyết định<span className="yellow-dot">.</span></h1><p>Biến CV và JD thành những đánh giá có bằng chứng.<br className="desktop-break" /> Sàng lọc nhanh hơn, chủ động trong từng quyết định.</p><div className="hero-actions"><LinkButton to="/dashboard">Bắt đầu sàng lọc <Arrow /></LinkButton><a className="button outline" href="#how-it-works">Khám phá quy trình <ArrowDown size={16} /></a></div><small>AI hỗ trợ phân tích. Recruiter quyết định.</small></section>; }

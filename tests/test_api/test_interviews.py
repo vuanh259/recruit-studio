@@ -1,4 +1,7 @@
-def test_questions_scores_persist_and_regeneration_is_safe(api, workflow):
+def test_questions_scores_persist_and_regeneration_is_safe(api, workflow, monkeypatch):
+    from src.services import interview_service
+
+    monkeypatch.setattr(interview_service, "_llm_enabled", lambda: False)
     app_id = workflow["upload"]["application_id"]
     url = f"/api/v1/applications/{app_id}"
     generated = api.post(url + "/interviews/generate")
@@ -6,9 +9,11 @@ def test_questions_scores_persist_and_regeneration_is_safe(api, workflow):
     questions = generated.json()
     assert {q["level"] for q in questions} == {1, 2, 3}
     assert all("Python" in q["question"] or "SQL" in q["question"] for q in questions)
+    assert all("Applicant has Python and SQL experience" in q["question"] for q in questions)
     question_id = questions[0]["id"]
     variant = api.post(f"/api/v1/interviews/{question_id}/variant")
     assert variant.status_code == 200 and variant.json()["variant_version"] == 1
+    assert variant.json()["question"] != questions[0]["question"]
     score = api.put(f"/api/v1/interviews/{question_id}/score", json={"score": 5, "notes": "Verified"})
     assert score.status_code == 200 and score.json()["interviewer_id"] is not None
     assert api.post(f"/api/v1/interviews/{question_id}/variant").status_code == 409

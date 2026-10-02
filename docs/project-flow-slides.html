@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101112" />
+  <title>Recruit Studio — Luồng tuyển dụng end-to-end</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101112;
+      --panel: #191b1c;
+      --panel-2: #202324;
+      --line: rgba(255,255,255,.11);
+      --ink: #f5f4ef;
+      --muted: #a7aaa5;
+      --acid: #d6fb4d;
+      --mint: #8ee6c1;
+      --violet: #b6a1ff;
+      --orange: #ffb66d;
+      --red: #ff8e8e;
+      --radius: 20px;
+      --shadow: 0 28px 100px rgba(0,0,0,.4);
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); scroll-behavior: smooth; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(ellipse at 76% 7%, rgba(117,130,49,.16), transparent 30%), var(--bg);
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: var(--acid); text-decoration-color: rgba(214,251,77,.45); text-underline-offset: 3px; }
+    a:hover { text-decoration-color: currentColor; }
+    .app-shell { min-height: 100vh; display: grid; grid-template-rows: 68px 1fr 64px; }
+    .topbar, .bottombar { display: flex; align-items: center; justify-content: space-between; padding: 0 34px; border-color: var(--line); }
+    .topbar { border-bottom: 1px solid var(--line); }
+    .bottombar { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .brand { display: flex; gap: 11px; align-items: center; font-weight: 750; letter-spacing: -.03em; }
+    .brand-mark { width: 27px; height: 27px; border-radius: 9px 9px 9px 2px; background: var(--acid); color: #111; display: grid; place-items: center; font-size: 15px; font-weight: 900; }
+    .topmeta { display: flex; gap: 20px; align-items: center; color: var(--muted); font-size: 12px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid rgba(214,251,77,.27); border-radius: 999px; color: var(--acid); background: rgba(214,251,77,.07); letter-spacing: .04em; text-transform: uppercase; font-size: 10px; font-weight: 750; }
+    .live-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 12px var(--acid); }
+    .main { display: grid; grid-template-columns: 228px minmax(0,1fr); gap: 30px; width: min(1500px, 100%); margin: 0 auto; padding: 26px 30px; align-items: start; }
+    .rail { position: sticky; top: 20px; padding: 14px 0; }
+    .rail-label { margin: 0 0 12px 12px; font-size: 9px; letter-spacing: .16em; color: #737772; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 4px; }
+    .nav-item { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: #9fa29d; cursor: pointer; text-align: left; font-size: 11px; transition: .2s ease; }
+    .nav-item:hover { color: var(--ink); background: rgba(255,255,255,.04); }
+    .nav-item.active { color: var(--ink); background: var(--panel); border-color: var(--line); }
+    .nav-num { color: #6e726d; font-size: 9px; font-variant-numeric: tabular-nums; }
+    .nav-item.active .nav-num { color: var(--acid); }
+    .rail-note { margin: 24px 8px 0; padding: 14px; border-radius: 14px; background: rgba(214,251,77,.06); border: 1px solid rgba(214,251,77,.15); color: #bbc28e; font-size: 10px; line-height: 1.55; }
+    .rail-note strong { display: block; color: var(--acid); margin-bottom: 6px; }
+    .stage { min-width: 0; }
+    .slides { min-height: min(76vh, 740px); }
+    .slide { display: none; position: relative; min-height: min(76vh, 740px); overflow: hidden; border: 1px solid var(--line); border-radius: 25px; background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 50%), var(--panel); box-shadow: var(--shadow); padding: clamp(25px, 4.4vw, 62px); animation: rise .35s ease both; }
+    .slide.active { display: flex; flex-direction: column; }
+    @keyframes rise { from { opacity: .3; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .slide::after { content: ""; position: absolute; width: 360px; height: 360px; border-radius: 50%; border: 1px solid rgba(255,255,255,.045); right: -190px; top: -190px; pointer-events: none; }
+    .slide-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: clamp(24px, 4vh, 44px); }
+    .eyebrow { color: var(--acid); text-transform: uppercase; letter-spacing: .17em; font-size: 9px; font-weight: 800; }
+    .slide-count { color: #727670; font-size: 11px; font-variant-numeric: tabular-nums; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 780px; margin-bottom: 20px; font-size: clamp(42px, 7vw, 86px); line-height: .98; letter-spacing: -.075em; font-weight: 720; }
+    h1 em { color: var(--acid); font-style: normal; }
+    h2 { max-width: 850px; margin-bottom: 13px; font-size: clamp(28px, 4.3vw, 49px); line-height: 1.04; letter-spacing: -.06em; font-weight: 700; }
+    h3 { font-size: 15px; letter-spacing: -.025em; margin-bottom: 8px; }
+    .lede { max-width: 720px; color: #b8bbb5; font-size: clamp(14px, 1.6vw, 18px); line-height: 1.65; }
+    .small { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .fine { color: #777c76; font-size: 9px; line-height: 1.55; }
+    .hero-slide { justify-content: center; }
+    .hero-slide::before { content: ""; position: absolute; width: 400px; height: 400px; right: 4%; bottom: 2%; background: radial-gradient(circle, rgba(214,251,77,.15), transparent 68%); pointer-events: none; }
+    .hero-kicker { display: flex; gap: 9px; align-items: center; margin-bottom: 25px; }
+    .hero-kicker .line { width: 36px; height: 1px; background: var(--acid); }
+    .hero-bottom { margin-top: 35px; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 11px; }
+    .hero-bottom .arr { color: var(--acid); font-size: 20px; }
+    .flow-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 52px; max-width: 900px; }
+    .flow-chip { position: relative; padding: 13px 12px; min-height: 72px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.025); }
+    .flow-chip:not(:last-child)::after { content: "→"; position: absolute; z-index: 2; right: -11px; top: 23px; color: var(--acid); font-size: 13px; }
+    .flow-chip span { display: block; color: var(--acid); font-size: 9px; margin-bottom: 7px; }
+    .flow-chip b { font-size: 10px; font-weight: 600; }
+    .grid { display: grid; gap: 12px; }
+    .grid.two { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .grid.three { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .card { padding: 19px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.025); }
+    .card p:last-child { margin-bottom: 0; }
+    .card .index { color: var(--acid); font: 10px ui-monospace, monospace; margin-bottom: 13px; }
+    .card p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .tag-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 15px; }
+    .tag { border: 1px solid var(--line); background: rgba(255,255,255,.035); border-radius: 999px; padding: 6px 9px; color: #c9cbc4; font-size: 9px; }
+    .tag.acid { color: var(--acid); border-color: rgba(214,251,77,.26); background: rgba(214,251,77,.06); }
+    .tag.violet { color: var(--violet); border-color: rgba(182,161,255,.27); }
+    .tag.mint { color: var(--mint); border-color: rgba(142,230,193,.27); }
+    .architecture { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(220px,.8fr); gap: 16px; flex: 1; }
+    .arch-flow { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: rgba(0,0,0,.13); }
+    .arch-row { display: grid; grid-template-columns: 1fr 34px 1.1fr 34px 1fr; align-items: stretch; gap: 7px; }
+    .arch-node { min-height: 72px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+    .arch-node strong { display: block; font-size: 11px; margin: 8px 0 4px; }
+    .arch-node small { display: block; color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .arch-icon { color: var(--acid); font-size: 12px; }
+    .arrow { display: grid; place-items: center; color: var(--acid); font-size: 17px; }
+    .arch-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .arch-store { padding: 12px 14px; border: 1px dashed rgba(255,255,255,.18); border-radius: 12px; color: var(--muted); font-size: 10px; }
+    .arch-store b { display: block; color: var(--ink); margin-bottom: 4px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+    .stack-item { padding: 14px 15px; border-left: 2px solid var(--acid); background: rgba(214,251,77,.045); border-radius: 0 12px 12px 0; }
+    .stack-item:nth-child(2) { border-color: var(--violet); background: rgba(182,161,255,.045); }
+    .stack-item:nth-child(3) { border-color: var(--mint); background: rgba(142,230,193,.045); }
+    .stack-item strong { font-size: 11px; display: block; margin-bottom: 5px; }
+    .stack-item span { color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .callout { margin-top: 15px; display: flex; gap: 11px; padding: 13px 15px; border: 1px solid rgba(255,182,109,.23); border-radius: 13px; background: rgba(255,182,109,.055); color: #dbbd9e; font-size: 10px; line-height: 1.55; }
+    .callout .symbol { color: var(--orange); font-size: 14px; font-weight: 800; }
+    .callout.good { border-color: rgba(142,230,193,.2); background: rgba(142,230,193,.045); color: #b3d4c5; }
+    .callout.good .symbol { color: var(--mint); }
+    .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .config-list { display: grid; gap: 8px; }
+    .config-row { display: grid; grid-template-columns: 190px 1fr; gap: 12px; padding: 11px 13px; border-bottom: 1px solid var(--line); font-size: 10px; }
+    .config-row code { color: var(--acid); font-size: 10px; }
+    .config-row span { color: var(--muted); }
+    .status-list { display: grid; gap: 9px; margin-top: 4px; }
+    .status-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 11px; background: rgba(255,255,255,.035); font-size: 10px; }
+    .status-line span:first-child { color: #c9cbc5; }
+    .status-value { color: var(--mint); font-weight: 700; }
+    .status-value.warn { color: var(--orange); }
+    .steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin: 18px 0; }
+    .step { padding: 14px; border: 1px solid var(--line); border-radius: 13px; min-height: 99px; }
+    .step small { display: block; margin-bottom: 8px; color: var(--acid); font-size: 9px; }
+    .step b { display: block; font-size: 10px; margin-bottom: 5px; }
+    .step code { color: #a8aca6; font-size: 9px; word-break: break-word; }
+    .split { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(250px,.9fr); gap: 16px; }
+    .pipeline { display: grid; gap: 8px; }
+    .pipeline-row { display: grid; grid-template-columns: 33px 1fr auto; align-items: center; gap: 11px; padding: 12px 14px; border: 1px solid var(--line); background: rgba(255,255,255,.023); border-radius: 12px; }
+    .pipeline-row .num { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 9px; color: var(--acid); background: rgba(214,251,77,.08); font-size: 10px; }
+    .pipeline-row b { display: block; font-size: 10px; margin-bottom: 4px; }
+    .pipeline-row small { color: var(--muted); font-size: 9px; line-height: 1.45; }
+    .pipeline-row .arrow-down { color: #737770; font-size: 11px; }
+    .rubric-level { position: relative; padding: 17px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.025); }
+    .level-head { display: flex; justify-content: space-between; align-items: start; gap: 10px; margin-bottom: 12px; }
+    .level-head h3 { margin-bottom: 3px; }
+    .level-head span { color: var(--acid); font-size: 9px; }
+    .level-desc { color: var(--muted); font-size: 10px; line-height: 1.55; margin-bottom: 13px; }
+    .competency { display: flex; gap: 8px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+    .competency i { width: 5px; height: 5px; flex: none; margin-top: 4px; border-radius: 50%; background: var(--violet); }
+    .competency span { color: #d0d2cc; font-size: 9px; line-height: 1.5; }
+    .levels-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 9px; }
+    .level-mini { padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.025); }
+    .level-mini strong { display: block; color: var(--acid); font-size: 11px; margin-bottom: 7px; }
+    .level-mini p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .weight-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin: 16px 0; }
+    .weight-item { border: 1px solid var(--line); border-radius: 13px; padding: 12px; background: rgba(255,255,255,.022); }
+    .weight-item label { display: block; min-height: 30px; color: var(--muted); font-size: 9px; line-height: 1.35; }
+    .weight-item output { color: var(--acid); display: block; font-size: 22px; letter-spacing: -.05em; font-weight: 700; }
+    .weight-item input { width: 100%; accent-color: var(--acid); margin: 8px 0 0; }
+    .score-total-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border: 1px solid rgba(214,251,77,.2); border-radius: 14px; background: rgba(214,251,77,.06); }
+    .score-total-row span { color: #d1d6ba; font-size: 10px; }
+    .score-total-row strong { color: var(--acid); font-size: 30px; letter-spacing: -.06em; }
+    .contribution-list { display: grid; grid-template-columns: repeat(5,1fr); gap: 7px; margin-top: 9px; }
+    .contribution { padding: 10px; background: rgba(255,255,255,.03); border-radius: 11px; }
+    .contribution small { display: block; min-height: 24px; color: var(--muted); font-size: 8px; line-height: 1.35; }
+    .contribution b { display: block; color: var(--ink); font-size: 13px; margin-top: 4px; }
+    .contribution em { color: #7e837c; font-style: normal; font-size: 8px; }
+    .equation-note { display: flex; align-items: center; gap: 9px; margin-top: 12px; color: #aeb2ab; font-size: 9px; line-height: 1.5; }
+    .equation-note code { color: var(--acid); }
+    .example-input { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 15px; color: var(--muted); font-size: 9px; }
+    .example-input button { padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; font-size: 9px; }
+    .evidence-demo { display: grid; grid-template-columns: .8fr 1fr 1fr; gap: 10px; flex: 1; min-height: 300px; }
+    .evidence-list, .document { min-width: 0; border: 1px solid var(--line); border-radius: 15px; background: rgba(0,0,0,.12); overflow: hidden; }
+    .evidence-list header, .document header { padding: 12px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+    .evidence-pick { display: block; width: calc(100% - 14px); margin: 7px; padding: 11px; border: 1px solid transparent; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+    .evidence-pick:hover, .evidence-pick.selected { border-color: rgba(214,251,77,.24); background: rgba(214,251,77,.07); }
+    .evidence-pick b { display: block; font-size: 10px; margin-bottom: 6px; }
+    .evidence-pick span { display: block; color: var(--muted); font-size: 8px; line-height: 1.45; }
+    .doc-body { padding: 16px; color: #b9bcb6; font-size: 10px; line-height: 1.8; }
+    mark { border-radius: 3px; padding: 2px 1px; background: rgba(214,251,77,.33); color: #fff; box-shadow: 0 0 0 1px rgba(214,251,77,.18); }
+    .evidence-footer { margin-top: 13px; color: var(--muted); font-size: 9px; line-height: 1.55; }
+    .explain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .rule { display: flex; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+    .rule .check { color: var(--mint); font-size: 12px; }
+    .rule .cross { color: var(--orange); font-size: 12px; }
+    .rule p { margin: 0; color: #c4c7c0; font-size: 10px; line-height: 1.55; }
+    .score-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.023); }
+    .score-row b { font-size: 10px; display: block; margin-bottom: 5px; }
+    .score-row small { color: var(--muted); font-size: 9px; }
+    .score-row strong { color: var(--acid); font-size: 15px; white-space: nowrap; }
+    .state-cards { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin: 19px 0; }
+    .state { position: relative; padding: 14px 11px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+    .state:not(:last-child)::after { content: "›"; position: absolute; right: -8px; top: 12px; color: var(--acid); z-index: 1; }
+    .state b { display: block; font-size: 10px; margin-bottom: 5px; }
+    .state small { color: var(--muted); font-size: 8px; }
+    .state.done { border-color: rgba(142,230,193,.2); background: rgba(142,230,193,.045); }
+    .run-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .terminal { background: #0b0c0c; border: 1px solid var(--line); border-radius: 14px; padding: 14px; overflow: auto; }
+    .terminal-head { color: #858a83; font-size: 8px; margin-bottom: 10px; }
+    .terminal code { display: block; color: var(--mint); font: 10px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
+    .checklist { display: grid; gap: 9px; }
+    .check-row { display: flex; gap: 9px; align-items: start; color: #d1d3cd; font-size: 10px; line-height: 1.5; }
+    .check-row i { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1px solid rgba(214,251,77,.3); border-radius: 5px; color: var(--acid); font-style: normal; font-size: 9px; }
+    .footer-left { display: flex; align-items: center; gap: 12px; }
+    .progress-track { width: 130px; height: 3px; border-radius: 4px; background: #343735; overflow: hidden; }
+    .progress-fill { width: 9%; height: 100%; background: var(--acid); transition: width .25s ease; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .control-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 38px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.035); color: var(--ink); cursor: pointer; font-size: 10px; }
+    .control-btn:hover:not(:disabled) { border-color: rgba(214,251,77,.45); color: var(--acid); }
+    .control-btn:disabled { opacity: .35; cursor: default; }
+    .key-hint { margin-left: 8px; font-size: 9px; color: #666b65; }
+    .source { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 19px; }
+    .source a { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; color: #aeb3aa; font: 8px ui-monospace, monospace; text-decoration: none; }
+    .source a:hover { color: var(--acid); border-color: rgba(214,251,77,.27); }
+    @media (max-width: 1000px) {
+      .main { grid-template-columns: 1fr; padding: 18px; }
+      .rail { position: static; padding: 0; overflow-x: auto; }
+      .rail-label, .rail-note { display: none; }
+      .nav-list { display: flex; width: max-content; }
+      .nav-item { width: 39px; height: 37px; padding: 7px; grid-template-columns: 1fr; text-align: center; }
+      .nav-item .nav-title { display: none; }
+      .slides, .slide { min-height: 720px; }
+    }
+    @media (max-width: 700px) {
+      .app-shell { grid-template-rows: 58px 1fr 58px; }
+      .topbar, .bottombar { padding: 0 14px; }
+      .topmeta > span:not(.live-pill) { display: none; }
+      .main { padding: 12px; gap: 12px; }
+      .slide { padding: 24px 18px; border-radius: 19px; min-height: 810px; }
+      .slides { min-height: 810px; }
+      .grid.two, .grid.three, .architecture, .config-grid, .split, .explain-grid, .run-panel { grid-template-columns: 1fr; }
+      .flow-strip { grid-template-columns: repeat(3,1fr); margin-top: 30px; }
+      .flow-chip:nth-child(3)::after { display:none; }
+      .arch-row { grid-template-columns: 1fr; }
+      .arch-row .arrow { transform: rotate(90deg); height: 13px; }
+      .steps { grid-template-columns: repeat(2,1fr); }
+      .levels-grid, .weight-grid, .contribution-list { grid-template-columns: repeat(2,1fr); }
+      .evidence-demo { grid-template-columns: 1fr; }
+      .evidence-list { max-height: 215px; overflow: auto; }
+      .document { min-height: 180px; }
+      .state-cards { grid-template-columns: 1fr; }
+      .state:not(:last-child)::after { content:"↓"; top:auto; bottom:-12px; right:50%; }
+      .config-row { grid-template-columns: 145px 1fr; }
+      .key-hint { display:none; }
+      .progress-track { width: 76px; }
+      .bottombar { font-size: 10px; }
+      .bottombar .footer-left span { display:none; }
+    }
+    @media print {
+      :root { color-scheme: light; --bg:#fff; --panel:#fff; --panel-2:#f5f5f2; --ink:#151515; --muted:#575b55; --line:rgba(0,0,0,.15); }
+      body { background:#fff; color:#111; }
+      .app-shell { display:block; }
+      .topbar, .bottombar, .rail { display:none!important; }
+      .main { display:block; width:100%; padding:0; }
+      .slide, .slide.active { display:flex!important; min-height:0; height:100vh; page-break-after:always; box-shadow:none; border-radius:0; break-after:page; }
+      .source a { color:#333; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">R</span><span>RECRUIT STUDIO <span style="color:#6f746e;font-weight:500">/ PROJECT FLOW</span></span></div>
+      <div class="topmeta"><span>HƯỚNG DẪN VẬN HÀNH</span><span class="live-pill"><i></i> Luồng thật · API + DB</span></div>
+    </header>
+    <main class="main">
+      <aside class="rail" aria-label="Danh sách slide">
+        <p class="rail-label">Nội dung</p>
+        <nav class="nav-list" id="navList"></nav>
+        <div class="rail-note"><strong>Nguyên tắc của hệ thống</strong>AI trích dẫn và giải thích. Recruiter xác nhận bằng chứng và quyết định tuyển dụng.</div>
+      </aside>
+      <div class="stage">
+        <div class="slides" id="slides">
+          <section class="slide hero-slide active" data-title="Tổng quan">
+            <div class="hero-kicker"><span class="line"></span><span class="eyebrow">END-TO-END RECRUITMENT FLOW</span></div>
+            <h1>Từ JD đến quyết định.<br/><em>Có bằng chứng.</em></h1>
+            <p class="lede">Giải thích cách Recruit Studio kết nối giao diện React, API, AI, PostgreSQL và kho tài liệu để biến hồ sơ thật thành một đánh giá có thể kiểm tra.</p>
+            <div class="flow-strip">
+              <div class="flow-chip"><span>01</span><b>Cấu hình dịch vụ</b></div>
+              <div class="flow-chip"><span>02</span><b>Tạo & xác nhận JD</b></div>
+              <div class="flow-chip"><span>03</span><b>Nhận CV</b></div>
+              <div class="flow-chip"><span>04</span><b>Phân tích & chấm</b></div>
+              <div class="flow-chip"><span>05</span><b>Review bằng chứng</b></div>
+              <div class="flow-chip"><span>06</span><b>Quyết định & phỏng vấn</b></div>
+            </div>
+            <div class="hero-bottom"><span class="arr">↘</span><span>Dùng phím ← → hoặc nút điều hướng để đi qua từng phần.</span></div>
+            <div class="source"><a href="../ARCHITECTURE.md">ARCHITECTURE.md</a><a href="../docs/backend-frontend-quickstart.md">backend-frontend-quickstart.md</a></div>
+          </section>
+
+          <section class="slide" data-title="Kiến trúc">
+            <div class="slide-head"><span class="eyebrow">01 / KIẾN TRÚC CHẠY THẬT</span><span class="slide-count">SYSTEM MAP</span></div>
+            <h2>Mỗi thành phần có một trách nhiệm rõ.</h2>
+            <p class="lede">Browser gửi yêu cầu có HR token tới FastAPI. Backend điều phối nghiệp vụ, gọi provider thật khi cần và lưu hồ sơ, kết quả vào hệ thống bền vững.</p>
+            <div class="architecture">
+              <div class="arch-flow">
+                <div class="arch-row">
+                  <div class="arch-node"><span class="arch-icon">01 / UI</span><strong>React + Vite</strong><small>Workspace, wizard, evidence review</small></div><div class="arrow">→</div>
+                  <div class="arch-node"><span class="arch-icon">02 / API</span><strong>FastAPI · /api/v1</strong><small>HR bearer token, kiểm tra quyền, routes</small></div><div class="arrow">→</div>
+                  <div class="arch-node"><span class="arch-icon">03 / LOGIC</span><strong>Services</strong><small>JD, CV, scoring, decision, interview</small></div>
+                </div>
+                <div class="arch-row">
+                  <div class="arch-node"><span class="arch-icon" style="color:var(--mint)">04 / STORE</span><strong>PostgreSQL</strong><small>Jobs, applications, versions, screening runs</small></div><div class="arrow">↕</div>
+                  <div class="arch-node"><span class="arch-icon" style="color:var(--violet)">05 / AI</span><strong>OpenAI</strong><small>JD/CV parsing, embeddings, narrative & rubric</small></div><div class="arrow">↕</div>
+                  <div class="arch-node"><span class="arch-icon" style="color:var(--orange)">06 / FILES</span><strong>Configured storage</strong><small>Supabase Storage hoặc Google Drive</small></div>
+                </div>
+                <div class="arch-foot"><div class="arch-store"><b>Authorization</b>Frontend giữ HR token trong phiên; API kiểm tra token/role.</div><div class="arch-store"><b>Traceability</b>Screening result lưu scoring config, model, version, bằng chứng.</div></div>
+              </div>
+              <aside class="stack">
+                <div class="stack-item"><strong>React không sở hữu dữ liệu nghiệp vụ</strong><span>Không nạp ứng viên, JD hay điểm mẫu khi backend trống hoặc lỗi.</span></div>
+                <div class="stack-item"><strong>AI không ra quyết định cuối</strong><span>AI đề xuất tiêu chí, giải thích bằng chứng và gợi ý câu hỏi.</span></div>
+                <div class="stack-item"><strong>Database lưu lịch sử</strong><span>JD/CV có phiên bản; screening run được lưu để đối chiếu và audit.</span></div>
+              </aside>
+            </div>
+            <div class="source"><a href="../src/main.py">src/main.py</a><a href="../frontend/src/services/api.js">frontend API client</a><a href="../src/core/auth.py">src/core/auth.py</a></div>
+          </section>
+
+          <section class="slide" data-title="Điều kiện chạy">
+            <div class="slide-head"><span class="eyebrow">02 / ĐIỀU KIỆN VẬN HÀNH</span><span class="slide-count">BEFORE FIRST REQUEST</span></div>
+            <h2>Luồng thật cần đủ thông tin kết nối.</h2>
+            <p class="lede">Frontend không tự giả lập khi thiếu dịch vụ. Cấu hình sai sẽ xuất hiện thành lỗi rõ ràng qua API và giao diện.</p>
+            <div class="config-grid">
+              <div class="card"><div class="index">ENVIRONMENT</div><div class="config-list">
+                <div class="config-row"><code>OPENAI_API_KEY</code><span>LLM và embeddings; không commit secret.</span></div>
+                <div class="config-row"><code>DATABASE_URL</code><span>PostgreSQL/pgvector cho hồ sơ và kết quả.</span></div>
+                <div class="config-row"><code>HR_API_TOKEN</code><span>Token HR để gọi API nghiệp vụ.</span></div>
+                <div class="config-row"><code>STORAGE_*</code><span>Cấu hình storage provider để tải/lưu PDF, DOCX.</span></div>
+                <div class="config-row"><code>AI_PROVIDER</code><span>openai (hoặc Google nếu cấu hình key tương ứng).</span></div>
+              </div></div>
+              <div class="card"><div class="index">TRẠNG THÁI LẦN RÀ SOÁT</div><div class="status-list">
+                <div class="status-line"><span>AI mode / provider</span><b class="status-value">live / openai</b></div>
+                <div class="status-line"><span>OpenAI API key</span><b class="status-value warn">Chưa được cấu hình</b></div>
+                <div class="status-line"><span>Database credentials</span><b class="status-value">Đã cấu hình</b></div>
+                <div class="status-line"><span>Competency weight migration</span><b class="status-value warn">Còn chờ áp dụng</b></div>
+              </div><div class="callout"><span class="symbol">!</span><span>Trạng thái này phản ánh file cấu hình tại lúc rà soát. Không có key thật, API AI sẽ trả lỗi 503; ứng dụng không trả điểm giả.</span></div></div>
+            </div>
+            <div class="steps">
+              <div class="step"><small>01 / PREPARE</small><b>Điền `.env`</b><code>AI_MODE=live<br/>AI_PROVIDER=openai<br/>OPENAI_API_KEY=…</code></div>
+              <div class="step"><small>02 / SCHEMA</small><b>Kiểm tra migration</b><code>python -m scripts.migrate</code></div>
+              <div class="step"><small>03 / BACKEND</small><b>Chạy FastAPI</b><code>uvicorn src.main:app --reload --port 8000</code></div>
+              <div class="step"><small>04 / FRONTEND</small><b>Chạy React</b><code>cd frontend<br/>npm ci && npm run dev</code></div>
+            </div>
+            <p class="fine">Migration 008_behavioral_competency_weights.sql cập nhật trọng số của job cũ chưa có nhóm năng lực hành vi. Rà soát thay đổi trước khi chạy trên database đang dùng. Frontend còn cần HR token hợp lệ được nhập trong phần Kết nối workspace.</p>
+            <div class="source"><a href="../.env.example">.env.example</a><a href="../scripts/migrate.py">scripts/migrate.py</a><a href="../migrations/008_behavioral_competency_weights.sql">migration 008</a></div>
+          </section>
+
+          <section class="slide" data-title="JD & tiêu chí">
+            <div class="slide-head"><span class="eyebrow">03 / TẠO JD & XÁC NHẬN TIÊU CHÍ</span><span class="slide-count">WORKFLOW · STEP 01–02</span></div>
+            <h2>LLM đề xuất. HR chốt yêu cầu.</h2>
+            <p class="lede">JD được nhập bằng text hoặc PDF/DOCX. AI trích các yêu cầu thành nhóm có cấu trúc; recruiter chỉnh lại trước khi chúng trở thành chuẩn chấm.</p>
+            <div class="split">
+              <div class="pipeline">
+                <div class="pipeline-row"><span class="num">1</span><div><b>Tạo đợt tuyển & JD</b><small>`POST /jobs` hoặc `POST /jobs/upload`; lưu job, nội dung và phiên bản JD.</small></div><span class="arrow-down">DB</span></div>
+                <div class="pipeline-row"><span class="num">2</span><div><b>Phân tích JD bằng provider thật</b><small>Trích kỹ năng bắt buộc/ưu tiên, kinh nghiệm, học vấn, trách nhiệm và gợi ý weights.</small></div><span class="arrow-down">LLM</span></div>
+                <div class="pipeline-row"><span class="num">3</span><div><b>Chọn cấp bậc & rubric hành vi</b><small>`GET /jobs/level-rubric`; chọn Intern, Junior, Middle hoặc Senior rồi điều chỉnh kỳ vọng.</small></div><span class="arrow-down">HR</span></div>
+                <div class="pipeline-row"><span class="num">4</span><div><b>Xác nhận tiêu chí + trọng số</b><small>Lưu structured criteria theo JD version; lần screening mới dùng cấu hình đã xác nhận.</small></div><span class="arrow-down">POST</span></div>
+              </div>
+              <aside class="rubric-level">
+                <div class="level-head"><div><h3>Rubric phi kỹ thuật</h3><span>HÀNH VI QUAN SÁT ĐƯỢC</span></div><span>01–04</span></div>
+                <p class="level-desc">Mỗi cấp bậc điều chỉnh phạm vi tự chủ, độ phức tạp và mức tác động kỳ vọng; không dựa trên tuổi hay suy luận tính cách.</p>
+                <div class="levels-grid">
+                  <div class="level-mini"><strong>Intern</strong><p>Học từ phản hồi, cập nhật tiến độ, xin hỗ trợ đúng lúc.</p></div>
+                  <div class="level-mini"><strong>Junior</strong><p>Tự xử lý việc rõ phạm vi, bàn giao và báo rủi ro.</p></div>
+                  <div class="level-mini"><strong>Middle</strong><p>Làm chủ một phần việc, cân nhắc phương án, phối hợp nhóm.</p></div>
+                  <div class="level-mini"><strong>Senior</strong><p>Xử lý mơ hồ, tạo đồng thuận, nâng năng lực đội ngũ.</p></div>
+                </div>
+              </aside>
+            </div>
+            <div class="callout good"><span class="symbol">✓</span><span>Con người vẫn là checkpoint: AI không được tự thêm điều kiện không có trong JD; HR có thể sửa tiêu chí, chọn weights và xác nhận trước khi nhận CV.</span></div>
+            <div class="source"><a href="../src/api/routes/jobs.py">jobs routes</a><a href="../src/services/jd_parser.py">JD parser</a><a href="../src/services/competency_rubric.py">competency rubric</a><a href="../frontend/src/components/workflow/CriteriaEditor.jsx">CriteriaEditor.jsx</a></div>
+          </section>
+
+          <section class="slide" data-title="Nhận hồ sơ">
+            <div class="slide-head"><span class="eyebrow">04 / NHẬN & GẮN CV</span><span class="slide-count">WORKFLOW · STEP 03</span></div>
+            <h2>Một hồ sơ, một application có lịch sử.</h2>
+            <p class="lede">CV được nhận cho một JD đang mở. Backend kiểm tra định dạng, chống trùng lặp và ghi quan hệ ứng viên–CV–đợt tuyển vào database.</p>
+            <div class="grid three">
+              <div class="card"><div class="index">01 / VALIDATE</div><h3>Kiểm tra file</h3><p>Chấp nhận PDF/DOCX, tối đa 10 MiB. Kiểm tra extension, MIME, PDF signature hoặc cấu trúc DOCX.</p><div class="tag-row"><span class="tag">PDF</span><span class="tag">DOCX</span><span class="tag">≤ 10 MiB</span></div></div>
+              <div class="card"><div class="index">02 / IDENTIFY</div><h3>Ghép đúng ứng viên</h3><p>Dùng tên/email HR nhập hoặc thử trích xuất từ tài liệu. Email là khóa nhận diện; cùng file hash có thể được tái sử dụng.</p><div class="tag-row"><span class="tag violet">candidate_id</span><span class="tag violet">resume_id</span><span class="tag violet">application_id</span></div></div>
+              <div class="card"><div class="index">03 / STORE</div><h3>Lưu bền vững</h3><p>File vào provider storage đã cấu hình; PostgreSQL lưu CV version, SHA-256, trạng thái upload và liên kết với job.</p><div class="tag-row"><span class="tag mint">Object storage</span><span class="tag mint">PostgreSQL</span></div></div>
+            </div>
+            <div class="state-cards">
+              <div class="state"><b>HR chọn JD</b><small>Phải đang OPEN</small></div><div class="state"><b>Upload CV</b><small>POST /resumes/upload</small></div><div class="state"><b>Ghi hồ sơ</b><small>Candidate + resume</small></div><div class="state"><b>Tạo application</b><small>Resume ↔ job</small></div><div class="state done"><b>Chạy pipeline</b><small>POST /applications/{id}/pipeline</small></div>
+            </div>
+            <div class="callout"><span class="symbol">i</span><span>Nếu thiếu email trong form và CV, backend có thể dùng email nội bộ xác định từ file hash với domain `candidate.local`; đây là định danh kỹ thuật, không phải địa chỉ liên hệ thật. Hãy nhập email chính xác để khớp hồ sơ lâu dài.</span></div>
+            <div class="source"><a href="../src/api/routes/resumes.py">resumes routes</a><a href="../src/services/storage_service.py">storage service</a><a href="../frontend/src/components/workflow/ResumeIntake.jsx">ResumeIntake.jsx</a></div>
+          </section>
+
+          <section class="slide" data-title="Xử lý tài liệu">
+            <div class="slide-head"><span class="eyebrow">05 / PARSE → EMBED → PERSIST</span><span class="slide-count">APPLICATION PIPELINE</span></div>
+            <h2>Pipeline chỉ chạy trên tài liệu gắn với application.</h2>
+            <p class="lede">Lần chạy đầu tải tài liệu từ storage, trích nội dung, gọi parser đã cấu hình, lưu snapshot có version và tạo embedding trước khi chấm.</p>
+            <div class="split">
+              <div class="pipeline">
+                <div class="pipeline-row"><span class="num">01</span><div><b>Kiểm tra application & idempotency</b><small>Application phải tồn tại, JD đang mở; request key hỗ trợ retry mà không tạo run trùng.</small></div><span class="arrow-down">CHECK</span></div>
+                <div class="pipeline-row"><span class="num">02</span><div><b>Tải CV & JD hiện hành</b><small>Đọc file gốc từ storage; parse lại khi snapshot hoặc model version đã cũ.</small></div><span class="arrow-down">FILES</span></div>
+                <div class="pipeline-row"><span class="num">03</span><div><b>Phân loại, trích xuất và parse cấu trúc</b><small>CV → skills, kinh nghiệm, dự án, học vấn, evidence. JD → tiêu chí và cấp bậc.</small></div><span class="arrow-down">AI</span></div>
+                <div class="pipeline-row"><span class="num">04</span><div><b>Chunk, embedding, đối chiếu</b><small>Chunk chồng lấn; embedding hỗ trợ tìm tương đồng ngữ nghĩa nếu bật.</small></div><span class="arrow-down">VECTOR</span></div>
+                <div class="pipeline-row"><span class="num">05</span><div><b>Lưu kết quả sàng lọc bất biến</b><small>Ghi score, weights, scoring version, model, prompt version, evidence, gaps.</small></div><span class="arrow-down">DB</span></div>
+              </div>
+              <div class="card"><div class="index">WHY SNAPSHOTS MATTER</div><h3>Đủ cơ sở để tái dựng kết quả</h3><p>Mỗi lần screening liên hệ kết quả với đúng phiên bản CV, JD, tiêu chí xác nhận và trọng số đã dùng.</p><div class="rule"><span class="check">✓</span><p>Đổi JD/trọng số/CV sẽ đánh dấu kết quả cũ là stale.</p></div><div class="rule"><span class="check">✓</span><p>Chấm lại tạo screening run mới, giữ lại lịch sử cũ.</p></div><div class="rule"><span class="cross">!</span><p>PDF scan hoặc có mật khẩu không tự được OCR; lỗi parse phải sửa nguồn rồi chạy lại.</p></div><div class="tag-row"><span class="tag acid">PARSER_VERSION</span><span class="tag violet">model</span><span class="tag mint">run_key</span></div></div>
+            </div>
+            <div class="source"><a href="../src/services/application_pipeline.py">application_pipeline.py</a><a href="../src/services/document_processing_pipeline.py">document_processing_pipeline.py</a><a href="../src/services/matching_persistence.py">matching_persistence.py</a></div>
+          </section>
+
+          <section class="slide" data-title="Cách tính điểm">
+            <div class="slide-head"><span class="eyebrow">06 / FIT SCORE — PHÉP TÍNH MINH BẠCH</span><span class="slide-count">INTERACTIVE EXAMPLE</span></div>
+            <h2>Điểm tổng là tổng đóng góp của từng nhóm.</h2>
+            <p class="lede">Mỗi nhóm có điểm 0–100 và trọng số. Chỉnh thanh điểm bên dưới để xem từng khoản cộng thay đổi ra sao.</p>
+            <div class="weight-grid" id="scoreInputs">
+              <div class="weight-item"><label>Kỹ năng bắt buộc<br/>weight 34%</label><output>90</output><input type="range" min="0" max="100" value="90" aria-label="Điểm kỹ năng bắt buộc" /></div>
+              <div class="weight-item"><label>Kinh nghiệm liên quan<br/>weight 25.5%</label><output>80</output><input type="range" min="0" max="100" value="80" aria-label="Điểm kinh nghiệm liên quan" /></div>
+              <div class="weight-item"><label>Học vấn<br/>weight 12.75%</label><output>100</output><input type="range" min="0" max="100" value="100" aria-label="Điểm học vấn" /></div>
+              <div class="weight-item"><label>Kỹ năng ưu tiên & dự án<br/>weight 12.75%</label><output>70</output><input type="range" min="0" max="100" value="70" aria-label="Điểm kỹ năng ưu tiên" /></div>
+              <div class="weight-item"><label>Năng lực hành vi<br/>weight 15%</label><output>85</output><input type="range" min="0" max="100" value="85" aria-label="Điểm năng lực hành vi" /></div>
+            </div>
+            <div class="score-total-row"><span>Fit Score minh họa · Σ (điểm nhóm × trọng số)</span><strong id="scoreTotal">85.43</strong></div>
+            <div class="contribution-list" id="contributions"></div>
+            <div class="equation-note"><span>↳</span><span>Ví dụ: <code>90 × 0,34 = 30,60</code>. Tổng năm nhóm = 100% khi tất cả nhóm hoạt động; nếu nhóm không có tiêu chí chấm được, backend chuẩn hóa lại weights của các nhóm đang hoạt động.</span></div>
+            <div class="example-input"><span>Điểm trên slide là ví dụ tương tác, không phải dữ liệu ứng viên thật.</span><button type="button" id="resetScore">Đặt lại ví dụ</button></div>
+            <div class="source"><a href="../src/services/matching_service.py">matching_service.py</a><a href="../src/services/match_analysis_pipeline.py">match_analysis_pipeline.py</a><a href="../frontend/src/utils/scoring.js">score breakdown UI</a></div>
+          </section>
+
+          <section class="slide" data-title="AI giải thích & bằng chứng">
+            <div class="slide-head"><span class="eyebrow">07 / AI EXPLANATION + SOURCE EVIDENCE</span><span class="slide-count">REVIEW THE RECEIPTS</span></div>
+            <h2>Chọn một nhận định để lần về nguồn.</h2>
+            <p class="lede">AI giải thích tại sao đánh giá được tạo và trích dẫn câu trong CV. Chọn tiêu chí hoặc quote sẽ đưa đoạn tương ứng vào vùng nhìn thấy trong cả JD và CV.</p>
+            <div class="evidence-demo">
+              <section class="evidence-list"><header>Tiêu chí đang đánh giá</header>
+                <button class="evidence-pick selected" data-evidence="python"><b>Python · kỹ năng bắt buộc</b><span>Đạt · 90/100<br/>Weight hiệu lực: 34%</span></button>
+                <button class="evidence-pick" data-evidence="ownership"><b>Trách nhiệm với kết quả</b><span>Đạt một phần · 78/100<br/>Rubric: Junior</span></button>
+                <button class="evidence-pick" data-evidence="education"><b>Học vấn</b><span>Chưa đủ bằng chứng<br/>Không tự trừ điểm</span></button>
+                <div class="evidence-footer">Mỗi dòng có: score, weight, phần đóng góp, lý do, quote, locator và trạng thái review.</div>
+              </section>
+              <section class="document"><header>JD · yêu cầu nguồn</header><div class="doc-body" id="jdDemo">Yêu cầu công việc:<br/><br/>Ứng viên cần có kinh nghiệm xây dựng hệ thống dữ liệu, biết làm việc cùng nhóm sản phẩm và chủ động theo sát công việc từ lúc làm rõ yêu cầu đến khi bàn giao.<br/><br/>Kỹ năng bắt buộc: Python, SQL. Có kinh nghiệm triển khai API là lợi thế.</div></section>
+              <section class="document"><header>CV · nguồn trích dẫn</header><div class="doc-body" id="cvDemo">Kinh nghiệm dự án:<br/><br/>Tôi xây dựng hệ thống RAG với Python, triển khai API bằng FastAPI và theo dõi chất lượng dữ liệu sau khi đưa vào sử dụng. Tôi phối hợp với nhóm sản phẩm để làm rõ yêu cầu và báo sớm rủi ro trước ngày bàn giao.</div></section>
+            </div>
+            <p class="fine" style="margin-top:12px">Đoạn trên là minh họa tĩnh cho chức năng, không phải CV/JD lưu trong hệ thống.</p>
+            <div class="source"><a href="../frontend/src/components/workspace/CandidateDetail.jsx">CandidateDetail.jsx</a><a href="../frontend/src/components/workspace/DocumentPane.jsx">DocumentPane.jsx</a><a href="../frontend/src/components/workspace/ScoreExplanation.jsx">ScoreExplanation.jsx</a></div>
+          </section>
+
+          <section class="slide" data-title="Review của recruiter">
+            <div class="slide-head"><span class="eyebrow">08 / HUMAN REVIEW & ĐIỀU CHỈNH</span><span class="slide-count">AI SUGGESTS · HR DECIDES</span></div>
+            <h2>Ứng viên không bị tự động duyệt bởi một con số.</h2>
+            <p class="lede">Recruiter có thể xác nhận/bác bỏ quote từng tiêu chí, ghi chú lý do và cập nhật trạng thái hồ sơ. Mọi quyết định được gửi API và lưu trong database.</p>
+            <div class="explain-grid">
+              <div class="card"><div class="index">EVIDENCE REVIEW</div><h3>Đọc — đối chiếu — ghi nhận</h3>
+                <div class="rule"><span class="check">01</span><p>Chọn tiêu chí hoặc quote trong phần giải thích.</p></div>
+                <div class="rule"><span class="check">02</span><p>Kiểm tra đoạn được highlight trên nguồn JD và CV.</p></div>
+                <div class="rule"><span class="check">03</span><p>Xác nhận hoặc bác bỏ bằng chứng, kèm note của recruiter.</p></div>
+                <div class="rule"><span class="cross">−</span><p>Mỗi bằng chứng bị bác bỏ giảm adjusted score 6 điểm; điểm AI ban đầu vẫn được giữ để so sánh.</p></div>
+              </div>
+              <div class="card"><div class="index">DECISION TRAIL</div><h3>Quyết định cần có lý do</h3>
+                <div class="score-row"><div><b>PENDING → REVIEW</b><small>Đang kiểm tra hồ sơ</small></div><strong>HR action</strong></div>
+                <div class="score-row" style="margin-top:8px"><div><b>SHORTLIST / REJECT</b><small>Ghi lý do và category cho lịch sử tuyển</small></div><strong>HR action</strong></div>
+                <div class="score-row" style="margin-top:8px"><div><b>HIRED / WITHDRAWN</b><small>Trạng thái kết quả cuối của application</small></div><strong>HR action</strong></div>
+                <p class="small" style="margin:12px 0 0">Điểm cao chỉ là gợi ý ưu tiên. Recruiter vẫn chịu trách nhiệm về quyết định.</p>
+              </div>
+            </div>
+            <div class="callout good"><span class="symbol">✓</span><span>Nếu JD, trọng số hoặc phiên bản CV đã đổi, detail báo `screening_stale`; phải chạy screening mới trước khi dùng điểm đó như kết quả hiện hành.</span></div>
+            <div class="source"><a href="../src/services/screening_service.py">screening_service.py</a><a href="../src/api/routes/screenings.py">screenings routes</a><a href="../frontend/src/components/workspace/CandidateDetail.jsx">review UI</a></div>
+          </section>
+
+          <section class="slide" data-title="Phỏng vấn & báo cáo">
+            <div class="slide-head"><span class="eyebrow">09 / PHỎNG VẤN, KẾT QUẢ & KHO ỨNG VIÊN</span><span class="slide-count">AFTER SCREENING</span></div>
+            <h2>Khoảng trống biến thành câu hỏi có mục đích.</h2>
+            <p class="lede">Sau khi xem bằng chứng, recruiter có thể xác minh phần còn thiếu trong phỏng vấn và theo dõi cùng application record.</p>
+            <div class="grid three">
+              <div class="card"><div class="index">INTERVIEW</div><h3>Ba mức độ câu hỏi</h3><p>Template câu hỏi tập trung vào gap/strength, từ kiến thức nền đến phương án và trade-off. Cấp bậc trong JD điều chỉnh kỳ vọng câu trả lời.</p><div class="tag-row"><span class="tag">Level 1 · nền tảng</span><span class="tag">Level 2 · tình huống</span><span class="tag">Level 3 · trade-off</span></div></div>
+              <div class="card"><div class="index">SCORECARD</div><h3>Người phỏng vấn chấm</h3><p>Interviewer nhập điểm 1–5 và notes cho từng câu. Hệ thống lưu evaluation và tóm tắt scorecard.</p><div class="tag-row"><span class="tag violet">score</span><span class="tag violet">notes</span><span class="tag violet">interviewer</span></div></div>
+              <div class="card"><div class="index">OPERATIONS</div><h3>Nhìn toàn bộ đợt tuyển</h3><p>Analytics tổng hợp trạng thái/reason theo campaign. Talent pool và recommendations dùng CV hiện có theo các quy tắc nghiệp vụ, không gán JD mẫu.</p><div class="tag-row"><span class="tag mint">Analytics</span><span class="tag mint">Talent pool</span></div></div>
+            </div>
+            <div class="state-cards">
+              <div class="state done"><b>Screening result</b><small>Điểm + bằng chứng</small></div><div class="state"><b>Interview questions</b><small>Gap → xác minh</small></div><div class="state"><b>Scorecard</b><small>Score 1–5 + notes</small></div><div class="state"><b>Recruiter decision</b><small>Status + reason</small></div><div class="state done"><b>Campaign analytics</b><small>Ứng viên theo trạng thái</small></div>
+            </div>
+            <div class="callout"><span class="symbol">i</span><span>Câu hỏi phỏng vấn hiện được tạo từ template có quy tắc, không phải lời văn do LLM bịa ra. AI narrative phục vụ giải thích screening; recruiter và interviewer nhập đánh giá của con người.</span></div>
+            <div class="source"><a href="../src/services/interview_service.py">interview_service.py</a><a href="../src/api/routes/interviews.py">interviews routes</a><a href="../src/api/routes/analytics.py">analytics routes</a><a href="../src/api/routes/talent_pool.py">talent-pool routes</a></div>
+          </section>
+
+          <section class="slide" data-title="Cách đọc Fit Score">
+            <div class="slide-head"><span class="eyebrow">10 / GIỚI HẠN & QUY TẮC ĐỌC KẾT QUẢ</span><span class="slide-count">INTERPRET WITH CONTEXT</span></div>
+            <h2>Điểm là bằng chứng tìm thấy trong tài liệu.</h2>
+            <p class="lede">Fit Score đo mức độ CV hiện có chứng minh các tiêu chí HR đã xác nhận. Nó không phải xác suất thành công, và không chứng minh ứng viên thiếu kỹ năng nếu CV không ghi.</p>
+            <div class="grid two">
+              <div class="card"><div class="index">WHAT THE NUMBER MEANS</div>
+                <div class="rule"><span class="check">✓</span><p>Kỹ năng: exact/alias và, khi bật, embedding similarity để tìm kết quả gần nghĩa.</p></div>
+                <div class="rule"><span class="check">✓</span><p>Kinh nghiệm/học vấn/dự án: so tiêu chí đã xác nhận với nội dung CV có quote.</p></div>
+                <div class="rule"><span class="check">✓</span><p>Năng lực hành vi: LLM đánh giá mức độ cụ thể, phạm vi, hành động, kết quả so với rubric; quote phải khớp nguồn.</p></div>
+              </div>
+              <div class="card"><div class="index">WHAT THE NUMBER DOES NOT MEAN</div>
+                <div class="rule"><span class="cross">!</span><p>Không phải quyết định shortlist/hire tự động.</p></div>
+                <div class="rule"><span class="cross">!</span><p>Không có quote nghĩa là “chưa đủ bằng chứng”, không phải “ứng viên không có năng lực”.</p></div>
+                <div class="rule"><span class="cross">!</span><p>LLM không được sửa điểm kỹ năng/kinh nghiệm/học vấn đã tính xác định; phần hành vi cần citation hợp lệ mới được cộng điểm.</p></div>
+              </div>
+            </div>
+            <div class="callout good"><span class="symbol">→</span><span>Dùng điểm để ưu tiên hồ sơ cần đọc trước; dùng quote và locator để kiểm tra căn cứ; dùng phỏng vấn để xác minh phần CV chưa thể hiện.</span></div>
+            <div class="source"><a href="../src/services/llm_match_analyzer.py">LLM evidence guardrails</a><a href="../src/services/evidence_validator.py">evidence validator</a><a href="../frontend/src/components/workspace/ScoreExplanation.jsx">score explanation</a></div>
+          </section>
+
+          <section class="slide" data-title="Checklist chạy thật">
+            <div class="slide-head"><span class="eyebrow">11 / TỪ MÃ NGUỒN ĐẾN LẦN CHẠY ĐẦU</span><span class="slide-count">READY CHECK</span></div>
+            <h2>Hoàn tất các cấu hình trước khi sàng lọc thật.</h2>
+            <p class="lede">Luồng trong source đã được chuyển sang backend/provider thật. Hiện còn bước credentials và migration để các tính năng AI/rubric hoạt động đầy đủ với dịch vụ đang cấu hình.</p>
+            <div class="run-panel">
+              <div class="terminal"><div class="terminal-head">POWERSHELL · BACKEND</div><code># Cập nhật .env riêng tư trước
+.venv\Scripts\python.exe -m scripts.migrate
+.venv\Scripts\python.exe -m scripts.provision_hr
+.venv\Scripts\python.exe -m uvicorn src.main:app --reload --port 8000</code><div class="terminal-head" style="margin:15px 0 8px">POWERSHELL · FRONTEND</div><code>cd frontend
+npm ci
+npm run dev</code></div>
+              <div class="card"><div class="index">VERIFY</div><div class="checklist">
+                <div class="check-row"><i>1</i><span>Đặt OpenAI API key thật trong `.env`; không gửi secret qua chat hoặc commit.</span></div>
+                <div class="check-row"><i>2</i><span>Kiểm tra DATABASE_URL và storage provider bằng kết nối thực.</span></div>
+                <div class="check-row"><i>3</i><span>Rà migration 008 trước khi áp dụng vì nó sửa weights hiện tại của một số job.</span></div>
+                <div class="check-row"><i>4</i><span>Mở `/health`; xác nhận `ai_mode=live` và `ai_configured=true`.</span></div>
+                <div class="check-row"><i>5</i><span>Vào workspace, nhập HR token, tạo một JD thật và upload CV kiểm thử có quyền sử dụng.</span></div>
+                <div class="check-row"><i>6</i><span>Kiểm tra score breakdown, quote highlight, review và decision trước khi mở rộng.</span></div>
+              </div><div class="callout" style="margin-top:16px"><span class="symbol">!</span><span>Đừng dùng hồ sơ giả lập để kết luận chất lượng model. Chạy thử bằng JD/CV được phép xử lý và rà từng trích dẫn.</span></div></div>
+            </div>
+            <div class="source"><a href="../docs/backend-frontend-quickstart.md">setup guide</a><a href="../src/main.py">health endpoint</a><a href="../frontend/README.md">frontend README</a></div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="bottombar">
+      <div class="footer-left"><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div><span id="slideStatus">Slide 01 / 11</span></div>
+      <div class="controls"><span class="key-hint">← → để chuyển slide</span><button class="control-btn" id="prevBtn" type="button" aria-label="Slide trước">← <span>Trước</span></button><button class="control-btn" id="nextBtn" type="button" aria-label="Slide tiếp theo"><span>Tiếp</span> →</button></div>
+    </footer>
+  </div>
+  <script>
+    (() => {
+      const slides = [...document.querySelectorAll('.slide')];
+      const nav = document.getElementById('navList');
+      const progress = document.getElementById('progressFill');
+      const status = document.getElementById('slideStatus');
+      const previous = document.getElementById('prevBtn');
+      const next = document.getElementById('nextBtn');
+      let current = 0;
+
+      slides.forEach((slide, index) => {
+        const button = document.createElement('button');
+        button.className = `nav-item${index === 0 ? ' active' : ''}`;
+        button.type = 'button';
+        button.innerHTML = `<span class="nav-num">${String(index + 1).padStart(2, '0')}</span><span class="nav-title">${slide.dataset.title}</span>`;
+        button.setAttribute('aria-label', `Đi tới slide ${index + 1}: ${slide.dataset.title}`);
+        button.addEventListener('click', () => show(index));
+        nav.append(button);
+      });
+
+      function show(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
+        [...nav.children].forEach((item, i) => {
+          item.classList.toggle('active', i === current);
+          if (i === current) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+        });
+        progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+        status.textContent = `Slide ${String(current + 1).padStart(2, '0')} / ${slides.length}`;
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+        document.title = `${String(current + 1).padStart(2, '0')} · ${slides[current].dataset.title} — Recruit Studio`;
+        if (window.innerWidth <= 1000) window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      previous.addEventListener('click', () => show(current - 1));
+      next.addEventListener('click', () => show(current + 1));
+      document.addEventListener('keydown', event => {
+        if (event.key === 'ArrowRight' || event.key === 'PageDown') show(current + 1);
+        if (event.key === 'ArrowLeft' || event.key === 'PageUp') show(current - 1);
+        if (event.key === 'Home') show(0);
+        if (event.key === 'End') show(slides.length - 1);
+      });
+
+      const sliders = [...document.querySelectorAll('#scoreInputs input')];
+      const initial = [90, 80, 100, 70, 85];
+      const names = ['Kỹ năng bắt buộc', 'Kinh nghiệm liên quan', 'Học vấn', 'Kỹ năng ưu tiên & dự án', 'Năng lực hành vi'];
+      const weights = [.34, .255, .1275, .1275, .15];
+      const contributions = document.getElementById('contributions');
+      function updateScore() {
+        let total = 0;
+        contributions.replaceChildren();
+        sliders.forEach((input, index) => {
+          const score = Number(input.value);
+          const contribution = score * weights[index];
+          total += contribution;
+          input.previousElementSibling.value = score;
+          const item = document.createElement('div');
+          item.className = 'contribution';
+          const label = document.createElement('small');
+          label.textContent = names[index];
+          const result = document.createElement('b');
+          result.textContent = contribution.toFixed(2);
+          const calc = document.createElement('em');
+          calc.textContent = `${score} × ${(weights[index] * 100).toLocaleString('vi-VN')}%`;
+          item.append(label, result, calc);
+          contributions.append(item);
+        });
+        document.getElementById('scoreTotal').textContent = total.toFixed(2);
+      }
+      sliders.forEach(input => input.addEventListener('input', updateScore));
+      document.getElementById('resetScore').addEventListener('click', () => {
+        sliders.forEach((input, index) => input.value = initial[index]);
+        updateScore();
+      });
+
+      const evidenceText = {
+        python: {
+          jd: 'Kỹ năng bắt buộc: Python, SQL. Có kinh nghiệm triển khai API là lợi thế.',
+          cv: 'Tôi xây dựng hệ thống RAG với Python, triển khai API bằng FastAPI và theo dõi chất lượng dữ liệu sau khi đưa vào sử dụng.'
+        },
+        ownership: {
+          jd: 'Ứng viên cần có kinh nghiệm xây dựng hệ thống dữ liệu, biết làm việc cùng nhóm sản phẩm và chủ động theo sát công việc từ lúc làm rõ yêu cầu đến khi bàn giao.',
+          cv: 'Tôi xây dựng hệ thống RAG với Python, triển khai API bằng FastAPI và theo dõi chất lượng dữ liệu sau khi đưa vào sử dụng. Tôi phối hợp với nhóm sản phẩm để làm rõ yêu cầu và báo sớm rủi ro trước ngày bàn giao.'
+        },
+        education: { jd: 'Yêu cầu học vấn: bằng đại học hoặc kinh nghiệm tương đương.', cv: 'Chưa tìm thấy trích dẫn học vấn tương ứng trong phần CV hiện có.' }
+      };
+      function highlight(text, query) {
+        const container = document.createElement('span');
+        const lower = text.toLocaleLowerCase('vi');
+        const phrase = query.toLocaleLowerCase('vi');
+        const start = lower.indexOf(phrase);
+        if (start < 0) { container.textContent = text; return container; }
+        container.append(document.createTextNode(text.slice(0, start)));
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(start, start + query.length);
+        container.append(mark, document.createTextNode(text.slice(start + query.length)));
+        return container;
+      }
+      const jdDemo = document.getElementById('jdDemo');
+      const cvDemo = document.getElementById('cvDemo');
+      document.querySelectorAll('.evidence-pick').forEach(button => button.addEventListener('click', () => {
+        document.querySelectorAll('.evidence-pick').forEach(item => item.classList.toggle('selected', item === button));
+        const key = button.dataset.evidence;
+        const pair = evidenceText[key];
+        const quote = key === 'python' ? 'Python' : key === 'ownership' ? 'theo sát công việc' : 'bằng đại học';
+        jdDemo.replaceChildren(highlight(pair.jd, quote));
+        cvDemo.replaceChildren(highlight(pair.cv, key === 'python' ? 'Python' : key === 'ownership' ? 'theo dõi chất lượng dữ liệu' : 'Chưa tìm thấy'));
+      }));
+      show(0);
+      updateScore();
+    })();
+  </script>
+</body>
+</html>

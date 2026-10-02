@@ -1,0 +1,19 @@
+.theme-select{display:inline-flex;min-width:150px;max-width:100%;vertical-align:middle}
+.theme-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:15px;width:100%;min-height:39px;padding:8px 12px;border:1px solid #dcdcd8;border-radius:11px;background:#fff;color:var(--ink);font-size:12px;font-weight:600;text-align:left;transition:border-color .15s,background .15s,box-shadow .15s}
+.theme-select-trigger:hover,.theme-select-trigger[aria-expanded=true]{border-color:#72726e;background:#fafaf8;box-shadow:0 0 0 2px #f5ff0050}
+.theme-select-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.theme-select-trigger svg{color:#7a7a75;transition:transform .18s}
+.theme-select-trigger svg.rotated{transform:rotate(180deg)}
+.theme-select-menu{position:fixed;z-index:10000;max-height:272px;overflow-y:auto;padding:6px;border:1px solid #e6e6e0;border-radius:13px;background:#fff;box-shadow:0 12px 36px #0002}
+.theme-select-menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:36px;padding:8px 10px;border-radius:8px;font-size:12px;text-align:left;white-space:nowrap}
+.theme-select-menu button:hover,.theme-select-menu button.is-active{background:#f4f4f1}
+.theme-select-menu button.is-selected{background:#191919;color:#fff;font-weight:700}
+.theme-select-menu button.is-selected:hover,.theme-select-menu button.is-selected.is-active{background:#31312e}
+.theme-select-menu button svg{color:var(--yellow)}
+.theme-select-menu button:disabled{color:#aaa}
+.field .theme-select{width:100%}
+.job-selector .theme-select{min-width:185px;max-width:260px}
+.list-toolbar .theme-select{min-width:150px}
+.job-card footer .theme-select{min-width:115px;max-width:130px;margin-left:auto}
+.job-card footer .theme-select-trigger{min-height:35px;padding:6px 9px;font-size:10px}
+@media(max-width:700px){.theme-select-menu{max-width:calc(100vw - 20px)}.list-toolbar .theme-select{flex:1}.job-selector .theme-select{min-width:150px}}

@@ -55,6 +55,19 @@ JD_SIGNALS: dict[str, int] = {
     "employment type": 2,
 }
 
+# CV and JD can both mention experience, education, projects and skills.
+# Section titles are stronger evidence of the document's purpose than those
+# words appearing anywhere in the body of a long job description.
+JD_SECTION_HEADINGS: dict[str, int] = {
+    "mục tiêu công việc": 4,
+    "trách nhiệm chính": 4,
+    "yêu cầu năng lực": 4,
+    "quyền lợi": 3,
+    "phúc lợi": 3,
+    "job responsibilities": 4,
+    "job requirements": 4,
+}
+
 
 def classify_document(text: str) -> DocumentClassification:
     """Phân loại nhanh CV/JD/OTHER bằng rule, chưa sử dụng LLM.
@@ -76,6 +89,9 @@ def classify_document(text: str) -> DocumentClassification:
 
     cv_score, cv_matches = _score_signals(normalized_text, CV_SIGNALS)
     jd_score, jd_matches = _score_signals(normalized_text, JD_SIGNALS)
+    heading_score, heading_matches = _score_jd_headings(text)
+    jd_score += heading_score
+    jd_matches.extend(heading_matches)
     highest_score = max(cv_score, jd_score)
     score_difference = abs(cv_score - jd_score)
 
@@ -125,3 +141,13 @@ def _score_signals(text: str, signals: dict[str, int]) -> tuple[int, list[str]]:
     matches = [phrase for phrase in signals if phrase in text]
     score = sum(signals[phrase] for phrase in matches)
     return score, matches
+
+
+def _score_jd_headings(text: str) -> tuple[int, list[str]]:
+    headings = set()
+    for line in text.splitlines():
+        heading = re.sub(r"^\s*(?:\d+[.)]|[ivx]+[.)])\s*", "", line.casefold()).strip()
+        for phrase in JD_SECTION_HEADINGS:
+            if heading.startswith(phrase) and (len(heading) == len(phrase) or not heading[len(phrase)].isalpha()):
+                headings.add(phrase)
+    return sum(JD_SECTION_HEADINGS[phrase] for phrase in headings), sorted(headings)

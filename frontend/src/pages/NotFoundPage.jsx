@@ -1,0 +1,2 @@
+import { Brand, LinkButton } from '../components/ui/Primitives.jsx';
+export default function NotFoundPage() { return <main className="not-found"><Brand /><span className="eyebrow">404</span><h1>Trang này chưa có.</h1><p>Quay về trang chủ hoặc tiếp tục trong workspace của bạn.</p><div className="hero-actions"><LinkButton to="/">Trang chủ</LinkButton><LinkButton to="/dashboard" variant="outline">Vào workspace</LinkButton></div></main>; }

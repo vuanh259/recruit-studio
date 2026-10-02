@@ -1,0 +1,191 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { api } from '../services/api.js';
+import { candidateStatus } from '../utils/candidateStatus.js';
+
+import { useAuth } from './AuthContext.jsx';
+
+const WorkspaceContext = createContext(null);
+
+export function WorkspaceProvider({ children }) {
+  const { user } = useAuth();
+  const connected = Boolean(user);
+  const [liveJobs, setLiveJobs] = useState([]);
+  const [liveCandidates, setLiveCandidates] = useState([]);
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(location.search).get('jd') || '');
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const refresh = useCallback(() => setRevision(value => value + 1), []);
+  const jobs = liveJobs;
+  const job = jobs.find(item => item.id === selectedId) || jobs[0] || null;
+  const candidates = liveCandidates;
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(''), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!connected) {
+      setLiveJobs([]);
+      setLiveCandidates([]);
+      setLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    api.jobs(controller.signal)
+      .then(rows => {
+        setLiveJobs(rows);
+        setSelectedId(current => rows.some(item => item.id === current) ? current : rows[0]?.id || '');
+      })
+      .catch(err => { if (!controller.signal.aborted) setError(err.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [connected, revision]);
+
+  useEffect(() => {
+    if (!connected || !job?.id) {
+      setLiveCandidates([]);
+      return undefined;
+    }
+    const controller = new AbortController();
+    setLiveCandidates([]);
+    setLoading(true);
+    api.candidates(job.id, controller.signal)
+      .then(setLiveCandidates)
+      .catch(err => { if (!controller.signal.aborted) setError(err.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [connected, job?.id, revision]);
+
+  async function saveJob(payload, id) {
+    const result = await api.saveJob(payload, id);
+    setSelectedId(result.id);
+    refresh();
+    setNotice(id ? 'Đã cập nhật JD.' : 'Đã tạo đợt tuyển mới.');
+    return result;
+  }
+
+  async function uploadJob(title, file) {
+    const form = new FormData();
+    form.append('title', title);
+    form.append('file', file);
+    const result = await api.uploadJob(form);
+    setSelectedId(result.id);
+    refresh();
+    setNotice('Đã tạo JD từ tệp.');
+    return result;
+  }
+
+  async function changeJobStatus(id, status) {
+    await api.jobStatus(id, status);
+    refresh();
+    setNotice('Đã cập nhật trạng thái đợt tuyển.');
+  }
+
+  async function deleteJob(id) {
+    await api.deleteJob(id);
+    if (selectedId === id) setSelectedId('');
+    refresh();
+    setNotice('Đã xóa JD.');
+  }
+
+  async function loadCriteria() {
+    if (!job) return { confirmed: false, criteria: {} };
+    return api.criteria(job.id);
+  }
+
+  async function analyze() {
+    if (!job) throw new Error('Chọn JD trước khi phân tích.');
+    return api.analyze(job.id);
+  }
+
+  async function confirmCriteria(criteria, weights) {
+    await api.weights(job.id, weights);
+    await api.confirmCriteria(job.id, criteria);
+    refresh();
+    setNotice('Đã xác nhận tiêu chí và trọng số.');
+  }
+
+  async function decision(candidate, status, reason) {
+    const result = await api.decision(candidate.application_id, status, reason);
+    setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
+      ? { ...row, recruiter_status: result.new_status } : row));
+    const countField = { PENDING: 'pending_count', SHORTLIST: 'approved_count', REJECT: 'rejected_count' };
+    const previous = countField[candidateStatus(result.old_status)];
+    const next = countField[candidateStatus(result.new_status)];
+    if (previous !== next) setLiveJobs(rows => rows.map(row => row.id === candidate.job_id ? {
+      ...row,
+      [previous]: Math.max(0, (row[previous] || 0) - 1),
+      [next]: (row[next] || 0) + 1,
+    } : row));
+    setNotice('Đã lưu quyết định của recruiter.');
+    return result;
+  }
+
+  async function detail(candidate) {
+    return api.detail(candidate.application_id);
+  }
+
+  async function review(candidate, criterion, reviewValue, note) {
+    const result = await api.review(candidate.application_id, criterion.key, reviewValue, note);
+    setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
+      ? { ...row, adjusted_score: result.adjusted_score } : row));
+    setNotice('Đã lưu kiểm định bằng chứng.');
+    return result;
+  }
+
+  async function uploadResume(entry, signal) {
+    if (entry.source === 'drive') {
+      return api.importDrive({ url: entry.url, job_id: job.id }, signal);
+    }
+    const form = new FormData();
+    form.append('file', entry.file);
+    form.append('job_id', job.id);
+    return api.upload(form, signal);
+  }
+
+  async function screen(candidate, key) {
+    const result = await api.pipeline(candidate.application_id, key);
+    if (result.status !== 'COMPLETED') throw new Error('Pipeline chưa hoàn tất. Vui lòng kiểm tra lại hồ sơ.');
+    return result;
+  }
+
+  function updateInterviewScore(applicationId, questions) {
+    const answered = questions.filter(question => question.score != null);
+    const average = answered.length
+      ? answered.reduce((total, question) => total + question.score, 0) / answered.length : null;
+    setLiveCandidates(rows => rows.map(row => row.application_id === applicationId ? {
+      ...row,
+      interview_score: average,
+      interview_status: answered.length === 0 ? null : answered.length === questions.length ? 'completed' : 'in_progress',
+    } : row));
+  }
+
+  async function attachResume(row) {
+    if (!job || job.status !== 'OPEN') throw new Error('Chọn đợt tuyển đang mở trước khi thêm hồ sơ.');
+    await api.attach(job.id, row.resume_id);
+    refresh();
+    setNotice('Đã thêm hồ sơ vào đợt tuyển.');
+  }
+
+  const value = {
+    connected, jobs, job, candidates, selectedId: job?.id || '', selectJob: setSelectedId,
+    loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
+    setSettingsOpen, saveJob, uploadJob, changeJobStatus, deleteJob,
+    loadCriteria, analyze, confirmCriteria, decision, detail, review, uploadResume,
+    screen, attachResume, updateInterviewScore,
+  };
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+}
+
+export function useWorkspace() {
+  const value = useContext(WorkspaceContext);
+  if (!value) throw new Error('WorkspaceProvider is missing.');
+  return value;
+}

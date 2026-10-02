@@ -1,9 +1,30 @@
 from collections.abc import Generator
 
 from fastapi import HTTPException
-from psycopg2 import Error, OperationalError
+from psycopg2 import Error, OperationalError, sql
 
 from src.core.config import settings
+
+
+class WorkspaceNotReadyError(RuntimeError):
+    pass
+
+
+def select_workspace(conn, schema=None, *, require_ready=True):
+    """Never fall back to public tables belonging to a different application."""
+    schema = schema or settings.DATABASE_SCHEMA
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regnamespace(%s)", (schema,))
+        if cur.fetchone()[0] is None:
+            raise WorkspaceNotReadyError("Workspace chưa được khởi tạo. Chạy python -m scripts.migrate trước.")
+        cur.execute(sql.SQL("SET search_path TO {}, pg_catalog").format(sql.Identifier(schema)))
+        if require_ready:
+            cur.execute("SELECT to_regclass(%s)", (f"{schema}.schema_migrations",))
+            if cur.fetchone()[0] is None:
+                raise WorkspaceNotReadyError("Workspace chưa được khởi tạo. Chạy python -m scripts.migrate trước.")
+            cur.execute("SELECT 1 FROM schema_migrations WHERE name='009_account_auth.sql'")
+            if cur.fetchone() is None:
+                raise WorkspaceNotReadyError("Workspace chưa cập nhật tài khoản. Chạy python -m scripts.migrate trước.")
 
 
 def get_db() -> Generator:
@@ -17,7 +38,10 @@ def get_db() -> Generator:
         raise HTTPException(503, "Database is unavailable") from exc
     try:
         with conn:
+            select_workspace(conn)
             yield conn
+    except WorkspaceNotReadyError as exc:
+        raise HTTPException(503, str(exc)) from exc
     except Error as exc:
         raise HTTPException(503, "Database operation failed; check migrations and server logs") from exc
     finally:

@@ -1,0 +1,59 @@
+const TOKEN_KEY = 'recruit-studio-session';
+export const getToken = () => { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
+export const setToken = value => value ? sessionStorage.setItem(TOKEN_KEY, value.trim()) : sessionStorage.removeItem(TOKEN_KEY);
+export async function request(path, { method = 'GET', body, headers = {}, signal } = {}) {
+  const token = getToken();
+  const isForm = body instanceof FormData;
+  const response = await fetch(`/api/v1${path}`, {
+    method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}), ...headers },
+    body: body == null ? undefined : isForm ? body : JSON.stringify(body),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(method === 'GET' ? 30000 : 180000)]) : AbortSignal.timeout(method === 'GET' ? 30000 : 180000),
+  });
+  const payload = response.status === 204 ? null : response.headers.get('content-type')?.includes('application/json') ? await response.json() : await response.text();
+  if (!response.ok) {
+    if ((response.status === 401 || (response.status === 403 && path === '/auth/me')) && !['/auth/login', '/auth/register'].includes(path)) window.dispatchEvent(new Event('auth-expired'));
+    const detail = payload?.detail ?? payload;
+    const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map(item => item.msg).join(' · ') : detail?.message || `Yêu cầu thất bại (${response.status}).`;
+    const error = new Error(message); error.status = response.status; throw error;
+  }
+  return payload;
+}
+export const api = {
+  jobs: signal => request('/jobs', { signal }),
+  saveJob: (job, id) => request(id ? `/jobs/${id}` : '/jobs', { method: id ? 'PUT' : 'POST', body: job }),
+  uploadJob: form => request('/jobs/upload', { method: 'POST', body: form }),
+  jobStatus: (id, status) => request(`/jobs/${id}/status`, { method: 'PATCH', body: { status } }),
+  deleteJob: id => request(`/jobs/${id}`, { method: 'DELETE' }),
+  candidates: (id, signal) => request(`/jobs/${id}/candidates`, { signal }),
+  results: signal => request('/results/applications', { signal }),
+  analyze: id => request(`/jobs/${id}/analyze`, { method: 'POST' }),
+  criteria: id => request(`/jobs/${id}/criteria`),
+  confirmCriteria: (id, body) => request(`/jobs/${id}/criteria`, { method: 'POST', body }),
+  weights: (id, body) => request(`/jobs/${id}/weights`, { method: 'PUT', body }),
+  upload: (form, signal) => request('/resumes/upload', { method: 'POST', body: form, signal }),
+  importDrive: (body, signal) => request('/resumes/import-drive', { method: 'POST', body, signal }),
+  checkResumes: body => request('/resumes/check', { method: 'POST', body }),
+  resumeBlob: async driveId => {
+    const response = await fetch(`/api/v1/resumes/stream/${encodeURIComponent(driveId)}`, {
+      headers: { Authorization: `Bearer ${getToken()}` }, signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw new Error(`Không mở được CV gốc (${response.status}).`);
+    return response.blob();
+  },
+  // Document-search vectors are optional; skill matching generates its own vectors.
+  pipeline: (id, key) => request(`/applications/${id}/pipeline`, { method: 'POST', headers: { 'Idempotency-Key': key }, body: { embed: false, use_embeddings: true, enhance_with_llm: true } }),
+  detail: id => request(`/applications/${id}/screening`),
+  review: (id, key, review, note) => request(`/applications/${id}/criteria/${encodeURIComponent(key)}/review`, { method: 'POST', body: { review, note } }),
+  decision: (id, status, reason) => request(`/applications/${id}/decision`, { method: 'POST', body: { status, reason, reason_category: status === 'REJECT' ? 'OTHER' : null } }),
+  interviews: id => request(`/applications/${id}/interviews`),
+  generateInterviews: id => request(`/applications/${id}/interviews/generate`, { method: 'POST' }),
+  refreshInterviews: id => request(`/applications/${id}/interviews/refresh`, { method: 'POST' }),
+  scoreInterview: (id, score, notes) => request(`/interviews/${id}/score`, { method: 'PUT', body: { score, notes } }),
+  variant: id => request(`/interviews/${id}/variant`, { method: 'POST' }),
+  scorecard: id => request(`/applications/${id}/scorecard`),
+  analytics: (id, signal) => request(`/analytics/campaign/${id}`, { signal }),
+  library: (offset = 0, signal) => request(`/resumes/library?limit=100&offset=${offset}`, { signal }),
+  pool: signal => request('/talent-pool', { signal }),
+  recommendations: (id, signal) => request(`/jds/${id}/recommendations`, { signal }),
+  attach: (id, resume_id) => request(`/jobs/${id}/applications`, { method: 'POST', body: { resume_id } }),
+};

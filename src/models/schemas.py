@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from src.models.jd import BehavioralRequirement
+
 
 # --- Chat & Agent Models ---
 class ChatRequest(BaseModel):
@@ -19,10 +21,18 @@ class ChatResponse(BaseModel):
 class WeightsConfig(BaseModel):
     """Khung trọng số linh hoạt tương thích với Step 2 trong Frontend."""
 
-    required_skills: float = Field(0.40, ge=0.0, le=1.0, description="Kỹ năng bắt buộc (Required Skills)")
-    relevant_experience: float = Field(0.30, ge=0.0, le=1.0, description="Kinh nghiệm liên quan (Relevant Experience)")
-    education: float = Field(0.15, ge=0.0, le=1.0, description="Học vấn & Chứng chỉ (Education / Cert)")
-    preferred_projects: float = Field(0.15, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án (Preferred / Projects)")
+    required_skills: float = Field(0.4, ge=0.0, le=1.0, description="Kỹ năng bắt buộc")
+    relevant_experience: float = Field(0.3, ge=0.0, le=1.0, description="Kinh nghiệm liên quan")
+    education: float = Field(0.15, ge=0.0, le=1.0, description="Học vấn & Chứng chỉ")
+    preferred_projects: float = Field(0.15, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án")
+    behavioral_competencies: float = Field(0.0, ge=0.0, le=1.0, description="Giữ để tương thích với dữ liệu cũ; không chấm từ CV")
+
+    @model_validator(mode="before")
+    @classmethod
+    def keep_legacy_weights_compatible(cls, value):
+        if isinstance(value, dict) and value and "behavioral_competencies" not in value:
+            value = {**value, "behavioral_competencies": 0.0}
+        return value
 
     @model_validator(mode="after")
     def total_is_one(self):
@@ -73,6 +83,7 @@ class JDAnalysisResponse(BaseModel):
     required_skills: list[str]
     preferred_skills: list[str]
     experience_years: str
+    education_requirements: list[str] = Field(default_factory=list)
     responsibilities: list[str]
     suggested_weights: WeightsConfig
     criteria_count: int
@@ -81,6 +92,7 @@ class JDAnalysisResponse(BaseModel):
 # --- Candidate & Application Pipeline Models ---
 class ApplicationListItemResponse(BaseModel):
     application_id: UUID
+    screening_result_id: UUID | None = None
     resume_id: UUID | None = None
     candidate_id: UUID
     candidate_name: str
@@ -89,10 +101,12 @@ class ApplicationListItemResponse(BaseModel):
     job_title: str
     cv_version: int
     fit_score: float | None
+    scoring_version: str | None = None
     adjusted_score: float | None = None
     match_tier: str  # tier-high, tier-potential, tier-low
-    recruiter_status: str  # PENDING, REVIEW, SHORTLIST, REJECT, HIRED, WITHDRAWN
+    recruiter_status: str  # Existing records may retain legacy statuses.
     drive_file_id: str | None = None
+    file_name: str | None = None
     interview_status: str | None = None  # None, "in_progress", "completed"
     interview_score: float | None = None
     applied_at: datetime
@@ -101,7 +115,7 @@ class ApplicationListItemResponse(BaseModel):
 class RecruiterDecisionRequest(BaseModel):
     """Quyết định trạng thái ứng viên từ Recruiter."""
 
-    status: Literal["PENDING", "REVIEW", "SHORTLIST", "REJECT", "HIRED", "WITHDRAWN"]
+    status: Literal["PENDING", "SHORTLIST", "REJECT"]
     reason: str = Field(..., min_length=1, description="Lý do đưa ra quyết định")
     reason_category: (
         Literal[
@@ -142,6 +156,8 @@ class CriterionEvidence(BaseModel):
     locator: str | None = None
     recruiter_review: str | None = None  # None, "accepted", "rejected"
     review_note: str | None = None
+    explanation: str | None = None
+    evidence: list[dict] = Field(default_factory=list)
 
 
 class ScreeningDetailResponse(BaseModel):
@@ -163,6 +179,13 @@ class ScreeningDetailResponse(BaseModel):
     gaps: list[str]
     strengths: list[str]
     history_note: str | None = None
+    explanation: str | None = None
+    recommendation: str | None = None
+    required_skills_coverage: float | None = None
+    skill_assessments: list[dict] = Field(default_factory=list)
+    seniority_level: str | None = None
+    behavioral_coverage: float | None = None
+    overall_narrative: str | None = None
 
 
 class CriterionReviewRequest(BaseModel):
@@ -300,15 +323,22 @@ class ConfirmedCriteria(BaseModel):
     preferred_skills: list[str] = Field(default_factory=list, max_length=100)
     experience_requirements: list[str] = Field(default_factory=list, max_length=100)
     education_requirements: list[str] = Field(default_factory=list, max_length=100)
+    seniority_level: Literal["intern", "junior", "middle", "senior"] | None = None
+    behavioral_requirements: list[BehavioralRequirement] = Field(default_factory=list, max_length=10)
 
     @model_validator(mode="after")
     def validate_criteria(self):
-        for key, values in self.model_dump().items():
+        for key in ("required_skills", "preferred_skills", "experience_requirements", "education_requirements"):
+            values = getattr(self, key)
             if any(not value.strip() or len(value) > 500 for value in values):
                 raise ValueError("Criteria must be nonempty and at most 500 characters")
             setattr(self, key, list(dict.fromkeys(value.strip() for value in values)))
-        if not any(self.model_dump().values()):
+        if not any(getattr(self, key) for key in ("required_skills", "preferred_skills", "experience_requirements", "education_requirements", "behavioral_requirements")):
             raise ValueError("At least one confirmed criterion is required")
+        if not any(getattr(self, key) for key in ("required_skills", "preferred_skills", "experience_requirements", "education_requirements")):
+            raise ValueError("At least one skill, experience, or education criterion is required for scoring")
+        if self.behavioral_requirements and not self.seniority_level:
+            raise ValueError("A seniority level is required for behavioral criteria")
         return self
 
 

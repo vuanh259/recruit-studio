@@ -2,10 +2,22 @@ import pytest
 
 from src.models.common import SourceEvidence
 from src.models.cv import CVSkill, Education, PersonalInfo, ProjectExperience, StructuredCV, WorkExperience
-from src.models.jd import EducationRequirement, ExperienceRequirement, SkillRequirement, StructuredJD
-from src.models.matching import MatchAnalysisRequest, MatchMethod, RankingCandidate
+from src.models.jd import (
+    BehavioralRequirement,
+    EducationRequirement,
+    ExperienceRequirement,
+    SkillRequirement,
+    StructuredJD,
+)
+from src.models.matching import BehavioralRubricAssessment, MatchAnalysisRequest, MatchMethod, RankingCandidate
 from src.services.match_analysis_pipeline import run_match_analysis
-from src.services.matching_service import MatchingInputError, SemanticOverride, analyze_match, rank_candidates
+from src.services.matching_service import (
+    MatchingInputError,
+    SemanticOverride,
+    analyze_match,
+    apply_behavioral_assessments,
+    rank_candidates,
+)
 
 
 def make_cv(
@@ -65,7 +77,7 @@ def test_experience_and_preferred_skill_use_configured_weights():
 
     result = analyze_match(cv, jd)
 
-    assert result.fit_score == pytest.approx(86.11, abs=0.01)
+    assert result.fit_score == pytest.approx(82.35, abs=0.01)
     experience = next(item for item in result.criteria if item.key == "relevant_experience")
     assert experience.score == 50.0
     assert "2 năm" in experience.explanation
@@ -145,7 +157,7 @@ class FakeEmbeddingMatcher:
 
 
 class FakeLLMAnalyzer:
-    async def enhance(self, result, cv, jd):
+    async def enhance(self, result, cv, jd, weights):
         return result.model_copy(update={"explanation": "LLM explanation grounded in supplied evidence."})
 
 
@@ -166,3 +178,71 @@ async def test_async_pipeline_connects_embeddings_and_llm():
 
     assert result.skill_assessments[0].similarity == 0.91
     assert result.explanation.startswith("LLM explanation")
+
+
+@pytest.mark.asyncio
+async def test_exact_and_alias_matches_skip_embedding_request():
+    class UnusedMatcher:
+        async def best_matches(self, requirements, candidate_skills, threshold):
+            raise AssertionError("All skills already match directly")
+
+    request = MatchAnalysisRequest(
+        cv=make_cv(skills=[CVSkill(name="Python"), CVSkill(name="Postgres")]),
+        jd=StructuredJD(required_skills=[SkillRequirement(name="Python"), SkillRequirement(name="PostgreSQL")]),
+        use_embeddings=True,
+        enhance_with_llm=False,
+    )
+    result = await run_match_analysis(request, embedding_matcher=UnusedMatcher())
+    assert [item.method for item in result.skill_assessments] == [MatchMethod.EXACT, MatchMethod.ALIAS]
+
+
+@pytest.mark.asyncio
+async def test_skill_embeddings_are_reused_across_candidates(monkeypatch):
+    import src.services.semantic_matching as semantic_matching
+
+    class FakeEmbeddings:
+        def __init__(self):
+            self.calls = []
+
+        async def aembed_documents(self, values):
+            self.calls.append(list(values))
+            return [[1.0, 0.0] if value == 'Data orchestration' else [0.9, 0.1] for value in values]
+
+    fake = FakeEmbeddings()
+    semantic_matching._vector_cache.clear()
+    monkeypatch.setattr(semantic_matching, 'get_embeddings', lambda: fake)
+    first = semantic_matching.EmbeddingSkillMatcher()
+    second = semantic_matching.EmbeddingSkillMatcher()
+
+    await first.best_matches(['Data orchestration'], ['Airflow'], 0.76)
+    await second.best_matches(['Data orchestration'], ['Airflow', 'Prefect'], 0.76)
+
+    assert fake.calls == [['Data orchestration', 'Airflow'], ['Prefect']]
+    semantic_matching._vector_cache.clear()
+
+
+def test_senior_behavioral_signal_does_not_change_cv_score():
+    cv = make_cv(skills=[CVSkill(name="Python")])
+    jd = StructuredJD(
+        seniority_level="senior",
+        required_skills=[SkillRequirement(name="Python")],
+        behavioral_requirements=[BehavioralRequirement(
+            key="mentoring", label="Phát triển người khác",
+            expectation="Hướng dẫn đồng nghiệp và chia sẻ kiến thức.",
+        )],
+    )
+    technical = analyze_match(cv, jd)
+    cited = BehavioralRubricAssessment(
+        key="mentoring", score=10,
+        explanation="CV nhắc tới mentoring.",
+        evidence=[SourceEvidence(text="Hướng dẫn đồng nghiệp xây pipeline.")],
+    )
+
+    assessed = apply_behavioral_assessments(technical, jd, MatchAnalysisRequest(cv=cv, jd=jd).weights, [cited])
+
+    assert assessed.fit_score == technical.fit_score
+    assert assessed.match_tier == technical.match_tier
+    assert assessed.behavioral_coverage == 100
+    assert assessed.criteria[-1].weight == 0
+    assert assessed.criteria[-1].state == "unknown"
+    assert "cần xác minh" in assessed.gaps[-1]

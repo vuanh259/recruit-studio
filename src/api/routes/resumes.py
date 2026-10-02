@@ -8,10 +8,12 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 from psycopg2 import IntegrityError
 from starlette.datastructures import Headers
 
 from src.core.database import get_db
+from src.services.db_utils import rows
 from src.models.schemas import DriveResumeImport
 from src.services.document_processing import process_resume
 from src.services.drive_import import fetch_drive_document
@@ -23,6 +25,11 @@ logger = logging.getLogger(__name__)
 MAX_BYTES = 10 * 1024 * 1024
 PDF_MIME = "application/pdf"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+class ResumeHashCheck(BaseModel):
+    job_id: UUID
+    hashes: list[str]
 
 
 def validate_document(file: UploadFile) -> tuple[bytes, str, str]:
@@ -134,15 +141,27 @@ def upload_cv(
                 raise HTTPException(404, "Job does not exist")
             if job[0] != "OPEN":
                 raise HTTPException(409, "Job is not open for applications")
+            # Serialize equal-byte uploads so two concurrent requests cannot both
+            # miss the saved CV and send it to external storage.
+            cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (digest,))
+            # Exact bytes identify a stored CV even if the file was renamed or its
+            # contact details cannot be extracted on a later upload.
             cur.execute(
-                "INSERT INTO candidates (id, full_name, email) VALUES (%s, %s, %s) "
-                "ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name RETURNING id",
-                (str(uuid4()), full_name, email),
+                "SELECT c.id FROM candidate_resumes r JOIN candidates c ON c.id = r.candidate_id "
+                "WHERE r.content_sha256 = %s ORDER BY r.created_at, r.id LIMIT 1 FOR UPDATE OF c",
+                (digest,),
             )
+            existing_content = cur.fetchall()
+            if not existing_content:
+                cur.execute(
+                    "INSERT INTO candidates (id, full_name, email) VALUES (%s, %s, %s) "
+                    "ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name RETURNING id",
+                    (str(uuid4()), full_name, email),
+                )
             # Serializes CV version allocation and application creation per candidate.
             # UPSERT holds the candidate row lock until commit, including concurrent
             # first uploads with the same email. The client does not choose identity.
-            candidate_key = str(cur.fetchone()[0])
+            candidate_key = str(existing_content[0][0] if existing_content else cur.fetchone()[0])
             cur.execute(
                 "SELECT a.id, r.id, r.drive_file_id, r.cv_version, r.content_sha256 "
                 "FROM job_applications a JOIN candidate_resumes r ON r.id = a.resume_id "
@@ -152,13 +171,10 @@ def upload_cv(
             application = cur.fetchone()
             if application:
                 cur.execute("UPDATE candidate_resumes SET last_uploaded_at = now() WHERE id = %s", (application[1],))
-                cur.execute(
-                    "UPDATE candidates SET current_resume_id = %s WHERE id = %s",
-                    (application[1], candidate_key),
-                )
+                set_current_resume(cur, candidate_key, application[1], application[3])
                 cur.execute("UPDATE drive_uploads SET state = 'CLEANED' WHERE drive_file_id = %s", (drive_id,))
                 conn.commit()
-                return upload_response(candidate_key, application[:4], reused=True)
+                return upload_response(candidate_key, application[:4], reused=True, already_applied=True)
             cur.execute(
                 "SELECT id, drive_file_id, cv_version FROM candidate_resumes "
                 "WHERE candidate_id = %s AND content_sha256 = %s",
@@ -186,10 +202,7 @@ def upload_cv(
                 (candidate_key, resume[0], job_key),
             )
             application_id = cur.fetchone()[0]
-            cur.execute(
-                "UPDATE candidates SET current_resume_id = %s WHERE id = %s",
-                (resume[0], candidate_key),
-            )
+            set_current_resume(cur, candidate_key, resume[0], resume[2])
             cur.execute(
                 "UPDATE drive_uploads SET state = %s WHERE drive_file_id = %s",
                 ("CLEANED" if reused else "ATTACHED", drive_id),
@@ -212,7 +225,18 @@ def upload_cv(
         raise HTTPException(503, "CV upload failed; please retry") from exc
 
 
-def upload_response(candidate_id, record, *, reused):
+def set_current_resume(cur, candidate_id, resume_id, version):
+    """Reusing an older CV must never move the library pointer backwards."""
+    cur.execute(
+        "UPDATE candidates SET current_resume_id = %s WHERE id = %s AND "
+        "(current_resume_id IS NULL OR EXISTS ("
+        "SELECT 1 FROM candidate_resumes current WHERE current.id = candidates.current_resume_id "
+        "AND current.cv_version <= %s))",
+        (resume_id, candidate_id, version),
+    )
+
+
+def upload_response(candidate_id, record, *, reused, already_applied=False):
     application_id, resume_id, drive_file_id, version = record
     return {
         "status": "SUCCESS",
@@ -222,7 +246,35 @@ def upload_response(candidate_id, record, *, reused):
         "drive_file_id": drive_file_id,
         "cv_version": version,
         "reused": reused,
+        "already_applied": already_applied,
     }
+
+
+@router.post("/check")
+def check_stored_cvs(payload: ResumeHashCheck, conn=Depends(get_db, scope="function")):
+    """Check selected local files against saved bytes before starting a batch."""
+    hashes = list(dict.fromkeys(payload.hashes))
+    if len(hashes) > 50 or any(not re.fullmatch(r"[0-9a-f]{64}", value) for value in hashes):
+        raise HTTPException(422, "Check at most 50 valid SHA-256 hashes")
+    if not hashes:
+        return {"items": []}
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT DISTINCT ON (r.content_sha256) r.content_sha256, r.id, r.file_name, "
+            "r.cv_version, c.full_name, a.id "
+            "FROM candidate_resumes r JOIN candidates c ON c.id = r.candidate_id "
+            "LEFT JOIN LATERAL (SELECT id FROM job_applications "
+            "WHERE resume_id = r.id AND job_id = %s ORDER BY created_at DESC LIMIT 1) a ON true "
+            "WHERE r.content_sha256 = ANY(%s) "
+            "ORDER BY r.content_sha256, r.created_at, r.id",
+            (str(payload.job_id), hashes),
+        )
+        return {"items": [
+            {"hash": row[0], "resume_id": str(row[1]), "file_name": row[2],
+             "cv_version": row[3], "candidate_name": row[4],
+             "application_id": str(row[5]) if row[5] else None}
+            for row in cur.fetchall()
+        ]}
 
 
 @router.get("/stream/{drive_file_id}")
@@ -237,7 +289,7 @@ def stream_document(drive_file_id: str, conn=Depends(get_db, scope="function")):
 
 @router.get("/library")
 def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db, scope="function")):
-    """One current CV per candidate; historical versions are excluded."""
+    """One current CV per candidate, with every past application and its original CV."""
     if not 1 <= limit <= 100 or offset < 0:
         raise HTTPException(422, "limit must be 1–100 and offset must be nonnegative")
     with conn.cursor() as cur:
@@ -248,7 +300,46 @@ def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db, scop
             (limit, offset),
         )
         columns = [column[0] for column in cur.description]
-        return {"items": [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]}
+        items = [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]
+    if not items:
+        return {"items": []}
+    applications = rows(
+        conn,
+        """
+        SELECT a.candidate_id,a.id AS application_id,a.job_id,j.title AS job_title,
+               a.recruiter_status,a.created_at AS applied_at,
+               r.id AS resume_id,r.drive_file_id,r.file_name,r.cv_version,
+               s.id AS screening_result_id,s.fit_score,d.reason AS decision_reason,
+               rj.reason AS rejection_reason,
+               (a.recruiter_status='REJECT' OR rj.reason IS NOT NULL) AS ever_rejected
+        FROM job_applications a
+        JOIN jobs j ON j.id=a.job_id
+        JOIN candidate_resumes r ON r.id=a.resume_id
+        LEFT JOIN LATERAL (
+            SELECT id,fit_score FROM screening_results
+            WHERE application_id=a.id AND status='COMPLETED'
+            ORDER BY created_at DESC,id DESC LIMIT 1
+        ) s ON true
+        LEFT JOIN LATERAL (
+            SELECT reason FROM application_status_history
+            WHERE application_id=a.id ORDER BY created_at DESC,id DESC LIMIT 1
+        ) d ON true
+        LEFT JOIN LATERAL (
+            SELECT reason FROM application_status_history
+            WHERE application_id=a.id AND new_status='REJECT'
+            ORDER BY created_at DESC,id DESC LIMIT 1
+        ) rj ON true
+        WHERE a.candidate_id = ANY(%s::uuid[])
+        ORDER BY a.created_at DESC,a.id DESC
+        """,
+        ([item["candidate_id"] for item in items],),
+    )
+    by_candidate = {item["candidate_id"]: [] for item in items}
+    for application in applications:
+        by_candidate[application.pop("candidate_id")].append(application)
+    for item in items:
+        item["applications"] = by_candidate[item["candidate_id"]]
+    return {"items": items}
 
 
 @router.post("/{resume_id}/process")

@@ -21,7 +21,7 @@ from src.models.matching import (
 )
 from src.services.text_normalizer import normalize_skill_name
 
-SCORING_VERSION = "hybrid-fit-v1"
+SCORING_VERSION = "hybrid-fit-v3-cv-evidence"
 
 
 class MatchingInputError(ValueError):
@@ -216,7 +216,42 @@ def analyze_match(
         gaps=gaps,
         explanation=_overall_explanation(fit_score, criteria, required),
         interview_questions=questions,
+        seniority_level=jd.seniority_level,
     )
+
+
+def apply_behavioral_assessments(result, jd, weights, judgments):
+    """Keep level competencies as interview prompts, outside the CV Fit Score."""
+    if not jd.behavioral_requirements:
+        return result
+    by_key = {item.key: item for item in judgments}
+    criteria = list(result.criteria)
+    supported = []
+    for requirement in jd.behavioral_requirements:
+        judgment = by_key.get(requirement.key)
+        evidence = judgment.evidence if judgment else []
+        if evidence:
+            supported.append(requirement)
+        criteria.append(CriterionAssessment(
+            key=f"behavior:{requirement.key}", label=requirement.label, category="behavior",
+            weight=0, score=0, state="unknown",
+            explanation=(
+                f"CV có dấu hiệu liên quan; cần hỏi về hành động, phạm vi và kết quả để xác minh mức {jd.seniority_level or 'yêu cầu'}. "
+                f"Kỳ vọng: {requirement.expectation}"
+                if evidence else f"CV chưa đủ thông tin để đánh giá; cần xác minh khi phỏng vấn. Kỳ vọng: {requirement.expectation}"
+            ),
+            evidence=evidence,
+        ))
+    coverage = round(len(supported) / len(jd.behavioral_requirements) * 100, 2)
+    gaps = [*result.gaps, *[f"{item.label}: cần xác minh trong phỏng vấn" for item in jd.behavioral_requirements]][:8]
+    return result.model_copy(update={
+        "criteria": criteria,
+        "seniority_level": jd.seniority_level,
+        "behavioral_coverage": coverage,
+        "behavioral_assessments": [*judgments],
+        "gaps": gaps,
+        "interview_questions": build_interview_questions(gaps, result.strengths),
+    })
 
 
 def rank_candidates(

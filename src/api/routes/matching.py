@@ -1,24 +1,30 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 
 from src.core.database import get_db
 from src.models.matching import (
+    ApplicationPipelineRequest,
     MatchAnalysisRequest,
     MatchAnalysisResponse,
+    MatchWeights,
     PersistedMatchResponse,
     PersistMatchRequest,
     RankedCandidate,
     RankingRequest,
 )
+from src.services.application_pipeline import run_application_pipeline
+from src.services.ai_provider import AIProviderConfigurationError
+from src.services.document_processing_pipeline import DocumentProcessingError
 from src.services.llm_match_analyzer import LLMAnalysisError
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.matching_persistence import (
     ApplicationNotFoundError,
     ParsedDocumentNotReadyError,
-    run_and_persist_application_match,
+    ScreeningRunConflictError,
+    run_and_persist_application_match_ai,
 )
-from src.services.matching_service import MatchingInputError, rank_candidates
+from src.services.matching_service import MatchingInputError, analyze_match, apply_behavioral_assessments
 from src.services.semantic_matching import EmbeddingConfigurationError
 
 router = APIRouter(tags=["Matching & AI Analysis"])
@@ -31,7 +37,7 @@ async def analyze_cv_against_jd(payload: MatchAnalysisRequest):
         return await run_match_analysis(payload)
     except MatchingInputError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except (EmbeddingConfigurationError, LLMAnalysisError) as exc:
+    except (AIProviderConfigurationError, EmbeddingConfigurationError, LLMAnalysisError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
@@ -39,12 +45,16 @@ async def analyze_cv_against_jd(payload: MatchAnalysisRequest):
 def rank_cv_candidates(payload: RankingRequest):
     """Rank up to 100 parsed CVs with deterministic, reproducible scoring."""
     try:
-        return rank_candidates(
-            payload.candidates,
-            payload.jd,
-            weights=payload.weights,
-            semantic_threshold=payload.semantic_threshold,
-        )
+        weights = payload.weights or MatchWeights()
+        ranked = []
+        for candidate in payload.candidates:
+            result = analyze_match(candidate.cv, payload.jd, weights, payload.semantic_threshold)
+            if payload.jd.behavioral_requirements:
+                result = apply_behavioral_assessments(result, payload.jd, weights, [])
+            ranked.append((candidate, result))
+        ranked.sort(key=lambda item: (-item[1].fit_score, -item[1].required_skills_coverage, item[0].candidate_id))
+        return [RankedCandidate(rank=i, candidate_id=candidate.candidate_id, display_name=candidate.display_name, result=result)
+                for i, (candidate, result) in enumerate(ranked, start=1)]
     except MatchingInputError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -54,18 +64,22 @@ def rank_cv_candidates(payload: RankingRequest):
     response_model=PersistedMatchResponse,
     status_code=201,
 )
-def run_application_screening(
+async def run_application_screening(
     application_id: UUID,
     payload: PersistMatchRequest,
+    idempotency_key: UUID | None = Header(None),
     conn=Depends(get_db),
 ):
     """Score the latest parsed snapshots and store an immutable screening run."""
     try:
-        return run_and_persist_application_match(
+        return await run_and_persist_application_match_ai(
             conn,
             application_id,
             weights=payload.weights,
             semantic_threshold=payload.semantic_threshold,
+            use_embeddings=payload.use_embeddings,
+            enhance_with_llm=payload.enhance_with_llm,
+            run_key=idempotency_key,
         )
     except ApplicationNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -73,3 +87,42 @@ def run_application_screening(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except MatchingInputError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ScreeningRunConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (AIProviderConfigurationError, EmbeddingConfigurationError, LLMAnalysisError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/applications/{application_id}/pipeline")
+async def run_connected_application_pipeline(
+    application_id: UUID,
+    payload: ApplicationPipelineRequest,
+    idempotency_key: UUID | None = Header(None),
+    conn=Depends(get_db),
+):
+    """Upload-connected parse, embed, match and persistence workflow."""
+    try:
+        return await run_application_pipeline(
+            conn,
+            application_id,
+            run_key=idempotency_key,
+            embed=payload.embed,
+            use_embeddings=payload.use_embeddings,
+            enhance_with_llm=payload.enhance_with_llm,
+            semantic_threshold=payload.semantic_threshold,
+            force=payload.force,
+        )
+    except ApplicationNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ParsedDocumentNotReadyError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ScreeningRunConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentProcessingError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+    except MatchingInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (AIProviderConfigurationError, EmbeddingConfigurationError, LLMAnalysisError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc

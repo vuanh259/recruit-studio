@@ -273,7 +273,7 @@ async def search_document_knowledge(
     *,
     embedding_client: Any | None = None,
 ) -> RAGSearchResponse:
-    client = embedding_client or _gemini_embeddings()
+    client = embedding_client or _configured_embeddings()
     vector = await client.aembed_query(request.query)
     _validate_vectors([vector], expected_count=1)
     settings = get_settings()
@@ -294,14 +294,14 @@ async def search_document_knowledge(
                         ELSE 'knowledge' END AS source_type,
                    coalesce(dc.structured_cv_id, dc.structured_jd_id, dc.knowledge_id)::text,
                    dc.content, dc.locator,
-                   1 - (ce.embedding <=> %s::vector) AS similarity
+                   1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity
             FROM chunk_embeddings ce
             JOIN embedding_models em ON em.id = ce.model_id
             JOIN document_chunks dc ON dc.id = ce.chunk_id
             WHERE em.name = %s AND em.revision = %s
               AND em.dimensions = %s AND {source_filter}
-              AND 1 - (ce.embedding <=> %s::vector) >= %s
-            ORDER BY ce.embedding <=> %s::vector, dc.id
+              AND 1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) >= %s
+            ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector, dc.id
             LIMIT %s
             """,
                 (
@@ -585,7 +585,7 @@ def _persist_chunks(cur, source_type, source_id, chunks, vectors) -> int:
         cur.execute(
             """
             INSERT INTO chunk_embeddings (chunk_id, model_id, dimensions, embedding)
-            VALUES (%s, %s, %s, %s::vector)
+            VALUES (%s, %s, %s, %s::public.vector)
             """,
             (chunk_id, model_id, dimensions, _vector_literal(vector)),
         )
@@ -593,13 +593,13 @@ def _persist_chunks(cur, source_type, source_id, chunks, vectors) -> int:
 
 
 async def _generate_embeddings(chunks: list[TextChunk], embedding_client):
-    client = embedding_client or _gemini_embeddings()
+    client = embedding_client or _configured_embeddings()
     values = await client.aembed_documents([chunk.content for chunk in chunks])
     dimensions = _validate_vectors(values, expected_count=len(chunks))
     return get_settings().active_embedding_model, dimensions, values
 
 
-def _gemini_embeddings():
+def _configured_embeddings():
     from src.services.embeddings import get_embeddings
 
     try:
@@ -607,7 +607,7 @@ def _gemini_embeddings():
     except RuntimeError as exc:
         raise DocumentProcessingError(
             "EMBEDDING_NOT_CONFIGURED",
-            "GOOGLE_API_KEY is required when embed=true.",
+            "Configure an AI provider API key when embed=true.",
             status_code=503,
         ) from exc
 

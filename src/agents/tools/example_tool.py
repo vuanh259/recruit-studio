@@ -4,6 +4,7 @@ import operator
 from langchain_core.tools import tool
 
 from src.core.config import settings
+from src.core.database import select_workspace
 from src.models.processing import RAGSearchRequest
 from src.services.document_processing_pipeline import answer_document_question
 
@@ -37,6 +38,7 @@ async def search_knowledge(query: str) -> str:
 
     conn = psycopg2.connect(settings.DATABASE_URL)
     try:
+        select_workspace(conn)
         response = await answer_document_question(
             conn,
             RAGSearchRequest(

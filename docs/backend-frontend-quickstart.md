@@ -1,7 +1,8 @@
-# Recruit Studio: chạy backend và nối frontend
+# Recruit Studio: chạy với dịch vụ thật
 
-Backend dùng PostgreSQL/pgvector cho tất cả API nghiệp vụ. Không tự chuyển sang dữ liệu mẫu
-khi mất kết nối. Google Drive lưu file gốc PDF/DOCX. Chưa thay đổi database Neon hiện có.
+Backend dùng PostgreSQL/pgvector và OpenAI cho xử lý ngôn ngữ, embedding và matching. Không có
+mock store, dữ liệu mẫu hoặc fallback AI giả lập. Tệp gốc dùng storage provider cấu hình trong
+`.env` (Supabase hoặc Google Drive). Không thay đổi database cho đến khi chạy migration.
 
 ## 1. Khởi chạy
 
@@ -11,30 +12,31 @@ Cài dependencies trong môi trường Python 3.11+:
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Trong `.env`, cấu hình `DATABASE_URL`, `GDRIVE_KEY_PATH`, `GDRIVE_FOLDER_ID`, `HR_API_TOKEN`,
-`HR_AUTH_SUBJECT=local-hr`, `CORS_ORIGINS=http://localhost:3000,http://localhost:5173`.
-Token phải là chuỗi ngẫu nhiên ít nhất 32 ký tự. Có thể tự tạo bằng `secrets.token_urlsafe(32)`.
-Không ghi token vào source frontend hay commit `.env`.
+Trong `.env`, cấu hình `AI_MODE=live`, `AI_PROVIDER=openai`, `OPENAI_API_KEY`,
+`MODEL_NAME=gpt-4o-mini`, `EMBEDDING_MODEL=text-embedding-3-small`, `DATABASE_URL`, storage,
+`CORS_ORIGINS=http://localhost:3000,http://localhost:5173`.
+Xem [đăng ký, đăng nhập và phân quyền](accounts.md).
 
 ```powershell
-.venv\Scripts\python.exe -m scripts.migrate
-.venv\Scripts\python.exe -m scripts.provision_hr
+.venv\Scripts\python.exe -m scripts.setup_workspace
 .venv\Scripts\python.exe -m uvicorn src.main:app --host 127.0.0.1 --port 8000
 ```
 
-Migration runner chạy 001–005 cho DB mới hoặc chỉ các migration chưa áp dụng cho DB đã có
-`schema_migrations`. Nếu database cũ có schema tự tạo, cần migration chuyển đổi riêng;
-không xóa bảng hay bỏ qua lỗi để chạy baseline trên dữ liệu thật.
+Migration runner chạy các file SQL trong `migrations/` theo thứ tự tên và bỏ qua những
+migration đã được ghi nhận trong `schema_migrations`. Migration
+`008_behavioral_competency_weights.sql` thêm trọng số năng lực hành vi và cập nhật trọng số
+của các job cũ chưa có nhóm này; kiểm tra thay đổi đó trước khi chạy trên database đang dùng.
+Nếu database có schema tự tạo, cần migration chuyển đổi riêng; không xóa bảng hay bỏ qua lỗi
+để chạy baseline trên dữ liệu thật.
 
-- Swagger: `http://127.0.0.1:8000/docs` → Authorize → nhập HR token.
+- Swagger: `http://127.0.0.1:8000/docs` → Authorize → nhập session token trả về từ API login.
 - OpenAPI: `http://127.0.0.1:8000/openapi.json`.
 - Base URL: `http://127.0.0.1:8000/api/v1`.
-- Header cho mọi API nghiệp vụ: `Authorization: Bearer <HR_API_TOKEN>`.
+- Header cho mọi API nghiệp vụ: `Authorization: Bearer <session_token>`.
 - `src.api.main:app` là alias cùng ứng dụng; không còn đường dẫn `/api` khác biệt.
 
-Auth hiện là một tài khoản HR cho một tổ chức để tích hợp thử, kiểm tra role trong bảng users.
-Chưa phải đăng nhập nhiều người/JWT/tenant isolation. Frontend thử có thể cho HR nhập token
-và giữ trong bộ nhớ phiên; không đóng gói token vào JavaScript phát hành công khai.
+Mỗi người dùng đăng nhập bằng email/mật khẩu. Recruiter đăng ký mới cần HR Manager duyệt.
+HR Manager có thêm màn quản lý tài khoản; các tài khoản dùng chung workspace của một tổ chức.
 
 ## 2. Thứ tự gọi API cho wizard
 
@@ -45,8 +47,8 @@ và giữ trong bộ nhớ phiên; không đóng gói token vào JavaScript phá
 | Tạo JD từ file | `POST /jobs/upload` | Multipart title + file PDF/DOCX; đọc text và lưu file gốc Drive |
 | Sửa JD | `PUT /jobs/{job_id}` | Cùng body JSON như tạo; body thay đổi tạo snapshot JD mới |
 | Đóng/tạm dừng JD | `PATCH /jobs/{job_id}/status` | DRAFT/OPEN/PAUSED/CLOSED; không xóa lịch sử |
-| Gợi ý tiêu chí | `POST /jobs/{job_id}/analyze` | Tách dòng bảo thủ, không tự thêm yêu cầu không có trong JD |
-| Chỉnh trọng số | `PUT /jobs/{job_id}/weights` | 4 số 0–1 tổng đúng 1 |
+| Gợi ý tiêu chí | `POST /jobs/{job_id}/analyze` | Dùng LLM đã cấu hình để trích kỹ năng, kinh nghiệm, học vấn, trách nhiệm và gợi ý trọng số; HR xác nhận trước khi lưu |
+| Chỉnh trọng số | `PUT /jobs/{job_id}/weights` | 5 nhóm 0–1 tổng đúng 1, gồm năng lực hành vi theo cấp bậc |
 | HR xác nhận tiêu chí | `POST /jobs/{job_id}/criteria` | Tạo structured_jd revision; xem ví dụ phía dưới |
 | Upload CV | `POST /resumes/upload` | Multipart candidate_name, candidate_email, job_id, file; trả resume_id và application_id |
 | Nhập CV từ Drive | `POST /resumes/import-drive` | JSON url, candidate_name, candidate_email, job_id; đọc file bằng service account, tạo bản sao quản lý riêng |

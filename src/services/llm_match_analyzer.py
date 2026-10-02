@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -7,7 +8,13 @@ from pydantic import BaseModel, Field, ValidationError
 
 from src.models.cv import StructuredCV
 from src.models.jd import StructuredJD
-from src.models.matching import InterviewQuestionSuggestion, MatchAnalysisResponse
+from src.models.matching import (
+    BehavioralRubricAssessment,
+    InterviewQuestionSuggestion,
+    MatchAnalysisResponse,
+    MatchWeights,
+)
+from src.services.evidence_validator import evidence_exists_in_source
 from src.services.llm import get_llm
 
 
@@ -16,6 +23,7 @@ class MatchNarrative(BaseModel):
     gaps: list[str] = Field(default_factory=list, max_length=8)
     explanation: str = Field(min_length=1, max_length=2000)
     interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list, max_length=9)
+    behavioral_assessments: list[BehavioralRubricAssessment] = Field(default_factory=list, max_length=10)
 
 
 class LLMAnalysisError(RuntimeError):
@@ -26,10 +34,13 @@ SYSTEM_PROMPT = """
 Bạn là chuyên gia tuyển dụng giải thích kết quả matching CV–JD.
 
 Quy tắc:
-- Fit Score và các criterion score đã được thuật toán xác định; không được sửa điểm.
+- Không được sửa điểm các tiêu chí chuyên môn đã có. Năng lực hành vi theo cấp bậc là nội dung cần xác minh khi phỏng vấn, không tham gia Fit Score từ CV.
 - Chỉ kết luận từ dữ liệu CV, JD và evidence được cung cấp; không suy đoán.
 - Nêu rõ điểm mạnh, khoảng trống và điều cần xác minh.
 - Câu hỏi phỏng vấn phải chia mức 1–3 và tập trung vào gap/bằng chứng yếu.
+- Với rubric hành vi theo cấp bậc, chỉ đánh giá hành vi công việc có ví dụ cụ thể trong CV; không suy luận tính cách, tuổi, giới tính, trường học hay cấp bậc từ chức danh/số năm.
+- Với behavioral_assessments, chỉ trích nguyên văn câu thể hiện hành động hoặc kết quả liên quan trong CV; để score=0 và giải thích ngắn gọn. Không có câu phù hợp thì để evidence rỗng. Không kết luận ứng viên đạt level từ CV.
+- Phần explanation chỉ giải thích điểm chuyên môn và các nội dung cần xác minh; không cộng/trừ điểm theo rubric hành vi.
 - Không đưa ra quyết định tuyển dụng cuối cùng; đây là công cụ hỗ trợ HR.
 """.strip()
 
@@ -44,18 +55,23 @@ class LLMMatchAnalyzer:
         result: MatchAnalysisResponse,
         cv: StructuredCV,
         jd: StructuredJD,
+        weights: MatchWeights | None = None,
     ) -> MatchAnalysisResponse:
         payload = {
-            "fixed_score": result.fit_score,
+            "technical_score_before_behavioral_rubric": result.fit_score,
             "criteria": [item.model_dump(mode="json") for item in result.criteria],
             "deterministic_strengths": result.strengths,
             "deterministic_gaps": result.gaps,
             "cv": cv.model_dump(mode="json"),
             "jd": jd.model_dump(mode="json"),
+            "behavioral_rubric": {
+                "seniority_level": jd.seniority_level,
+                "requirements": [item.model_dump(mode="json") for item in jd.behavioral_requirements],
+            },
         }
         messages = [
             SystemMessage(content=SYSTEM_PROMPT),
-            HumanMessage(content=f"Hãy giải thích kết quả matching sau:\n{payload}"),
+            HumanMessage(content="Hãy giải thích kết quả matching sau:\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))),
         ]
         try:
             response = await self._structured_llm.ainvoke(messages)
@@ -64,11 +80,41 @@ class LLMMatchAnalyzer:
             raise LLMAnalysisError("LLM returned an invalid matching analysis") from exc
         except Exception as exc:
             raise LLMAnalysisError("LLM matching analysis failed") from exc
-        return result.model_copy(
+        enhanced = result.model_copy(
             update={
                 "strengths": narrative.strengths or result.strengths,
                 "gaps": narrative.gaps or result.gaps,
                 "explanation": narrative.explanation,
+                "overall_narrative": narrative.explanation,
                 "interview_questions": narrative.interview_questions or result.interview_questions,
             }
         )
+        if jd.behavioral_requirements:
+            from src.services.matching_service import apply_behavioral_assessments
+
+            verified_evidence = [
+                evidence.text
+                for section in [cv.skills, cv.work_experience, cv.projects, cv.education, cv.certifications, cv.languages]
+                for item in section
+                for evidence in item.evidence
+            ]
+            source = "\n".join(verified_evidence)
+            returned = {item.key: item for item in narrative.behavioral_assessments}
+            validated = []
+            for requirement in jd.behavioral_requirements:
+                assessment = returned.get(requirement.key)
+                if assessment is None:
+                    validated.append(BehavioralRubricAssessment(
+                        key=requirement.key, score=0,
+                        explanation="Chưa có đánh giá đủ căn cứ từ CV; cần recruiter xác minh trong phỏng vấn.",
+                        evidence=[],
+                    ))
+                    continue
+                evidence = [item for item in assessment.evidence if evidence_exists_in_source(item.text, source)]
+                validated.append(assessment.model_copy(update={
+                    "evidence": evidence,
+                    "score": 0,
+                    "explanation": assessment.explanation if evidence else "Không tìm thấy trích dẫn nguyên văn hợp lệ trong CV; cần xác minh khi phỏng vấn.",
+                }))
+            enhanced = apply_behavioral_assessments(enhanced, jd, weights or MatchWeights(), validated)
+        return enhanced

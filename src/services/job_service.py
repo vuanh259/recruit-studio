@@ -1,17 +1,17 @@
-import re
-
 from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.models.schemas import JDAnalysisResponse, JobResponse, WeightsConfig
 from src.services.db_utils import execute, one, rows
+from src.services.competency_rubric import LEVEL_RUBRIC
+from src.services.jd_parser import JDParser
 
 JOB_QUERY = """
 SELECT j.*, d.id AS jd_id, d.version AS jd_version, coalesce(d.content, '') AS body,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id) AS total_applications,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('PENDING','REVIEW')) AS pending_count,
  (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('SHORTLIST','HIRED')) AS approved_count,
- (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status='REJECT') AS rejected_count
+ (SELECT count(*) FROM job_applications a WHERE a.job_id=j.id AND a.recruiter_status IN ('REJECT','WITHDRAWN')) AS rejected_count
 FROM (SELECT * FROM jobs WHERE deleted_at IS NULL) j LEFT JOIN LATERAL (SELECT * FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1) d ON true
 """
 
@@ -85,46 +85,43 @@ def update_job_weights(job_id, weights, conn):
     return {"status": "success", "job_id": str(job_id), "weights": weights.model_dump()}
 
 
-def analyze_jd(job_id=None, body_text=None, conn=None):
-    """Conservative suggestions only. HR explicitly confirms actual scoring criteria."""
+async def analyze_jd(job_id=None, body_text=None, conn=None):
+    """Extract JD requirements with the configured live LLM; HR confirms the result."""
     job = get_job(job_id, conn) if job_id else None
     content = job.body if job else (body_text or "").strip()
     if not content:
         raise HTTPException(422, "JD text is required")
-    from src.config import get_settings
-
-    if get_settings().ai_mode == "demo":
-        from src.services.demo_ai import demo_skills
-
-        skills = demo_skills(content) or [line.strip() for line in content.splitlines() if line.strip()]
-        return JDAnalysisResponse(
-            title=job.title if job else "JD demo",
-            department=job.department if job else None,
-            role_overview=content, required_skills=skills, preferred_skills=[],
-            experience_years="", responsibilities=[],
-            suggested_weights=job.weights if job else WeightsConfig(), criteria_count=len(skills),
-        )
-    required, preferred, experience = [], [], []
-    for line in content.splitlines():
-        line = line.strip().lstrip("-• ")
-        if not line:
-            continue
-        if re.search(r"\d+\s*(?:năm|years?)", line, re.I):
-            experience.append(line)
-        elif re.search(r"ưu tiên|preferred|nice.to.have", line, re.I):
-            preferred.append(line)
-        else:
-            required.append(line)
+    parsed = await JDParser().parse(content)
+    experience = []
+    for item in parsed.experience_requirements:
+        details = [*item.relevant_roles, *item.relevant_domains]
+        years = item.minimum_years_relevant or item.minimum_years_total
+        if years is not None:
+            details.insert(0, f"Tối thiểu {years:g} năm kinh nghiệm")
+        if details:
+            experience.append(" · ".join(details))
+    education = [
+        " · ".join(filter(None, [item.minimum_level, *item.fields_of_study]))
+        for item in parsed.education_requirements
+    ]
+    education.extend(item.name for item in parsed.certification_requirements if item.required)
+    criteria_count = (
+        len(parsed.required_skills)
+        + len(parsed.preferred_skills)
+        + len(experience)
+        + len(education)
+    )
     return JDAnalysisResponse(
-        title=job.title if job else "JD nháp",
-        department=job.department if job else None,
-        role_overview=content,
-        required_skills=required,
-        preferred_skills=preferred,
+        title=job.title if job else (parsed.job_title or "JD nháp"),
+        department=job.department if job else parsed.department,
+        role_overview=parsed.summary or content,
+        required_skills=[item.name for item in parsed.required_skills],
+        preferred_skills=[item.name for item in parsed.preferred_skills],
         experience_years="; ".join(experience),
-        responsibilities=[],
+        responsibilities=parsed.responsibilities,
+        education_requirements=education,
         suggested_weights=job.weights if job else WeightsConfig(),
-        criteria_count=len(required) + len(preferred) + len(experience),
+        criteria_count=criteria_count,
     )
 
 
@@ -152,12 +149,23 @@ def confirm_criteria(job_id, payload, conn):
         "experience_requirements": "relevant_experience",
         "education_requirements": "education",
     }
+    groups.append(("behavioral_requirements", "OTHER", False))
+    mapping["behavioral_requirements"] = "behavioral_competencies"
     weights = job.weights.model_dump()
     active_total = sum(weights[mapping[key]] for key, _, _ in groups if getattr(payload, key))
     if active_total <= 0:
         raise HTTPException(422, "Populated criteria groups must have positive weights")
+    scoreable_weight = sum(
+        weights[mapping[key]]
+        for key in ("required_skills", "preferred_skills", "experience_requirements", "education_requirements")
+        if getattr(payload, key)
+    )
+    if scoreable_weight <= 0:
+        raise HTTPException(422, "At least one skill, experience, or education group needs a positive weight")
     for key, category, required in groups:
         values = getattr(payload, key)
+        if key == "behavioral_requirements":
+            values = [item.label for item in values]
         for label in values:
             execute(
                 conn,
@@ -172,11 +180,12 @@ def get_confirmed_criteria(job_id, conn):
     found = rows(
         conn,
         "SELECT id,data,revision,parser_version FROM structured_jd WHERE jd_id=%s "
-        "ORDER BY revision DESC LIMIT 1",
+        "AND parser_version='hr-confirmed-v1' ORDER BY revision DESC LIMIT 1",
         (str(job.jd_id),),
     )
-    if not found or found[0]["parser_version"] != "hr-confirmed-v1":
-        return {"confirmed": False, "criteria": None}
+    if not found:
+        return {"confirmed": False, "criteria": None, "rubric": LEVEL_RUBRIC}
     latest = found[0]
     return {"confirmed": True, "criteria": latest["data"], "revision": latest["revision"],
-            "structured_jd_id": str(latest["id"])}
+            "structured_jd_id": str(latest["id"]),
+            "rubric": LEVEL_RUBRIC}

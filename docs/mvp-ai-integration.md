@@ -1,68 +1,33 @@
-# MVP workflow and AI integration
+# AI and matching runtime
 
-The browser uses `/resumes/upload`, `/resumes/{id}/process` and
-`/applications/{id}/screening`. Keep these API contracts when adding AI.
+The application has one runtime path: configured live providers, authenticated APIs, persistent
+PostgreSQL records, and configured file storage. `AI_MODE` accepts only `live`; no deterministic
+stand-in or local sample response is available to the product.
 
-## Document & RAG
+## JD analysis
 
-Implement `DocumentEngine` in `src/services/document_engine.py` and return it
-from `get_document_engine()`. `extract(bytes, mime)` returns the exact source
-text; `structure(text, known_skills)` returns JSON-serializable structured data.
-Set `version` and `model` to the actual implementation. The existing service
-owns file storage, processing state and immutable CV revisions.
+`POST /api/v1/jobs/{job_id}/analyze` sends the actual JD text to `JDParser`, validates the
+structured output, and returns skills, experience, education, and responsibilities for recruiter
+review. The recruiter confirms the criteria before screening.
 
-RAG indexing/search can reuse the existing document-processing pipeline and
-routes. The adapter must explicitly bridge that pipeline to the connected
-workflow; adding files or changing AI_MODE alone does not wire it in. Do not
-persist unrelated side effects inside an adapter while the caller transaction
-may roll back. Changing parser version/model causes the next processing request to create a
-new immutable revision. Changing matching version/model/prompt marks existing
-results stale so the next screening run uses the new implementation.
+## CV pipeline
 
-## Matching & AI Analysis
+The browser calls `/api/v1/applications/{application_id}/pipeline`. The pipeline retrieves the
+stored document, processes the current CV and JD versions, creates embeddings, scores criteria,
+validates returned evidence against CV text, and persists an immutable screening result. Retries
+reuse the `Idempotency-Key`; changed document, model, or scoring versions are reprocessed.
 
-Implement `ScreeningEngine` in `src/services/screening_engine.py` and return it
-from `get_screening_engine()`. `assess_all(cv, jd, criteria, weights)` receives complete versioned CV/JD rows
-(including structured `data`) once per run and returns a dict keyed by criterion ID.
-Each value is a `CriterionAssessment`: score 0?100, MATCHED/MISSING/PARTIAL/UNKNOWN, source
-evidence and explanation. Positive assessments require evidence. The service
-owns weighting, immutable JD/CV references, idempotency and database writes.
-Use actual version/model/prompt_version metadata. Adapters currently run
-synchronously; bridge async providers inside an adapter or introduce a worker
-without changing the browser-facing response contract.
+Matching uses exact and alias skill comparison with configured live embeddings for semantic
+matches. The CV Fit Score uses only job-related skills, experience, education and projects;
+active technical groups are normalized to 100%. Role-level behavior is never scored from the
+CV. The LLM may surface a verifiable quotation as an interview lead, but cannot infer Senior
+competence from it. Interview questions cover technical gaps and one level expectation; the
+recruiter records the answer and score separately. Screening runs made with the older
+`hybrid-fit-v2-level-rubric` formula retain their historical score and are marked as using the
+old method until explicitly screened again. Unsupported AI provider configuration fails visibly.
 
-The included implementation is deterministic text matching, not semantic AI.
-Changing AI_MODE alone does not replace it. Add adapter-specific evaluation
-before interpreting its score as recruiting quality.
+## Local configuration
 
-## Persistence and retry
-
-Selected files are drafts in IndexedDB until screening is started. They are not
-available on another device. API failures retain drafts. Screening retries use
-a stable idempotency key for the same application and JD/criteria/weights;
-a successful request clears it. Exact repeated uploads without an email use a
-content-derived synthetic identity to avoid creating duplicate applicants.
-
-Scores and reviews displayed by the browser come from the backend. Cached
-screening details are refreshed when opening a JD. CV review displays the JD
-snapshot used for the result, with a stale-result notice after requirements
-change. Session snapshots expire after 30 minutes; old persistent snapshots
-are removed. Draft files remain local until sent or explicitly removed.
-
-## Database installation
-
-Run `python -m scripts.migrate`. The runner handles the known duplicate
-`jobs.updated_at` declaration in the two 005 migrations only after checking
-its type and nullability. Original migration files and recorded checksums are
-preserved. The known 006 checksum discrepancy is accepted only when the exact expected
-function body and enabled trigger definition are already installed; the original
-checksum is preserved. Any other mismatch still stops migration.
-
-## Verification
-
-`node --test --experimental-test-isolation=none tests/frontend_workflow.test.cjs`
-
-`python -m pytest tests/test_services/test_ai_engine_contracts.py tests/test_api/test_routes.py`
-
-Database integration tests require TEST_DATABASE_URL and create isolated test
-schemas. They do not require deleting application data.
+Set `AI_MODE=live`, `AI_PROVIDER=openai`, `OPENAI_API_KEY`, `MODEL_NAME`, and `EMBEDDING_MODEL`
+in `.env`. Configure PostgreSQL/pgvector, HR authentication, and file storage as described in
+[the live workflow](local-workflow.md). Do not use placeholders as credentials.
