@@ -33,6 +33,35 @@ def test_docx_cv_heading_is_not_used_as_candidate_name():
     assert email == "quan@company.vn"
 
 
+def test_missing_name_does_not_fall_back_to_filename_or_job_title():
+    cv = Document()
+    cv.add_paragraph("SENIOR MLOPS ENGINEER")
+    cv.add_paragraph("Email: quan@company.vn")
+    stream = io.BytesIO()
+    cv.save(stream)
+    name, email = resumes.extract_candidate_metadata(
+        stream.getvalue(), resumes.DOCX_MIME, "Wrong_Person_Name.docx"
+    )
+    assert name == ""
+    assert email == "quan@company.vn"
+
+
+def test_unreadable_cv_does_not_use_filename():
+    name, email = resumes.extract_candidate_metadata(CONTENT, resumes.PDF_MIME, "Wrong_Name.pdf")
+    assert (name, email) == ("", "")
+
+
+def test_name_label_can_follow_header_and_share_contact_line():
+    cv = Document()
+    for _ in range(15):
+        cv.add_paragraph("Thông tin hồ sơ")
+    cv.add_paragraph("Họ và tên: Hoàng Minh Quân | Email: quan@company.vn")
+    stream = io.BytesIO()
+    cv.save(stream)
+    name, _ = resumes.extract_candidate_metadata(stream.getvalue(), resumes.DOCX_MIME, "wrong.docx")
+    assert name == "Hoàng Minh Quân"
+
+
 def test_preflight_accepts_cv_docx_and_rejects_jd_docx():
     def as_file(lines, name):
         doc = Document()
@@ -107,6 +136,19 @@ def test_upload_allocates_version_and_normalizes_email(upload_context):
     candidate_insert = next(call for call in cur.execute.call_args_list if "INSERT INTO candidates" in call.args[0])
     assert candidate_insert.args[1][2] == "test@example.com"
     assert conn.commit.call_count == 2
+
+
+def test_upload_missing_name_waits_for_parser(upload_context, monkeypatch):
+    _, cur, _, _, kwargs = upload_context
+    kwargs["candidate_name"] = ""
+    monkeypatch.setattr(resumes, "extract_candidate_metadata", lambda *args: ("", ""))
+    cur.fetchone.side_effect = [
+        ("PENDING",), ("OPEN",), (CANDIDATE_ID,), None, None, (1,),
+        (uuid4(), "reserved-file", 1), (uuid4(),),
+    ]
+    resumes.upload_cv(**kwargs)
+    insert = next(call for call in cur.execute.call_args_list if "INSERT INTO candidates" in call.args[0])
+    assert insert.args[1][1] == "Chưa xác định tên"
 
 
 def test_identical_retry_returns_original_application_without_upload(upload_context):

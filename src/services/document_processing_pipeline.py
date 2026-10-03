@@ -504,6 +504,16 @@ def _persist_cv(conn, resume_id: str, prepared: PreparedCV, vectors):
             ),
         )
         embedded = _persist_chunks(cur, ProcessingSourceType.CV, structured_id, prepared.chunks, vectors)
+        extracted_name = (prepared.structured.personal_info.full_name or "").strip()
+        if extracted_name:
+            # Only the current CV may change the candidate's display name.
+            cur.execute(
+                "UPDATE candidates c SET full_name = %s "
+                "FROM candidate_resumes r "
+                "WHERE r.id = %s AND c.id = r.candidate_id "
+                "AND c.current_resume_id = r.id",
+                (extracted_name, resume_id),
+            )
         cur.execute(
             "UPDATE candidate_resumes SET processing_status = 'READY', error_code = NULL WHERE id = %s",
             (resume_id,),

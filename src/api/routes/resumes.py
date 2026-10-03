@@ -106,24 +106,16 @@ def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tup
                 email = candidate_email
 
         lines = [line.strip() for line in text.splitlines() if line.strip()]
-        for line in lines[:12]:
+        for line in lines:
             named = re.match(r"^(?:họ\s*(?:và\s*)?tên|full\s*name|name)\s*:\s*(.+)$", line, re.I)
             if named and 3 <= len(named.group(1).strip()) <= 60:
-                name = named.group(1).strip()
-                break
-        for line in lines[:8]:
-            if name:
-                break
-            if re.match(r"^(curriculum vitae|resume|cv|hồ sơ xin việc|profile|thông tin ứng viên)(?:\b|\s*[-–:])", line, re.I):
-                continue
-            if 3 <= len(line) <= 60 and not re.search(r"[@:/\\0-9+]", line):
-                name = line
+                name = re.split(r"\s*[|;]\s*", named.group(1), maxsplit=1)[0].strip()
                 break
     except Exception:
         pass
 
-    if not name:
-        name = PurePosixPath(file_name).stem.replace("-", " ").replace("_", " ").title()
+    # Unlabelled names are resolved by CVParser during screening. A filename or
+    # an arbitrary heading is not evidence of a person's name.
     return name, email
 
 
@@ -144,7 +136,7 @@ def upload_cv(
 
     full_name = (candidate_name or "").strip()
     if not full_name:
-        full_name = extracted_name
+        full_name = extracted_name or "Chưa xác định tên"
 
     email = (candidate_email or "").strip().lower()
     if not email:
