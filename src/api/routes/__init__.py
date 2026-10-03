@@ -1,11 +1,12 @@
 from fastapi import APIRouter, HTTPException
 
 from src.agents.graph import agent
-from src.api.routes import resumes
+from src.api.routes import recommendations, resumes
 from src.models.schemas import ChatRequest, ChatResponse
 
 router = APIRouter()
 router.include_router(resumes.router)
+router.include_router(recommendations.router)
 
 
 @router.post("/chat", response_model=ChatResponse)
