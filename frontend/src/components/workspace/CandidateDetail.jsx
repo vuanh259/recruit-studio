@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, FileText, RotateCcw, X, Send, CheckCircle2, XCircle, Clock, StopCircle } from 'lucide-react';
+import { Check, ExternalLink, FileText, RotateCcw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -168,6 +168,27 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     return () => { active = false; if (url) URL.revokeObjectURL(url); };
   }, [tab, candidate.drive_file_id]);
 
+  const [interviews, setInterviews] = useState(null);
+  const [loadingInterviews, setLoadingInterviews] = useState(false);
+  const [interviewError, setInterviewError] = useState('');
+
+  useEffect(() => {
+    if (tab !== 'interview' || interviews !== null) return undefined;
+    let active = true;
+    setLoadingInterviews(true);
+    setInterviewError('');
+    api.interviews(candidate.application_id)
+      .then(data => { if (active) setInterviews(data); })
+      .catch(err => { if (active) setInterviewError(err.message); })
+      .finally(() => { if (active) setLoadingInterviews(false); });
+    return () => { active = false; };
+  }, [tab, candidate.application_id, interviews]);
+
+  const answeredInterviews = interviews?.filter(r => r.score != null) || [];
+  const averageInterviewScore = answeredInterviews.length
+    ? (answeredInterviews.reduce((sum, r) => sum + r.score, 0) / answeredInterviews.length).toFixed(1)
+    : (candidate.interview_score != null ? Number(candidate.interview_score).toFixed(1) : null);
+
   useEffect(() => {
     let active = true;
     if (!candidate.screening_result_id && candidate.fit_score == null) {
@@ -324,9 +345,91 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         )}
       </div>
     )}
-    <div className="tabs"><button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button><button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>{candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}</div>
+    <div className="tabs">
+      <button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button>
+      <button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>
+      <button className={tab === 'interview' ? 'active' : ''} onClick={() => setTab('interview')}>
+        Phỏng vấn & Đánh giá HR{averageInterviewScore ? ` (${averageInterviewScore}/5)` : ''}
+      </button>
+      {candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}
+    </div>
     <Alert>{error}</Alert>
-    {tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
+    {tab === 'interview' ? (
+      <div className="interview-tab-content" style={{ padding: '0.5rem 0' }}>
+        <Alert>{interviewError}</Alert>
+        {loadingInterviews ? <Loading /> : !interviews || !interviews.length ? (
+          <p className="compare-document-empty">Đợt tuyển này HR chưa tạo câu hỏi phỏng vấn cho ứng viên.</p>
+        ) : (
+          <>
+            <div className="interview-summary" style={{ marginBottom: '1.25rem' }}>
+              <div>
+                <span className="eyebrow">ĐIỂM TRUNG BÌNH PHỎNG VẤN</span>
+                <strong>
+                  {answeredInterviews.length
+                    ? (answeredInterviews.reduce((s, r) => s + r.score, 0) / answeredInterviews.length).toFixed(1)
+                    : '—'}
+                  <small> / 5</small>
+                </strong>
+              </div>
+              <div>
+                <span className="eyebrow">TIẾN ĐỘ CHẤM ĐIỂM CỦA HR</span>
+                <strong>
+                  {answeredInterviews.length}
+                  <small> / {interviews.length} câu đã chấm</small>
+                </strong>
+              </div>
+              <Badge tone={answeredInterviews.length > 0 ? 'green' : 'amber'}>
+                {answeredInterviews.length > 0 ? 'Đã có đánh giá từ HR' : 'Đang chờ phỏng vấn'}
+              </Badge>
+            </div>
+
+            <div className="interview-list" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {interviews.map((question, idx) => (
+                <article key={question.id || idx} className="interview-question" style={{ border: '1px solid var(--border)', borderRadius: '8px', padding: '1.1rem', background: '#fff' }}>
+                  <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                      <Badge>Câu {idx + 1} · Độ sâu {question.level}/3</Badge>
+                      {question.score != null ? (
+                        <Badge tone="green" style={{ fontWeight: 700 }}>Điểm HR: {question.score} / 5</Badge>
+                      ) : (
+                        <Badge tone="amber">HR chưa chấm</Badge>
+                      )}
+                    </div>
+                    <span className="muted" style={{ fontSize: '0.85rem' }}>{question.criterion}</span>
+                  </header>
+
+                  <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: '0.4rem 0 0.6rem', color: 'var(--ink)' }}>
+                    {question.question}
+                  </h3>
+
+                  {question.reason && (
+                    <p style={{ fontSize: '0.85rem', color: 'var(--muted)', margin: '0 0 0.85rem' }}>
+                      <strong>Mục tiêu:</strong> {question.reason}
+                    </p>
+                  )}
+
+                  <div style={{ background: '#f8fafc', borderLeft: '4px solid var(--accent, #936c18)', borderRadius: '4px', padding: '0.75rem 1rem', marginTop: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted)' }}>
+                        Đánh giá & Bằng chứng từ HR
+                      </span>
+                      {question.score != null && (
+                        <span style={{ fontWeight: 700, color: 'var(--green, #258742)', fontSize: '0.95rem' }}>
+                          ★ {question.score} / 5
+                        </span>
+                      )}
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.9rem', color: question.notes ? 'var(--ink)' : 'var(--muted)', fontStyle: question.notes ? 'normal' : 'italic' }}>
+                      {question.notes || 'Chưa có ghi chú hoặc nhận xét từ HR.'}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    ) : tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
       {info?.screening_stale && <Alert>JD, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi. Dùng “Chấm lại toàn bộ” ở bước đánh giá để cập nhật điểm.</Alert>}
       <p className="compare-instruction">Chọn một tiêu chí hoặc đoạn trích để xem phần tương ứng trong JD và CV. Nội dung gốc luôn được giữ nguyên.</p>
       <div className="comparison-grid">
