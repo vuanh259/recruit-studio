@@ -29,7 +29,8 @@ env/
 Thumbs.db
 
 # Data (never commit large data)
-data/
+/data/
+!frontend/src/data/
 *.db
 *.sqlite3
 service_account.json
