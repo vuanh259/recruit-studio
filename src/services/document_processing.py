@@ -6,8 +6,10 @@ import zipfile
 from fastapi import HTTPException
 from psycopg2.extras import Json
 
+from src.services.candidate_identity import resolve_candidate_name
 from src.services.db_utils import execute, one, rows
 from src.services.document_engine import get_document_engine
+from src.services.docx_text import read_docx_text
 from src.services.storage_service import storage_service as drive_service
 
 
@@ -37,10 +39,7 @@ def extract_text(content, mime):
                 if sum(entry.file_size for entry in archive.infolist()) > 50 * 1024 * 1024:
                     raise HTTPException(422, "Expanded DOCX exceeds 50 MiB")
             document = Document(io.BytesIO(content))
-            text = "\n".join(
-                [p.text for p in document.paragraphs]
-                + [cell.text for table in document.tables for row in table.rows for cell in row.cells]
-            )
+            text = read_docx_text(document)
         if len(text.strip()) < 20:
             raise HTTPException(422, "No usable text; upload a text PDF or DOCX (OCR is unsupported)")
         return text.strip()
@@ -83,6 +82,16 @@ def process_resume(resume_id, conn):
         return {"resume_id": str(resume_id), "status": "FAILED", "error": "DRIVE_DOWNLOAD_FAILED"}
     terms = rows(conn, "SELECT DISTINCT description FROM jd_criteria WHERE category='SKILL'")
     data = engine.structure(text, [row["description"] for row in terms])
+    personal_info = data.get("personal_info") or {}
+    extracted_name = resolve_candidate_name(text, personal_info.get("full_name"))
+    data["personal_info"] = {**personal_info, "full_name": extracted_name}
+    if extracted_name:
+        execute(
+            conn,
+            "UPDATE candidates c SET full_name=%s FROM candidate_resumes r "
+            "WHERE r.id=%s AND c.id=r.candidate_id AND c.current_resume_id=r.id",
+            (extracted_name, str(resume_id)),
+        )
     revision = one(
         conn, "SELECT coalesce(max(revision),0)+1 AS n FROM structured_cv WHERE resume_id=%s", (str(resume_id),)
     )["n"]

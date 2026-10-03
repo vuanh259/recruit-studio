@@ -27,4 +27,6 @@ def test_invalid_engine_results_are_rejected(score, outcome, evidence):
 
 
 def test_document_adapter_keeps_only_observed_skills():
-    assert TextDocumentEngine().structure("Python SQL", ["Python", "Java"]) == {"skills": ["Python"]}
+    assert TextDocumentEngine().structure("Python SQL", ["Python", "Java"]) == {
+        "personal_info": {"full_name": None}, "skills": ["Python"],
+    }

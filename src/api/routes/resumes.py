@@ -8,20 +8,20 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
 from psycopg2 import IntegrityError
+from pydantic import BaseModel
 from starlette.datastructures import Headers
 
 from src.core.access import require_job
-from src.core.auth import get_authenticated_user
+from src.core.auth import get_authenticated_user, get_hr
 from src.core.database import get_db
-from src.core.auth import get_hr
-from src.services.db_utils import rows
-from src.models.schemas import DriveResumeImport
-from src.services.document_processing import process_resume
 from src.models.classification import DocumentCategory
+from src.models.schemas import DriveResumeImport
+from src.services.candidate_identity import UNKNOWN_NAME, resolve_candidate_name
+from src.services.db_utils import rows
 from src.services.document_classifier import classify_document
 from src.services.document_extractor import DocumentExtractionError, extract_document
+from src.services.document_processing import process_resume
 from src.services.drive_import import fetch_drive_document
 from src.services.storage_service import storage_service as drive_service
 from src.services.upload_cleanup import cleanup_upload
@@ -105,25 +105,11 @@ def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tup
             if candidate_email not in generic_placeholders and not candidate_email.endswith("@example.com"):
                 email = candidate_email
 
-        lines = [line.strip() for line in text.splitlines() if line.strip()]
-        for line in lines[:12]:
-            named = re.match(r"^(?:họ\s*(?:và\s*)?tên|full\s*name|name)\s*:\s*(.+)$", line, re.I)
-            if named and 3 <= len(named.group(1).strip()) <= 60:
-                name = named.group(1).strip()
-                break
-        for line in lines[:8]:
-            if name:
-                break
-            if re.match(r"^(curriculum vitae|resume|cv|hồ sơ xin việc|profile|thông tin ứng viên)(?:\b|\s*[-–:])", line, re.I):
-                continue
-            if 3 <= len(line) <= 60 and not re.search(r"[@:/\\0-9+]", line):
-                name = line
-                break
+        name = resolve_candidate_name(text) or ""
     except Exception:
         pass
 
-    if not name:
-        name = PurePosixPath(file_name).stem.replace("-", " ").replace("_", " ").title()
+    # Uncertain names may be resolved by CVParser during screening.
     return name, email
 
 
@@ -144,7 +130,7 @@ def upload_cv(
 
     full_name = (candidate_name or "").strip()
     if not full_name:
-        full_name = extracted_name
+        full_name = extracted_name or UNKNOWN_NAME
 
     email = (candidate_email or "").strip().lower()
     if not email:
@@ -186,8 +172,9 @@ def upload_cv(
             if not existing_content:
                 cur.execute(
                     "INSERT INTO candidates (id, full_name, email) VALUES (%s, %s, %s) "
-                    "ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name RETURNING id",
-                    (str(uuid4()), full_name, email),
+                    "ON CONFLICT (email) DO UPDATE SET full_name = CASE WHEN EXCLUDED.full_name = %s "
+                    "THEN candidates.full_name ELSE EXCLUDED.full_name END RETURNING id",
+                    (str(uuid4()), full_name, email, UNKNOWN_NAME),
                 )
             # Serializes CV version allocation and application creation per candidate.
             # UPSERT holds the candidate row lock until commit, including concurrent
