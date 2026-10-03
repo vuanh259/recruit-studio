@@ -21,6 +21,7 @@ from src.models.processing import (
     RetrievedChunk,
 )
 from src.services.cv_parser import CVParser, CVParsingError
+from src.services.db_utils import rollback_quietly, transaction
 from src.services.document_classifier import classify_document
 from src.services.document_extractor import DocumentExtractionError, extract_document
 from src.services.jd_parser import JDParser, JDParsingError
@@ -30,6 +31,30 @@ PARSER_VERSION = "document-pipeline-v1"
 EMBEDDING_REVISION = "1"
 DEFAULT_CHUNK_SIZE = 1200
 DEFAULT_CHUNK_OVERLAP = 150
+
+_FAILURE_UPDATE_STATEMENTS = {
+    ProcessingSourceType.CV: (
+        "UPDATE candidate_resumes SET processing_status = %s, error_code = %s WHERE id = %s"
+    ),
+    ProcessingSourceType.JD: "UPDATE jds SET processing_status = %s, error_code = %s WHERE id = %s",
+}
+_CHUNK_INSERT_STATEMENTS = {
+    ProcessingSourceType.CV: """
+        INSERT INTO document_chunks
+            (id, structured_cv_id, chunk_index, content, locator)
+        VALUES (%s, %s, %s, %s, %s)
+    """,
+    ProcessingSourceType.JD: """
+        INSERT INTO document_chunks
+            (id, structured_jd_id, chunk_index, content, locator)
+        VALUES (%s, %s, %s, %s, %s)
+    """,
+    ProcessingSourceType.KNOWLEDGE: """
+        INSERT INTO document_chunks
+            (id, knowledge_id, chunk_index, content, locator)
+        VALUES (%s, %s, %s, %s, %s)
+    """,
+}
 
 
 class DocumentProcessingError(RuntimeError):
@@ -167,7 +192,7 @@ async def process_resume_document(
         vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed else None
         structured_id, revision, embedded = _persist_cv(conn, source_id, prepared, vectors)
     except Exception as exc:
-        _record_failure(conn, "candidate_resumes", source_id, exc)
+        _record_failure(conn, ProcessingSourceType.CV, source_id, exc)
         if isinstance(exc, DocumentProcessingError):
             raise
         raise _as_processing_error(exc) from exc
@@ -199,7 +224,7 @@ async def process_jd_document(
         vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed else None
         structured_id, revision, embedded = _persist_jd(conn, source_id, prepared, vectors)
     except Exception as exc:
-        _record_failure(conn, "jds", source_id, exc)
+        _record_failure(conn, ProcessingSourceType.JD, source_id, exc)
         if isinstance(exc, DocumentProcessingError):
             raise
         raise _as_processing_error(exc) from exc
@@ -227,7 +252,7 @@ async def ingest_knowledge_document(
     vectors = await _generate_embeddings(chunks, embedding_client) if embed else None
     knowledge_id = str(uuid4())
     try:
-        with conn.cursor() as cur:
+        with transaction(conn) as cur:
             cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (source_uri,))
             cur.execute(
                 "SELECT COALESCE(MAX(version), 0) + 1 FROM domain_knowledge WHERE source_uri = %s",
@@ -245,12 +270,9 @@ async def ingest_knowledge_document(
                 chunks,
                 vectors,
             )
-        conn.commit()
     except DocumentProcessingError:
-        conn.rollback()
         raise
     except Exception as exc:
-        conn.rollback()
         raise DocumentProcessingError(
             "KNOWLEDGE_INGEST_FAILED",
             "Không thể lưu tài liệu knowledge base.",
@@ -278,16 +300,12 @@ async def search_document_knowledge(
     _validate_vectors([vector], expected_count=1)
     settings = get_settings()
     vector_literal = _vector_literal(vector)
-    source_filter = {
-        ProcessingSourceType.CV: "dc.structured_cv_id IS NOT NULL",
-        ProcessingSourceType.JD: "dc.structured_jd_id IS NOT NULL",
-        ProcessingSourceType.KNOWLEDGE: "dc.knowledge_id IS NOT NULL",
-    }.get(request.source_type, "TRUE")
+    source_type = request.source_type.value if request.source_type else None
 
     try:
         with conn.cursor() as cur:
             cur.execute(
-                f"""
+                """
             SELECT dc.id::text,
                    CASE WHEN dc.structured_cv_id IS NOT NULL THEN 'cv'
                         WHEN dc.structured_jd_id IS NOT NULL THEN 'jd'
@@ -299,7 +317,13 @@ async def search_document_knowledge(
             JOIN embedding_models em ON em.id = ce.model_id
             JOIN document_chunks dc ON dc.id = ce.chunk_id
             WHERE em.name = %s AND em.revision = %s
-              AND em.dimensions = %s AND {source_filter}
+              AND em.dimensions = %s
+              AND (
+                    %s::text IS NULL
+                    OR (%s::text = 'cv' AND dc.structured_cv_id IS NOT NULL)
+                    OR (%s::text = 'jd' AND dc.structured_jd_id IS NOT NULL)
+                    OR (%s::text = 'knowledge' AND dc.knowledge_id IS NOT NULL)
+              )
               AND 1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) >= %s
             ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector, dc.id
             LIMIT %s
@@ -309,6 +333,10 @@ async def search_document_knowledge(
                     settings.active_embedding_model,
                     EMBEDDING_REVISION,
                     len(vector),
+                    source_type,
+                    source_type,
+                    source_type,
+                    source_type,
                     vector_literal,
                     request.minimum_similarity,
                     vector_literal,
@@ -317,7 +345,7 @@ async def search_document_knowledge(
             )
             rows = cur.fetchall()
     except Exception as exc:
-        conn.rollback()
+        rollback_quietly(conn)
         raise DocumentProcessingError(
             "RAG_SEARCH_FAILED",
             "Không thể truy vấn document embeddings.",
@@ -406,151 +434,123 @@ def _require_category(
 
 
 def _begin_resume_processing(conn, resume_id: str, *, force: bool) -> str:
-    try:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT file_name, processing_status FROM candidate_resumes WHERE id = %s FOR UPDATE",
-                (resume_id,),
+    with transaction(conn) as cur:
+        cur.execute(
+            "SELECT file_name, processing_status FROM candidate_resumes WHERE id = %s FOR UPDATE",
+            (resume_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise DocumentProcessingError("RESUME_NOT_FOUND", "CV không tồn tại.", status_code=404)
+        if row[1] == "PROCESSING" and not force:
+            raise DocumentProcessingError(
+                "PROCESSING_IN_PROGRESS",
+                "CV đang được xử lý.",
+                status_code=409,
             )
-            row = cur.fetchone()
-            if row is None:
-                raise DocumentProcessingError("RESUME_NOT_FOUND", "CV không tồn tại.", status_code=404)
-            if row[1] == "PROCESSING" and not force:
-                raise DocumentProcessingError(
-                    "PROCESSING_IN_PROGRESS",
-                    "CV đang được xử lý.",
-                    status_code=409,
-                )
-            cur.execute(
-                "UPDATE candidate_resumes SET processing_status = 'PROCESSING', error_code = NULL WHERE id = %s",
-                (resume_id,),
-            )
-        conn.commit()
-        return row[0]
-    except Exception:
-        conn.rollback()
-        raise
+        cur.execute(
+            "UPDATE candidate_resumes SET processing_status = 'PROCESSING', error_code = NULL WHERE id = %s",
+            (resume_id,),
+        )
+    return row[0]
 
 
 def _begin_jd_processing(conn, jd_id: str, *, force: bool) -> str:
-    try:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT content, processing_status FROM jds WHERE id = %s FOR UPDATE",
-                (jd_id,),
+    with transaction(conn) as cur:
+        cur.execute(
+            "SELECT content, processing_status FROM jds WHERE id = %s FOR UPDATE",
+            (jd_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise DocumentProcessingError("JD_NOT_FOUND", "JD không tồn tại.", status_code=404)
+        if row[1] == "PROCESSING" and not force:
+            raise DocumentProcessingError(
+                "PROCESSING_IN_PROGRESS",
+                "JD đang được xử lý.",
+                status_code=409,
             )
-            row = cur.fetchone()
-            if row is None:
-                raise DocumentProcessingError("JD_NOT_FOUND", "JD không tồn tại.", status_code=404)
-            if row[1] == "PROCESSING" and not force:
-                raise DocumentProcessingError(
-                    "PROCESSING_IN_PROGRESS",
-                    "JD đang được xử lý.",
-                    status_code=409,
-                )
-            cur.execute(
-                "UPDATE jds SET processing_status = 'PROCESSING', error_code = NULL WHERE id = %s",
-                (jd_id,),
-            )
-        conn.commit()
-        return row[0]
-    except Exception:
-        conn.rollback()
-        raise
+        cur.execute(
+            "UPDATE jds SET processing_status = 'PROCESSING', error_code = NULL WHERE id = %s",
+            (jd_id,),
+        )
+    return row[0]
 
 
 def _persist_cv(conn, resume_id: str, prepared: PreparedCV, vectors):
     structured_id = str(uuid4())
     settings = get_settings()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT id FROM candidate_resumes WHERE id = %s FOR UPDATE", (resume_id,))
-            cur.execute(
-                "SELECT COALESCE(MAX(revision), 0) + 1 FROM structured_cv WHERE resume_id = %s",
-                (resume_id,),
-            )
-            revision = cur.fetchone()[0]
-            cur.execute(
-                """
-                INSERT INTO structured_cv
-                    (id, resume_id, revision, data, extracted_text, parser_version, model)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                """,
-                (
-                    structured_id,
-                    resume_id,
-                    revision,
-                    Json(prepared.structured.model_dump(mode="json")),
-                    prepared.extracted_text,
-                    PARSER_VERSION,
-                    settings.active_model_name,
-                ),
-            )
-            embedded = _persist_chunks(cur, ProcessingSourceType.CV, structured_id, prepared.chunks, vectors)
-            cur.execute(
-                "UPDATE candidate_resumes SET processing_status = 'READY', error_code = NULL WHERE id = %s",
-                (resume_id,),
-            )
-        conn.commit()
-        return structured_id, revision, embedded
-    except Exception:
-        conn.rollback()
-        raise
+    with transaction(conn) as cur:
+        cur.execute("SELECT id FROM candidate_resumes WHERE id = %s FOR UPDATE", (resume_id,))
+        cur.execute(
+            "SELECT COALESCE(MAX(revision), 0) + 1 FROM structured_cv WHERE resume_id = %s",
+            (resume_id,),
+        )
+        revision = cur.fetchone()[0]
+        cur.execute(
+            """
+            INSERT INTO structured_cv
+                (id, resume_id, revision, data, extracted_text, parser_version, model)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            (
+                structured_id,
+                resume_id,
+                revision,
+                Json(prepared.structured.model_dump(mode="json")),
+                prepared.extracted_text,
+                PARSER_VERSION,
+                settings.active_model_name,
+            ),
+        )
+        embedded = _persist_chunks(cur, ProcessingSourceType.CV, structured_id, prepared.chunks, vectors)
+        cur.execute(
+            "UPDATE candidate_resumes SET processing_status = 'READY', error_code = NULL WHERE id = %s",
+            (resume_id,),
+        )
+    return structured_id, revision, embedded
 
 
 def _persist_jd(conn, jd_id: str, prepared: PreparedJD, vectors):
     structured_id = str(uuid4())
     settings = get_settings()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT id FROM jds WHERE id = %s FOR UPDATE", (jd_id,))
-            cur.execute(
-                "SELECT COALESCE(MAX(revision), 0) + 1 FROM structured_jd WHERE jd_id = %s",
-                (jd_id,),
-            )
-            revision = cur.fetchone()[0]
-            cur.execute(
-                """
-                INSERT INTO structured_jd (id, jd_id, revision, data, parser_version, model)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                """,
-                (
-                    structured_id,
-                    jd_id,
-                    revision,
-                    Json(prepared.structured.model_dump(mode="json")),
-                    PARSER_VERSION,
-                    settings.active_model_name,
-                ),
-            )
-            embedded = _persist_chunks(cur, ProcessingSourceType.JD, structured_id, prepared.chunks, vectors)
-            cur.execute(
-                "UPDATE jds SET processing_status = 'READY', error_code = NULL WHERE id = %s",
-                (jd_id,),
-            )
-        conn.commit()
-        return structured_id, revision, embedded
-    except Exception:
-        conn.rollback()
-        raise
+    with transaction(conn) as cur:
+        cur.execute("SELECT id FROM jds WHERE id = %s FOR UPDATE", (jd_id,))
+        cur.execute(
+            "SELECT COALESCE(MAX(revision), 0) + 1 FROM structured_jd WHERE jd_id = %s",
+            (jd_id,),
+        )
+        revision = cur.fetchone()[0]
+        cur.execute(
+            """
+            INSERT INTO structured_jd (id, jd_id, revision, data, parser_version, model)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            (
+                structured_id,
+                jd_id,
+                revision,
+                Json(prepared.structured.model_dump(mode="json")),
+                PARSER_VERSION,
+                settings.active_model_name,
+            ),
+        )
+        embedded = _persist_chunks(cur, ProcessingSourceType.JD, structured_id, prepared.chunks, vectors)
+        cur.execute(
+            "UPDATE jds SET processing_status = 'READY', error_code = NULL WHERE id = %s",
+            (jd_id,),
+        )
+    return structured_id, revision, embedded
 
 
 def _persist_chunks(cur, source_type, source_id, chunks, vectors) -> int:
-    source_column = {
-        ProcessingSourceType.CV: "structured_cv_id",
-        ProcessingSourceType.JD: "structured_jd_id",
-        ProcessingSourceType.KNOWLEDGE: "knowledge_id",
-    }[source_type]
+    insert_statement = _CHUNK_INSERT_STATEMENTS[source_type]
     chunk_ids: list[str] = []
     for chunk in chunks:
         chunk_id = str(uuid4())
         chunk_ids.append(chunk_id)
         cur.execute(
-            f"""
-            INSERT INTO document_chunks
-                (id, {source_column}, chunk_index, content, locator)
-            VALUES (%s, %s, %s, %s, %s)
-            """,
+            insert_statement,
             (
                 chunk_id,
                 source_id,
@@ -627,19 +627,23 @@ def _vector_literal(vector) -> str:
     return "[" + ",".join(str(float(value)) for value in vector) + "]"
 
 
-def _record_failure(conn, table: str, source_id: str, exc: Exception) -> None:
-    conn.rollback()
+def _record_failure(
+    conn,
+    source_type: ProcessingSourceType,
+    source_id: str,
+    exc: Exception,
+) -> None:
+    rollback_quietly(conn)
     code = getattr(exc, "code", type(exc).__name__.upper())
     status = "NEEDS_TEXT" if code in {"NO_EXTRACTABLE_TEXT", "EMPTY_TEXT"} else "FAILED"
     try:
-        with conn.cursor() as cur:
+        with transaction(conn) as cur:
             cur.execute(
-                f"UPDATE {table} SET processing_status = %s, error_code = %s WHERE id = %s",
+                _FAILURE_UPDATE_STATEMENTS[source_type],
                 (status, str(code)[:100], source_id),
             )
-        conn.commit()
     except Exception:
-        conn.rollback()
+        pass
 
 
 def _as_processing_error(exc: Exception) -> DocumentProcessingError:

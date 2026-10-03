@@ -90,6 +90,9 @@ class FakeCursor:
     def fetchone(self):
         return self._row
 
+    def fetchall(self):
+        return []
+
 
 class FakeConnection:
     def __init__(self, jd_text: str = JD_TEXT) -> None:
@@ -105,6 +108,18 @@ class FakeConnection:
 
     def rollback(self) -> None:
         self.rollback_count += 1
+
+
+class CommitFailingConnection(FakeConnection):
+    def commit(self) -> None:
+        super().commit()
+        raise RuntimeError("commit failed")
+
+
+class FakeEmbeddingClient:
+    async def aembed_query(self, query: str) -> list[float]:
+        assert query
+        return [0.1, 0.2, 0.3]
 
 
 class FakeAnswerLLM:
@@ -204,6 +219,48 @@ async def test_process_jd_records_failed_status_for_wrong_document_type() -> Non
     ]
     assert failure_updates[-1][0] == "FAILED"
     assert conn.rollback_count >= 1
+
+
+def test_begin_processing_rolls_back_when_commit_fails() -> None:
+    conn = CommitFailingConnection()
+
+    with pytest.raises(RuntimeError, match="commit failed"):
+        document_processing_pipeline._begin_jd_processing(conn, "jd-1", force=False)
+
+    assert conn.commit_count == 1
+    assert conn.rollback_count == 1
+
+
+def test_record_failure_uses_a_static_whitelisted_statement() -> None:
+    conn = FakeConnection()
+
+    document_processing_pipeline._record_failure(
+        conn,
+        ProcessingSourceType.CV,
+        "resume-id-not-sql",
+        DocumentProcessingError("EMPTY_TEXT", "empty"),
+    )
+
+    statement, params = conn.cursor_instance.calls[-1]
+    assert statement.startswith("UPDATE candidate_resumes")
+    assert "resume-id-not-sql" not in statement
+    assert params == ("NEEDS_TEXT", "EMPTY_TEXT", "resume-id-not-sql")
+
+
+@pytest.mark.asyncio
+async def test_rag_source_type_is_bound_as_a_query_parameter() -> None:
+    conn = FakeConnection()
+
+    response = await document_processing_pipeline.search_document_knowledge(
+        conn,
+        RAGSearchRequest(query="python experience", source_type=ProcessingSourceType.CV),
+        embedding_client=FakeEmbeddingClient(),
+    )
+
+    statement, params = conn.cursor_instance.calls[-1]
+    assert response.results == []
+    assert "{source_filter}" not in statement
+    assert params[4:8] == ("cv", "cv", "cv", "cv")
 
 
 @pytest.mark.asyncio
