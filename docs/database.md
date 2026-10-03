@@ -1,5 +1,7 @@
 # Recruit Studio — database
 
+Luồng backend thực tế sau migration 005: [Hướng dẫn frontend và chạy thử](backend-frontend-quickstart.md).
+
 ## Phạm vi và cách chạy
 
 Schema chính thức nằm ở `migrations/001_recruitment.sql`. Đây là **baseline cho database mới**,
@@ -14,6 +16,8 @@ Migration `004_interview_and_workflow_enhancements.sql` bổ sung hệ thống c
 3 mức độ (`interview_evaluations`), view tổng hợp scorecard (`interview_scorecards`), phân loại lý do
 trạng thái (`reason_category`), view phân tích chiến dịch (`campaign_funnel_metrics`), bổ sung trạng
 thái `PENDING`/`PAUSED` và trường phòng ban/Hiring Manager cho Job.
+Migration `005_connected_workflow.sql` thêm updated_at/weights, audit review tiêu chí,
+và sửa phễu thống kê để không nhân số hồ sơ theo số câu hỏi phỏng vấn.
 
 ```powershell
 # DATABASE_URL được đọc từ .env; trỏ tới database mới trước khi chạy.
@@ -77,7 +81,7 @@ và vị trí nguồn nằm tại `document_chunks`. `locator` dùng page/sectio
   View `candidate_library` và API kho chỉ trả một CV hiện tại/người. CV mới thay thế CV cũ
   trong kho; các file và phiên bản lịch sử vẫn được giữ để giải thích kết quả chấm trước đó.
 - Một candidate/job/resume có một application. Upload CV khác cho cùng job tạo submission
-  mới với trạng thái REVIEW, không mang theo điểm và quyết định của lần trước. CV nộp cho
+  mới với trạng thái PENDING, không mang theo điểm và quyết định của lần trước. CV nộp cho
   application cũ không đổi. Retry cùng CV/job trả lại submission đã tồn tại.
 - Cùng candidate và SHA-256 dùng lại cùng CV. Nội dung khác được cấp version tăng dần.
   Khóa hàng candidate bảo vệ việc cấp version khi hai request chạy đồng thời.
@@ -96,8 +100,8 @@ và vị trí nguồn nằm tại `document_chunks`. `locator` dùng page/sectio
   tra locator và quote khớp văn bản nguồn; database hiện chỉ ràng buộc hình dạng array.
 - `verification_history` append-only, lưu reviewer, before/after và reason; không ghi đè điểm
   AI. UI cần kết hợp kết quả AI với review mới nhất khi hiển thị bản đã duyệt.
-- `application_status_history` dành cho chuyển trạng thái có actor. Khi bổ sung API quyết định
-  của HR, ghi history và UPDATE application trong cùng transaction sau khi khóa application.
+- `application_status_history` lưu chuyển trạng thái có actor. API quyết định HR ghi history
+  và UPDATE application trong cùng transaction sau khi khóa application.
 - Processing status của CV và screening độc lập với recruiter status của application.
 - Không lưu ranking cố định: tính từ các run hoàn tất trên cùng JD và cấu hình chấm, chọn
   đúng một run/candidate trước khi xếp hạng để tránh chấm lại tạo nhiều dòng.
@@ -107,7 +111,7 @@ và vị trí nguồn nằm tại `document_chunks`. `locator` dùng page/sectio
 ## Upload API
 
 `POST /api/v1/resumes/upload` trên entry point `src.main:app` (entry point cũ
-`src.api.main:app` dùng `/api/resumes/upload`). Form:
+`src.api.main:app` hiện là alias cùng ứng dụng và cùng prefix `/api/v1`). Form:
 
 | Field | Giá trị |
 |---|---|
@@ -127,13 +131,12 @@ Không cần gửi `candidate_id` hoặc `cv_version`: server nhận diện qua 
 - Chỉ nhận PDF/DOCX; từ chối PNG/JPG/WEBP. Ảnh UI tham chiếu ghi nhận các định dạng ảnh cần
   được sửa ở frontend thành “PDF, DOCX · 10 MB/tệp”; repo hiện chưa có source frontend đó.
 - Kiểm tra extension, MIME, PDF signature, cấu trúc ZIP cơ bản của DOCX và kích thước.
-  Đây chưa phải parser: kiểm tra PDF hỏng/mật khẩu, chất lượng text và phát hiện scan-only
-  vẫn thuộc bước document processing. Trạng thái NEEDS_TEXT dành cho tài liệu cần upload lại.
+  Gọi `POST /resumes/{resume_id}/process` để đọc nội dung PDF/DOCX. NEEDS_TEXT dành cho file
+  không có text; không OCR. FAILED dành cho file hỏng/mật khẩu hoặc lỗi tải Drive.
 
-Email là khóa nhận diện hồ sơ ứng viên, **không phải xác thực người dùng**. Repo chưa có
-authentication provider hoặc RBAC middleware; upload/library/stream chưa kiểm tra quyền HR.
-Phải nối auth_subject với principal HR đã xác thực trước khi mở API ra công khai.
-Schema users/role là nền tảng dữ liệu, không phải implementation đăng nhập.
+Email là khóa nhận diện hồ sơ ứng viên, **không phải xác thực người dùng**. API nghiệp vụ
+đã yêu cầu Bearer HR_API_TOKEN và kiểm tra role từ users. Cơ chế này phục vụ chạy thử một tổ chức;
+chưa phải đăng nhập nhiều tài khoản/JWT. Xem hướng dẫn provision HR trong quickstart.
 
 ## Drive và transaction
 
@@ -175,8 +178,8 @@ Dữ liệu cũ dùng created_at để backfill vì chưa có lịch sử upload
   hoa/thường và khoảng trắng; chưa xử lý từ đồng nghĩa, kinh nghiệm hay học vấn. Mặc định
   chỉ đề xuất khi điểm **lớn hơn 85/100** (85 bị loại, 85.01 được xét) và trả matched/missing
   skills để HR kiểm tra. API chỉ cho tăng ngưỡng, không cho hạ dưới 85; so sánh luôn là `>`.
-- Frontend cần gọi endpoint sau khi JD mới đã được parse. Repo hiện chưa có pipeline upload/
-  parse JD tự động hoặc frontend thực tế; API trả 409 nếu JD chưa sẵn sàng. Không tự nhận định
+- Frontend gọi endpoint sau khi HR xác nhận tiêu chí qua `POST /jobs/{job_id}/criteria`.
+  JD có thể được tạo từ text hoặc upload PDF/DOCX; API trả 409 nếu JD chưa sẵn sàng. Không tự nhận định
   một hồ sơ là REJECT chỉ dựa trên điểm AI cũ.
 
 ## Phỏng vấn, Scorecard và Campaign Analytics

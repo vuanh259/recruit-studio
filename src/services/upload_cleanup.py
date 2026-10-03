@@ -10,7 +10,11 @@ def cleanup_upload(conn, drive_file_id: str) -> bool:
             row = cur.fetchone()
             if row is None or row[0] != "PENDING":
                 return False
-            cur.execute("SELECT 1 FROM candidate_resumes WHERE drive_file_id = %s", (drive_file_id,))
+            cur.execute(
+                "SELECT 1 FROM candidate_resumes WHERE drive_file_id = %s "
+                "UNION ALL SELECT 1 FROM jds WHERE drive_file_id = %s",
+                (drive_file_id, drive_file_id),
+            )
             if cur.fetchone():
                 cur.execute("UPDATE drive_uploads SET state = 'ATTACHED' WHERE drive_file_id = %s", (drive_file_id,))
                 return False

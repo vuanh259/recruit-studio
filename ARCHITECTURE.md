@@ -1,113 +1,125 @@
-# Architecture Document
+# Architecture Document — Recruit Studio
 
-> Thiết kế database Recruit Studio đã triển khai: [Database, ERD và migration](docs/database.md).
-> Các mục template bên dưới chưa phản ánh toàn bộ kiến trúc ứng dụng hiện tại.
+> Trạng thái triển khai sau khi nối PostgreSQL: [API và hướng dẫn tích hợp frontend](docs/backend-frontend-quickstart.md).
+> Điểm screening hiện dùng bằng chứng văn bản theo tiêu chí HR xác nhận; chưa có semantic/LLM matching đầy đủ.
 
-## System Overview
+> Tài liệu kiến trúc toàn diện cho backend Recruit Studio (VinUni AI20K - Cohort 4, Team P-104).
+> Chi tiết schema database, migrations và API upload file: xem [Database & Migrations](docs/database.md).
 
-[Tóm tắt 2-3 câu về kiến trúc hệ thống]
+## 1. System Overview
 
-## Architecture Diagram
+Recruit Studio là nền tảng tuyển dụng thông minh tích hợp AI Agent, cho phép tự động hóa quy trình:
+1. Phân tích JD và cấu hình trọng số tiêu chí (Job & JD Setup).
+2. Tải lên và đồng bộ CV đa phiên bản với Google Drive (CV Storage & Versioning).
+3. Sàng lọc ứng viên, đối chiếu bằng chứng song song CV vs JD kèm Human-in-the-loop review (Screening & Verification).
+4. Phỏng vấn chuyên sâu 3 cấp độ (Cơ bản, Áp dụng, Nâng cao) với hệ thống Scorecard 1–5 (3-Level Interview Scorecard).
+5. Phân tích phễu chuyển đổi và thống kê lý do từ chối (Campaign Funnel Analytics).
+6. Tái đề xuất ứng viên từ kho tài năng cho vị trí mới (Talent Pool & Rediscovery).
+
+## 2. Architecture Diagram
 
 ```mermaid
 graph TB
-    subgraph Frontend
-        UI[React/Next.js UI]
+    subgraph Frontend["Frontend / UI (Draft: recruit-studio-interactions.html)"]
+        UI_Jobs["Jobs & JD Workflow"]
+        UI_Candidates["Candidates Hub & Filter"]
+        UI_Screening["CV vs JD Evidence Viewer"]
+        UI_Interview["Interview Scorecard (Levels 1-3)"]
+        UI_Analytics["Campaign Funnel Analytics"]
+        UI_Pool["Talent Pool Rediscovery"]
     end
 
-    subgraph Backend[FastAPI Backend]
-        API[API Routes]
-        Agent[LangGraph Agent]
-        LLM[LLM Service]
-        Tools[Agent Tools]
+    subgraph Backend["FastAPI Backend Layer (src/api)"]
+        R_Jobs["/api/v1/jobs"]
+        R_Candidates["/api/v1/jobs/{id}/candidates & decisions"]
+        R_Screening["/api/v1/applications/{id}/screening & criteria review"]
+        R_Interviews["/api/v1/applications/{id}/interviews & scorecards"]
+        R_Analytics["/api/v1/analytics/campaign/{id}"]
+        R_Talent["/api/v1/talent-pool & recommendations"]
+        R_Resumes["/api/v1/resumes/upload & stream"]
+        R_Agent["/api/v1/chat (LangGraph Agent)"]
     end
 
-    subgraph Data[Data Layer]
-        DB[(Database)]
-        Vector[Vector Store]
+    subgraph Services["Core Business Services (src/services)"]
+        S_Job["JobService (AI JD Parser & Weights)"]
+        S_Screening["ScreeningService (Evidence & Human-in-the-loop)"]
+        S_Interview["InterviewService (3-Level Generator & 1-5 Scoring)"]
+        S_Analytics["AnalyticsService (Funnel & Rejection Breakdown)"]
+        S_Pool["TalentPoolService (Improvement Diff & Rediscovery)"]
+        S_Drive["GDriveService (Drive Uploads & Stream)"]
+        S_LLM["LLM Service (OpenAI / LangSmith)"]
     end
 
-    UI -->|HTTP/REST| API
-    API --> Agent
-    Agent --> LLM
-    Agent --> Tools
-    Agent --> Vector
-    Tools --> DB
-    API --> DB
+    subgraph DataLayer["Data Layer & Persistence"]
+        DB_PG[("PostgreSQL (Neon / pgvector)")]
+        DB_Views["Views: interview_scorecards, campaign_funnel_metrics"]
+        DB_Mock["In-Memory Mock Store (Dev / Quick Verification)"]
+    end
+
+    UI_Jobs --> R_Jobs
+    UI_Candidates --> R_Candidates
+    UI_Screening --> R_Screening
+    UI_Interview --> R_Interviews
+    UI_Analytics --> R_Analytics
+    UI_Pool --> R_Talent
+
+    R_Jobs --> S_Job
+    R_Candidates --> S_Screening
+    R_Screening --> S_Screening
+    R_Interviews --> S_Interview
+    R_Analytics --> S_Analytics
+    R_Talent --> S_Pool
+    R_Resumes --> S_Drive
+    R_Agent --> S_LLM
+
+    S_Job --> DB_PG
+    S_Screening --> DB_PG
+    S_Interview --> DB_PG
+    S_Analytics --> DB_Views
+    S_Pool --> DB_PG
+
+    S_Job -.-> DB_Mock
+    S_Screening -.-> DB_Mock
+    S_Interview -.-> DB_Mock
+    S_Analytics -.-> DB_Mock
+    S_Pool -.-> DB_Mock
 ```
 
-## Components
+## 3. Core Modules & Endpoints
 
-### 1. Frontend (React/Next.js)
-- **Purpose:** [mô tả]
-- **Key Features:** [danh sách]
-- **State Management:** [approach]
+### 3.1 Jobs & JD Management (`/api/v1/jobs`)
+- `GET /api/v1/jobs`: Danh sách jobs kèm thống kê số lượng hồ sơ (total, pending, shortlist, reject).
+- `POST /api/v1/jobs`: Tạo mới job và snapshot JD.
+- `GET /api/v1/jobs/{job_id}`: Chi tiết job và nội dung JD.
+- `PATCH /api/v1/jobs/{job_id}/status`: Chuyển trạng thái job (`DRAFT`, `OPEN`, `PAUSED`, `CLOSED`).
+- `PUT /api/v1/jobs/{job_id}/weights`: Cấu hình trọng số chấm điểm (required skills, experience, education, preferred).
+- `POST /api/v1/jobs/{job_id}/analyze` & `POST /api/v1/jobs/analyze-draft`: AI trích xuất kỹ năng, kinh nghiệm và đề xuất tiêu chí đánh giá.
 
-### 2. Backend (FastAPI)
-- **Purpose:** [mô tả]
-- **API Design:** RESTful
-- **Authentication:** [JWT/None]
+### 3.2 Candidate Pipeline & Recruiter Decision (`/api/v1/jobs/{job_id}/candidates`)
+- `GET /api/v1/jobs/{job_id}/candidates`: Pipeline ứng viên với bộ lọc trạng thái (`PENDING`, `REVIEW`, `SHORTLIST`, `REJECT`, `HIRED`), tìm kiếm theo tên/kỹ năng, điểm fit_score, match tier (`tier-high`, `tier-potential`, `tier-low`).
+- `POST /api/v1/applications/{application_id}/decision`: Cập nhật trạng thái tuyển dụng từ Recruiter kèm lý do (`reason`) và danh mục phân loại (`reason_category`: `SKILL_GAP`, `PRODUCTION_CLOUD`, `RAG_LLM`, v.v.).
 
-### 3. AI Agent (LangGraph)
-- **Agent Type:** [ReAct / Plan-and-Execute / Custom]
-- **State:** [mô tả state schema]
-- **Nodes:** [danh sách nodes]
-- **Tools:** [danh sách tools]
-- **Flow:**
+### 3.3 Screening & Human-in-the-Loop Review (`/api/v1/applications/{id}/screening`)
+- `GET /api/v1/applications/{application_id}/screening`: Hiển thị song song CV & JD, danh sách tiêu chí với trạng thái (`match`, `warn`, `err`), trích dẫn bằng chứng (evidence quotes, locators).
+- `POST /api/v1/applications/{application_id}/criteria/{criterion_key}/review`: Recruiter duyệt (`accepted`) hoặc phản bác (`rejected`) tiêu chí AI gợi ý, tự động điều chỉnh điểm (`adjusted_score`) theo quy tắc UI draft (-6đ/tiêu chí sai).
 
-```mermaid
-graph LR
-    START --> A[Node A]
-    A --> B{Decision}
-    B -->|Yes| C[Node C]
-    B -->|No| D[Node D]
-    C --> E[END]
-    D --> E
-```
+### 3.4 3-Level Interview & Scorecard (`/api/v1/applications/{id}/interviews`)
+- `GET /api/v1/applications/{application_id}/interviews`: Lấy danh sách câu hỏi phỏng vấn theo 3 mức độ (Level 1: Cơ bản, Level 2: Áp dụng, Level 3: Nâng cao).
+- `POST /api/v1/applications/{application_id}/interviews/generate`: Khởi tạo câu hỏi dựa trên skill gaps giữa CV và JD.
+- `POST /api/v1/interviews/{evaluation_id}/variant`: Đổi sang biến thể câu hỏi khác (`variant_version` tăng dần).
+- `PUT /api/v1/interviews/{evaluation_id}/score`: Chấm điểm câu hỏi thang 1–5 và lưu nhận xét (`notes`).
+- `GET /api/v1/applications/{application_id}/scorecard`: Bảng điểm tổng hợp (tổng điểm, điểm trung bình toàn bộ, trung bình Level 1/2/3).
 
-### 4. Database
-- **Type:** [PostgreSQL / SQLite]
-- **Tables:** [danh sách]
-- **Migrations:** Alembic
+### 3.5 Campaign Analytics (`/api/v1/analytics/campaign/{job_id}`)
+- `GET /api/v1/analytics/campaign/{job_id}`: Thống kê phễu tuyển dụng (Total applications -> Screened -> Approved -> Interviewed -> Offer-ready) và phân bố tỷ lệ lý do từ chối.
 
-### 5. Vector Store
-- **Type:** [ChromaDB / FAISS / Pinecone]
-- **Embeddings:** [model]
-- **Purpose:** [RAG / similarity search]
+### 3.6 Talent Pool & Rediscovery (`/api/v1/talent-pool`)
+- `GET /api/v1/talent-pool`: Danh sách ứng viên trong kho tài năng từ các đợt tuyển trước.
+- `GET /api/v1/talent-pool/{candidate_id}/insight`: Phân tích tiến bộ năng lực và so sánh CV cũ vs CV mới khi ứng viên nộp lại (`reapplied: true`).
+- `GET /api/v1/jds/{jd_id}/recommendations`: Tái đề xuất CV cũ chưa đạt (> 85 điểm skill coverage) cho JD mới.
 
-## Data Flow
+## 4. Dual Persistence Architecture
 
-1. User gửi request từ Frontend
-2. API route nhận và validate input
-3. Agent xử lý qua LangGraph pipeline
-4. LLM generate response
-5. Tools thực thi actions (nếu cần)
-6. Response trả về Frontend
-
-## Deployment Architecture
-
-```mermaid
-graph LR
-    subgraph Docker
-        FE[Frontend Container]
-        BE[Backend Container]
-        DB_C[Database Container]
-    end
-    FE --> BE --> DB_C
-```
-
-## Security
-
-- API keys stored in `.env` (never commit)
-- Input validation via Pydantic
-- Rate limiting on API endpoints
-- CORS configured for frontend domain
-
-## Design Decisions
-
-| Decision | Choice | Reason |
-|----------|--------|--------|
-| Framework | FastAPI | Async, auto-docs, type-safe |
-| Agent | LangGraph | Flexible state management |
-| Database | [choice] | [reason] |
-| Frontend | Next.js | [reason] |
+Hệ thống được thiết kế với cơ chế kép:
+1. **Production Mode (PostgreSQL + pgvector)**: Sử dụng các bảng chuẩn hóa theo migrations `001_recruitment.sql` đến `004_interview_and_workflow_enhancements.sql`, view tổng hợp `interview_scorecards` và `campaign_funnel_metrics`.
+2. **Scaffold / Rapid Dev Mode (`mock_store`)**: Cung cấp in-memory data store nạp sẵn toàn bộ dữ liệu mẫu thực tế trích xuất từ `recruit-studio-interactions.html` (các ứng viên Trần Quốc Hùng, Vũ Khánh Linh, Lê Minh Tuấn, Phạm Minh Đức, Nguyễn Hải Yến, Hoàng Minh Tuấn). Giúp frontend hoặc các sub-teams có thể thông luồng backend ngay lập tức mà không bị gián đoạn khi chưa kết nối database server.

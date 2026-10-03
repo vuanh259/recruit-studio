@@ -8,8 +8,12 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from psycopg2 import IntegrityError
+from starlette.datastructures import Headers
 
 from src.core.database import get_db
+from src.models.schemas import DriveResumeImport
+from src.services.document_processing import process_resume
+from src.services.drive_import import fetch_drive_document
 from src.services.gdrive_service import drive_service
 from src.services.upload_cleanup import cleanup_upload
 
@@ -52,7 +56,7 @@ def upload_cv(
     candidate_email: str = Form(..., min_length=3, max_length=320),
     job_id: UUID = Form(...),
     file: UploadFile = File(...),
-    conn=Depends(get_db),
+    conn=Depends(get_db, scope="function"),
 ):
     """HR upload: resolve by email and replace the library's current CV pointer."""
     content, name, mime = validate_document(file)
@@ -170,7 +174,7 @@ def upload_response(candidate_id, record, *, reused):
 
 
 @router.get("/stream/{drive_file_id}")
-def stream_document(drive_file_id: str, conn=Depends(get_db)):
+def stream_document(drive_file_id: str, conn=Depends(get_db, scope="function")):
     with conn.cursor() as cur:
         cur.execute("SELECT mime_type FROM candidate_resumes WHERE drive_file_id = %s", (drive_file_id,))
         row = cur.fetchone()
@@ -180,7 +184,7 @@ def stream_document(drive_file_id: str, conn=Depends(get_db)):
 
 
 @router.get("/library")
-def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db)):
+def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db, scope="function")):
     """One current CV per candidate; historical versions are excluded."""
     if not 1 <= limit <= 100 or offset < 0:
         raise HTTPException(422, "limit must be 1–100 and offset must be nonnegative")
@@ -193,3 +197,18 @@ def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db)):
         )
         columns = [column[0] for column in cur.description]
         return {"items": [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]}
+
+
+@router.post("/{resume_id}/process")
+def process_uploaded_cv(resume_id: UUID, conn=Depends(get_db, scope="function")):
+    return process_resume(resume_id, conn)
+
+
+@router.post("/import-drive")
+def import_drive_cv(payload: DriveResumeImport, conn=Depends(get_db, scope="function")):
+    content, name, mime = fetch_drive_document(payload.url)
+    file = UploadFile(file=content, filename=name, headers=Headers({"content-type": mime}))
+    try:
+        return upload_cv(payload.candidate_name, payload.candidate_email, payload.job_id, file, conn)
+    finally:
+        content.close()
