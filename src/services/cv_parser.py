@@ -4,6 +4,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
 from src.models.cv import StructuredCV
+from src.services.candidate_identity import resolve_candidate_name
 from src.services.evidence_validator import validate_cv_evidence
 from src.services.llm import get_llm
 from src.services.text_normalizer import normalize_structured_cv
@@ -81,6 +82,9 @@ class CVParser:
             # Chuẩn hóa skill trước matching và loại evidence không có trong CV nguồn.
             normalized = normalize_structured_cv(parsed)
             validated, _issues = validate_cv_evidence(normalized, normalized_text)
+            validated.personal_info.full_name = resolve_candidate_name(
+                normalized_text, validated.personal_info.full_name
+            )
             return validated
         except (ValidationError, TypeError, ValueError) as exc:
             raise CVParsingError(

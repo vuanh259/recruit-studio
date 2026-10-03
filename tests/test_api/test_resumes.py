@@ -5,8 +5,8 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException, UploadFile
 from docx import Document
+from fastapi import HTTPException, UploadFile
 from starlette.datastructures import Headers
 
 from src.api.routes import resumes
@@ -385,6 +385,7 @@ def test_check_saved_hashes_reports_existing_application():
 
 @pytest.mark.asyncio
 async def test_upload_without_manual_identity(client, upload_context, monkeypatch):
+    from src.core.auth import get_authenticated_user
     from src.core.database import get_db
     from src.main import app
 
@@ -395,6 +396,8 @@ async def test_upload_without_manual_identity(client, upload_context, monkeypatc
         (uuid4(), "reserved-file", 1), (uuid4(),),
     ]
     app.dependency_overrides[get_db] = lambda: conn
+    app.dependency_overrides[get_authenticated_user] = lambda: {"id": str(uuid4()), "role": "RECRUITER"}
+    monkeypatch.setattr(resumes, "require_job", lambda *args, **kwargs: None)
     try:
         response = await client.post(
             "/api/v1/resumes/upload",
@@ -403,6 +406,7 @@ async def test_upload_without_manual_identity(client, upload_context, monkeypatc
         )
     finally:
         app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_authenticated_user, None)
     assert response.status_code == 200, response.text
     insert = next(c for c in cur.execute.call_args_list if "INSERT INTO candidates" in c.args[0])
     assert insert.args[1][1:3] == ("CV Candidate", "cv@company.vn")

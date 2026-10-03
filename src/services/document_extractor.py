@@ -6,6 +6,7 @@ import pymupdf
 from docx import Document
 
 from src.models.document import DocumentType, ExtractedDocument
+from src.services.docx_text import read_docx_text
 
 # Giữ cùng hợp đồng 10 MiB với API upload để file đã nhận luôn có thể được xử lý.
 MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -159,22 +160,7 @@ def _extract_docx(content: bytes, filename: str) -> ExtractedDocument:
     """Đọc paragraph và table của DOCX trực tiếp từ bytes."""
     try:
         document = Document(BytesIO(content))
-        sections: list[str] = []
-
-        # Nội dung văn bản thông thường nằm trong các paragraph.
-        for paragraph in document.paragraphs:
-            text = paragraph.text.strip()
-            if text:
-                sections.append(text)
-
-        # Nhiều mẫu CV dùng bảng cho kỹ năng và kinh nghiệm nên phải đọc cả table.
-        for table in document.tables:
-            for row in table.rows:
-                cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
-                if cells:
-                    sections.append(" | ".join(cells))
-
-        text = "\n".join(sections)
+        text = read_docx_text(document)
 
         return ExtractedDocument(
             filename=filename,

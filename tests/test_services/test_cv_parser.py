@@ -42,6 +42,18 @@ def _valid_cv_text() -> str:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("proposed,expected", [
+    ("Wrong Filename", None),
+    ("Backend Developer", None),
+    ("Nguyen Van A", "Nguyen Van A"),
+])
+async def test_parser_verifies_name_against_document(proposed, expected):
+    runnable = FakeStructuredRunnable(response={"personal_info": {"full_name": proposed}})
+    result = await CVParser(llm=FakeLLM(runnable)).parse(_valid_cv_text())
+    assert result.personal_info.full_name == expected
+
+
+@pytest.mark.asyncio
 async def test_parse_cv_dict_into_structured_cv() -> None:
     """Provider trả dict vẫn phải được validate và chuyển thành StructuredCV."""
     runnable = FakeStructuredRunnable(

@@ -15,7 +15,7 @@ class DocumentEngine(Protocol):
 
 
 class TextDocumentEngine:
-    version = "text-extraction-v1"
+    version = "text-extraction-v2"
     model = "deterministic"
 
     def extract(self, content, mime):
@@ -23,8 +23,12 @@ class TextDocumentEngine:
         return extract_text(content, mime)
 
     def structure(self, text, known_skills):
+        from src.services.candidate_identity import resolve_candidate_name
         from src.services.document_processing import contains
-        return {"skills": [skill for skill in known_skills if contains(text, skill)]}
+        return {
+            "personal_info": {"full_name": resolve_candidate_name(text)},
+            "skills": [skill for skill in known_skills if contains(text, skill)],
+        }
 
 
 def get_document_engine() -> DocumentEngine:
