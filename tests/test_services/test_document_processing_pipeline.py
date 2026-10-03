@@ -36,6 +36,27 @@ EDUCATION
 Bachelor of Computer Science.
 """.strip()
 
+
+@pytest.mark.parametrize("name", ["Hoàng Minh Quân", None, "   "])
+def test_persist_cv_syncs_extracted_name_only_for_current_resume(name):
+    conn = FakeConnection()
+    resume_id = str(uuid4())
+    prepared = SimpleNamespace(
+        structured=StructuredCV(personal_info=PersonalInfo(full_name=name)),
+        extracted_text="Họ và tên: Hoàng Minh Quân",
+        chunks=[],
+    )
+    document_processing_pipeline._persist_cv(conn, resume_id, prepared, None)
+    updates = [(sql, params) for sql, params in conn.cursor_instance.calls
+               if "UPDATE candidates c SET full_name" in sql]
+    if name and name.strip():
+        assert len(updates) == 1
+        assert updates[0][1] == (name, resume_id)
+        assert "c.current_resume_id = r.id" in updates[0][0]
+        assert "c.id = r.candidate_id" in updates[0][0]
+    else:
+        assert updates == []
+
 JD_TEXT = """
 JOB DESCRIPTION
 We are looking for a Backend Engineer to build production services.

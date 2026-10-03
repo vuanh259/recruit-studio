@@ -19,6 +19,7 @@ Bạn là bộ trích xuất dữ liệu CV. Hãy chuyển nội dung CV thành 
 Quy tắc bắt buộc:
 - Chỉ sử dụng thông tin xuất hiện trong CV, tuyệt đối không suy đoán hoặc bịa thêm.
 - Thông tin không có phải để null hoặc danh sách rỗng.
+- personal_info.full_name phải là họ tên ứng viên trong nội dung CV; giữ nguyên dấu tiếng Việt. Không lấy chức danh, tiêu đề CV, tên công ty hoặc tên tệp làm họ tên. Nếu không xác định được thì để null.
 - Tách project cá nhân/học tập khỏi kinh nghiệm làm việc chính thức.
 - Giữ nguyên nội dung ngày tháng nếu CV không cung cấp định dạng chuẩn.
 - Chỉ tính total_experience_years khi có đủ mốc thời gian để suy ra hợp lý.
