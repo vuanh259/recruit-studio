@@ -21,8 +21,11 @@ router = APIRouter(tags=["Candidates & Pipeline"])
 
 
 @router.get("/results/applications", response_model=list[ApplicationListItemResponse])
-def get_all_candidate_results(conn=Depends(get_db, scope="function")):
-    return screening_service.list_applications_for_job(None, conn=conn)
+def get_all_candidate_results(
+    conn=Depends(get_db, scope="function"),
+    current_user=Depends(get_authenticated_user),
+):
+    return screening_service.list_applications_for_job(None, conn=conn, current_user=current_user)
 
 
 @router.get("/jobs/{job_id}/candidates", response_model=list[ApplicationListItemResponse])
