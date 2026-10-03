@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1370" viewBox="0 0 1800 1370">
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#536f98"/></marker></defs>
+<rect x="0" y="0" width="1800" height="1370" rx="0" fill="#ffffff" stroke="none"/>
+<text x="40" y="48" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" fill="#366fca" text-anchor="start">RECRUIT STUDIO</text>
+<text x="40" y="91" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="700" fill="#142b49" text-anchor="start">System Architecture · Neon + Supabase</text>
+<text x="40" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" fill="#506580" text-anchor="start">Kiến trúc hiện tại • File PDF/DOCX có text • Không OCR • Local workflow</text>
+<rect x="1375" y="37" width="385" height="69" rx="14" fill="#fff3d4" stroke="#e9ca80"/>
+<text x="1397" y="65" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#8c5d12" text-anchor="start">AI_MODE=demo</text>
+<text x="1397" y="91" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" fill="#8c5d12" text-anchor="start">Giả lập AI · Database và file lưu thật</text>
+<rect x="24" y="148" width="1752" height="216" rx="17" fill="#eff6ff" stroke="#bbd5f5"/>
+<rect x="44" y="166" width="34" height="34" rx="10" fill="#142b49" stroke="none"/>
+<text x="61" y="190" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="92" y="188" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#142b49" text-anchor="start">FRONTEND</text>
+<text x="92" y="215" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" fill="#506580" text-anchor="start">Giao diện phục vụ Recruiter / HR</text>
+<rect x="46" y="235" width="398" height="106" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="46" y="235" width="5" height="106" rx="2" fill="#366fca" stroke="none"/>
+<text x="66" y="267" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#366fca" text-anchor="start">Recruiter / HR</text>
+<text x="66" y="293" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">Tạo JD • Upload CV • Xác minh • Duyệt</text>
+<text x="66" y="323" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">Đánh giá phỏng vấn và xem kết quả</text>
+<rect x="469" y="235" width="762" height="106" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="469" y="235" width="5" height="106" rx="2" fill="#366fca" stroke="none"/>
+<text x="489" y="267" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#366fca" text-anchor="start">Recruit Studio Web</text>
+<text x="489" y="293" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">HTML + JavaScript • / • frontend/api.js</text>
+<text x="489" y="323" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">JD → hồ sơ ứng viên → screening → shortlist → phỏng vấn</text>
+<rect x="1256" y="235" width="495" height="106" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="1256" y="235" width="5" height="106" rx="2" fill="#366fca" stroke="none"/>
+<text x="1276" y="267" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#366fca" text-anchor="start">Local Test Walkthrough</text>
+<text x="1276" y="293" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">/static/local-test.html</text>
+<text x="1276" y="323" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">CV/JD mẫu + các bước test tuần tự</text>
+<path d="M444,287 L465,287" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="465,287 457,283 457,291" fill="#536f98"/>
+<path d="M850,345 L850,380" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="850,380 846,372 854,372" fill="#536f98"/>
+<rect x="24" y="380" width="1752" height="151" rx="17" fill="#eefaf4" stroke="#b9dfcc"/>
+<rect x="44" y="398" width="34" height="34" rx="10" fill="#142b49" stroke="none"/>
+<text x="61" y="422" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="92" y="420" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#142b49" text-anchor="start">API / BACKEND ENTRY</text>
+<text x="92" y="447" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" fill="#506580" text-anchor="start">REST API • FastAPI • /api/v1</text>
+<rect x="477" y="399" width="1274" height="110" rx="14" fill="#ffffff" stroke="#b9dfcc"/>
+<text x="501" y="433" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" fill="#177c58" text-anchor="start">FastAPI + Pydantic + psycopg2</text>
+<text x="501" y="466" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="400" fill="#506580" text-anchor="start">Bearer HR token → kiểm tra tài khoản / vai trò HR → validation → service → transaction</text>
+<text x="501" y="491" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">Jobs · Resumes · Screening · Matching · Documents / RAG · Interviews · Analytics</text>
+<path d="M850,514 L850,548" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="850,548 846,540 854,540" fill="#536f98"/>
+<rect x="24" y="548" width="1752" height="365" rx="17" fill="#faf5ff" stroke="#d9c8ed"/>
+<rect x="44" y="566" width="34" height="34" rx="10" fill="#142b49" stroke="none"/>
+<text x="61" y="590" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="92" y="588" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#142b49" text-anchor="start">CORE SERVICES</text>
+<text x="92" y="615" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" fill="#506580" text-anchor="start">Xử lý dữ liệu thật; thay thế phần cần model bằng bộ giả lập khi test local</text>
+<rect x="46" y="637" width="325" height="247" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="46" y="637" width="5" height="247" rx="2" fill="#366fca" stroke="none"/>
+<text x="66" y="669" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#366fca" text-anchor="start">01  Document I/O</text>
+<text x="66" y="695" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">PDF / DOCX → văn bản</text>
+<text x="66" y="729" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Kiểm tra loại file và dung lượng</text>
+<text x="66" y="756" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• PyMuPDF / python-docx</text>
+<text x="66" y="783" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• File gốc → Supabase Storage</text>
+<text x="66" y="810" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Tải lại để đọc / xử lý CV</text>
+<text x="66" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• PDF scan: yêu cầu file có text</text>
+<text x="66" y="864" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Theo dõi upload và cleanup</text>
+<rect x="392" y="637" width="325" height="247" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="392" y="637" width="5" height="247" rx="2" fill="#7954b8" stroke="none"/>
+<text x="412" y="669" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#7954b8" text-anchor="start">02  Parse &amp; RAG</text>
+<text x="412" y="695" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">Structured CV / JD + chunks</text>
+<text x="412" y="729" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Chuẩn hóa kỹ năng CV / JD</text>
+<text x="412" y="756" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Chia đoạn và tạo embedding</text>
+<text x="412" y="783" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Truy xuất pgvector trên Neon</text>
+<text x="412" y="810" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Trả lời kèm nguồn tài liệu</text>
+<text x="412" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Demo: từ khóa + hash vector</text>
+<text x="412" y="864" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Live: parser / LLM / embedding</text>
+<rect x="738" y="637" width="325" height="247" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="738" y="637" width="5" height="247" rx="2" fill="#a37114" stroke="none"/>
+<text x="758" y="669" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#a37114" text-anchor="start">03  Matching</text>
+<text x="758" y="695" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">CV ↔ JD • Fit Score 0–100</text>
+<text x="758" y="729" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Exact / alias matching</text>
+<text x="758" y="756" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Kinh nghiệm và học vấn</text>
+<text x="758" y="783" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Trọng số và xếp hạng</text>
+<text x="758" y="810" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Semantic / LLM: tùy chọn</text>
+<text x="758" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Giải thích và bằng chứng</text>
+<text x="758" y="864" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Lưu screening vào Neon</text>
+<rect x="1084" y="637" width="325" height="247" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="1084" y="637" width="5" height="247" rx="2" fill="#a75072" stroke="none"/>
+<text x="1104" y="669" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#a75072" text-anchor="start">04  HR Workflow</text>
+<text x="1104" y="695" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">Recruiter kiểm tra và quyết định</text>
+<text x="1104" y="729" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Xác minh từng tiêu chí</text>
+<text x="1104" y="756" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Shortlist / Reject / Pending</text>
+<text x="1104" y="783" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Câu hỏi phỏng vấn 3 mức</text>
+<text x="1104" y="810" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Lưu điểm 1–5 và ghi chú</text>
+<text x="1104" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Scorecard / thống kê</text>
+<text x="1104" y="864" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Lịch sử quyết định / review</text>
+<rect x="1430" y="637" width="321" height="247" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="1430" y="637" width="5" height="247" rx="2" fill="#177c58" stroke="none"/>
+<text x="1450" y="669" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#177c58" text-anchor="start">05  AI Adapter</text>
+<text x="1450" y="695" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">Chế độ cấu hình ở backend</text>
+<text x="1450" y="729" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">DEMO — đang sử dụng</text>
+<text x="1450" y="756" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Không gọi API model thật</text>
+<text x="1450" y="783" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Kết quả xác định để test luồng</text>
+<text x="1450" y="810" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">LIVE — kết nối khi sẵn sàng</text>
+<text x="1450" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• LLM và embedding provider</text>
+<text x="1450" y="864" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">• Không cần đổi lớp lưu trữ</text>
+<path d="M375,756 L387,756" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="387,756 379,752 379,760" fill="#536f98"/>
+<path d="M721,756 L733,756" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="733,756 725,752 725,760" fill="#536f98"/>
+<path d="M1067,756 L1079,756" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="1079,756 1071,752 1071,760" fill="#536f98"/>
+<path d="M1428,756 L1413,756" stroke="#536f98" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<polygon points="1413,756 1421,752 1421,760" fill="#536f98"/>
+<rect x="24" y="929" width="1752" height="255" rx="17" fill="#fff9ec" stroke="#ead7a6"/>
+<rect x="44" y="947" width="34" height="34" rx="10" fill="#142b49" stroke="none"/>
+<text x="61" y="971" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="92" y="969" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#142b49" text-anchor="start">STORAGE</text>
+<text x="92" y="996" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" fill="#506580" text-anchor="start">Neon lưu dữ liệu + vector; Supabase chỉ lưu file gốc</text>
+<rect x="46" y="1018" width="523" height="144" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="46" y="1018" width="5" height="144" rx="2" fill="#177c58" stroke="none"/>
+<text x="66" y="1050" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#177c58" text-anchor="start">Supabase Storage</text>
+<text x="66" y="1076" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">Bucket: documents • thao tác từ backend</text>
+<text x="66" y="1110" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">CV / JD gốc (PDF, DOCX) • Upload / đọc / xóa</text>
+<text x="66" y="1137" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">ID: supabase:documents:&lt;uuid&gt;</text>
+<rect x="646" y="1018" width="571" height="144" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="646" y="1018" width="5" height="144" rx="2" fill="#366fca" stroke="none"/>
+<text x="666" y="1050" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#366fca" text-anchor="start">Neon PostgreSQL · Relational</text>
+<text x="666" y="1076" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">DATABASE_URL • kết nối PostgreSQL</text>
+<text x="666" y="1110" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">users, jobs, jds, candidates, candidate_resumes</text>
+<text x="666" y="1137" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">structured_cv/jd, screening, reviews, interviews</text>
+<rect x="1240" y="1018" width="511" height="144" rx="12" fill="#ffffff" stroke="#d5dfed"/>
+<rect x="1240" y="1018" width="5" height="144" rx="2" fill="#7954b8" stroke="none"/>
+<text x="1260" y="1050" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#7954b8" text-anchor="start">Neon PostgreSQL · pgvector</text>
+<text x="1260" y="1076" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="start">Document knowledge &amp; embeddings</text>
+<text x="1260" y="1110" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">document_chunks • embedding_models</text>
+<text x="1260" y="1137" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" fill="#506580" text-anchor="start">chunk_embeddings • domain_knowledge</text>
+<path d="M209,884 L209,920 L600,920 L600,1005 L209,1005" fill="none" stroke="#536f98" stroke-width="2"/>
+<path d="M209,1005 L209,1013" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="209,1013 205,1005 213,1005" fill="#536f98"/>
+<path d="M901,884 L901,1013" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="901,1013 897,1005 905,1005" fill="#536f98"/>
+<path d="M555,884 L555,902 L1539,902" fill="none" stroke="#536f98" stroke-width="2"/>
+<path d="M1539,902 L1539,1013" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="1539,1013 1535,1005 1543,1005" fill="#536f98"/>
+<path d="M570,1091 L640,1091" stroke="#536f98" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<polygon points="640,1091 632,1087 632,1095" fill="#536f98"/>
+<text x="607" y="1071" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" fill="#506580" text-anchor="middle">ID</text>
+<rect x="24" y="1200" width="1752" height="122" rx="17" fill="#eff6ff" stroke="#bbd5f5"/>
+<rect x="44" y="1218" width="34" height="34" rx="10" fill="#142b49" stroke="none"/>
+<text x="61" y="1242" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="92" y="1240" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#142b49" text-anchor="start">OUTPUT</text>
+<text x="92" y="1267" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" fill="#506580" text-anchor="start">Dữ liệu đọc lại từ backend</text>
+<text x="479" y="1245" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" fill="#142b49" text-anchor="start">Fit Score + bằng chứng → recruiter duyệt → phỏng vấn → scorecard + analytics</text>
+<text x="479" y="1281" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="400" fill="#506580" text-anchor="start">Lưu thật trên Neon / Supabase • Kết quả AI demo dùng để kiểm thử, chưa phải đánh giá model</text>
+<path d="M932,1164 L932,1196" stroke="#536f98" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<polygon points="932,1196 928,1188 936,1188" fill="#536f98"/>
+<text x="40" y="1353" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" fill="#506580" text-anchor="start">Phạm vi hiện tại: HR web + local test. Không có portal ứng viên / OCR. Upload mới không dùng Google Drive.</text>
+<text x="1760" y="1353" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" fill="#506580" text-anchor="end">30.09.2026</text>
+</svg>

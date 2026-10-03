@@ -3,7 +3,7 @@ import logging
 from fastapi import HTTPException
 
 from src.services.db_utils import execute, one
-from src.services.gdrive_service import drive_service
+from src.services.storage_service import storage_service as drive_service
 from src.services.upload_cleanup import cleanup_upload
 
 logger = logging.getLogger(__name__)

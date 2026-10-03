@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
 from src.api.routes.resumes import validate_document
-from src.core.auth import get_hr
+from src.core.auth import get_authenticated_user, get_hr
 from src.core.database import get_db
 from src.models.schemas import (
     ConfirmedCriteria,
@@ -21,13 +21,19 @@ router = APIRouter(prefix="/jobs", tags=["Jobs & JDs"])
 
 
 @router.get("", response_model=list[JobResponse])
-def get_jobs(conn=Depends(get_db, scope="function")):
-    return job_service.list_jobs(conn)
+def get_jobs(conn=Depends(get_db, scope="function"), current_user=Depends(get_authenticated_user)):
+    return job_service.list_jobs(conn, current_user)
 
 
 @router.post("", response_model=JobResponse, status_code=201)
-def create_job(payload: JobCreate, conn=Depends(get_db, scope="function"), actor=Depends(get_hr, scope="function")):
-    return job_service.create_job(payload, conn, actor)
+def create_job(
+    payload: JobCreate,
+    conn=Depends(get_db, scope="function"),
+    actor=Depends(get_hr, scope="function"),
+    current_user=Depends(get_authenticated_user),
+):
+    org_id = current_user.get("org_id") if current_user else None
+    return job_service.create_job(payload, conn, actor, org_id)
 
 
 @router.post("/upload", response_model=JobResponse, status_code=201)
@@ -36,12 +42,14 @@ def upload_jd(
     file: UploadFile = File(...),
     conn=Depends(get_db, scope="function"),
     actor=Depends(get_hr, scope="function"),
+    current_user=Depends(get_authenticated_user),
 ):
     content, name, mime = validate_document(file)
     body = extract_text(content, mime)
     payload = JobCreate(title=title, body=body)
+    org_id = current_user.get("org_id") if current_user else None
     return upload_with_record(
-        conn, content, name, mime, lambda file_id: job_service.create_job(payload, conn, actor, file_id)
+        conn, content, name, mime, lambda file_id: job_service.create_job(payload, conn, actor, org_id, file_id)
     )
 
 
@@ -51,13 +59,22 @@ def analyze_draft_jd(payload: JDAnalysisRequest):
 
 
 @router.get("/{job_id}", response_model=JobResponse)
-def get_job_detail(job_id: UUID, conn=Depends(get_db, scope="function")):
-    return job_service.get_job(job_id, conn)
+def get_job_detail(
+    job_id: UUID,
+    conn=Depends(get_db, scope="function"),
+    current_user=Depends(get_authenticated_user),
+):
+    return job_service.get_job(job_id, conn, current_user=current_user)
 
 
 @router.put("/{job_id}", response_model=JobResponse)
 def update_job(job_id: UUID, payload: JobCreate, conn=Depends(get_db, scope="function")):
     return job_service.update_job(job_id, payload, conn)
+
+
+@router.delete("/{job_id}")
+def delete_job(job_id: UUID, conn=Depends(get_db, scope="function")):
+    return job_service.delete_job(job_id, conn)
 
 
 @router.patch("/{job_id}/status", response_model=JobResponse)
@@ -78,3 +95,8 @@ def analyze_saved_job(job_id: UUID, conn=Depends(get_db, scope="function")):
 @router.post("/{job_id}/criteria")
 def confirm_job_criteria(job_id: UUID, payload: ConfirmedCriteria, conn=Depends(get_db, scope="function")):
     return job_service.confirm_criteria(job_id, payload, conn)
+
+
+@router.get("/{job_id}/criteria")
+def get_job_criteria(job_id: UUID, conn=Depends(get_db, scope="function")):
+    return job_service.get_confirmed_criteria(job_id, conn)

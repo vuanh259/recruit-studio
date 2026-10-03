@@ -28,7 +28,7 @@ def pg_db():
     import psycopg2
     from psycopg2 import sql
 
-    from scripts.migrate import MIGRATIONS
+    from scripts.migrate import MIGRATIONS, migration_sql
 
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
@@ -40,7 +40,7 @@ def pg_db():
             cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
             cur.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema)))
             for path in sorted(MIGRATIONS.glob("*.sql")):
-                cur.execute(path.read_text(encoding="utf-8"))
+                cur.execute(migration_sql(path, path.read_text(encoding="utf-8"), cur))
         conn.commit()
         yield conn
     finally:
@@ -59,7 +59,7 @@ def api(pg_db, monkeypatch):
     from fastapi.testclient import TestClient
 
     from src.core.database import get_db
-    from src.services.gdrive_service import drive_service
+    from src.services.storage_service import storage_service as drive_service
 
     actor = str(uuid4())
     with pg_db, pg_db.cursor() as cur:

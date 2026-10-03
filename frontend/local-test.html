@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recruit Studio · Test luồng local</title>
+<style>
+body{font:16px system-ui;background:#f3f5fa;color:#17253b;margin:0}main{max-width:1050px;margin:auto;padding:35px 24px}a{color:#365fb2}h1{font-size:32px}h2{font-size:19px}section{background:white;padding:22px;border:1px solid #dce3ef;border-radius:14px;margin:18px 0}input,textarea,select,button{font:inherit;padding:10px;border-radius:7px;border:1px solid #c5cedd}input,textarea{box-sizing:border-box;width:100%;margin:8px 0}button{background:#365fb2;color:white;cursor:pointer;margin:6px 6px 6px 0}button:disabled{opacity:.5;cursor:wait}label{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f9;padding:14px;max-height:350px;overflow:auto;font:13px monospace}.muted{color:#526077}.badge{background:#fff0c5;padding:8px 12px;border-radius:7px;display:inline-block}.row{display:flex;gap:18px}.row>*{flex:1}.question{border-top:1px solid #ddd;padding:12px 0}#status{position:sticky;top:0;background:#17253b;color:white;padding:13px;z-index:2}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #ddd}@media(max-width:650px){.row{display:block}}
+</style>
+<div id="status" role="status">Đang kết nối backend…</div><main>
+<a href="/">← Recruit Studio</a><h1>Một luồng tuyển dụng từ đầu đến cuối</h1>
+<p class="badge" id="mode">Đang đọc cấu hình AI</p>
+<p class="muted">File lưu thật trên Supabase; hồ sơ, kết quả và điểm phỏng vấn lưu thật trên Neon. Các bước AI dùng chế độ đã cấu hình. Mẫu bên dưới là dữ liệu hư cấu để kiểm tra.</p>
+<details><summary>Cấu hình HR token nếu chưa tự kết nối</summary><input id="token" type="password" aria-label="HR token"><button id="connect">Kết nối</button></details>
+<section><h2>1. Tạo việc làm và xử lý JD</h2><label>Tên việc làm<input id="title" value="LOCAL DEMO · Backend Engineer"></label>
+<label>Nội dung JD<textarea id="jd" rows="7">JOB DESCRIPTION: Backend Engineer
+We are looking for a backend engineer for a demo recruitment workflow.
+JOB RESPONSIBILITIES: Build and test APIs for the recruitment platform.
+JOB REQUIREMENTS: Required skills: Python, SQL, PostgreSQL, FastAPI, Docker.
+Benefits: collaborative engineering team and learning opportunities.</textarea></label>
+<button id="create">Tạo JD trên Neon</button><button id="process-jd" disabled>Xử lý JD + embedding</button><pre id="job-result">Chưa tạo việc làm.</pre></section>
+<section><h2>2. Upload CV → Supabase → trích xuất và chia đoạn</h2>
+<p><a href="/static/samples/local-demo-cv.pdf" download>Tải CV mẫu PDF</a> · <a href="/static/samples/local-demo-jd.pdf" download>Tải JD mẫu PDF</a></p>
+<label>Chọn CV PDF hoặc DOCX<input id="cv" type="file" accept=".pdf,.docx"></label>
+<div class="row"><label>Tên ứng viên<input id="name" value="Local Demo Candidate"></label><label>Email<input id="email" value="local-demo@example.test"></label></div>
+<button id="upload" disabled>Upload CV đã chọn</button><button id="upload-sample" disabled>Dùng CV mẫu</button>
+<button id="process-cv" disabled>Xử lý CV + embedding</button><button id="download" disabled>Tải lại file đã lưu</button><pre id="cv-result">Chưa có CV.</pre></section>
+<section><h2>3. Matching & AI Analysis</h2><p class="muted">Chấm các bản CV/JD đã xử lý; lưu screening và bằng chứng để mở lại từ giao diện chính.</p>
+<button id="match" disabled>Chạy matching và lưu</button><pre id="match-result">Chưa chạy matching.</pre></section>
+<section><h2>4. Recruiter duyệt và phỏng vấn</h2><button id="approve" disabled>Duyệt hồ sơ mẫu</button><button id="interview" disabled>Tạo / tải câu hỏi</button>
+<div id="questions"></div><pre id="score-result">Điểm phỏng vấn chưa được lưu.</pre></section>
+<section><h2>5. Document & RAG AI</h2><label>Câu hỏi<input id="query" value="Python FastAPI experience"></label><button id="rag" disabled>Hỏi từ tài liệu đã lưu</button><pre id="rag-result">Chưa truy vấn.</pre></section>
+<section><h2>6. Kiểm tra dữ liệu đã lưu</h2><p class="muted">Tải lại trang rồi bấm kiểm tra để đọc hồ sơ, điểm và thống kê từ backend. Giao diện chính cũng hiển thị việc làm này.</p>
+<button id="verify" disabled>Đọc lại từ Neon</button><a href="/">Mở giao diện chính</a><pre id="verify-result">Chưa kiểm tra.</pre></section>
+<section><h2>Nhật ký thao tác</h2><pre id="log"></pre></section>
+</main><script src="/static/local-test.js"></script></html>

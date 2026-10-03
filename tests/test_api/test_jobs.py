@@ -42,3 +42,17 @@ def test_analysis_does_not_invent_technical_requirements(api):
 
 def test_missing_job_is_404(api):
     assert api.get(f"/api/v1/jobs/{uuid4()}").status_code == 404
+
+
+def test_delete_job_hides_it_but_preserves_screening_history(api, workflow, pg_db):
+    job_id = workflow['job']['id']
+    response = api.delete(f'/api/v1/jobs/{job_id}')
+    assert response.status_code == 200, response.text
+    assert api.get(f'/api/v1/jobs/{job_id}').status_code == 404
+    assert all(job['id'] != job_id for job in api.get('/api/v1/jobs').json())
+    with pg_db.cursor() as cur:
+        cur.execute('SELECT status, deleted_at FROM jobs WHERE id=%s', (job_id,))
+        status, deleted_at = cur.fetchone()
+        assert status == 'CLOSED'
+        assert deleted_at is not None
+    assert api.delete(f'/api/v1/jobs/{job_id}').status_code == 404

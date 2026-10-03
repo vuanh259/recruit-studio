@@ -4,9 +4,20 @@ import unicodedata
 
 
 def skill_set(value):
-    if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+    if not isinstance(value, list):
         raise ValueError("Skills must be arrays of nonempty strings")
-    return {" ".join(unicodedata.normalize("NFKC", item).casefold().split()) for item in value}
+    names = []
+    for item in value:
+        if isinstance(item, str):
+            name = item
+        elif isinstance(item, dict):
+            name = item.get("normalized_name") or item.get("name")
+        else:
+            name = None
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Skills must contain nonempty strings or objects with a name")
+        names.append(name)
+    return {" ".join(unicodedata.normalize("NFKC", item).casefold().split()) for item in names}
 
 
 def match_skills(cv, jd):

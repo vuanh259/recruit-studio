@@ -42,6 +42,8 @@ logs/
 htmlcov/
 .coverage
 coverage.xml
+local-workflow-result.json
+
 
 # Docker
 docker-compose.override.yml

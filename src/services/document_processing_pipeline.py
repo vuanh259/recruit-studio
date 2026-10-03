@@ -1,0 +1,689 @@
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID, uuid4
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from psycopg2.extras import Json
+
+from src.config import get_settings
+from src.models.classification import DocumentCategory, DocumentClassification
+from src.models.cv import StructuredCV
+from src.models.jd import StructuredJD
+from src.models.processing import (
+    DocumentProcessingResponse,
+    ProcessingSourceType,
+    RAGAnswerResponse,
+    RAGSearchRequest,
+    RAGSearchResponse,
+    RetrievedChunk,
+)
+from src.services.cv_parser import CVParser, CVParsingError
+from src.services.document_classifier import classify_document
+from src.services.document_extractor import DocumentExtractionError, extract_document
+from src.services.jd_parser import JDParser, JDParsingError
+from src.services.llm import get_llm
+
+PARSER_VERSION = "document-pipeline-v1"
+EMBEDDING_REVISION = "1"
+DEFAULT_CHUNK_SIZE = 1200
+DEFAULT_CHUNK_OVERLAP = 150
+
+
+class DocumentProcessingError(RuntimeError):
+    def __init__(self, code: str, message: str, *, status_code: int = 422) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.status_code = status_code
+
+
+@dataclass(frozen=True)
+class TextChunk:
+    index: int
+    content: str
+    start_character: int
+    end_character: int
+
+
+@dataclass(frozen=True)
+class PreparedCV:
+    structured: StructuredCV
+    extracted_text: str
+    classification: DocumentClassification
+    chunks: list[TextChunk]
+
+
+@dataclass(frozen=True)
+class PreparedJD:
+    structured: StructuredJD
+    classification: DocumentClassification
+    chunks: list[TextChunk]
+
+
+def chunk_text(
+    text: str,
+    *,
+    max_characters: int = DEFAULT_CHUNK_SIZE,
+    overlap_characters: int = DEFAULT_CHUNK_OVERLAP,
+) -> list[TextChunk]:
+    """Split normalized text into deterministic overlapping chunks."""
+    if max_characters < 100:
+        raise ValueError("max_characters must be at least 100")
+    if not 0 <= overlap_characters < max_characters:
+        raise ValueError("overlap_characters must be smaller than max_characters")
+
+    normalized = "\n".join(line.rstrip() for line in text.replace("\r\n", "\n").split("\n")).strip()
+    if not normalized:
+        raise DocumentProcessingError("EMPTY_TEXT", "Tài liệu không có nội dung để chia chunk.")
+
+    chunks: list[TextChunk] = []
+    start = 0
+    while start < len(normalized):
+        hard_end = min(start + max_characters, len(normalized))
+        end = hard_end
+        if hard_end < len(normalized):
+            search_from = start + max_characters // 2
+            boundary = max(
+                normalized.rfind("\n\n", search_from, hard_end),
+                normalized.rfind("\n", search_from, hard_end),
+                normalized.rfind(" ", search_from, hard_end),
+            )
+            if boundary > start:
+                end = boundary
+
+        content = normalized[start:end].strip()
+        if content:
+            chunks.append(
+                TextChunk(
+                    index=len(chunks),
+                    content=content,
+                    start_character=start,
+                    end_character=end,
+                )
+            )
+        if end >= len(normalized):
+            break
+        start = max(start + 1, end - overlap_characters)
+
+    return chunks
+
+
+async def prepare_cv_document(
+    content: bytes,
+    filename: str,
+    *,
+    parser: CVParser | None = None,
+) -> PreparedCV:
+    extracted = extract_document(content, filename)
+    classification = classify_document(extracted.text)
+    _require_category(classification, DocumentCategory.CV)
+    try:
+        structured = await (parser or CVParser()).parse(extracted.text)
+    except CVParsingError as exc:
+        raise DocumentProcessingError(exc.code, exc.message) from exc
+    return PreparedCV(
+        structured=structured,
+        extracted_text=extracted.text,
+        classification=classification,
+        chunks=chunk_text(extracted.text),
+    )
+
+
+async def prepare_jd_document(
+    text: str,
+    *,
+    parser: JDParser | None = None,
+) -> PreparedJD:
+    classification = classify_document(text)
+    _require_category(classification, DocumentCategory.JD)
+    try:
+        structured = await (parser or JDParser()).parse(text)
+    except JDParsingError as exc:
+        raise DocumentProcessingError(exc.code, exc.message) from exc
+    return PreparedJD(
+        structured=structured,
+        classification=classification,
+        chunks=chunk_text(text),
+    )
+
+
+async def process_resume_document(
+    conn,
+    resume_id: UUID | str,
+    content: bytes,
+    *,
+    parser: CVParser | None = None,
+    embed: bool = False,
+    embedding_client: Any | None = None,
+    force: bool = False,
+) -> DocumentProcessingResponse:
+    source_id = str(resume_id)
+    filename = _begin_resume_processing(conn, source_id, force=force)
+    try:
+        prepared = await prepare_cv_document(content, filename, parser=parser)
+        vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed else None
+        structured_id, revision, embedded = _persist_cv(conn, source_id, prepared, vectors)
+    except Exception as exc:
+        _record_failure(conn, "candidate_resumes", source_id, exc)
+        if isinstance(exc, DocumentProcessingError):
+            raise
+        raise _as_processing_error(exc) from exc
+
+    return DocumentProcessingResponse(
+        source_id=source_id,
+        source_type=ProcessingSourceType.CV,
+        structured_id=structured_id,
+        revision=revision,
+        chunk_count=len(prepared.chunks),
+        embedded_chunk_count=embedded,
+        classification=prepared.classification,
+    )
+
+
+async def process_jd_document(
+    conn,
+    jd_id: UUID | str,
+    *,
+    parser: JDParser | None = None,
+    embed: bool = False,
+    embedding_client: Any | None = None,
+    force: bool = False,
+) -> DocumentProcessingResponse:
+    source_id = str(jd_id)
+    text = _begin_jd_processing(conn, source_id, force=force)
+    try:
+        prepared = await prepare_jd_document(text, parser=parser)
+        vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed else None
+        structured_id, revision, embedded = _persist_jd(conn, source_id, prepared, vectors)
+    except Exception as exc:
+        _record_failure(conn, "jds", source_id, exc)
+        if isinstance(exc, DocumentProcessingError):
+            raise
+        raise _as_processing_error(exc) from exc
+
+    return DocumentProcessingResponse(
+        source_id=source_id,
+        source_type=ProcessingSourceType.JD,
+        structured_id=structured_id,
+        revision=revision,
+        chunk_count=len(prepared.chunks),
+        embedded_chunk_count=embedded,
+        classification=prepared.classification,
+    )
+
+
+async def ingest_knowledge_document(
+    conn,
+    source_uri: str,
+    content: str,
+    *,
+    embed: bool = False,
+    embedding_client: Any | None = None,
+) -> DocumentProcessingResponse:
+    chunks = chunk_text(content)
+    vectors = await _generate_embeddings(chunks, embedding_client) if embed else None
+    knowledge_id = str(uuid4())
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (source_uri,))
+            cur.execute(
+                "SELECT COALESCE(MAX(version), 0) + 1 FROM domain_knowledge WHERE source_uri = %s",
+                (source_uri,),
+            )
+            revision = cur.fetchone()[0]
+            cur.execute(
+                "INSERT INTO domain_knowledge (id, source_uri, version, content) VALUES (%s, %s, %s, %s)",
+                (knowledge_id, source_uri, revision, content),
+            )
+            embedded = _persist_chunks(
+                cur,
+                ProcessingSourceType.KNOWLEDGE,
+                knowledge_id,
+                chunks,
+                vectors,
+            )
+        conn.commit()
+    except DocumentProcessingError:
+        conn.rollback()
+        raise
+    except Exception as exc:
+        conn.rollback()
+        raise DocumentProcessingError(
+            "KNOWLEDGE_INGEST_FAILED",
+            "Không thể lưu tài liệu knowledge base.",
+            status_code=503,
+        ) from exc
+
+    return DocumentProcessingResponse(
+        source_id=source_uri,
+        source_type=ProcessingSourceType.KNOWLEDGE,
+        structured_id=knowledge_id,
+        revision=revision,
+        chunk_count=len(chunks),
+        embedded_chunk_count=embedded,
+    )
+
+
+async def search_document_knowledge(
+    conn,
+    request: RAGSearchRequest,
+    *,
+    current_user: dict | None = None,
+    embedding_client: Any | None = None,
+) -> RAGSearchResponse:
+    client = embedding_client or _gemini_embeddings()
+    vector = await client.aembed_query(request.query)
+    _validate_vectors([vector], expected_count=1)
+    settings = get_settings()
+    vector_literal = _vector_literal(vector)
+    source_filter = {
+        ProcessingSourceType.CV: "dc.structured_cv_id IS NOT NULL",
+        ProcessingSourceType.JD: "dc.structured_jd_id IS NOT NULL",
+        ProcessingSourceType.KNOWLEDGE: "dc.knowledge_id IS NOT NULL",
+    }.get(request.source_type, "TRUE")
+    visibility_filter = "TRUE"
+    visibility_params = ()
+    if current_user and current_user.get("role") != "ADMIN":
+        user_id = str(current_user["id"])
+        if current_user.get("role") == "HIRING_MANAGER":
+            cv_access = (
+                "a.forwarded_to_manager=true AND a.forwarded_to_user_id=%s"
+            )
+            jd_access = (
+                "EXISTS (SELECT 1 FROM job_applications a WHERE a.job_id=j.id "
+                "AND a.forwarded_to_manager=true AND a.forwarded_to_user_id=%s)"
+            )
+        else:
+            cv_access = "j.recruiter_id=%s"
+            jd_access = "j.recruiter_id=%s"
+        visibility_filter = f"""
+            (
+              EXISTS (
+                SELECT 1 FROM structured_cv sc
+                JOIN candidate_resumes r ON r.id=sc.resume_id
+                JOIN job_applications a ON a.resume_id=r.id
+                JOIN jobs j ON j.id=a.job_id
+                WHERE sc.id=dc.structured_cv_id AND j.deleted_at IS NULL AND {cv_access}
+              )
+              OR EXISTS (
+                SELECT 1 FROM structured_jd sj
+                JOIN jds d ON d.id=sj.jd_id
+                JOIN jobs j ON j.id=d.job_id
+                WHERE sj.id=dc.structured_jd_id AND j.deleted_at IS NULL AND {jd_access}
+              )
+            )
+        """
+        visibility_params = (user_id, user_id)
+
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""
+            SELECT dc.id::text,
+                   CASE WHEN dc.structured_cv_id IS NOT NULL THEN 'cv'
+                        WHEN dc.structured_jd_id IS NOT NULL THEN 'jd'
+                        ELSE 'knowledge' END AS source_type,
+                   coalesce(dc.structured_cv_id, dc.structured_jd_id, dc.knowledge_id)::text,
+                   dc.content, dc.locator,
+                   1 - (ce.embedding <=> %s::vector) AS similarity
+            FROM chunk_embeddings ce
+            JOIN embedding_models em ON em.id = ce.model_id
+            JOIN document_chunks dc ON dc.id = ce.chunk_id
+            WHERE em.name = %s AND em.revision = %s
+              AND em.dimensions = %s AND {source_filter} AND {visibility_filter}
+              AND 1 - (ce.embedding <=> %s::vector) >= %s
+            ORDER BY ce.embedding <=> %s::vector, dc.id
+            LIMIT %s
+            """,
+                (
+                    vector_literal,
+                    settings.active_embedding_model,
+                    EMBEDDING_REVISION,
+                    len(vector),
+                    *visibility_params,
+                    vector_literal,
+                    request.minimum_similarity,
+                    vector_literal,
+                    request.limit,
+                ),
+            )
+            rows = cur.fetchall()
+    except Exception as exc:
+        conn.rollback()
+        raise DocumentProcessingError(
+            "RAG_SEARCH_FAILED",
+            "Không thể truy vấn document embeddings.",
+            status_code=503,
+        ) from exc
+
+    return RAGSearchResponse(
+        query=request.query,
+        model=settings.active_embedding_model,
+        results=[
+            RetrievedChunk(
+                chunk_id=row[0],
+                source_type=row[1],
+                source_id=row[2],
+                content=row[3],
+                locator=row[4],
+                similarity=round(float(row[5]), 4),
+            )
+            for row in rows
+        ],
+    )
+
+
+async def answer_document_question(
+    conn,
+    request: RAGSearchRequest,
+    *,
+    current_user: dict | None = None,
+    embedding_client: Any | None = None,
+    llm: Any | None = None,
+) -> RAGAnswerResponse:
+    search_options = {"embedding_client": embedding_client}
+    if current_user is not None:
+        search_options["current_user"] = current_user
+    retrieval = await search_document_knowledge(conn, request, **search_options)
+    if not retrieval.results:
+        return RAGAnswerResponse(
+            query=request.query,
+            answer="Không tìm thấy ngữ cảnh phù hợp trong kho tài liệu.",
+            model=get_settings().active_model_name,
+            sources=[],
+        )
+
+    context = "\n\n".join(
+        f"[chunk:{item.chunk_id} source:{item.source_type.value}]\n{item.content}" for item in retrieval.results
+    )
+    messages = [
+        SystemMessage(
+            content=(
+                "Trả lời câu hỏi tuyển dụng chỉ dựa trên CONTEXT được cung cấp. "
+                "Nếu context không đủ, phải nói rõ là không đủ dữ liệu. "
+                "Không suy đoán thuộc tính nhạy cảm hoặc đưa ra quyết định tuyển dụng cuối cùng."
+            )
+        ),
+        HumanMessage(content=f"QUESTION:\n{request.query}\n\nCONTEXT:\n{context}"),
+    ]
+    try:
+        response = await (llm or get_llm()).ainvoke(messages)
+        answer = response.content if hasattr(response, "content") else str(response)
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("empty RAG answer")
+    except Exception as exc:
+        raise DocumentProcessingError(
+            "RAG_GENERATION_FAILED",
+            "Không thể tạo câu trả lời từ document context.",
+            status_code=503,
+        ) from exc
+
+    return RAGAnswerResponse(
+        query=request.query,
+        answer=answer.strip(),
+        model=get_settings().active_model_name,
+        sources=retrieval.results,
+    )
+
+
+def _require_category(
+    classification: DocumentClassification,
+    expected: DocumentCategory,
+) -> None:
+    if classification.category != expected:
+        raise DocumentProcessingError(
+            "DOCUMENT_TYPE_MISMATCH",
+            f"Tài liệu được nhận diện là {classification.category.value}, cần {expected.value}.",
+        )
+
+
+def _begin_resume_processing(conn, resume_id: str, *, force: bool) -> str:
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT file_name, processing_status FROM candidate_resumes WHERE id = %s FOR UPDATE",
+                (resume_id,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                raise DocumentProcessingError("RESUME_NOT_FOUND", "CV không tồn tại.", status_code=404)
+            if row[1] == "PROCESSING" and not force:
+                raise DocumentProcessingError(
+                    "PROCESSING_IN_PROGRESS",
+                    "CV đang được xử lý.",
+                    status_code=409,
+                )
+            cur.execute(
+                "UPDATE candidate_resumes SET processing_status = 'PROCESSING', error_code = NULL WHERE id = %s",
+                (resume_id,),
+            )
+        conn.commit()
+        return row[0]
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def _begin_jd_processing(conn, jd_id: str, *, force: bool) -> str:
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT content, processing_status FROM jds WHERE id = %s FOR UPDATE",
+                (jd_id,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                raise DocumentProcessingError("JD_NOT_FOUND", "JD không tồn tại.", status_code=404)
+            if row[1] == "PROCESSING" and not force:
+                raise DocumentProcessingError(
+                    "PROCESSING_IN_PROGRESS",
+                    "JD đang được xử lý.",
+                    status_code=409,
+                )
+            cur.execute(
+                "UPDATE jds SET processing_status = 'PROCESSING', error_code = NULL WHERE id = %s",
+                (jd_id,),
+            )
+        conn.commit()
+        return row[0]
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def _persist_cv(conn, resume_id: str, prepared: PreparedCV, vectors):
+    structured_id = str(uuid4())
+    settings = get_settings()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM candidate_resumes WHERE id = %s FOR UPDATE", (resume_id,))
+            cur.execute(
+                "SELECT COALESCE(MAX(revision), 0) + 1 FROM structured_cv WHERE resume_id = %s",
+                (resume_id,),
+            )
+            revision = cur.fetchone()[0]
+            cur.execute(
+                """
+                INSERT INTO structured_cv
+                    (id, resume_id, revision, data, extracted_text, parser_version, model)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    structured_id,
+                    resume_id,
+                    revision,
+                    Json(prepared.structured.model_dump(mode="json")),
+                    prepared.extracted_text,
+                    PARSER_VERSION,
+                    settings.active_model_name,
+                ),
+            )
+            embedded = _persist_chunks(cur, ProcessingSourceType.CV, structured_id, prepared.chunks, vectors)
+            cur.execute(
+                "UPDATE candidate_resumes SET processing_status = 'READY', error_code = NULL WHERE id = %s",
+                (resume_id,),
+            )
+        conn.commit()
+        return structured_id, revision, embedded
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def _persist_jd(conn, jd_id: str, prepared: PreparedJD, vectors):
+    structured_id = str(uuid4())
+    settings = get_settings()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM jds WHERE id = %s FOR UPDATE", (jd_id,))
+            cur.execute(
+                "SELECT COALESCE(MAX(revision), 0) + 1 FROM structured_jd WHERE jd_id = %s",
+                (jd_id,),
+            )
+            revision = cur.fetchone()[0]
+            cur.execute(
+                """
+                INSERT INTO structured_jd (id, jd_id, revision, data, parser_version, model)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    structured_id,
+                    jd_id,
+                    revision,
+                    Json(prepared.structured.model_dump(mode="json")),
+                    PARSER_VERSION,
+                    settings.active_model_name,
+                ),
+            )
+            embedded = _persist_chunks(cur, ProcessingSourceType.JD, structured_id, prepared.chunks, vectors)
+            cur.execute(
+                "UPDATE jds SET processing_status = 'READY', error_code = NULL WHERE id = %s",
+                (jd_id,),
+            )
+        conn.commit()
+        return structured_id, revision, embedded
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def _persist_chunks(cur, source_type, source_id, chunks, vectors) -> int:
+    source_column = {
+        ProcessingSourceType.CV: "structured_cv_id",
+        ProcessingSourceType.JD: "structured_jd_id",
+        ProcessingSourceType.KNOWLEDGE: "knowledge_id",
+    }[source_type]
+    chunk_ids: list[str] = []
+    for chunk in chunks:
+        chunk_id = str(uuid4())
+        chunk_ids.append(chunk_id)
+        cur.execute(
+            f"""
+            INSERT INTO document_chunks
+                (id, {source_column}, chunk_index, content, locator)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (
+                chunk_id,
+                source_id,
+                chunk.index,
+                chunk.content,
+                Json(
+                    {
+                        "start_character": chunk.start_character,
+                        "end_character": chunk.end_character,
+                    }
+                ),
+            ),
+        )
+
+    if vectors is None:
+        return 0
+    model_name, dimensions, values = vectors
+    cur.execute(
+        """
+        INSERT INTO embedding_models (name, revision, dimensions)
+        VALUES (%s, %s, %s)
+        ON CONFLICT (name, revision, dimensions) DO NOTHING
+        """,
+        (model_name, EMBEDDING_REVISION, dimensions),
+    )
+    cur.execute(
+        "SELECT id FROM embedding_models WHERE name = %s AND revision = %s AND dimensions = %s",
+        (model_name, EMBEDDING_REVISION, dimensions),
+    )
+    model_id = cur.fetchone()[0]
+    for chunk_id, vector in zip(chunk_ids, values, strict=True):
+        cur.execute(
+            """
+            INSERT INTO chunk_embeddings (chunk_id, model_id, dimensions, embedding)
+            VALUES (%s, %s, %s, %s::vector)
+            """,
+            (chunk_id, model_id, dimensions, _vector_literal(vector)),
+        )
+    return len(values)
+
+
+async def _generate_embeddings(chunks: list[TextChunk], embedding_client):
+    client = embedding_client or _gemini_embeddings()
+    values = await client.aembed_documents([chunk.content for chunk in chunks])
+    dimensions = _validate_vectors(values, expected_count=len(chunks))
+    return get_settings().active_embedding_model, dimensions, values
+
+
+def _gemini_embeddings():
+    from src.services.embeddings import get_embeddings
+
+    try:
+        return get_embeddings()
+    except RuntimeError as exc:
+        raise DocumentProcessingError(
+            "EMBEDDING_NOT_CONFIGURED",
+            "GOOGLE_API_KEY is required when embed=true.",
+            status_code=503,
+        ) from exc
+
+
+def _validate_vectors(vectors, *, expected_count: int) -> int:
+    if len(vectors) != expected_count or not vectors:
+        raise DocumentProcessingError("INVALID_EMBEDDINGS", "Embedding provider returned an invalid count.")
+    dimensions = len(vectors[0])
+    if dimensions == 0 or any(len(vector) != dimensions for vector in vectors):
+        raise DocumentProcessingError("INVALID_EMBEDDINGS", "Embedding dimensions are inconsistent.")
+    if any(not math.isfinite(float(value)) for vector in vectors for value in vector):
+        raise DocumentProcessingError("INVALID_EMBEDDINGS", "Embedding contains a non-finite value.")
+    return dimensions
+
+
+def _vector_literal(vector) -> str:
+    return "[" + ",".join(str(float(value)) for value in vector) + "]"
+
+
+def _record_failure(conn, table: str, source_id: str, exc: Exception) -> None:
+    conn.rollback()
+    code = getattr(exc, "code", type(exc).__name__.upper())
+    status = "NEEDS_TEXT" if code in {"NO_EXTRACTABLE_TEXT", "EMPTY_TEXT"} else "FAILED"
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE {table} SET processing_status = %s, error_code = %s WHERE id = %s",
+                (status, str(code)[:100], source_id),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+
+
+def _as_processing_error(exc: Exception) -> DocumentProcessingError:
+    if isinstance(exc, DocumentProcessingError):
+        return exc
+    if isinstance(exc, DocumentExtractionError):
+        return DocumentProcessingError(exc.code, exc.message)
+    return DocumentProcessingError(
+        "DOCUMENT_PROCESSING_FAILED",
+        "Không thể xử lý tài liệu.",
+        status_code=503,
+    )

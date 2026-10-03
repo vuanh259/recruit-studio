@@ -36,6 +36,7 @@ class JobCreate(BaseModel):
     title: str = Field(..., min_length=2, max_length=255, description="Tiêu đề vị trí tuyển dụng")
     department: str | None = Field(None, max_length=100, description="Phòng ban tuyển dụng")
     hiring_manager: str | None = Field(None, max_length=100, description="Hiring Manager phụ trách")
+    hiring_manager_id: UUID | str | None = None
     body: str = Field(..., min_length=10, description="Mô tả công việc và yêu cầu tuyển dụng")
     status: Literal["DRAFT", "OPEN", "PAUSED", "CLOSED"] = "OPEN"
 
@@ -49,6 +50,14 @@ class JobResponse(BaseModel):
     title: str
     department: str | None = None
     hiring_manager: str | None = None
+    hiring_manager_id: UUID | None = None
+    hiring_manager_name: str | None = None
+    hiring_manager_email: str | None = None
+    recruiter_id: UUID | None = None
+    recruiter_name: str | None = None
+    recruiter_email: str | None = None
+    org_id: UUID | None = None
+    org_name: str | None = None
     body: str
     status: str
     created_at: datetime
@@ -81,6 +90,7 @@ class JDAnalysisResponse(BaseModel):
 # --- Candidate & Application Pipeline Models ---
 class ApplicationListItemResponse(BaseModel):
     application_id: UUID
+    resume_id: UUID | None = None
     candidate_id: UUID
     candidate_name: str
     candidate_email: str
@@ -94,7 +104,21 @@ class ApplicationListItemResponse(BaseModel):
     drive_file_id: str | None = None
     interview_status: str | None = None  # None, "in_progress", "completed"
     interview_score: float | None = None
+    interview_answered: int = 0
     applied_at: datetime
+    org_id: UUID | None = None
+    forwarded_to_user_id: UUID | None = None
+    forwarded_by_user_id: UUID | None = None
+    forwarding_notes: str | None = None
+    sender_name: str | None = None
+    sender_email: str | None = None
+    recipient_name: str | None = None
+    recipient_email: str | None = None
+    forwarded_at: datetime | None = None
+    forwarded_to_manager: bool = False
+    manager_decision: str = "PENDING"
+    manager_notes: str | None = None
+    manager_reviewed_at: datetime | None = None
 
 
 class RecruiterDecisionRequest(BaseModel):
@@ -127,6 +151,31 @@ class RecruiterDecisionResponse(BaseModel):
     reason: str
     reason_category: str | None
     updated_at: datetime
+
+
+class ForwardToManagerRequest(BaseModel):
+    """Yêu cầu chuyển tiếp ứng viên cho Hiring Manager."""
+
+    notes: str | None = Field(default=None, description="Ghi chú đính kèm của Recruiter")
+    hiring_manager_id: UUID | None = Field(default=None, description="ID của Hiring Manager phụ trách")
+
+
+class ManagerDecisionRequest(BaseModel):
+    """Phản hồi và quyết định của Hiring Manager."""
+
+    decision: Literal["ACCEPTED", "REJECTED", "PENDING"] = Field(..., description="Quyết định: ACCEPTED, REJECTED, PENDING")
+    notes: str | None = Field(default=None, description="Ghi chú nhận xét của Hiring Manager")
+
+
+class ManagerDecisionResponse(BaseModel):
+    application_id: UUID
+    decision: str
+    manager_decision: str | None = None
+    notes: str | None = None
+    manager_notes: str | None = None
+    reviewed_at: datetime
+    manager_reviewed_at: datetime | None = None
+    recruiter_status: str | None = None
 
 
 # --- Screening & Evidence Verification Models ---
@@ -266,6 +315,7 @@ class ReapplicationImprovement(BaseModel):
 
 class TalentPoolCandidateResponse(BaseModel):
     id: str
+    resume_id: UUID | None = None
     candidate_id: UUID | None = None
     name: str
     email: str
@@ -316,6 +366,59 @@ class AttachResumeRequest(BaseModel):
 
 class DriveResumeImport(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
-    candidate_name: str = Field(min_length=1, max_length=200)
-    candidate_email: str = Field(min_length=3, max_length=320)
+    candidate_name: str = Field(default="", max_length=200)
+    candidate_email: str = Field(default="", max_length=320)
     job_id: UUID
+
+
+class SignUpRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=6, max_length=128)
+    full_name: str = Field(min_length=1, max_length=200)
+    company_name: str | None = Field(default=None, max_length=200, description="Tên công ty hoặc tổ chức")
+    role: Literal["RECRUITER", "HIRING_MANAGER"] = "RECRUITER"
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class GoogleAuthRequest(BaseModel):
+    credential: str | None = None
+    email: str | None = None
+    name: str | None = None
+    avatar: str | None = None
+    is_dev_mode: bool = False
+    company_name: str | None = None
+    role: Literal["RECRUITER", "HIRING_MANAGER"] = "RECRUITER"
+
+
+class UserProfile(BaseModel):
+    id: str
+    email: str
+    full_name: str
+    role: str
+    avatar_url: str | None = None
+    auth_provider: str
+    org_id: str | None = None
+    org_name: str | None = None
+
+
+class OrgMemberResponse(BaseModel):
+    id: UUID
+    full_name: str
+    email: str
+    role: str
+
+
+class AuthResponse(BaseModel):
+    status: str = "ok"
+    token: str
+    user: UserProfile
+
+
+
+
+class RoleSwitchRequest(BaseModel):
+    role: Literal["RECRUITER", "HIRING_MANAGER"]

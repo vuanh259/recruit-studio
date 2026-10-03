@@ -7,7 +7,8 @@ from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.services.db_utils import execute, one, rows
-from src.services.gdrive_service import drive_service
+from src.services.document_engine import get_document_engine
+from src.services.storage_service import storage_service as drive_service
 
 
 def normalize(text):
@@ -54,15 +55,17 @@ def extract_text(content, mime):
 def process_resume(resume_id, conn):
     resume = one(conn, "SELECT * FROM candidate_resumes WHERE id=%s FOR UPDATE", (str(resume_id),), "CV not found")
     existing = rows(
-        conn, "SELECT id FROM structured_cv WHERE resume_id=%s ORDER BY revision DESC LIMIT 1", (str(resume_id),)
+        conn, "SELECT id,parser_version,model FROM structured_cv WHERE resume_id=%s ORDER BY revision DESC LIMIT 1", (str(resume_id),)
     )
-    if resume["processing_status"] == "READY" and existing:
+    engine = get_document_engine()
+    if (resume["processing_status"] == "READY" and existing
+            and existing[0]["parser_version"] == engine.version and existing[0]["model"] == engine.model):
         return {"resume_id": str(resume_id), "structured_cv_id": str(existing[0]["id"]), "status": "READY"}
     try:
         content = drive_service.download_bytes_stream(resume["drive_file_id"]).getvalue()
         if len(content) > 10 * 1024 * 1024:
             raise HTTPException(422, "CV exceeds upload size limit")
-        text = extract_text(content, resume["mime_type"])
+        text = engine.extract(content, resume["mime_type"])
     except HTTPException as exc:
         status = "NEEDS_TEXT" if "No usable text" in str(exc.detail) else "FAILED"
         execute(
@@ -79,15 +82,15 @@ def process_resume(resume_id, conn):
         )
         return {"resume_id": str(resume_id), "status": "FAILED", "error": "DRIVE_DOWNLOAD_FAILED"}
     terms = rows(conn, "SELECT DISTINCT description FROM jd_criteria WHERE category='SKILL'")
-    skills = [row["description"] for row in terms if contains(text, row["description"])]
+    data = engine.structure(text, [row["description"] for row in terms])
     revision = one(
         conn, "SELECT coalesce(max(revision),0)+1 AS n FROM structured_cv WHERE resume_id=%s", (str(resume_id),)
     )["n"]
     parsed = one(
         conn,
         "INSERT INTO structured_cv(resume_id,revision,data,extracted_text,parser_version,model) "
-        "VALUES (%s,%s,%s,%s,'text-extraction-v1','deterministic') RETURNING id",
-        (str(resume_id), revision, Json({"skills": skills}), text),
+        "VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",
+        (str(resume_id), revision, Json(data), text, engine.version, engine.model),
     )
     execute(
         conn, "UPDATE candidate_resumes SET processing_status='READY',error_code=NULL WHERE id=%s", (str(resume_id),)

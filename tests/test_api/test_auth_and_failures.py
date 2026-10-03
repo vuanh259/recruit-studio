@@ -75,6 +75,23 @@ def test_real_hr_token_resolves_database_role(api, pg_db, monkeypatch):
         app.dependency_overrides[get_hr] = override
 
 
+def test_disabled_legacy_account_cannot_access_resources(api, pg_db, monkeypatch):
+    monkeypatch.setattr(settings, "HR_API_TOKEN", "test-token-" + "x" * 32)
+    monkeypatch.setattr(settings, "HR_AUTH_SUBJECT", "test-hr")
+    override = app.dependency_overrides.pop(get_hr)
+    headers = {"Authorization": "Bearer " + settings.HR_API_TOKEN}
+    try:
+        assert api.get("/api/v1/jobs", headers=headers).status_code == 200
+        with pg_db, pg_db.cursor() as cur:
+            cur.execute("UPDATE users SET is_active=false WHERE auth_subject='test-hr'")
+        assert api.get("/api/v1/jobs", headers=headers).status_code == 401
+        assert api.get("/api/v1/auth/me", headers=headers).status_code == 401
+        assert api.post("/api/v1/jobs", headers=headers,
+                        json={"title": "Blocked job", "body": "Requirements"}).status_code == 401
+    finally:
+        app.dependency_overrides[get_hr] = override
+
+
 @pytest.mark.parametrize("status", ["rejected", "UNKNOWN"])
 def test_decision_status_is_validated(api, workflow, status):
     app_id = workflow["upload"]["application_id"]

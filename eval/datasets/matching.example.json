@@ -1,0 +1,46 @@
+{
+  "name": "replace-with-hr-labelled-dataset-name",
+  "relevance_threshold": 70.0,
+  "jd": {
+    "job_title": "Backend Python Engineer",
+    "summary": "Build and operate production backend services.",
+    "required_skills": [
+      {"name": "Python"},
+      {"name": "PostgreSQL"}
+    ],
+    "preferred_skills": [
+      {"name": "Docker"}
+    ],
+    "experience_requirements": [
+      {"minimum_years_total": 3}
+    ]
+  },
+  "candidates": [
+    {
+      "candidate_id": "replace-with-real-candidate-id-1",
+      "display_name": "Example Relevant Candidate",
+      "relevant": true,
+      "cv": {
+        "personal_info": {"full_name": "Example Relevant Candidate"},
+        "total_experience_years": 4,
+        "skills": [
+          {"name": "Python", "years_experience": 4},
+          {"name": "Postgres", "years_experience": 3},
+          {"name": "Docker", "years_experience": 2}
+        ]
+      }
+    },
+    {
+      "candidate_id": "replace-with-real-candidate-id-2",
+      "display_name": "Example Non-Relevant Candidate",
+      "relevant": false,
+      "cv": {
+        "personal_info": {"full_name": "Example Non-Relevant Candidate"},
+        "total_experience_years": 1,
+        "skills": [
+          {"name": "Photoshop", "years_experience": 1}
+        ]
+      }
+    }
+  ]
+}

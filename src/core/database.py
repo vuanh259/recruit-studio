@@ -12,7 +12,7 @@ def get_db() -> Generator:
     if not settings.DATABASE_URL:
         raise HTTPException(503, "DATABASE_URL is not configured")
     try:
-        conn = psycopg2.connect(settings.DATABASE_URL, connect_timeout=5)
+        conn = psycopg2.connect(settings.DATABASE_URL, connect_timeout=15)
     except OperationalError as exc:
         raise HTTPException(503, "Database is unavailable") from exc
     try:
