@@ -93,7 +93,8 @@ def resolve_hiring_manager_id(conn, raw_value):
 def create_job(payload, conn, actor_id, org_id=None, drive_file_id=None):
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
-    hm_id = resolve_hiring_manager_id(conn, payload.hiring_manager_id)
+    hm_target = payload.hiring_manager_id or (payload.hiring_manager if payload.hiring_manager and "@" in payload.hiring_manager else None)
+    hm_id = resolve_hiring_manager_id(conn, hm_target)
     row = one(
         conn,
         "INSERT INTO jobs(title,department,hiring_manager,hiring_manager_id,org_id,status,recruiter_id) "
@@ -113,8 +114,10 @@ def update_job(job_id, payload, conn):
     current = get_job(job_id, conn)
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
-    if "hiring_manager_id" in payload.model_fields_set:
+    if "hiring_manager_id" in payload.model_fields_set and payload.hiring_manager_id:
         hm_id = resolve_hiring_manager_id(conn, payload.hiring_manager_id)
+    elif payload.hiring_manager and "@" in payload.hiring_manager:
+        hm_id = resolve_hiring_manager_id(conn, payload.hiring_manager) or (str(current.hiring_manager_id) if current.hiring_manager_id else None)
     else:
         hm_id = str(current.hiring_manager_id) if current.hiring_manager_id else None
     execute(

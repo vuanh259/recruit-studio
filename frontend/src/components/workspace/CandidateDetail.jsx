@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, FileText, RotateCcw, X } from 'lucide-react';
+import { Check, ExternalLink, FileText, RotateCcw, X, Send } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -120,7 +120,7 @@ function EvidenceCard({
   </article>;
 }
 
-export default function CandidateDetail({ candidate, onClose, readOnly = false, initialTab = 'compare' }) {
+export default function CandidateDetail({ candidate, onClose, onForward, readOnly = false, initialTab = 'compare' }) {
   const workspace = useWorkspace();
   const { run, busy, error, setError } = useAsync();
   const [info, setInfo] = useState(null);
@@ -129,7 +129,7 @@ export default function CandidateDetail({ candidate, onClose, readOnly = false, 
   const [selectedKey, setSelectedKey] = useState(null);
   const [selectedEvidenceIndex, setSelectedEvidenceIndex] = useState(0);
   const [scrollRequest, setScrollRequest] = useState(0);
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(candidate.decision_reason || '');
   const status = candidateStatus(candidate.recruiter_status);
   const [decisionError, setDecisionError] = useState('');
   const reasonRef = useRef(null);
@@ -161,6 +161,9 @@ export default function CandidateDetail({ candidate, onClose, readOnly = false, 
     workspace.detail(candidate).then(result => {
       if (active) {
         setInfo(result);
+        if (result.decision_reason) {
+          setReason(result.decision_reason);
+        }
         setSelectedKey(previous => previous && result.criteria?.some(item => item.key === previous)
           ? previous : result.criteria?.[0]?.key || null);
         setError('');
@@ -215,14 +218,28 @@ export default function CandidateDetail({ candidate, onClose, readOnly = false, 
 
   return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={readOnly ? null : <div className="candidate-decision-footer">
     <label className="field">Lý do quyết định<input ref={reasonRef} value={reason} onChange={event => { setReason(event.target.value); setDecisionError(''); }} placeholder="Ghi lý do dựa trên CV và tiêu chí tuyển dụng" maxLength={1000} /></label>
-    <div className="candidate-decision-actions"><Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button><Button type="button" variant="primary" busy={busy} disabled={status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />Duyệt hồ sơ</Button><Button type="button" variant="outline" busy={busy} disabled={status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />Loại hồ sơ</Button></div>
+    <div className="candidate-decision-actions">
+      {onForward && <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager"><Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}</Button>}
+      <Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button>
+      <Button type="button" variant="primary" busy={busy} disabled={status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />Duyệt hồ sơ</Button>
+      <Button type="button" variant="outline" busy={busy} disabled={status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />Loại hồ sơ</Button>
+    </div>
     {decisionError && <p className="text-error" role="alert">{decisionError}</p>}
   </div>}>
     <div className="candidate-detail-head">
       <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2>{candidate.candidate_name}</h2><p>{candidate.candidate_email}</p></div></div>
       <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
     </div>
-    <div className="detail-meta"><span>{candidate.job_title}</span>{info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}<Badge status={status} /><span>CV phiên bản {candidate.cv_version || 1}</span></div>
+    <div className="detail-meta">
+      <span>{candidate.job_title}</span>
+      {info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}
+      <Badge status={status} />
+      <span>CV phiên bản {candidate.cv_version || 1}</span>
+      {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && <Badge tone="green">Đã chuyển tiếp HM</Badge>}
+      {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM duyệt: ACCEPTED</Badge>}
+      {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: REJECTED</Badge>}
+    </div>
+    {(candidate.manager_notes || info?.manager_notes) && <div className="note-panel" style={{ margin: '0.75rem 0' }}><strong>Nhận xét từ Hiring Manager:</strong> {candidate.manager_notes || info?.manager_notes}</div>}
     <div className="tabs"><button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button><button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>{candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}</div>
     <Alert>{error}</Alert>
     {tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>

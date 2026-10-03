@@ -108,6 +108,8 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
                recipient.full_name AS recipient_name, recipient.email AS recipient_email,
                (SELECT d.notes FROM application_deliveries d WHERE d.application_id=a.id
                 AND d.recipient_id=a.forwarded_to_user_id ORDER BY d.sent_at DESC,d.id DESC LIMIT 1) AS forwarding_notes,
+               (SELECT h.reason FROM application_status_history h WHERE h.application_id=a.id
+                ORDER BY h.created_at DESC,h.id DESC LIMIT 1) AS decision_reason,
                a.manager_decision,a.manager_notes,a.manager_reviewed_at,
                s.id AS screening_result_id,s.fit_score,s.scoring_version,coalesce(rv.rejected_reviews,0) AS rejected_reviews,
                sc.average_score AS interview_score,
@@ -320,6 +322,11 @@ def get_screening_detail(application_id, conn):
         "adjusted_score": adjusted,
         "match_tier": tier(adjusted),
         "recruiter_status": app["recruiter_status"],
+        "decision_reason": (rows(
+            conn,
+            "SELECT reason FROM application_status_history WHERE application_id=%s ORDER BY created_at DESC, id DESC LIMIT 1",
+            (str(application_id),),
+        ) or [{}])[0].get("reason"),
         "forwarded_to_manager": app.get("forwarded_to_manager", False),
         "manager_decision": app.get("manager_decision", "PENDING"),
         "manager_notes": app.get("manager_notes"),

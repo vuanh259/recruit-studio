@@ -181,12 +181,28 @@ export function WorkspaceProvider({ children }) {
     setNotice(`Đã gỡ ${row.candidate_name} khỏi đợt tuyển. CV vẫn còn trong kho.`);
   }
 
+  async function forwardApplication(candidate, notes) {
+    const result = await api.forwardApplication(candidate.application_id, notes);
+    setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
+      ? {
+        ...row,
+        forwarded_to_manager: true,
+        forwarded_to_user_id: result.forwarded_to_user_id,
+        recipient_name: result.recipient_name,
+        recipient_email: result.recipient_email,
+        forwarding_notes: result.forwarding_notes,
+        forwarded_at: result.forwarded_at,
+      } : row));
+    setNotice(`Đã chuyển tiếp hồ sơ của ${candidate.candidate_name} cho ${result.recipient_name || 'Hiring Manager'}.`);
+    return result;
+  }
+
   const value = {
     connected, jobs, job, candidates, selectedId: job?.id || '', selectJob: setSelectedId,
     loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
     setSettingsOpen, saveJob, uploadJob, changeJobStatus, deleteJob,
     loadCriteria, analyze, confirmCriteria, decision, detail, review, uploadResume,
-    screen, attachResume, detachCandidate, updateInterviewScore,
+    screen, attachResume, detachCandidate, updateInterviewScore, forwardApplication,
   };
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
