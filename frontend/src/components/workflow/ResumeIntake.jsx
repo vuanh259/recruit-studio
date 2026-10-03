@@ -93,8 +93,23 @@ export default function ResumeIntake({ confirmed, onComplete }) {
         mark(entry.id, { status: entry.upload ? 'uploaded' : 'uploading', error: '' });
         let uploaded = entry.upload;
         if (!uploaded && entry.known?.application_id) uploaded = { ...entry.known, reused: true, already_applied: true };
-        if (!uploaded && entry.known?.resume_id) uploaded = { ...entry.known, ...await api.attach(job.id, entry.known.resume_id), reused: true };
-        if (!uploaded) { const controller = new AbortController(); uploadAbort.current = controller; uploaded = await uploadResume(entry, controller.signal); uploadAbort.current = null; }
+        if (!uploaded && entry.known?.resume_id) {
+          try {
+            uploaded = { ...entry.known, ...await api.attach(job.id, entry.known.resume_id), reused: true };
+          } catch (attachErr) {
+            console.warn('Could not attach existing CV, falling back to direct upload:', attachErr);
+            uploaded = null;
+          }
+        }
+        if (!uploaded) {
+          if (!entry.file && entry.source === 'file') {
+            throw new Error('Vui lòng chọn lại tệp CV từ máy để tải lên.');
+          }
+          const controller = new AbortController();
+          uploadAbort.current = controller;
+          uploaded = await uploadResume(entry, controller.signal);
+          uploadAbort.current = null;
+        }
         if (uploaded.already_applied && candidates.some(row => row.application_id === uploaded.application_id && row.fit_score != null)) {
           mark(entry.id, { upload: uploaded, status: 'duplicate' }); duplicates++; continue;
         }

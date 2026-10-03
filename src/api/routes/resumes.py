@@ -282,23 +282,42 @@ def upload_response(candidate_id, record, *, reused, already_applied=False):
 
 
 @router.post("/check")
-def check_stored_cvs(payload: ResumeHashCheck, conn=Depends(get_db, scope="function")):
+def check_stored_cvs(
+    payload: ResumeHashCheck,
+    conn=Depends(get_db, scope="function"),
+    current_user=Depends(get_authenticated_user),
+):
     """Check selected local files against saved bytes before starting a batch."""
     hashes = list(dict.fromkeys(payload.hashes))
     if len(hashes) > 50 or any(not re.fullmatch(r"[0-9a-f]{64}", value) for value in hashes):
         raise HTTPException(422, "Check at most 50 valid SHA-256 hashes")
     if not hashes:
         return {"items": []}
+
+    user_filter = ""
+    user_param = []
+    if isinstance(current_user, dict) and current_user.get("role") != "ADMIN":
+        user_filter = (
+            "AND EXISTS ("
+            "  SELECT 1 FROM job_applications ja "
+            "  JOIN jobs jj ON jj.id = ja.job_id "
+            "  WHERE ja.resume_id = r.id AND jj.deleted_at IS NULL AND jj.recruiter_id = %s"
+            ")"
+        )
+        user_param.append(str(current_user["id"]))
+
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT DISTINCT ON (r.content_sha256) r.content_sha256, r.id, r.file_name, "
-            "r.cv_version, c.full_name, a.id "
-            "FROM candidate_resumes r JOIN candidates c ON c.id = r.candidate_id "
-            "LEFT JOIN LATERAL (SELECT id FROM job_applications "
-            "WHERE resume_id = r.id AND job_id = %s AND recruiter_status <> 'WITHDRAWN' ORDER BY created_at DESC LIMIT 1) a ON true "
-            "WHERE r.content_sha256 = ANY(%s) "
-            "ORDER BY r.content_sha256, r.created_at, r.id",
-            (str(payload.job_id), hashes),
+            f"""
+            SELECT DISTINCT ON (r.content_sha256) r.content_sha256, r.id, r.file_name,
+            r.cv_version, c.full_name, a.id
+            FROM candidate_resumes r JOIN candidates c ON c.id = r.candidate_id
+            LEFT JOIN LATERAL (SELECT id FROM job_applications
+            WHERE resume_id = r.id AND job_id = %s AND recruiter_status <> 'WITHDRAWN' ORDER BY created_at DESC LIMIT 1) a ON true
+            WHERE r.content_sha256 = ANY(%s) {user_filter}
+            ORDER BY r.content_sha256, r.created_at, r.id
+            """,
+            (str(payload.job_id), hashes, *user_param),
         )
         return {"items": [
             {"hash": row[0], "resume_id": str(row[1]), "file_name": row[2],
