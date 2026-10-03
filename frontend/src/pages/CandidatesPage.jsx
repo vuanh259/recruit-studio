@@ -6,6 +6,7 @@ import Select from '../components/ui/Select.jsx';
 import CandidateTable from '../components/workspace/CandidateTable.jsx';
 import CandidateDetail from '../components/workspace/CandidateDetail.jsx';
 import InterviewModal from '../components/workspace/InterviewModal.jsx';
+import ForwardModal from '../components/workspace/ForwardModal.jsx';
 import { matches } from '../utils/format.js';
 import { candidateStatus, candidateStatusLabels } from '../utils/candidateStatus.js';
 
@@ -29,6 +30,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
   const [sort, setSort] = useState('desc');
   const [selected, setSelected] = useState(null);
   const [interview, setInterview] = useState(null);
+  const [forwarding, setForwarding] = useState(null);
 
   const base = view === 'approved' ? candidates.filter(row => candidateStatus(row.recruiter_status) === 'SHORTLIST') : candidates;
   const rows = base.filter(row => matches(`${row.candidate_name} ${row.candidate_email}`, query)
@@ -57,8 +59,9 @@ export default function CandidatesPage({ view = 'candidates' }) {
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>
-    <CandidateTable rows={rows} onOpen={setSelected} onInterview={setInterview} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
-    {selected && <CandidateDetail candidate={selected} onClose={() => setSelected(null)} />}
+    <CandidateTable rows={rows} onOpen={setSelected} onInterview={setInterview} onForward={setForwarding} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
+    {selected && <CandidateDetail candidate={selected} onForward={setForwarding} onClose={() => setSelected(null)} />}
     {interview && <InterviewModal candidate={interview} onClose={() => setInterview(null)} />}
+    {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}
   </>;
 }

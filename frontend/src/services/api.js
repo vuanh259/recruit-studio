@@ -59,4 +59,5 @@ export const api = {
   recommendations: (id, signal) => request(`/jds/${id}/recommendations`, { signal }),
   attach: (id, resume_id) => request(`/jobs/${id}/applications`, { method: 'POST', body: { resume_id } }),
   detachApplication: id => request(`/applications/${id}`, { method: 'DELETE' }),
+  forwardApplication: (id, notes) => request(`/applications/${id}/forward`, { method: 'POST', body: { notes } }),
 };

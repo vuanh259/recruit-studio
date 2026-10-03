@@ -8,8 +8,40 @@ import { api } from '../../services/api.js';
 import Select from '../ui/Select.jsx';
 
 function QuestionEditor({ question, onSave, onVariant, busy, locked }) {
-  const [score, setScore] = useState(question.score || ''); const [notes, setNotes] = useState(question.notes || '');
-  return <article className="interview-question"><header><Badge>Độ sâu {question.level}/3</Badge><span className="muted">{question.criterion}</span><Button variant="text" busy={busy} disabled={locked || Boolean(question.score) || Boolean(question.notes)} onClick={() => onVariant(question)} title="Chỉ đổi câu hỏi chưa chấm điểm hoặc ghi chú"><RefreshCw size={14} />Đổi câu hỏi</Button></header><h3>{question.question}</h3>{question.reason && <p>{question.reason}</p>}{question.reason?.startsWith('Xác minh năng lực theo cấp bậc:') && <p className="muted">Gợi ý chấm: 1 — chưa nêu ví dụ cụ thể; 3 — nêu rõ hành động và kết quả; 5 — giải thích quyết định, đánh đổi và tác động đo được. Ghi lại bằng chứng từ câu trả lời.</p>}<form onSubmit={event => { event.preventDefault(); onSave(question.id, Number(score), notes); }}><div className="interview-score-row"><label className="field">Điểm đánh giá<Select value={score} onChange={setScore} ariaLabel="Điểm phỏng vấn" options={[{ value: '', label: 'Chưa chấm' }, ...[1, 2, 3, 4, 5].map(value => ({ value: String(value), label: `${value} / 5` }))]} /></label><label className="field">Ghi chú<input value={notes} onChange={event => setNotes(event.target.value)} placeholder="Bằng chứng từ câu trả lời…" /></label><Button type="submit" variant="dark" busy={busy} disabled={locked || !score}>Lưu điểm</Button></div></form></article>;
+  const [score, setScore] = useState(question.score != null ? String(question.score) : '');
+  const [notes, setNotes] = useState(question.notes || '');
+
+  useEffect(() => {
+    setScore(question.score != null ? String(question.score) : '');
+    setNotes(question.notes || '');
+  }, [question.score, question.notes]);
+
+  const isSaved = question.score != null;
+
+  return <article className="interview-question">
+    <header>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+        <Badge>Độ sâu {question.level}/3</Badge>
+        {isSaved && <Badge tone="green">Đã chấm: {question.score}/5</Badge>}
+      </div>
+      <span className="muted">{question.criterion}</span>
+      <Button variant="text" busy={busy} disabled={locked || Boolean(question.score) || Boolean(question.notes)} onClick={() => onVariant(question)} title="Chỉ đổi câu hỏi chưa chấm điểm hoặc ghi chú"><RefreshCw size={14} />Đổi câu hỏi</Button>
+    </header>
+    <h3>{question.question}</h3>
+    {question.reason && <p><strong>Mục tiêu:</strong> {question.reason}</p>}
+    {question.reason?.startsWith('Xác minh năng lực theo cấp bậc:') && <p className="muted">Gợi ý chấm: 1 — chưa nêu ví dụ cụ thể; 3 — nêu rõ hành động và kết quả; 5 — giải thích quyết định, đánh đổi và tác động đo được. Ghi lại bằng chứng từ câu trả lời.</p>}
+    <form onSubmit={event => { event.preventDefault(); onSave(question.id, Number(score), notes); }}>
+      <div className="interview-score-row">
+        <label className="field">Điểm đánh giá
+          <Select value={score} onChange={setScore} ariaLabel="Điểm phỏng vấn" options={[{ value: '', label: 'Chưa chấm' }, ...[1, 2, 3, 4, 5].map(value => ({ value: String(value), label: `${value} / 5` }))]} />
+        </label>
+        <label className="field">Lý do / Bằng chứng đánh giá
+          <input value={notes} onChange={event => setNotes(event.target.value)} placeholder="Nhập bằng chứng hoặc lý do chấm điểm từ câu trả lời…" />
+        </label>
+        <Button type="submit" variant="dark" busy={busy} disabled={locked || !score}>{isSaved ? 'Cập nhật điểm' : 'Lưu điểm'}</Button>
+      </div>
+    </form>
+  </article>;
 }
 export default function InterviewModal({ candidate, onClose }) {
   const { updateInterviewScore } = useWorkspace(); const { run, error, busy } = useAsync(); const [rows, setRows] = useState([]); const [loading, setLoading] = useState(true); const [activeQuestionId, setActiveQuestionId] = useState(null);

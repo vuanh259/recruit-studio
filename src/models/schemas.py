@@ -137,6 +137,7 @@ class ApplicationListItemResponse(BaseModel):
     manager_decision: str = "PENDING"
     manager_notes: str | None = None
     manager_reviewed_at: datetime | None = None
+    decision_reason: str | None = None
 
 
 class RecruiterDecisionRequest(BaseModel):
@@ -240,6 +241,11 @@ class ScreeningDetailResponse(BaseModel):
     seniority_level: str | None = None
     behavioral_coverage: float | None = None
     overall_narrative: str | None = None
+    decision_reason: str | None = None
+    forwarded_to_manager: bool = False
+    manager_decision: str = "PENDING"
+    manager_notes: str | None = None
+    manager_reviewed_at: datetime | None = None
 
 
 class CriterionReviewRequest(BaseModel):
