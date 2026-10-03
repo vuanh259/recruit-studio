@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Plus } from 'lucide-react';
+import { Download, Plus, Bell } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { PageHeading, LinkButton, Button, SearchInput, Badge } from '../components/ui/Primitives.jsx';
@@ -24,7 +24,7 @@ const scoreOptions = [
 ];
 
 export default function CandidatesPage({ view = 'candidates' }) {
-  const { candidates, job } = useWorkspace();
+  const { candidates, job, changeJobStatus } = useWorkspace();
   const { user } = useAuth();
   const isHiringManager = user?.role === 'HIRING_MANAGER';
   const [query, setQuery] = useState('');
@@ -41,6 +41,15 @@ export default function CandidatesPage({ view = 'candidates' }) {
     && (scoreFilter === 'all' || (scoreFilter === 'unscored' ? row.fit_score == null : (row.adjusted_score ?? row.fit_score ?? -1) >= 85)))
     .sort((a, b) => ((a.adjusted_score ?? a.fit_score ?? -1) - (b.adjusted_score ?? b.fit_score ?? -1)) * (sort === 'desc' ? -1 : 1));
 
+  const acceptedCount = rows.filter(r => r.manager_decision === 'ACCEPTED').length;
+  const rejectedCount = rows.filter(r => r.manager_decision === 'REJECTED').length;
+
+  async function handleStopHiring(candidateRow) {
+    const jobId = candidateRow.job_id || job?.id;
+    if (!jobId) return;
+    await changeJobStatus(jobId, 'CLOSED');
+  }
+
   function exportCsv() {
     const cell = value => `"${String(value ?? '').replace(/^[=+@-]/, "'").replaceAll('"', '""')}"`;
     const content = [['Ứng viên', 'Email', 'Vị trí', 'Điểm phù hợp', 'Cách tính điểm', 'Trạng thái', 'Điểm phỏng vấn'], ...rows.map(row => [row.candidate_name, row.candidate_email, row.job_title, row.adjusted_score ?? row.fit_score, row.fit_score == null ? 'Chưa sàng lọc' : row.scoring_version?.includes('level-rubric') ? 'Cũ: có thể gồm hành vi từ CV' : 'Điểm CV chuyên môn', candidateStatusLabels[candidateStatus(row.recruiter_status)], row.interview_score])]
@@ -56,13 +65,29 @@ export default function CandidatesPage({ view = 'candidates' }) {
       {!isHiringManager && <LinkButton to={`/workflow${job ? `?jd=${job.id}&step=3` : ''}`}><Plus size={17} />Thêm hồ sơ</LinkButton>}
     </PageHeading>
     <div className="candidate-summary"><span>{job?.title || 'Chưa chọn JD'}</span><Badge>{base.length} hồ sơ</Badge><span className="muted">Điểm cao không tự động duyệt ứng viên.</span></div>
+    {!isHiringManager && (acceptedCount > 0 || rejectedCount > 0) && (
+      <div className="note-panel" style={{ margin: '0.65rem 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', background: '#f8fafc', borderLeft: '4px solid var(--accent, #936c18)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <Bell size={18} style={{ color: 'var(--accent, #936c18)', flexShrink: 0 }} />
+          <div>
+            <strong>Thông báo từ Hiring Manager:</strong>
+            <span style={{ marginLeft: '8px' }}>
+              {acceptedCount > 0 && <span style={{ color: 'var(--green, #258742)', fontWeight: 600 }}>{acceptedCount} hồ sơ được Chấp thuận</span>}
+              {acceptedCount > 0 && rejectedCount > 0 && <span> · </span>}
+              {rejectedCount > 0 && <span style={{ color: 'var(--red, #bd4c45)', fontWeight: 600 }}>{rejectedCount} hồ sơ bị Từ chối</span>}
+            </span>
+          </div>
+        </div>
+        <span className="muted" style={{ fontSize: '0.8rem' }}>Xem nhận xét hoặc bấm "Dừng tuyển" ở hồ sơ đạt</span>
+      </div>
+    )}
     <div className="list-toolbar">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm tên hoặc email ứng viên…" />
       <Select value={status} onChange={setStatus} options={statusOptions} ariaLabel="Lọc trạng thái ứng viên" />
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>
-    <CandidateTable rows={rows} onOpen={setSelected} onInterview={isHiringManager ? null : setInterview} onForward={isHiringManager ? null : setForwarding} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
+    <CandidateTable rows={rows} onOpen={setSelected} onInterview={isHiringManager ? null : setInterview} onForward={isHiringManager ? null : setForwarding} onStopHiring={isHiringManager ? null : handleStopHiring} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
     {selected && <CandidateDetail candidate={selected} onForward={isHiringManager ? null : setForwarding} onClose={() => setSelected(null)} />}
     {interview && <InterviewModal candidate={interview} onClose={() => setInterview(null)} />}
     {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}
