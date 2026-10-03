@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Upload, FileText, X, Link as LinkIcon, Check, ArrowRight, ExternalLink } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { Button, Alert, Badge } from '../ui/Primitives.jsx';
 import { validateFile } from '../../utils/format.js';
 import { readDrafts, writeDrafts, screeningKey, clearScreeningKey } from '../../services/drafts.js';
 import { api } from '../../services/api.js';
+import CandidateLibraryPicker from './CandidateLibraryPicker.jsx';
 
 export default function ResumeIntake({ confirmed, onComplete }) {
   const { job, candidates, uploadResume, screen, notify, refresh } = useWorkspace(); const [entries, setEntries] = useState([]); const [ready, setReady] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [source, setSource] = useState('file'); const [driveUrl, setDriveUrl] = useState('');
@@ -13,6 +13,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
   const [checking, setChecking] = useState(false);
   const [removingId, setRemovingId] = useState(null);
   const [phase, setPhase] = useState('idle');
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const stopRequested = useRef(false);
   const uploadAbort = useRef(null);
   useEffect(() => { let active = true; setReady(false); readDrafts(job.id).then(rows => { if (active) setEntries(rows.filter(row => row.status !== 'error').map(row => ({ ...row, status: ['done', 'duplicate'].includes(row.status) ? row.status : row.upload ? 'uploaded' : 'ready' }))); }).catch(() => { if (active) setError('Trình duyệt không lưu được tệp nháp. Giữ trang mở đến khi hoàn tất upload.'); }).finally(() => { if (active) setReady(true); }); return () => { active = false; }; }, [job.id]);
@@ -64,6 +65,10 @@ export default function ResumeIntake({ confirmed, onComplete }) {
       refresh(); notify(`Đã gỡ ${row.candidate_name} khỏi đợt tuyển. CV vẫn còn trong kho.`);
     } catch (err) { setError(err.message); }
     finally { setRemovingId(null); }
+  }
+  function candidateAttached(person) {
+    refresh();
+    notify(`Đã thêm CV của ${person.full_name} vào ${job.title}.`);
   }
   function addDrive() {
     try {
@@ -156,6 +161,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
     </fieldset>
     {candidates.length > 0 && <div className="existing-resumes"><Check size={16} /><span>Đợt tuyển đã có {candidates.length} hồ sơ{unscored > 0 ? `, ${unscored} hồ sơ chưa được sàng lọc` : ''}.</span></div>}
     {candidates.length > 0 && <section className="attached-resumes" aria-label="CV đã có trong đợt tuyển"><h3>CV đã có trong đợt tuyển</h3>{candidates.map(row => <div className="attached-resume" key={row.application_id}><FileText size={17} /><span><strong>{row.candidate_name}</strong><small>{row.file_name || `CV phiên bản ${row.cv_version}`} · {row.cv_processing_status === 'FAILED' ? 'Tệp cần kiểm tra lại' : row.fit_score == null ? 'Chưa sàng lọc' : 'Đã sàng lọc'}</small></span><Badge tone={row.cv_processing_status === 'FAILED' ? 'red' : row.fit_score == null ? 'amber' : 'green'}>{row.cv_processing_status === 'FAILED' ? 'Không hợp lệ' : row.fit_score == null ? 'Chờ quét' : 'Hợp lệ'}</Badge><Button type="button" variant="text" busy={removingId === row.application_id} onClick={() => removeExisting(row)}>Gỡ</Button></div>)}</section>}
-    <div className="step-footer"><Link className="button" to={`/pool?jd=${encodeURIComponent(job.id)}`}>Chọn từ kho ứng viên</Link>{!busy && entries.some(row => ['done', 'duplicate'].includes(row.status)) && <Button type="button" onClick={() => setEntries(current => current.filter(row => !['done', 'duplicate'].includes(row.status)))}>Lượt mới</Button>}{busy && phase === 'uploading' && <Button type="button" onClick={stopUpload}>Dừng upload, sàng lọc CV đã nhận</Button>}<Button type="submit" variant="primary" busy={busy} disabled={!ready || checking || !confirmed || job.status !== 'OPEN' || (!remaining && !candidates.length)}>{busy ? phase === 'uploading' ? 'Đang tải CV…' : 'Đang sàng lọc…' : remaining ? 'Tải lên và sàng lọc' : 'Xem kết quả'}<ArrowRight size={17} /></Button></div>
+    <div className="step-footer"><Button type="button" variant="outline" disabled={busy || job.status !== 'OPEN'} onClick={() => setLibraryOpen(true)}>Chọn từ kho ứng viên</Button>{!busy && entries.some(row => ['done', 'duplicate'].includes(row.status)) && <Button type="button" onClick={() => setEntries(current => current.filter(row => !['done', 'duplicate'].includes(row.status)))}>Lượt mới</Button>}{busy && phase === 'uploading' && <Button type="button" onClick={stopUpload}>Dừng upload, sàng lọc CV đã nhận</Button>}<Button type="submit" variant="primary" busy={busy} disabled={!ready || checking || !confirmed || job.status !== 'OPEN' || (!remaining && !candidates.length)}>{busy ? phase === 'uploading' ? 'Đang tải CV…' : 'Đang sàng lọc…' : remaining ? 'Tải lên và sàng lọc' : 'Xem kết quả'}<ArrowRight size={17} /></Button></div>
+    {libraryOpen && <CandidateLibraryPicker job={job} candidates={candidates} onAttached={candidateAttached} onClose={() => setLibraryOpen(false)} />}
   </form>;
 }
