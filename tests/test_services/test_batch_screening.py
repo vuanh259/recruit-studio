@@ -1,0 +1,82 @@
+import asyncio
+import json
+from contextlib import contextmanager
+from uuid import UUID
+
+import pytest
+
+from src.models.matching import BatchScreeningRequest
+from src.services import batch_screening
+
+
+def _decode(chunks):
+    return [json.loads(chunk.decode("utf-8")) for chunk in chunks]
+
+
+@pytest.mark.asyncio
+async def test_batch_stream_limits_concurrency_and_reports_each_result(monkeypatch):
+    application_ids = [UUID(int=index) for index in range(1, 6)]
+    request = BatchScreeningRequest(application_ids=application_ids, concurrency=3)
+    active = 0
+    maximum_active = 0
+
+    @contextmanager
+    def connection_factory():
+        yield object()
+
+    monkeypatch.setattr(batch_screening, "plan_batch", lambda *_args: (application_ids, []))
+
+    async def prepare(*_args, **_kwargs):
+        return "jd-1"
+
+    async def run(_conn, application_id, **_kwargs):
+        nonlocal active, maximum_active
+        active += 1
+        maximum_active = max(maximum_active, active)
+        await asyncio.sleep(0.01)
+        active -= 1
+        if application_id == application_ids[-1]:
+            raise RuntimeError("bad CV")
+        return {"reused": False, "timings_seconds": {"total": 0.01}}
+
+    monkeypatch.setattr(batch_screening, "prepare_job_jd", prepare)
+    monkeypatch.setattr(batch_screening, "screening_run_key", lambda _conn, application_id, _request: application_id)
+    monkeypatch.setattr(batch_screening, "run_application_pipeline", run)
+
+    chunks = [chunk async for chunk in batch_screening.stream_batch_screening(
+        UUID(int=99), request, connection_factory=connection_factory,
+    )]
+    events = _decode(chunks)
+    terminal = [event for event in events if event.get("status") in {"completed", "failed"}]
+
+    assert maximum_active == 3
+    assert len(terminal) == 5
+    assert events[-1] == {"type": "complete", "total": 5, "completed": 4, "skipped": 0, "failed": 1}
+
+
+@pytest.mark.asyncio
+async def test_batch_stream_reuses_fresh_results_without_starting_workers(monkeypatch):
+    application_id = UUID(int=1)
+    request = BatchScreeningRequest(application_ids=[application_id])
+
+    @contextmanager
+    def connection_factory():
+        yield object()
+
+    monkeypatch.setattr(batch_screening, "plan_batch", lambda *_args: ([], [{
+        "type": "item", "application_id": str(application_id), "status": "skipped",
+        "reason": "Kết quả hiện tại vẫn còn mới.",
+    }]))
+
+    events = _decode([chunk async for chunk in batch_screening.stream_batch_screening(
+        UUID(int=99), request, connection_factory=connection_factory,
+    )])
+
+    assert [event["type"] for event in events] == ["started", "item", "complete"]
+    assert events[-1]["skipped"] == 1
+
+
+def test_batch_request_rejects_duplicate_applications():
+    application_id = UUID(int=1)
+    with pytest.raises(ValueError, match="must be unique"):
+        BatchScreeningRequest(application_ids=[application_id, application_id])
