@@ -1,3 +1,12 @@
+---
+title: Recruit Studio
+emoji: 🚀
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 8000
+---
+
 # AI20K Agent Template
 
 Đăng ký, đăng nhập và HR Manager: [hướng dẫn tài khoản và phân quyền](docs/accounts.md).
