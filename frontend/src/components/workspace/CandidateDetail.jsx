@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, FileText, RotateCcw, X, Send } from 'lucide-react';
+import { Check, ExternalLink, FileText, RotateCcw, X, Send, CheckCircle2, XCircle, Clock, StopCircle } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -138,6 +138,21 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const reasonRef = useRef(null);
   const [original, setOriginal] = useState(null);
   const [originalError, setOriginalError] = useState('');
+  const [busyStop, setBusyStop] = useState(false);
+  const targetJob = workspace.jobs?.find(j => j.id === (candidate.job_id || workspace.job?.id)) || workspace.job;
+  const isJobClosed = targetJob?.status === 'CLOSED';
+
+  async function handleStopHiring() {
+    if (!targetJob) return;
+    setBusyStop(true);
+    try {
+      await workspace.changeJobStatus(targetJob.id, 'CLOSED');
+    } catch (err) {
+      setDecisionError(err.message);
+    } finally {
+      setBusyStop(false);
+    }
+  }
 
   useEffect(() => {
     if (tab !== 'original' || !candidate.drive_file_id) return undefined;
@@ -224,6 +239,19 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={readOnly ? null : <div className="candidate-decision-footer">
     <label className="field">{isHiringManager ? 'Nhận xét & lý do đánh giá của Hiring Manager' : 'Lý do quyết định'}<input ref={reasonRef} value={reason} onChange={event => { setReason(event.target.value); setDecisionError(''); }} placeholder={isHiringManager ? 'Ghi nhận xét và lý do đánh giá cho HR…' : 'Ghi lý do dựa trên CV và tiêu chí tuyển dụng'} maxLength={1000} /></label>
     <div className="candidate-decision-actions">
+      {!isHiringManager && (candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
+        <Button
+          type="button"
+          variant="outline"
+          busy={busyStop}
+          disabled={isJobClosed}
+          onClick={handleStopHiring}
+          title="Hiring Manager đã duyệt ứng viên này. Bấm để dừng tuyển vị trí."
+          style={{ borderColor: 'var(--green, #258742)', color: 'var(--green, #258742)' }}
+        >
+          <StopCircle size={15} />{isJobClosed ? 'Đã dừng tuyển' : 'Dừng tuyển'}
+        </Button>
+      )}
       {!isHiringManager && onForward && <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager"><Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}</Button>}
       {!isHiringManager && <Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button>}
       <Button type="button" variant="primary" busy={busy} disabled={isHiringManager ? (candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') : status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />{isHiringManager ? 'HM Duyệt (ACCEPTED)' : 'Duyệt hồ sơ'}</Button>
@@ -244,7 +272,58 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM duyệt: ACCEPTED</Badge>}
       {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: REJECTED</Badge>}
     </div>
-    {(candidate.manager_notes || info?.manager_notes) && <div className="note-panel" style={{ margin: '0.75rem 0' }}><strong>Nhận xét từ Hiring Manager:</strong> {candidate.manager_notes || info?.manager_notes}</div>}
+    {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
+      <div className="note-panel" style={{ borderLeft: '4px solid var(--green, #258742)', background: 'var(--green-bg, #ddf5df)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--green, #258742)', fontWeight: 700, fontSize: '0.95rem' }}>
+              <CheckCircle2 size={18} />
+              <span>Thông báo: Hiring Manager đã CHẤP THUẬN ứng viên này</span>
+            </div>
+            <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink)' }}>
+              <strong>Nhận xét từ {candidate.recipient_name || info?.recipient_name || 'Hiring Manager'}:</strong> {candidate.manager_notes || info?.manager_notes || 'Ứng viên phù hợp chuyên môn, đồng ý tiếp nhận.'}
+            </p>
+          </div>
+          {!isHiringManager && (
+            <Button
+              type="button"
+              variant="outline"
+              busy={busyStop}
+              disabled={isJobClosed}
+              onClick={handleStopHiring}
+              title="Dừng tuyển vị trí này vì đã có ứng viên được duyệt"
+              style={{ borderColor: 'var(--green, #258742)', color: 'var(--green, #258742)', fontWeight: 600, background: '#fff' }}
+            >
+              <StopCircle size={16} /> {isJobClosed ? 'Vị trí đã dừng tuyển' : 'Dừng tuyển vị trí này'}
+            </Button>
+          )}
+        </div>
+      </div>
+    )}
+    {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && (
+      <div className="note-panel" style={{ borderLeft: '4px solid var(--red, #bd4c45)', background: 'var(--red-bg, #fff0ec)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--red, #bd4c45)', fontWeight: 700, fontSize: '0.95rem' }}>
+          <XCircle size={18} />
+          <span>Thông báo: Hiring Manager đã TỪ CHỐI ứng viên này</span>
+        </div>
+        <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink)' }}>
+          <strong>Lý do từ {candidate.recipient_name || info?.recipient_name || 'Hiring Manager'}:</strong> {candidate.manager_notes || info?.manager_notes || 'Chưa đạt yêu cầu chuyên môn.'}
+        </p>
+      </div>
+    )}
+    {candidate.forwarded_to_manager && (!candidate.manager_decision || candidate.manager_decision === 'PENDING') && (!info?.manager_decision || info.manager_decision === 'PENDING') && (
+      <div className="note-panel" style={{ borderLeft: '4px solid var(--amber, #936c18)', background: 'var(--amber-bg, #fff5da)', padding: '0.75rem 1rem', margin: '0.85rem 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--amber, #936c18)', fontWeight: 600, fontSize: '0.9rem' }}>
+          <Clock size={16} />
+          <span>Hồ sơ đã chuyển tiếp cho {candidate.recipient_name || 'Hiring Manager'} · Đang chờ phản hồi</span>
+        </div>
+        {(candidate.forwarding_notes || info?.forwarding_notes) && (
+          <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--muted)' }}>
+            Ghi chú từ HR: {candidate.forwarding_notes || info?.forwarding_notes}
+          </p>
+        )}
+      </div>
+    )}
     <div className="tabs"><button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button><button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>{candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}</div>
     <Alert>{error}</Alert>
     {tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
