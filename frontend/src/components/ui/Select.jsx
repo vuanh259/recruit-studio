@@ -9,7 +9,8 @@ export default function Select({ value, onChange, options, ariaLabel, disabled =
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [position, setPosition] = useState(null);
-  const selectedIndex = Math.max(0, options.findIndex(option => option.value === value));
+  const isMatch = (optVal, val) => optVal === val || String(optVal) === String(val ?? '');
+  const selectedIndex = Math.max(0, options.findIndex(option => isMatch(option.value, value)));
   const selected = options[selectedIndex];
 
   function openMenu() {
@@ -50,8 +51,8 @@ export default function Select({ value, onChange, options, ariaLabel, disabled =
   }
 
   const menu = open && position && <div id={id} ref={menuRef} role="listbox" aria-label={ariaLabel} className="theme-select-menu" style={position}>
-    {options.map((option, index) => <button key={option.value} type="button" role="option" aria-selected={option.value === value} disabled={option.disabled} className={`${index === active ? 'is-active' : ''} ${option.value === value ? 'is-selected' : ''}`} onMouseEnter={() => setActive(index)} onClick={() => choose(option)}>
-      <span>{option.label}</span>{option.value === value && <Check size={15} />}
+    {options.map((option, index) => <button key={option.value} type="button" role="option" aria-selected={isMatch(option.value, value)} disabled={option.disabled} className={`${index === active ? 'is-active' : ''} ${isMatch(option.value, value) ? 'is-selected' : ''}`} onMouseEnter={() => setActive(index)} onClick={() => choose(option)}>
+      <span>{option.label}</span>{isMatch(option.value, value) && <Check size={15} />}
     </button>)}
   </div>;
 
