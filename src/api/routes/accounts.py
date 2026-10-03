@@ -32,6 +32,21 @@ class Credentials(BaseModel):
 
 class Registration(Credentials):
     full_name: str = Field(min_length=2, max_length=100)
+    role: Literal["RECRUITER", "HIRING_MANAGER"] = "HIRING_MANAGER"
+
+    @field_validator("full_name")
+    @classmethod
+    def name_valid(cls, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Họ tên cần ít nhất 2 ký tự")
+        return value
+
+
+class AccountCreate(Credentials):
+    full_name: str = Field(min_length=2, max_length=100)
+    role: Literal["RECRUITER", "ADMIN", "HR_MANAGER", "HIRING_MANAGER"] = "HIRING_MANAGER"
+    account_status: Literal["PENDING", "ACTIVE", "DISABLED"] = "ACTIVE"
 
     @field_validator("full_name")
     @classmethod
@@ -44,17 +59,21 @@ class Registration(Credentials):
 
 class AccountUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    role: Literal["RECRUITER", "HR_MANAGER", "HIRING_MANAGER"]
+    role: Literal["RECRUITER", "ADMIN", "HR_MANAGER", "HIRING_MANAGER"]
     account_status: Literal["PENDING", "ACTIVE", "DISABLED"]
 
 
 @router.post("/auth/register", status_code=201)
 def register(body: Registration, conn=Depends(get_db, scope="function")):
     with conn.cursor() as cur:
-        cur.execute("INSERT INTO users(auth_subject,email,full_name,password_hash,role,account_status) "
-                    "VALUES (%s,%s,%s,%s,'RECRUITER','PENDING') ON CONFLICT(email) DO NOTHING",
-                    (str(uuid4()), body.email, body.full_name, hash_password(body.password)))
-    return {"message": "Yêu cầu đăng ký đã được tiếp nhận. Nếu email mới, hãy chờ HR Manager duyệt tài khoản."}
+        cur.execute("SELECT id FROM users WHERE email=%s", (body.email,))
+        if cur.fetchone():
+            raise HTTPException(409, "Email này đã tồn tại trong hệ thống.")
+        cur.execute("INSERT INTO users(auth_subject,email,full_name,password_hash,role,account_status,is_active) "
+                    "VALUES (%s,%s,%s,%s,%s,'ACTIVE',true)",
+                    (str(uuid4()), body.email, body.full_name, hash_password(body.password), body.role))
+    role_name = "Hiring Manager" if body.role == "HIRING_MANAGER" else "Recruiter"
+    return {"message": f"Tài khoản {role_name} đã được tạo thành công! Bạn có thể đăng nhập ngay bằng email và mật khẩu vừa tạo."}
 
 
 @router.post("/auth/login")
@@ -101,6 +120,24 @@ def list_users(manager=Depends(get_manager), conn=Depends(get_db, scope="functio
     return rows(conn, "SELECT id,email,full_name,role,account_status,created_at FROM users WHERE email IS NOT NULL ORDER BY created_at DESC")
 
 
+@router.post("/admin/users", status_code=201)
+def create_user_by_admin(body: AccountCreate, manager=Depends(get_manager), conn=Depends(get_db, scope="function")):
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM users WHERE email=%s", (body.email,))
+        if cur.fetchone():
+            raise HTTPException(409, "Email này đã tồn tại trong hệ thống.")
+        new_id = str(uuid4())
+        db_role = "ADMIN" if body.role in ("ADMIN", "HR_MANAGER") else body.role
+        cur.execute(
+            "INSERT INTO users(id,auth_subject,email,full_name,password_hash,role,account_status,is_active) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,true) RETURNING id",
+            (new_id, str(uuid4()), body.email, body.full_name, hash_password(body.password), db_role, body.account_status),
+        )
+        cur.execute("INSERT INTO account_audit(actor_id,target_id,action) VALUES (%s,%s,%s)",
+                    (manager["id"], new_id, f"create;role={body.role};status={body.account_status}"))
+    return {"message": f"Đã tạo tài khoản {body.full_name} ({body.role}) thành công.", "id": new_id}
+
+
 @router.patch("/admin/users/{user_id}")
 def update_user(user_id: UUID, body: AccountUpdate, manager=Depends(get_manager), conn=Depends(get_db, scope="function")):
     with conn.cursor() as cur:
@@ -114,7 +151,8 @@ def update_user(user_id: UUID, body: AccountUpdate, manager=Depends(get_manager)
         target = rows(conn, "SELECT id FROM users WHERE id=%s AND email IS NOT NULL", (str(user_id),))
         if not target:
             raise HTTPException(404, "Không tìm thấy tài khoản.")
-        cur.execute("UPDATE users SET role=%s,account_status=%s WHERE id=%s", (body.role, body.account_status, str(user_id)))
+        db_role = "ADMIN" if body.role in ("ADMIN", "HR_MANAGER") else body.role
+        cur.execute("UPDATE users SET role=%s,account_status=%s WHERE id=%s", (db_role, body.account_status, str(user_id)))
         cur.execute("DELETE FROM auth_sessions WHERE user_id=%s", (str(user_id),))
         cur.execute("INSERT INTO account_audit(actor_id,target_id,action) VALUES (%s,%s,%s)",
                     (manager["id"], str(user_id), f"role={body.role};status={body.account_status}"))
