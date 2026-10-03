@@ -338,24 +338,56 @@ def stream_document(drive_file_id: str, conn=Depends(get_db, scope="function")):
 
 
 @router.get("/library")
-def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db, scope="function")):
+def list_current_cvs(
+    limit: int = 50,
+    offset: int = 0,
+    conn=Depends(get_db, scope="function"),
+    current_user=Depends(get_authenticated_user),
+):
     """One current CV per candidate, with every past application and its original CV."""
     if not 1 <= limit <= 100 or offset < 0:
         raise HTTPException(422, "limit must be 1–100 and offset must be nonnegative")
+
+    is_admin = current_user.get("role") in ("ADMIN", "HR_MANAGER")
+    user_id = str(current_user["id"])
+
     with conn.cursor() as cur:
-        cur.execute(
-            "SELECT candidate_id, full_name, email, resume_id, drive_file_id, file_name, "
-            "mime_type, cv_version, processing_status, resume_created_at FROM candidate_library "
-            "ORDER BY resume_created_at DESC, candidate_id LIMIT %s OFFSET %s",
-            (limit, offset),
-        )
+        if is_admin:
+            cur.execute(
+                "SELECT candidate_id, full_name, email, resume_id, drive_file_id, file_name, "
+                "mime_type, cv_version, processing_status, resume_created_at FROM candidate_library "
+                "ORDER BY resume_created_at DESC, candidate_id LIMIT %s OFFSET %s",
+                (limit, offset),
+            )
+        else:
+            cur.execute(
+                "SELECT c.id AS candidate_id, c.full_name, c.email, "
+                "r.id AS resume_id, r.drive_file_id, r.file_name, r.mime_type, "
+                "r.cv_version, r.processing_status, r.created_at AS resume_created_at "
+                "FROM candidates c "
+                "JOIN candidate_resumes r ON r.id = c.current_resume_id "
+                "WHERE EXISTS ("
+                "    SELECT 1 FROM job_applications a "
+                "    JOIN jobs j ON j.id = a.job_id "
+                "    WHERE a.candidate_id = c.id AND j.recruiter_id = %s"
+                ") "
+                "ORDER BY r.created_at DESC, c.id LIMIT %s OFFSET %s",
+                (user_id, limit, offset),
+            )
         columns = [column[0] for column in cur.description]
         items = [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]
     if not items:
         return {"items": []}
+
+    extra_app_condition = ""
+    app_params = [[item["candidate_id"] for item in items]]
+    if not is_admin:
+        extra_app_condition = "AND j.recruiter_id = %s"
+        app_params.append(user_id)
+
     applications = rows(
         conn,
-        """
+        f"""
         SELECT a.candidate_id,a.id AS application_id,a.job_id,j.title AS job_title,
                a.recruiter_status,a.created_at AS applied_at,
                r.id AS resume_id,r.drive_file_id,r.file_name,r.cv_version,
@@ -379,10 +411,10 @@ def list_current_cvs(limit: int = 50, offset: int = 0, conn=Depends(get_db, scop
             WHERE application_id=a.id AND new_status='REJECT'
             ORDER BY created_at DESC,id DESC LIMIT 1
         ) rj ON true
-        WHERE a.candidate_id = ANY(%s::uuid[])
+        WHERE a.candidate_id = ANY(%s::uuid[]) {extra_app_condition}
         ORDER BY a.created_at DESC,a.id DESC
         """,
-        ([item["candidate_id"] for item in items],),
+        tuple(app_params),
     )
     by_candidate = {item["candidate_id"]: [] for item in items}
     for application in applications:
@@ -400,6 +432,14 @@ def remove_candidate_from_library(
 ):
     """Remove the current CV from the library while retaining recruitment history."""
     with conn.cursor() as cur:
+        if _actor.get("role") not in ("ADMIN", "HR_MANAGER"):
+            cur.execute(
+                "SELECT 1 FROM job_applications a JOIN jobs j ON j.id = a.job_id "
+                "WHERE a.candidate_id = %s AND j.recruiter_id = %s LIMIT 1",
+                (str(candidate_id), str(_actor["id"])),
+            )
+            if not cur.fetchone():
+                raise HTTPException(404, "Candidate is not in the library")
         cur.execute(
             "UPDATE candidates SET current_resume_id=NULL "
             "WHERE id=%s AND current_resume_id IS NOT NULL RETURNING id",
@@ -407,6 +447,7 @@ def remove_candidate_from_library(
         )
         if cur.fetchone() is None:
             raise HTTPException(404, "Candidate is not in the library")
+    conn.commit()
 
 
 @router.post("/{resume_id}/process")
