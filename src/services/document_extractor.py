@@ -7,10 +7,8 @@ from docx import Document
 
 from src.models.document import DocumentType, ExtractedDocument
 
-# CV thông thường nhỏ hơn 1 MB; cho phép tối đa 2 MB để không loại các PDF có font/ảnh.
-MAX_FILE_SIZE = 2 * 1024 * 1024
-# CV PDF dài hơn 2 trang nằm ngoài phạm vi tuyển dụng của MVP.
-MAX_PDF_PAGES = 2
+# Giữ cùng hợp đồng 10 MiB với API upload để file đã nhận luôn có thể được xử lý.
+MAX_FILE_SIZE = 10 * 1024 * 1024
 # DOCX là ZIP nên kích thước sau giải nén có thể lớn hơn nhiều file upload.
 MAX_DOCX_UNCOMPRESSED_SIZE = 20 * 1024 * 1024
 MAX_DOCX_ENTRIES = 500
@@ -43,7 +41,7 @@ def extract_document(content: bytes, filename: str) -> ExtractedDocument:
     if len(content) > MAX_FILE_SIZE:
         raise DocumentExtractionError(
             "FILE_TOO_LARGE",
-            "Kich thuoc tep khong duoc vuot qua 2 MB.",
+            "Kich thuoc tep khong duoc vuot qua 10 MB.",
         )
 
     # Chuẩn hóa đuôi file để .PDF và .pdf được xử lý giống nhau.
@@ -133,12 +131,6 @@ def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
                 raise DocumentExtractionError(
                     "PASSWORD_PROTECTED",
                     "Khong ho tro PDF co mat khau.",
-                )
-
-            if document.page_count > MAX_PDF_PAGES:
-                raise DocumentExtractionError(
-                    "PDF_TOO_MANY_PAGES",
-                    "CV PDF khong duoc vuot qua 2 trang.",
                 )
 
             # Giữ ranh giới giữa các trang để parser phía sau dễ đọc hơn.

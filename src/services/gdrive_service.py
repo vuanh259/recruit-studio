@@ -87,7 +87,7 @@ class GoogleDriveService:
     def client_email(self) -> str:
         try:
             import json
-            with open(settings.GDRIVE_KEY_PATH, "r", encoding="utf-8") as f:
+            with open(settings.GDRIVE_KEY_PATH, encoding="utf-8") as f:
                 return json.load(f).get("client_email", "")
         except Exception:
             return ""

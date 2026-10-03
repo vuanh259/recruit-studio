@@ -15,7 +15,7 @@ from fastapi import UploadFile
 from psycopg2 import sql
 from starlette.datastructures import Headers
 
-from scripts.migrate import MIGRATIONS
+from scripts.migrate import MIGRATIONS, migration_sql
 from src.api.routes import resumes
 
 
@@ -33,7 +33,7 @@ def db():
             cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
             cur.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema)))
             for migration in sorted(MIGRATIONS.glob("*.sql")):
-                cur.execute(migration.read_text(encoding="utf-8"))
+                cur.execute(migration_sql(migration, migration.read_text(encoding="utf-8"), cur))
         conn.commit()
         yield conn
     finally:

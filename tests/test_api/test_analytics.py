@@ -2,6 +2,7 @@ def test_funnel_does_not_multiply_by_questions_and_reasons_are_scoped(api, workf
     app_id = workflow["upload"]["application_id"]
     job_id = workflow["job"]["id"]
     other = workflow["create_job"]("Other campaign")
+    api.post(f"/api/v1/applications/{app_id}/decision", json={"status": "SHORTLIST", "reason": "Đủ điều kiện phỏng vấn"})
     questions = api.post(f"/api/v1/applications/{app_id}/interviews/generate").json()
     api.put(f"/api/v1/interviews/{questions[0]['id']}/score", json={"score": 5})
     response = api.get(f"/api/v1/analytics/campaign/{job_id}")

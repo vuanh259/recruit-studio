@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from io import BytesIO
 from types import SimpleNamespace
 from uuid import uuid4
 
 import pymupdf
 import pytest
+from docx import Document
 
 from src.models.cv import CVSkill, PersonalInfo, StructuredCV
 from src.models.jd import SkillRequirement, StructuredJD
@@ -144,6 +146,20 @@ async def test_prepare_cv_runs_extraction_classification_parser_and_chunking() -
     assert prepared.classification.category.value == "cv"
     assert prepared.structured.personal_info.full_name == "Nguyen Van A"
     assert prepared.chunks[0].content.startswith("NGUYEN VAN A")
+
+
+@pytest.mark.asyncio
+async def test_prepare_cv_accepts_docx() -> None:
+    document = Document()
+    for line in CV_TEXT.splitlines():
+        document.add_paragraph(line)
+    stream = BytesIO()
+    document.save(stream)
+
+    prepared = await prepare_cv_document(stream.getvalue(), "candidate.docx", parser=FakeCVParser())
+
+    assert prepared.classification.category.value == "cv"
+    assert prepared.structured.personal_info.full_name == "Nguyen Van A"
 
 
 @pytest.mark.asyncio

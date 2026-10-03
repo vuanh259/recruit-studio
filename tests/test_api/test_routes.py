@@ -15,11 +15,16 @@ async def test_frontend_is_served(client):
     response = await client.get("/")
     assert response.status_code == 200
     assert "Recruit Studio" in response.text
-    assert '<script src="/static/api.js"></script>' in response.text
+    assert 'id="root"' in response.text
+    assert '/static/dist/assets/' in response.text
 
-    script = await client.get("/static/api.js")
+    import re
+
+    asset = re.search(r'src="([^"]+/assets/index-[^"]+\.js)"', response.text)
+    assert asset is not None
+    script = await client.get(asset.group(1))
     assert script.status_code == 200
-    assert 'const API_ROOT = "/api/v1"' in script.text
+    assert "recruit" in script.text.lower()
 
 
 @pytest.mark.asyncio
@@ -27,7 +32,7 @@ async def test_frontend_is_served(client):
 async def test_frontend_direct_page_reload(client, page):
     response = await client.get(f'/{page}?step=3')
     assert response.status_code == 200
-    assert '<script src="/static/api.js"></script>' in response.text
+    assert 'id="root"' in response.text
 
 
 @pytest.mark.asyncio
@@ -53,3 +58,39 @@ async def test_document_processing_and_rag_routes_are_registered(client):
     assert "/api/v1/documents/knowledge" in paths
     assert "/api/v1/documents/search" in paths
     assert "/api/v1/documents/answer" in paths
+    assert "/api/v1/applications/{application_id}/pipeline" in paths
+
+
+@pytest.mark.asyncio
+async def test_candidate_list_keeps_screening_id_for_evidence_popup(client, monkeypatch):
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from src.core.database import get_db
+    from src.main import app
+    from src.services import screening_service
+
+    job_id, application_id, candidate_id, screening_id = (uuid4() for _ in range(4))
+    row = {
+        "application_id": application_id,
+        "candidate_id": candidate_id,
+        "job_id": job_id,
+        "job_title": "AI Engineer",
+        "candidate_name": "Nguyễn Minh An",
+        "candidate_email": "an@example.com",
+        "cv_version": 1,
+        "fit_score": 65.8,
+        "adjusted_score": 65.8,
+        "match_tier": "tier-low",
+        "recruiter_status": "REVIEW",
+        "applied_at": datetime.now(UTC),
+        "screening_result_id": screening_id,
+    }
+    app.dependency_overrides[get_db] = lambda: object()
+    monkeypatch.setattr(screening_service, "list_applications_for_job", lambda *args, **kwargs: [row])
+    try:
+        response = await client.get(f"/api/v1/jobs/{job_id}/candidates")
+        assert response.status_code == 200
+        assert response.json()[0]["screening_result_id"] == str(screening_id)
+    finally:
+        app.dependency_overrides.pop(get_db, None)

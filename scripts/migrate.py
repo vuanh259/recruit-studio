@@ -4,14 +4,43 @@ import hashlib
 from pathlib import Path
 
 import psycopg2
+from psycopg2 import sql
 
 from src.core.config import settings
+from src.core.database import select_workspace
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
 
+def check_account_schema(cur):
+    """Reject a different account/tenant schema before changing its constraints."""
+    cur.execute(
+        "SELECT column_name FROM information_schema.columns "
+        "WHERE table_schema=current_schema() AND table_name='users' "
+        "AND column_name IN ('email','full_name','password_hash','account_status','org_id')"
+    )
+    existing = sorted(row[0] for row in cur.fetchall())
+    cur.execute("SELECT DISTINCT role FROM users WHERE role NOT IN ('ADMIN','HR_MANAGER','RECRUITER','CANDIDATE')")
+    other_roles = sorted(row[0] for row in cur.fetchall())
+    if existing or other_roles:
+        raise ValueError(
+            "009_account_auth.sql cannot be applied to this existing account schema. "
+            f"Existing account columns: {', '.join(existing) or 'none'}; "
+            f"other roles: {', '.join(other_roles) or 'none'}. "
+            "Set DATABASE_SCHEMA to a new workspace schema (for example recruit_studio), or integrate the existing "
+            "authentication and organization model first. No changes from this migration run were committed."
+        )
+
+
 def migration_sql(path, content, cur):
     """Handle the known duplicate declaration without editing historical SQL."""
+    if path.name == "001_recruitment.sql":
+        # pgvector lives in public; application tables never resolve through public.
+        content = content.replace("CREATE EXTENSION IF NOT EXISTS vector;", "CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;")
+        content = content.replace("embedding vector NOT NULL", "embedding public.vector NOT NULL")
+        content = content.replace("CHECK (vector_dims(embedding)", "CHECK (public.vector_dims(embedding)")
+    if path.name == "009_account_auth.sql":
+        check_account_schema(cur)
     if path.name == "005_document_processing_pipeline.sql":
         cur.execute("SELECT data_type, is_nullable FROM information_schema.columns "
                     "WHERE table_schema=current_schema() AND table_name='jobs' AND column_name='updated_at'")
@@ -45,7 +74,7 @@ def verified_legacy_jd_migration(path, content, cur):
                 and row[1:] == (27, "O", 0, None, "", False, None, "plpgsql", "trigger"))
 
 
-def migrate(dsn: str) -> None:
+def migrate(dsn: str, schema: str | None = None) -> None:
     if not dsn:
         raise ValueError("DATABASE_URL is required")
     conn = psycopg2.connect(dsn)
@@ -53,6 +82,9 @@ def migrate(dsn: str) -> None:
         with conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT pg_advisory_xact_lock(104, 1)")
+                workspace_schema = schema or settings.DATABASE_SCHEMA
+                cur.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(workspace_schema)))
+                select_workspace(conn, workspace_schema, require_ready=False)
                 cur.execute(
                     "CREATE TABLE IF NOT EXISTS schema_migrations "
                     "(name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())"
@@ -73,7 +105,7 @@ def migrate(dsn: str) -> None:
                         "INSERT INTO schema_migrations (name, checksum) VALUES (%s, %s)",
                         (path.name, checksum),
                     )
-        print("Database migrations are up to date.")
+        print(f"Workspace '{workspace_schema}': database migrations are up to date.")
     finally:
         conn.close()
 

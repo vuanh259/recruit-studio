@@ -21,6 +21,8 @@ Quy tắc bắt buộc:
 - Thông tin không có phải để null hoặc danh sách rỗng.
 - Phân biệt required_skills và preferred_skills dựa trên cách diễn đạt trong JD.
 - Không tự thêm số năm kinh nghiệm, bằng cấp hoặc chứng chỉ nếu JD không nêu rõ.
+- Với experience_requirements, trích cả số năm (nếu có) VÀ vai trò/lĩnh vực/công việc liên quan được JD nêu rõ; đừng chỉ trả về số năm.
+- Chỉ đặt seniority_level khi JD nói rõ Intern, Junior, Middle hoặc Senior; không suy từ số năm hay chức danh mơ hồ.
 - Tách responsibilities khỏi requirements.
 - Với dữ liệu quan trọng, thêm evidence là đoạn trích ngắn, nguyên văn từ JD.
 - Không chấm điểm ứng viên và không so sánh với bất kỳ CV nào trong bước này.

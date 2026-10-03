@@ -1,0 +1,258 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ExternalLink, FileText, RotateCcw, X } from 'lucide-react';
+import { api } from '../../services/api.js';
+import { useWorkspace } from '../../context/WorkspaceContext.jsx';
+import { useAsync } from '../../hooks/useAsync.js';
+import { getEvidenceHighlights } from '../../utils/evidence.js';
+import Modal from '../ui/Modal.jsx';
+import { candidateStatus } from '../../utils/candidateStatus.js';
+import { Alert, Avatar, Badge, Button, Loading, Score } from '../ui/Primitives.jsx';
+import DocumentPane from './DocumentPane.jsx';
+import DocumentViewer from './DocumentViewer.jsx';
+import ScoreExplanation from './ScoreExplanation.jsx';
+import { levelRubric } from '../../data/levelRubric.js';
+
+import { getMatchedSkillsForQuote, getSkillsForCriterion } from '../../utils/scoring.js';
+
+function EvidenceCard({
+  criterion,
+  selected,
+  onSelect,
+  onReview,
+  busy,
+  readOnly = false,
+  allSkills = [],
+  selectedEvidenceIndex = 0,
+  onSelectEvidenceIndex,
+}) {
+  const review = criterion.recruiter_review;
+  const rawEvidence = (criterion.evidence?.length ? criterion.evidence : criterion.quote ? [{ quote: criterion.quote, locator: criterion.locator }] : []).filter(item => item.quote);
+  const hasEvidence = rawEvidence.length > 0;
+  const tone = review === 'accepted' ? 'green' : review === 'rejected' ? 'red' : criterion.state === 'match' && hasEvidence ? 'green' : 'amber';
+  const stateLabel = review === 'accepted' ? 'Đã xác nhận' : review === 'rejected' ? 'Đã bác bỏ'
+    : criterion.state === 'match' ? hasEvidence ? 'Khớp yêu cầu' : 'Khớp, thiếu trích dẫn'
+      : criterion.state === 'warn' ? 'Khớp một phần'
+        : criterion.state === 'unknown' ? 'Cần phỏng vấn'
+          : hasEvidence ? 'Có trích dẫn, chưa khớp' : 'Chưa đủ bằng chứng';
+
+  const visualState = review === 'rejected' ? 'rejected' : review === 'accepted' || criterion.state === 'match' && hasEvidence ? 'matched' : 'review';
+
+  const criterionSkills = getSkillsForCriterion(criterion, allSkills);
+  const displayEvidence = selected ? rawEvidence : rawEvidence.slice(0, 1);
+
+  return <article className={`compare-criterion is-${visualState} ${selected ? 'is-selected' : ''}`} tabIndex={0} role="group" onClick={onSelect} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(); } }}>
+    <button className="compare-criterion-select" aria-pressed={selected} aria-label={`Đối chiếu ${criterion.label} trên JD và CV`}>
+      <span className={`criterion-icon ${criterion.state}`}>{criterion.state === 'match' ? <Check size={15} /> : <FileText size={15} />}</span>
+      <strong>{criterion.label}</strong>
+      <Badge tone={tone}>{stateLabel}</Badge>
+    </button>
+    {criterionSkills?.length > 0 && (
+      <div className="compare-skills-box">
+        <div className="compare-skills-header">
+          <span>Yêu cầu kỹ năng ({criterionSkills.filter(s => s.matched).length}/{criterionSkills.length} khớp):</span>
+        </div>
+        <div className="compare-skills-chips">
+          {criterionSkills.map((skill, sIdx) => (
+            <span
+              key={`${skill.requirement}-${sIdx}`}
+              className={`skill-chip ${skill.matched ? 'is-matched' : 'is-missing'}`}
+              title={skill.matched ? `Khớp với: ${skill.candidate_skill || skill.requirement}` : 'Chưa tìm thấy trong CV'}
+            >
+              {skill.matched ? <Check size={11} /> : <X size={11} />}
+              <strong>{skill.requirement}</strong>
+              {skill.matched && skill.candidate_skill && skill.candidate_skill.toLowerCase() !== skill.requirement.toLowerCase() && (
+                <small>({skill.candidate_skill})</small>
+              )}
+            </span>
+          ))}
+        </div>
+      </div>
+    )}
+    {hasEvidence ? (
+      <div className="compare-quotes-container">
+        {displayEvidence.map((ev, idx) => {
+          const matched = ev.requirement || ev.candidate_skill
+            ? [ev.requirement || ev.candidate_skill]
+            : getMatchedSkillsForQuote(ev.quote, allSkills).map(s => s.requirement);
+          const uniqueSkillNames = [...new Set(matched.filter(Boolean))];
+          const skillLabel = uniqueSkillNames.length ? uniqueSkillNames.join(' · ') : null;
+          const isQuoteActive = selected && selectedEvidenceIndex === idx;
+
+          return (
+            <button
+              key={`${ev.quote}-${idx}`}
+              type="button"
+              className={`compare-quote ${isQuoteActive ? 'is-active-quote' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onSelectEvidenceIndex) {
+                  onSelectEvidenceIndex(idx);
+                } else {
+                  onSelect();
+                }
+              }}
+              aria-label={`Tìm đoạn trích của ${criterion.label} trong CV`}
+            >
+              {skillLabel && (
+                <div className="compare-quote-skill-tag">
+                  <Check size={11} />
+                  <span>Kỹ năng: <strong>{skillLabel}</strong></span>
+                </div>
+              )}
+              <span>“{ev.quote}”</span>
+              <small>Dòng / vị trí: {ev.locator || 'Chưa có'}</small>
+            </button>
+          );
+        })}
+        {!selected && rawEvidence.length > 1 && (
+          <small className="compare-more-quotes">+{rawEvidence.length - 1} đoạn trích khác (bấm để xem toàn bộ)</small>
+        )}
+      </div>
+    ) : (
+      <p className="compare-no-quote">Chưa có trích dẫn được lưu cho tiêu chí này.</p>
+    )}
+    {criterion.explanation && <p className="compare-criterion-explanation">{criterion.explanation}</p>}
+    {!readOnly && <div className="compare-review">
+      <span>Kiểm định của recruiter</span>
+      <Button variant="outline" busy={busy} onClick={() => onReview(criterion, 'accepted')}><Check size={14} />Xác nhận</Button>
+      <Button variant="text" busy={busy} onClick={() => onReview(criterion, 'rejected')}><X size={14} />Bác bỏ</Button>
+    </div>}
+  </article>;
+}
+
+export default function CandidateDetail({ candidate, onClose, readOnly = false, initialTab = 'compare' }) {
+  const workspace = useWorkspace();
+  const { run, busy, error, setError } = useAsync();
+  const [info, setInfo] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState(initialTab);
+  const [selectedKey, setSelectedKey] = useState(null);
+  const [selectedEvidenceIndex, setSelectedEvidenceIndex] = useState(0);
+  const [scrollRequest, setScrollRequest] = useState(0);
+  const [reason, setReason] = useState('');
+  const status = candidateStatus(candidate.recruiter_status);
+  const [decisionError, setDecisionError] = useState('');
+  const reasonRef = useRef(null);
+  const [original, setOriginal] = useState(null);
+  const [originalError, setOriginalError] = useState('');
+
+  useEffect(() => {
+    if (tab !== 'original' || !candidate.drive_file_id) return undefined;
+    let active = true;
+    let url;
+    setOriginal(null);
+    setOriginalError('');
+    api.resumeBlob(candidate.drive_file_id).then(blob => {
+      if (!active) return;
+      url = URL.createObjectURL(blob);
+      setOriginal({ url, mime: blob.type, blob });
+    }).catch(err => { if (active) setOriginalError(err.message); });
+    return () => { active = false; if (url) URL.revokeObjectURL(url); };
+  }, [tab, candidate.drive_file_id]);
+
+  useEffect(() => {
+    let active = true;
+    if (!candidate.screening_result_id && candidate.fit_score == null) {
+      setInfo(null);
+      setLoading(false);
+      return () => { active = false; };
+    }
+    setLoading(true);
+    workspace.detail(candidate).then(result => {
+      if (active) {
+        setInfo(result);
+        setSelectedKey(previous => previous && result.criteria?.some(item => item.key === previous)
+          ? previous : result.criteria?.[0]?.key || null);
+        setError('');
+      }
+    }).catch(err => { if (active) setError(err.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [candidate.application_id]);
+
+  const criteria = info?.criteria || [];
+  const selected = criteria.find(item => item.key === selectedKey) || null;
+  const selectedEvidence = selected?.evidence?.[selectedEvidenceIndex];
+  const highlightedSelection = selected ? { ...selected, quote: selectedEvidence?.quote || selected.quote, locator: selectedEvidence?.locator || selected.locator } : null;
+  const jdText = info?.jd_body || (readOnly ? '' : workspace.job?.body || '');
+  const cvText = info?.cv_text || '';
+  const highlights = useMemo(() => getEvidenceHighlights(jdText, cvText, highlightedSelection), [jdText, cvText, highlightedSelection]);
+
+  function showEvidence(criterion, evidenceIndex = 0) {
+    setSelectedKey(criterion.key);
+    setSelectedEvidenceIndex(evidenceIndex);
+    setScrollRequest(value => value + 1);
+    setTab('compare');
+  }
+
+  function reviewCriterion(criterion, value) {
+    showEvidence(criterion);
+    run(async () => {
+      const saved = await workspace.review(candidate, criterion, value,
+        value === 'accepted' ? 'Recruiter xác nhận bằng chứng.' : 'Recruiter bác bỏ bằng chứng.');
+      setInfo(current => current && ({
+        ...current,
+        adjusted_score: saved.adjusted_score,
+        criteria: current.criteria.map(item => item.key === criterion.key ? { ...item, recruiter_review: saved.review } : item),
+      }));
+    });
+  }
+
+  function closeDetail() {
+    onClose();
+  }
+
+  async function persistDecision(nextStatus) {
+    if (!reason.trim()) {
+      setDecisionError('Nhập lý do trước khi lưu quyết định.');
+      reasonRef.current?.focus();
+      return;
+    }
+    setDecisionError('');
+    const saved = await run(() => workspace.decision(candidate, nextStatus, reason.trim()));
+    if (saved) closeDetail();
+  }
+
+  return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={readOnly ? null : <div className="candidate-decision-footer">
+    <label className="field">Lý do quyết định<input ref={reasonRef} value={reason} onChange={event => { setReason(event.target.value); setDecisionError(''); }} placeholder="Ghi lý do dựa trên CV và tiêu chí tuyển dụng" maxLength={1000} /></label>
+    <div className="candidate-decision-actions"><Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button><Button type="button" variant="primary" busy={busy} disabled={status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />Duyệt hồ sơ</Button><Button type="button" variant="outline" busy={busy} disabled={status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />Loại hồ sơ</Button></div>
+    {decisionError && <p className="text-error" role="alert">{decisionError}</p>}
+  </div>}>
+    <div className="candidate-detail-head">
+      <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2>{candidate.candidate_name}</h2><p>{candidate.candidate_email}</p></div></div>
+      <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
+    </div>
+    <div className="detail-meta"><span>{candidate.job_title}</span>{info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}<Badge status={status} /><span>CV phiên bản {candidate.cv_version || 1}</span></div>
+    <div className="tabs"><button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button><button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>{candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}</div>
+    <Alert>{error}</Alert>
+    {tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
+      {info?.screening_stale && <Alert>JD, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi. Dùng “Chấm lại toàn bộ” ở bước đánh giá để cập nhật điểm.</Alert>}
+      <p className="compare-instruction">Chọn một tiêu chí hoặc đoạn trích để xem phần tương ứng trong JD và CV. Nội dung gốc luôn được giữ nguyên.</p>
+      <div className="comparison-grid">
+        <section className="compare-evidence" aria-label="Danh sách đánh giá bằng chứng">
+          <div className="compare-evidence-heading"><span className="eyebrow">ĐÁNH GIÁ BẰNG CHỨNG</span><strong>{criteria.length} tiêu chí</strong></div>
+          <div className="compare-evidence-scroll">
+            {criteria.length ? criteria.map(criterion => (
+              <EvidenceCard
+                key={criterion.key}
+                criterion={criterion}
+                selected={selected?.key === criterion.key}
+                selectedEvidenceIndex={selected?.key === criterion.key ? selectedEvidenceIndex : 0}
+                allSkills={info?.skill_assessments || []}
+                onSelect={() => showEvidence(criterion, 0)}
+                onSelectEvidenceIndex={idx => showEvidence(criterion, idx)}
+                onReview={reviewCriterion}
+                busy={busy}
+                readOnly={readOnly}
+              />
+            ))
+              : <p className="compare-document-empty">Hồ sơ chưa có đánh giá. Chạy sàng lọc để đối chiếu bằng chứng.</p>}
+          </div>
+        </section>
+        <DocumentPane title="Yêu cầu công việc · JD" eyebrow="JOB DESCRIPTION" text={jdText} ranges={highlights.jd} selected={highlightedSelection} scrollRequest={scrollRequest} empty="Chưa có nội dung JD cho hồ sơ này." />
+        <DocumentPane title="Hồ sơ ứng viên · CV" eyebrow="CURRICULUM VITAE" text={cvText} ranges={highlights.cv} selected={highlightedSelection} scrollRequest={scrollRequest} empty="Chưa có nội dung CV được trích xuất. Hãy xử lý CV trong quy trình sàng lọc." />
+      </div>
+      {info?.gaps?.length > 0 && <div className="note-panel"><h3>Cần xác minh thêm</h3><ul>{info.gaps.map(gap => <li key={gap}>{gap}</li>)}</ul></div>}
+    </>}
+  </Modal>;
+}

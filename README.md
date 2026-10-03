@@ -1,5 +1,7 @@
 # AI20K Agent Template
 
+Đăng ký, đăng nhập và HR Manager: [hướng dẫn tài khoản và phân quyền](docs/accounts.md).
+
 Lưu file CV/JD: [Supabase Storage + Neon PostgreSQL](docs/supabase-storage.md).
 
 Backend Recruit Studio: [chạy thử và API cho frontend](docs/backend-frontend-quickstart.md).
@@ -19,8 +21,8 @@ Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
 - **Code mẫu chạy được** — LangGraph agent (state, node, tool), FastAPI routes,
   Pydantic settings, schema.
 - **Docker và CI** — Dockerfile multi-stage, `docker-compose.yml`, workflow
-  GitHub Actions chạy `ruff` + `pytest` khi push lên `main`/`develop` và khi mở
-  pull request vào `main` hoặc `develop`.
+  GitHub Actions chạy `ruff` + `pytest` khi push lên `main` và khi mở pull
+  request vào `main`.
 - **Technical Guidebook 10 chương** trong `docs/guide/`, đồng thời đọc được
   online.
 - **Checklist 10 deliverables** của Demo Day.
@@ -64,7 +66,8 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Mở `.env` và điền `GOOGLE_API_KEY`. Riêng `AI_LOG_API_KEY`, mỗi thành viên tự
+Mở `.env` và điền `OPENAI_API_KEY`, `DATABASE_URL` và cấu hình storage.
+Ứng dụng chỉ dùng provider và dữ liệu thật; không có chế độ giả lập. Riêng `AI_LOG_API_KEY`, mỗi thành viên tự
 tạo key riêng tại [dashboard Phoenix](https://phoenix.note.transformerlabs.ai/api-keys)
 rồi thay vào chỗ `<get-your-api-key-from-dashboard-phoenix>` — giá trị trong
 `.env.example` chỉ là placeholder, để nguyên thì log không vào được hệ thống chấm.
@@ -83,13 +86,20 @@ Codex CLI, Gemini CLI, Antigravity hoặc GitHub Copilot, và cài pre-push hook
 ### 5. Chạy server và giao diện Recruit Studio
 
 ```bash
+cd frontend
+npm ci
+npm run build
+cd ..
 uvicorn src.main:app --reload --port 8000
 ```
 
-Giao diện Recruit Studio ở <http://localhost:8000/> và Swagger UI ở
-<http://localhost:8000/docs>. Nút **Cấu hình** ở góc dưới bên phải nhận
-`HR_API_TOKEN` cho phiên trình duyệt hiện tại; khi chưa có token hoặc database,
-giao diện tự chạy ở chế độ demo local. Hoặc dùng `make run`, `make test`,
+Lần đầu, chạy `.venv\Scripts\python.exe -m scripts.setup_workspace` để khởi tạo workspace riêng và tạo HR Manager.
+Giữ `DATABASE_SCHEMA=recruit_studio` trong `.env`; dữ liệu của bản cũ được giữ nguyên ở vùng riêng, workspace mới bắt đầu trống.
+
+Landing page Recruit Studio ở <http://localhost:8000/>; workspace React ở
+<http://localhost:8000/dashboard> và Swagger UI ở
+<http://localhost:8000/docs>. Đăng nhập tại `/login`; đăng ký Recruiter tại `/register` và chờ Manager duyệt. Để phát triển giao diện,
+chạy `npm run dev` trong `frontend/` (Vite proxy API đến cổng 8000). Hoặc dùng `make run`, `make test`,
 `make lint` — xem `Makefile`.
 
 ## Cấu trúc thư mục
@@ -162,8 +172,8 @@ bằng bất kỳ markdown viewer nào.
 |---|---|
 | Agent | LangGraph + LangChain 0.3 |
 | Backend | FastAPI 0.115 + Uvicorn |
-| LLM | Google Gemini, mặc định `gemini-3.5-flash` (đổi trong `src/config.py`) |
-| Giao diện | Next.js hoặc Streamlit (đội tự chọn, hướng dẫn ở chương 6) |
+| LLM | OpenAI, mặc định `gpt-4o-mini` |
+| Giao diện | React 19 + Vite |
 | Lint / test | ruff + pytest 8 |
 | DevOps | Docker + GitHub Actions |
 

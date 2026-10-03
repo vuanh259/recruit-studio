@@ -6,7 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from src.api.routes import public_router, router
+from src.api.routes import router
+from src.api.routes.accounts import router as accounts_router
 from src.config import get_settings
 
 
@@ -40,14 +41,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(public_router, prefix="/api/v1")
 app.include_router(router, prefix="/api/v1")
+app.include_router(accounts_router, prefix="/api/v1")
 
 frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
 
 
 @app.get("/", include_in_schema=False)
+@app.get("/login", include_in_schema=False)
+@app.get("/register", include_in_schema=False)
+@app.get("/admin/users", include_in_schema=False)
 @app.get("/dashboard", include_in_schema=False)
 @app.get("/workflow", include_in_schema=False)
 @app.get("/jds", include_in_schema=False)
@@ -57,12 +61,25 @@ app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
 @app.get("/analytics", include_in_schema=False)
 @app.get("/pool", include_in_schema=False)
 async def frontend():
-    return FileResponse(frontend_dir / "index.html")
+    # React is built with Vite into /static/dist; browser routes share its entry point.
+    return FileResponse(frontend_dir / "dist" / "index.html")
 
 
 @app.get("/health")
 async def health():
     from src.services.screening_engine import get_screening_engine
     engine = get_screening_engine()
-    return {"status": "ok", "env": settings.app_env, "ai_mode": settings.ai_mode,
-            "screening_engine": engine.version, "screening_model": engine.model}
+    ai_configured = bool(
+        settings.openai_api_key if settings.ai_provider == "openai" else settings.google_api_key
+    )
+    return {
+        "status": "ok",
+        "env": settings.app_env,
+        "ai_mode": settings.ai_mode,
+        "ai_provider": settings.ai_provider,
+        "ai_configured": ai_configured,
+        "model": settings.active_model_name,
+        "embedding_model": settings.active_embedding_model,
+        "screening_engine": engine.version,
+        "screening_model": engine.model,
+    }

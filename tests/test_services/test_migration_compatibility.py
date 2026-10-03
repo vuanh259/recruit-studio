@@ -3,7 +3,26 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from scripts.migrate import migration_sql, verified_legacy_jd_migration
+from scripts.migrate import check_account_schema, migration_sql, verified_legacy_jd_migration
+
+
+def test_account_migration_accepts_baseline_schema():
+    cur = MagicMock()
+    cur.fetchall.side_effect = [[], []]
+    check_account_schema(cur)
+
+
+@pytest.mark.parametrize("columns,roles", [
+    ([("email",), ("org_id",)], [("HIRING_MANAGER",)]),
+    ([], [("HIRING_MANAGER",)]),
+    ([("password_hash",)], []),
+])
+def test_account_migration_rejects_other_account_schemas_without_mutation(columns, roles):
+    cur = MagicMock()
+    cur.fetchall.side_effect = [columns, roles]
+    with pytest.raises(ValueError, match="integrate the existing"):
+        migration_sql(Path("009_account_auth.sql"), "ALTER TABLE users DROP CONSTRAINT users_role_check", cur)
+    assert all(call.args[0].startswith("SELECT") for call in cur.execute.call_args_list)
 
 
 def test_known_duplicate_column_is_skipped_only_for_compatible_schema():

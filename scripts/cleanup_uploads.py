@@ -5,6 +5,7 @@ import logging
 import psycopg2
 
 from src.core.config import settings
+from src.core.database import select_workspace
 from src.services.upload_cleanup import cleanup_upload
 
 
@@ -12,6 +13,7 @@ def main():
     conn = psycopg2.connect(settings.DATABASE_URL)
     try:
         with conn:
+            select_workspace(conn)
             with conn.cursor() as cur:
                 cur.execute(
                     "SELECT drive_file_id FROM drive_uploads WHERE state = 'PENDING' "

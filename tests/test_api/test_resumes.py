@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException, UploadFile
+from docx import Document
 from starlette.datastructures import Headers
 
 from src.api.routes import resumes
@@ -19,10 +20,52 @@ def document(content=CONTENT, name="cv.pdf", mime="application/pdf"):
     return UploadFile(file=io.BytesIO(content), filename=name, headers=Headers({"content-type": mime}))
 
 
+def test_docx_cv_heading_is_not_used_as_candidate_name():
+    cv = Document()
+    cv.add_paragraph("CURRICULUM VITAE - SENIOR MLOPS ENGINEER")
+    cv.add_paragraph("Họ và tên: Hoàng Minh Quân")
+    cv.add_paragraph("Email: quan@company.vn")
+    cv.add_paragraph("Kinh nghiệm làm việc: 4 năm phát triển nền tảng MLOps.")
+    stream = io.BytesIO()
+    cv.save(stream)
+    name, email = resumes.extract_candidate_metadata(stream.getvalue(), resumes.DOCX_MIME, "CV_Senior.docx")
+    assert name == "Hoàng Minh Quân"
+    assert email == "quan@company.vn"
+
+
+def test_preflight_accepts_cv_docx_and_rejects_jd_docx():
+    def as_file(lines, name):
+        doc = Document()
+        for line in lines:
+            doc.add_paragraph(line)
+        stream = io.BytesIO()
+        doc.save(stream)
+        return document(stream.getvalue(), name, resumes.DOCX_MIME)
+
+    cv = as_file([
+        "CURRICULUM VITAE - SENIOR MLOPS ENGINEER",
+        "Họ và tên: Hoàng Minh Quân | Email: quan@company.vn",
+        "Kinh nghiệm làm việc: 4 năm phát triển Python và Docker.",
+        "Học vấn: Cử nhân Khoa học Máy tính. Kỹ năng: Kubernetes, MLflow.",
+    ], "candidate.docx")
+    assert resumes.preflight_cv(cv)["valid"] is True
+
+    jd = as_file([
+        "JOB DESCRIPTION: SENIOR MLOPS ENGINEER",
+        "JOB RESPONSIBILITIES: build model serving systems and monitoring.",
+        "JOB REQUIREMENTS: Python, Docker, Kubernetes and 3 years experience.",
+        "BENEFITS: training, insurance and full-time employment.",
+    ], "job.docx")
+    with pytest.raises(HTTPException) as error:
+        resumes.preflight_cv(jd)
+    assert error.value.status_code == 422
+
+
 @pytest.fixture
 def upload_context(monkeypatch):
     conn = MagicMock()
     cur = conn.cursor.return_value.__enter__.return_value
+    cur.fetchall.return_value = []
     drive = MagicMock()
     drive.generate_file_id.return_value = "reserved-file"
     monkeypatch.setattr(resumes, "drive_service", drive)
@@ -57,7 +100,7 @@ def test_upload_allocates_version_and_normalizes_email(upload_context):
     assert result["reused"] is False
     assert result["candidate_id"] == str(CANDIDATE_ID)
     assert any(
-        "UPDATE candidates SET current_resume_id" in call.args[0] and call.args[1] == (resume_id, str(CANDIDATE_ID))
+        "UPDATE candidates SET current_resume_id" in call.args[0] and call.args[1] == (resume_id, str(CANDIDATE_ID), 2)
         for call in cur.execute.call_args_list
     )
     drive.upload_document.assert_called_once_with(CONTENT, "cv.pdf", "application/pdf", "reserved-file")
@@ -258,3 +301,66 @@ def test_missing_email_identity_is_stable_across_retries(upload_context, monkeyp
         identities.append(insert.args[1][2])
     assert identities[0] == identities[1]
     assert identities[0].endswith("@candidate.local")
+
+
+def test_same_bytes_reuse_saved_candidate_without_upload(upload_context):
+    _, cur, drive, _, kwargs = upload_context
+    cur.fetchall.return_value = [(CANDIDATE_ID,)]
+    application_id, resume_id = uuid4(), uuid4()
+    cur.fetchone.side_effect = [
+        ("PENDING",), ("OPEN",),
+        (application_id, resume_id, "saved-drive-file", 2, hashlib.sha256(CONTENT).hexdigest()),
+    ]
+    result = resumes.upload_cv(**kwargs)
+    assert result["already_applied"] is True
+    assert result["reused"] is True
+    assert result["candidate_id"] == str(CANDIDATE_ID)
+    assert not any("INSERT INTO candidates" in call.args[0] for call in cur.execute.call_args_list)
+    drive.upload_document.assert_not_called()
+
+
+def test_reusing_old_version_cannot_replace_current_cv():
+    cur = MagicMock()
+    resume_id = uuid4()
+    resumes.set_current_resume(cur, CANDIDATE_ID, resume_id, 1)
+    statement, params = cur.execute.call_args.args
+    assert "current.cv_version <= %s" in statement
+    assert params == (resume_id, CANDIDATE_ID, 1)
+
+
+def test_check_saved_hashes_reports_existing_application():
+    conn = MagicMock()
+    cur = conn.cursor.return_value.__enter__.return_value
+    resume_id, application_id, job_id = uuid4(), uuid4(), uuid4()
+    digest = hashlib.sha256(CONTENT).hexdigest()
+    cur.fetchall.return_value = [(digest, resume_id, "saved.pdf", 3, "Saved Candidate", application_id)]
+    result = resumes.check_stored_cvs(resumes.ResumeHashCheck(job_id=job_id, hashes=[digest]), conn)
+    assert result["items"][0] == {
+        "hash": digest, "resume_id": str(resume_id), "file_name": "saved.pdf",
+        "cv_version": 3, "candidate_name": "Saved Candidate", "application_id": str(application_id),
+    }
+
+
+@pytest.mark.asyncio
+async def test_upload_without_manual_identity(client, upload_context, monkeypatch):
+    from src.core.database import get_db
+    from src.main import app
+
+    conn, cur, _, _, kwargs = upload_context
+    monkeypatch.setattr(resumes, "extract_candidate_metadata", lambda *args: ("CV Candidate", "cv@company.vn"))
+    cur.fetchone.side_effect = [
+        ("PENDING",), ("OPEN",), (CANDIDATE_ID,), None, None, (1,),
+        (uuid4(), "reserved-file", 1), (uuid4(),),
+    ]
+    app.dependency_overrides[get_db] = lambda: conn
+    try:
+        response = await client.post(
+            "/api/v1/resumes/upload",
+            data={"job_id": str(kwargs["job_id"])},
+            files={"file": ("cv.pdf", CONTENT, "application/pdf")},
+        )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+    assert response.status_code == 200, response.text
+    insert = next(c for c in cur.execute.call_args_list if "INSERT INTO candidates" in c.args[0])
+    assert insert.args[1][1:3] == ("CV Candidate", "cv@company.vn")

@@ -20,10 +20,18 @@ class MatchMethod(StrEnum):
 class MatchWeights(BaseModel):
     """Weights used by the explainable Fit Score pipeline."""
 
-    required_skills: float = Field(default=0.45, ge=0.0, le=1.0)
-    relevant_experience: float = Field(default=0.25, ge=0.0, le=1.0)
-    education: float = Field(default=0.10, ge=0.0, le=1.0)
-    preferred_projects: float = Field(default=0.20, ge=0.0, le=1.0)
+    required_skills: float = Field(default=0.4, ge=0.0, le=1.0)
+    relevant_experience: float = Field(default=0.3, ge=0.0, le=1.0)
+    education: float = Field(default=0.15, ge=0.0, le=1.0)
+    preferred_projects: float = Field(default=0.15, ge=0.0, le=1.0)
+    behavioral_competencies: float = Field(default=0.0, ge=0.0, le=1.0)
+
+    @model_validator(mode="before")
+    @classmethod
+    def keep_legacy_weights_compatible(cls, value):
+        if isinstance(value, dict) and value and "behavioral_competencies" not in value:
+            value = {**value, "behavioral_competencies": 0.0}
+        return value
 
     @model_validator(mode="after")
     def validate_total(self) -> Self:
@@ -54,6 +62,13 @@ class CriterionAssessment(BaseModel):
     evidence: list[SourceEvidence] = Field(default_factory=list)
 
 
+class BehavioralRubricAssessment(BaseModel):
+    key: str
+    score: float = Field(ge=0.0, le=100.0)
+    explanation: str
+    evidence: list[SourceEvidence] = Field(default_factory=list)
+
+
 class InterviewQuestionSuggestion(BaseModel):
     level: int = Field(ge=1, le=3)
     criterion: str
@@ -63,7 +78,7 @@ class InterviewQuestionSuggestion(BaseModel):
 
 
 class MatchAnalysisResponse(BaseModel):
-    scoring_version: str = "hybrid-fit-v1"
+    scoring_version: str = "hybrid-fit-v3-cv-evidence"
     fit_score: float = Field(ge=0.0, le=100.0)
     match_tier: str
     recommendation: str
@@ -73,6 +88,10 @@ class MatchAnalysisResponse(BaseModel):
     strengths: list[str] = Field(default_factory=list)
     gaps: list[str] = Field(default_factory=list)
     explanation: str
+    seniority_level: str | None = None
+    behavioral_coverage: float | None = None
+    behavioral_assessments: list[BehavioralRubricAssessment] = Field(default_factory=list)
+    overall_narrative: str | None = None
     interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list)
 
 
@@ -101,6 +120,18 @@ class RankingRequest(BaseModel):
 class PersistMatchRequest(BaseModel):
     weights: MatchWeights = Field(default_factory=MatchWeights)
     semantic_threshold: float = Field(default=0.76, ge=0.5, le=1.0)
+    use_embeddings: bool = True
+    enhance_with_llm: bool = True
+
+
+class ApplicationPipelineRequest(BaseModel):
+    """Options for the connected upload -> parse -> match workflow."""
+
+    embed: bool = True
+    use_embeddings: bool = True
+    enhance_with_llm: bool = True
+    semantic_threshold: float = Field(default=0.76, ge=0.5, le=1.0)
+    force: bool = False
 
 
 class RankedCandidate(BaseModel):

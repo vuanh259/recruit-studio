@@ -1,0 +1,157 @@
+"""Connected application workflow used by the browser and API clients."""
+
+import logging
+from time import perf_counter
+from uuid import UUID
+
+from starlette.concurrency import run_in_threadpool
+
+from src.config import get_settings
+from src.services.document_processing_pipeline import (
+    PARSER_VERSION,
+    process_jd_document,
+    process_resume_document,
+)
+from src.services.matching_persistence import (
+    ApplicationNotFoundError,
+    get_persisted_match_by_run_key,
+    run_and_persist_application_match_ai,
+)
+from src.services.storage_service import storage_service
+
+logger = logging.getLogger(__name__)
+
+
+async def run_application_pipeline(
+    conn,
+    application_id: UUID,
+    *,
+    run_key: UUID | None = None,
+    embed: bool = True,
+    use_embeddings: bool = True,
+    enhance_with_llm: bool = True,
+    semantic_threshold: float = 0.76,
+    force: bool = False,
+) -> dict:
+    """Ensure current documents are parsed, then score and persist one run."""
+    started = perf_counter()
+    timings = {}
+    existing = get_persisted_match_by_run_key(conn, application_id, run_key)
+    if existing is not None:
+        response = _response(existing, cv=None, jd=None, reused=True)
+        response["timings_seconds"] = {"total": round(perf_counter() - started, 3)}
+        return response
+
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT a.resume_id, r.drive_file_id, d.id, j.status
+            FROM job_applications a
+            JOIN candidate_resumes r ON r.id = a.resume_id
+            JOIN jobs j ON j.id = a.job_id
+            JOIN LATERAL (
+                SELECT id FROM jds WHERE job_id = a.job_id
+                ORDER BY version DESC LIMIT 1
+            ) d ON true
+            WHERE a.id = %s
+            """,
+            (str(application_id),),
+        )
+        row = cur.fetchone()
+    if row is None:
+        raise ApplicationNotFoundError("Application does not exist")
+    resume_id, drive_file_id, jd_id, job_status = row
+    if job_status != "OPEN":
+        raise RuntimeError("Job is not open for screening")
+
+    cv_result = None
+    stage_started = perf_counter()
+    if force or not _document_ready(conn, "cv", resume_id, require_embedding=embed):
+        stream = await run_in_threadpool(storage_service.download_bytes_stream, drive_file_id)
+        cv_result = await process_resume_document(
+            conn,
+            resume_id,
+            stream.read(),
+            embed=embed,
+            force=force,
+        )
+
+    timings["cv_processing"] = round(perf_counter() - stage_started, 3)
+    jd_result = None
+    stage_started = perf_counter()
+    if force or not _document_ready(conn, "jd", jd_id, require_embedding=embed):
+        jd_result = await process_jd_document(
+            conn,
+            jd_id,
+            embed=embed,
+            force=force,
+        )
+
+    timings["jd_processing"] = round(perf_counter() - stage_started, 3)
+    stage_started = perf_counter()
+    screening = await run_and_persist_application_match_ai(
+        conn,
+        application_id,
+        semantic_threshold=semantic_threshold,
+        use_embeddings=use_embeddings,
+        enhance_with_llm=enhance_with_llm,
+        run_key=run_key,
+    )
+    timings["matching"] = round(perf_counter() - stage_started, 3)
+    timings["total"] = round(perf_counter() - started, 3)
+    logger.info("Screening application=%s timings_seconds=%s", application_id, timings)
+    response = _response(screening, cv=cv_result, jd=jd_result, reused=False)
+    response["timings_seconds"] = timings
+    return response
+
+
+def _document_ready(conn, source_type: str, source_id, *, require_embedding: bool) -> bool:
+    settings = get_settings()
+    source_column = "resume_id" if source_type == "cv" else "jd_id"
+    structured_table = "structured_cv" if source_type == "cv" else "structured_jd"
+    chunk_column = "structured_cv_id" if source_type == "cv" else "structured_jd_id"
+    with conn.cursor() as cur:
+        cur.execute(
+            f"""
+            SELECT s.id, s.parser_version, s.model,
+                   EXISTS (SELECT 1 FROM document_chunks dc WHERE dc.{chunk_column}=s.id),
+                   EXISTS (
+                       SELECT 1 FROM document_chunks dc
+                       JOIN chunk_embeddings ce ON ce.chunk_id=dc.id
+                       JOIN embedding_models em ON em.id=ce.model_id
+                       WHERE dc.{chunk_column}=s.id AND em.name=%s
+                   )
+            FROM {structured_table} s
+            WHERE s.{source_column}=%s
+            ORDER BY s.revision DESC LIMIT 1
+            """,
+            (settings.active_embedding_model, str(source_id)),
+        )
+        row = cur.fetchone()
+    # Recruiter-confirmed criteria are already a structured JD snapshot. They
+    # intentionally have no parser chunks; reparsing them for every CV wastes an
+    # LLM call and can reject valid JDs that mention CV-like requirement labels.
+    if source_type == "jd" and row and row[1] == "hr-confirmed-v1" and not require_embedding:
+        return True
+    return bool(
+        row
+        and row[1] == PARSER_VERSION
+        and row[2] == settings.active_model_name
+        and row[3]
+        and (not require_embedding or row[4])
+    )
+
+
+def _response(screening, *, cv, jd, reused: bool) -> dict:
+    settings = get_settings()
+    return {
+        "status": "COMPLETED",
+        "application_id": screening.application_id,
+        "ai_mode": settings.ai_mode,
+        "model": settings.active_model_name,
+        "embedding_model": settings.active_embedding_model,
+        "reused": reused,
+        "cv_processing": cv.model_dump(mode="json") if cv is not None else None,
+        "jd_processing": jd.model_dump(mode="json") if jd is not None else None,
+        "screening": screening.model_dump(mode="json"),
+    }

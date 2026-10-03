@@ -1,3 +1,11 @@
+# ---- Stage 0: Build React frontend ----
+FROM node:22-alpine AS frontend-builder
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
 # ---- Stage 1: Build ----
 FROM python:3.11-slim AS builder
 
@@ -20,6 +28,7 @@ RUN useradd -m appuser
 
 # Copy application code
 COPY . .
+COPY --from=frontend-builder /frontend/dist /app/frontend/dist
 
 # Create data directory with correct ownership
 RUN mkdir -p /app/data && chown -R appuser:appuser /app

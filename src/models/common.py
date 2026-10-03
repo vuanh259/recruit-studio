@@ -12,6 +12,8 @@ class SourceEvidence(BaseModel):
     section: str | None = None
     page_number: int | None = Field(default=None, ge=1)
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    requirement: str | None = None
+    candidate_skill: str | None = None
 
 
 class AdditionalSection(BaseModel):

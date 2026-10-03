@@ -140,8 +140,9 @@ Không cần gửi `candidate_id` hoặc `cv_version`: server nhận diện qua 
   lỗi tải Drive.
 
 Email là khóa nhận diện hồ sơ ứng viên, **không phải xác thực người dùng**. API nghiệp vụ
-đã yêu cầu Bearer HR_API_TOKEN và kiểm tra role từ users. Cơ chế này phục vụ chạy thử một tổ chức;
-chưa phải đăng nhập nhiều tài khoản/JWT. Xem hướng dẫn provision HR trong quickstart.
+yêu cầu session token từ đăng nhập email/mật khẩu và kiểm tra role trong users.
+Recruiter và HR Manager dùng workspace riêng ở `DATABASE_SCHEMA=recruit_studio`.
+Xem [hướng dẫn tài khoản](accounts.md) để tạo Manager và duyệt thành viên.
 
 ## Drive và transaction
 

@@ -149,7 +149,7 @@ def test_reject_regular_zip_renamed_as_docx() -> None:
     assert error.value.code == "INVALID_DOCX_SIGNATURE"
 
 
-def test_reject_file_larger_than_two_megabytes() -> None:
+def test_reject_file_larger_than_configured_limit() -> None:
     """Một CV vượt giới hạn phải bị chặn trước khi đọc cấu trúc file."""
     oversized_content = b"x" * (MAX_FILE_SIZE + 1)
 
@@ -159,8 +159,8 @@ def test_reject_file_larger_than_two_megabytes() -> None:
     assert error.value.code == "FILE_TOO_LARGE"
 
 
-def test_reject_pdf_longer_than_two_pages() -> None:
-    """MVP chỉ nhận CV PDF tối đa hai trang."""
+def test_extract_pdf_longer_than_two_pages() -> None:
+    """Extractor giữ cùng hợp đồng với upload và không áp đặt độ dài CV."""
     document = pymupdf.open()
     for page_number in range(3):
         page = document.new_page()
@@ -171,10 +171,10 @@ def test_reject_pdf_longer_than_two_pages() -> None:
     content = document.tobytes()
     document.close()
 
-    with pytest.raises(DocumentExtractionError) as error:
-        extract_document(content, "long-candidate.pdf")
+    result = extract_document(content, "long-candidate.pdf")
 
-    assert error.value.code == "PDF_TOO_MANY_PAGES"
+    assert result.page_count == 3
+    assert "Page 3" in result.text
 
 
 def test_reject_docx_with_too_many_archive_entries(monkeypatch) -> None:

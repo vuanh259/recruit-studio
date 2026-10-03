@@ -49,6 +49,13 @@ class LanguageRequirement(BaseModel):
     evidence: list[SourceEvidence] = Field(default_factory=list)
 
 
+class BehavioralRequirement(BaseModel):
+    key: str = Field(min_length=1, max_length=80)
+    label: str = Field(min_length=1, max_length=120)
+    expectation: str = Field(min_length=1, max_length=1000)
+    anchors: list[str] = Field(default_factory=list, max_length=8)
+
+
 class StructuredJD(BaseModel):
     """Các tiêu chí được trích xuất từ JD để matching và tính điểm sau này."""
 
@@ -57,6 +64,7 @@ class StructuredJD(BaseModel):
     job_title: str | None = None
     department: str | None = None
     seniority_level: str | None = None
+    behavioral_requirements: list[BehavioralRequirement] = Field(default_factory=list, max_length=10)
     employment_type: str | None = None
     location: str | None = None
     summary: str | None = None

@@ -20,6 +20,11 @@ def generate_candidate_interviews(application_id: UUID, conn=Depends(get_db, sco
     return interview_service.generate_interview_questions(application_id, conn)
 
 
+@router.post("/applications/{application_id}/interviews/refresh", response_model=list[InterviewEvaluationResponse])
+def refresh_candidate_interviews(application_id: UUID, conn=Depends(get_db, scope="function")):
+    return interview_service.refresh_unscored_questions(application_id, conn)
+
+
 @router.post("/interviews/{evaluation_id}/variant", response_model=InterviewEvaluationResponse)
 def regenerate_interview_variant(evaluation_id: UUID, conn=Depends(get_db, scope="function")):
     return interview_service.regenerate_question_variant(evaluation_id, conn)

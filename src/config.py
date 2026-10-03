@@ -20,24 +20,25 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: str = "http://localhost:3000"
 
-    # LLM
+    # AI providers. Production always uses a real provider; there is no demo mode.
+    ai_mode: Literal["live"] = "live"
+    ai_provider: Literal["openai", "google"] = "openai"
+    openai_api_key: str = ""
     google_api_key: str = ""
-    model_name: str = "gemini-3.5-flash"
-    embedding_model: str = "gemini-embedding-001"
+    model_name: str = "gpt-4o-mini"
+    embedding_model: str = "text-embedding-3-small"
     llm_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     llm_thinking_level: Literal["minimal", "low", "medium", "high"] = "low"
     llm_timeout_seconds: float = Field(default=120.0, gt=0)
     llm_max_retries: int = Field(default=2, ge=1, le=10)
     rag_agent_enabled: bool = False
-    ai_mode: Literal["live", "demo"] = "live"
-
     @property
     def active_model_name(self) -> str:
-        return "demo-local-v1" if self.ai_mode == "demo" else self.model_name
+        return self.model_name
 
     @property
     def active_embedding_model(self) -> str:
-        return "demo-hash-v1" if self.ai_mode == "demo" else self.embedding_model
+        return self.embedding_model
 
     # Database
     database_url: str = ""
