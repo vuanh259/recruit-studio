@@ -21,11 +21,15 @@ def get_llm():
         raise AIProviderConfigurationError("Set GOOGLE_API_KEY in .env to use Gemini.")
     from langchain_google_genai import ChatGoogleGenerativeAI
 
-    return ChatGoogleGenerativeAI(
-        model=settings.model_name,
-        api_key=settings.google_api_key,
-        temperature=settings.llm_temperature,
-        thinking_level=settings.llm_thinking_level,
-        timeout=settings.llm_timeout_seconds,
-        max_retries=settings.llm_max_retries,
-    )
+    kwargs = {
+        "model": settings.model_name,
+        "api_key": settings.google_api_key,
+        "temperature": settings.llm_temperature,
+        "timeout": settings.llm_timeout_seconds,
+        "max_retries": settings.llm_max_retries,
+    }
+    if "thinking" in settings.model_name or "3.7" in settings.model_name:
+        kwargs["thinking_level"] = settings.llm_thinking_level
+
+    return ChatGoogleGenerativeAI(**kwargs)
+
