@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 from typing import Self
+from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -132,6 +133,23 @@ class ApplicationPipelineRequest(BaseModel):
     enhance_with_llm: bool = True
     semantic_threshold: float = Field(default=0.76, ge=0.5, le=1.0)
     force: bool = False
+
+
+class BatchScreeningRequest(BaseModel):
+    """Options for a bounded, streaming job screening batch."""
+
+    application_ids: list[UUID] = Field(min_length=1, max_length=100)
+    concurrency: int = Field(default=3, ge=1, le=5)
+    embed: bool = False
+    use_embeddings: bool = False
+    enhance_with_llm: bool = False
+    semantic_threshold: float = Field(default=0.76, ge=0.5, le=1.0)
+
+    @model_validator(mode="after")
+    def application_ids_are_unique(self) -> Self:
+        if len(set(self.application_ids)) != len(self.application_ids):
+            raise ValueError("application_ids must be unique")
+        return self
 
 
 class RankedCandidate(BaseModel):
