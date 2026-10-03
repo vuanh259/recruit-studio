@@ -1,5 +1,6 @@
 import pytest
 
+import src.services.matching_service as matching_service
 from src.models.common import SourceEvidence
 from src.models.cv import CVSkill, Education, PersonalInfo, ProjectExperience, StructuredCV, WorkExperience
 from src.models.jd import (
@@ -186,6 +187,27 @@ def test_embedding_override_is_used_for_unmatched_skill():
     assert assessment.matched is True
     assert assessment.method == MatchMethod.SEMANTIC
     assert assessment.similarity == 0.88
+
+
+def test_fuzzy_matching_scores_each_candidate_pair_once(monkeypatch):
+    original = matching_service.SequenceMatcher
+    calls = []
+
+    def counting_matcher(*args, **kwargs):
+        calls.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(matching_service, "SequenceMatcher", counting_matcher)
+    cv = make_cv(
+        skills=[CVSkill(name="Alpha toolkit"), CVSkill(name="Beta engine"), CVSkill(name="Gamma cloud")]
+    )
+    jd = StructuredJD(
+        required_skills=[SkillRequirement(name="Delta framework"), SkillRequirement(name="Epsilon database")]
+    )
+
+    analyze_match(cv, jd)
+
+    assert len(calls) == 6
 
 
 def test_ranking_is_stable_and_score_descending():
