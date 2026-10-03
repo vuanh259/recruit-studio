@@ -7,8 +7,13 @@ from docx import Document
 
 from src.models.document import DocumentType, ExtractedDocument
 
-# Giới hạn tài nguyên cho một CV/JD. Có thể chuyển sang Settings khi tích hợp API.
-MAX_FILE_SIZE = 10 * 1024 * 1024
+# CV thông thường nhỏ hơn 1 MB; cho phép tối đa 2 MB để không loại các PDF có font/ảnh.
+MAX_FILE_SIZE = 2 * 1024 * 1024
+# CV PDF dài hơn 2 trang nằm ngoài phạm vi tuyển dụng của MVP.
+MAX_PDF_PAGES = 2
+# DOCX là ZIP nên kích thước sau giải nén có thể lớn hơn nhiều file upload.
+MAX_DOCX_UNCOMPRESSED_SIZE = 20 * 1024 * 1024
+MAX_DOCX_ENTRIES = 500
 # Văn bản quá ngắn thường là file rỗng hoặc PDF scan chỉ chứa hình ảnh.
 MIN_EXTRACTED_CHARACTERS = 50
 
@@ -38,7 +43,7 @@ def extract_document(content: bytes, filename: str) -> ExtractedDocument:
     if len(content) > MAX_FILE_SIZE:
         raise DocumentExtractionError(
             "FILE_TOO_LARGE",
-            "Kich thuoc tep khong duoc vuot qua 10 MB.",
+            "Kich thuoc tep khong duoc vuot qua 2 MB.",
         )
 
     # Chuẩn hóa đuôi file để .PDF và .pdf được xử lý giống nhau.
@@ -91,7 +96,8 @@ def _validate_docx_signature(content: bytes) -> None:
 
     try:
         with ZipFile(BytesIO(content)) as archive:
-            entries = set(archive.namelist())
+            archive_entries = archive.infolist()
+            entries = {entry.filename for entry in archive_entries}
     except (BadZipFile, OSError) as exc:
         raise DocumentExtractionError(
             "INVALID_DOCX_SIGNATURE",
@@ -104,6 +110,19 @@ def _validate_docx_signature(content: bytes) -> None:
             "Tep ZIP khong chua cau truc tai lieu Word bat buoc.",
         )
 
+    if len(archive_entries) > MAX_DOCX_ENTRIES:
+        raise DocumentExtractionError(
+            "DOCX_TOO_MANY_ENTRIES",
+            "Tep DOCX chua qua nhieu thanh phan nen khong the xu ly an toan.",
+        )
+
+    uncompressed_size = sum(entry.file_size for entry in archive_entries)
+    if uncompressed_size > MAX_DOCX_UNCOMPRESSED_SIZE:
+        raise DocumentExtractionError(
+            "DOCX_ARCHIVE_TOO_LARGE",
+            "Kich thuoc DOCX sau giai nen vuot qua gioi han an toan.",
+        )
+
 
 def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
     """Đọc text layer của PDF trực tiếp từ bộ nhớ, không tạo file tạm."""
@@ -114,6 +133,12 @@ def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
                 raise DocumentExtractionError(
                     "PASSWORD_PROTECTED",
                     "Khong ho tro PDF co mat khau.",
+                )
+
+            if document.page_count > MAX_PDF_PAGES:
+                raise DocumentExtractionError(
+                    "PDF_TOO_MANY_PAGES",
+                    "CV PDF khong duoc vuot qua 2 trang.",
                 )
 
             # Giữ ranh giới giữa các trang để parser phía sau dễ đọc hơn.

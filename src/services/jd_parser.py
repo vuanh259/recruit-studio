@@ -4,7 +4,9 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
 from src.models.jd import StructuredJD
+from src.services.evidence_validator import validate_jd_evidence
 from src.services.llm import get_llm
+from src.services.text_normalizer import normalize_structured_jd
 
 # JD quá ngắn thường không đủ ngữ cảnh để phân biệt requirement và responsibility.
 MIN_JD_TEXT_LENGTH = 80
@@ -70,9 +72,15 @@ class JDParser:
         try:
             result = await self._structured_llm.ainvoke(messages)
             # Provider hoặc fake có thể trả dict nên luôn validate lại trước khi dùng.
-            if isinstance(result, StructuredJD):
-                return result
-            return StructuredJD.model_validate(result)
+            parsed = (
+                result
+                if isinstance(result, StructuredJD)
+                else StructuredJD.model_validate(result)
+            )
+            # Canonical skill giúp matching ổn định; evidence phải có trong JD nguồn.
+            normalized = normalize_structured_jd(parsed)
+            validated, _issues = validate_jd_evidence(normalized, normalized_text)
+            return validated
         except (ValidationError, TypeError, ValueError) as exc:
             raise JDParsingError(
                 "INVALID_JD_STRUCTURE",
