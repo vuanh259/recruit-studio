@@ -44,7 +44,7 @@ class Registration(Credentials):
 
 class AccountUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    role: Literal["RECRUITER", "HR_MANAGER"]
+    role: Literal["RECRUITER", "HR_MANAGER", "HIRING_MANAGER"]
     account_status: Literal["PENDING", "ACTIVE", "DISABLED"]
 
 
@@ -73,7 +73,7 @@ def login(body: Credentials, conn=Depends(get_db, scope="function")):
     valid = verify_password(body.password, (user or {}).get("password_hash") or DUMMY_HASH)
     if not valid or not user:
         return JSONResponse({"detail": "Email hoặc mật khẩu không đúng."}, status_code=401)
-    if user["account_status"] != "ACTIVE" or user["role"] not in ("ADMIN", "HR_MANAGER", "RECRUITER"):
+    if user["account_status"] != "ACTIVE" or user["role"] not in ("ADMIN", "HR_MANAGER", "RECRUITER", "HIRING_MANAGER"):
         return JSONResponse({"detail": "Tài khoản đang chờ duyệt hoặc đã bị khóa."}, status_code=403)
     token = "rs_" + secrets.token_urlsafe(32)
     with conn.cursor() as cur:

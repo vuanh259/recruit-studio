@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, Plus } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { PageHeading, LinkButton, Button, SearchInput, Badge } from '../components/ui/Primitives.jsx';
 import Select from '../components/ui/Select.jsx';
 import CandidateTable from '../components/workspace/CandidateTable.jsx';
@@ -24,6 +25,8 @@ const scoreOptions = [
 
 export default function CandidatesPage({ view = 'candidates' }) {
   const { candidates, job } = useWorkspace();
+  const { user } = useAuth();
+  const isHiringManager = user?.role === 'HIRING_MANAGER';
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const [scoreFilter, setScoreFilter] = useState('all');
@@ -48,9 +51,9 @@ export default function CandidatesPage({ view = 'candidates' }) {
   }
 
   return <>
-    <PageHeading eyebrow="CANDIDATE WORKSPACE" title={headings[view][0]} description={headings[view][1]}>
+    <PageHeading eyebrow={isHiringManager ? 'HIRING MANAGER WORKSPACE' : 'CANDIDATE WORKSPACE'} title={isHiringManager ? (view === 'approved' ? 'Hồ sơ đã duyệt' : 'Hồ sơ được chuyển tiếp') : headings[view][0]} description={isHiringManager ? 'Kiểm tra bằng chứng đối chiếu CV - JD và đưa ra quyết định duyệt hoặc loại.' : headings[view][1]}>
       <Button onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
-      <LinkButton to={`/workflow${job ? `?jd=${job.id}&step=3` : ''}`}><Plus size={17} />Thêm hồ sơ</LinkButton>
+      {!isHiringManager && <LinkButton to={`/workflow${job ? `?jd=${job.id}&step=3` : ''}`}><Plus size={17} />Thêm hồ sơ</LinkButton>}
     </PageHeading>
     <div className="candidate-summary"><span>{job?.title || 'Chưa chọn JD'}</span><Badge>{base.length} hồ sơ</Badge><span className="muted">Điểm cao không tự động duyệt ứng viên.</span></div>
     <div className="list-toolbar">
@@ -59,8 +62,8 @@ export default function CandidatesPage({ view = 'candidates' }) {
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>
-    <CandidateTable rows={rows} onOpen={setSelected} onInterview={setInterview} onForward={setForwarding} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
-    {selected && <CandidateDetail candidate={selected} onForward={setForwarding} onClose={() => setSelected(null)} />}
+    <CandidateTable rows={rows} onOpen={setSelected} onInterview={isHiringManager ? null : setInterview} onForward={isHiringManager ? null : setForwarding} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
+    {selected && <CandidateDetail candidate={selected} onForward={isHiringManager ? null : setForwarding} onClose={() => setSelected(null)} />}
     {interview && <InterviewModal candidate={interview} onClose={() => setInterview(null)} />}
     {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}
   </>;

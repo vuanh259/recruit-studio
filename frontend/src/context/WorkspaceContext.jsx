@@ -113,6 +113,15 @@ export function WorkspaceProvider({ children }) {
   }
 
   async function decision(candidate, status, reason) {
+    if (user?.role === 'HIRING_MANAGER') {
+      const decisionType = status === 'SHORTLIST' ? 'ACCEPTED' : 'REJECTED';
+      const result = await api.managerDecision(candidate.application_id, decisionType, reason);
+      setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
+        ? { ...row, recruiter_status: result.recruiter_status, manager_decision: result.manager_decision, manager_notes: result.manager_notes } : row));
+      refresh();
+      setNotice('Đã lưu quyết định đánh giá của Hiring Manager.');
+      return result;
+    }
     const result = await api.decision(candidate.application_id, status, reason);
     setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
       ? { ...row, recruiter_status: result.new_status } : row));

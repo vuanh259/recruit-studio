@@ -11,6 +11,7 @@ import DocumentPane from './DocumentPane.jsx';
 import DocumentViewer from './DocumentViewer.jsx';
 import ScoreExplanation from './ScoreExplanation.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 import { getMatchedSkillsForQuote, getSkillsForCriterion } from '../../utils/scoring.js';
 
@@ -122,6 +123,8 @@ function EvidenceCard({
 
 export default function CandidateDetail({ candidate, onClose, onForward, readOnly = false, initialTab = 'compare' }) {
   const workspace = useWorkspace();
+  const { user } = useAuth();
+  const isHiringManager = user?.role === 'HIRING_MANAGER';
   const { run, busy, error, setError } = useAsync();
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -129,7 +132,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const [selectedKey, setSelectedKey] = useState(null);
   const [selectedEvidenceIndex, setSelectedEvidenceIndex] = useState(0);
   const [scrollRequest, setScrollRequest] = useState(0);
-  const [reason, setReason] = useState(candidate.decision_reason || '');
+  const [reason, setReason] = useState(isHiringManager ? (candidate.manager_notes || '') : (candidate.decision_reason || ''));
   const status = candidateStatus(candidate.recruiter_status);
   const [decisionError, setDecisionError] = useState('');
   const reasonRef = useRef(null);
@@ -161,7 +164,9 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     workspace.detail(candidate).then(result => {
       if (active) {
         setInfo(result);
-        if (result.decision_reason) {
+        if (isHiringManager) {
+          if (result.manager_notes) setReason(result.manager_notes);
+        } else if (result.decision_reason) {
           setReason(result.decision_reason);
         }
         setSelectedKey(previous => previous && result.criteria?.some(item => item.key === previous)
@@ -217,12 +222,12 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   }
 
   return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={readOnly ? null : <div className="candidate-decision-footer">
-    <label className="field">Lý do quyết định<input ref={reasonRef} value={reason} onChange={event => { setReason(event.target.value); setDecisionError(''); }} placeholder="Ghi lý do dựa trên CV và tiêu chí tuyển dụng" maxLength={1000} /></label>
+    <label className="field">{isHiringManager ? 'Nhận xét & lý do đánh giá của Hiring Manager' : 'Lý do quyết định'}<input ref={reasonRef} value={reason} onChange={event => { setReason(event.target.value); setDecisionError(''); }} placeholder={isHiringManager ? 'Ghi nhận xét và lý do đánh giá cho HR…' : 'Ghi lý do dựa trên CV và tiêu chí tuyển dụng'} maxLength={1000} /></label>
     <div className="candidate-decision-actions">
-      {onForward && <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager"><Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}</Button>}
-      <Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button>
-      <Button type="button" variant="primary" busy={busy} disabled={status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />Duyệt hồ sơ</Button>
-      <Button type="button" variant="outline" busy={busy} disabled={status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />Loại hồ sơ</Button>
+      {!isHiringManager && onForward && <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager"><Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}</Button>}
+      {!isHiringManager && <Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button>}
+      <Button type="button" variant="primary" busy={busy} disabled={isHiringManager ? (candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') : status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />{isHiringManager ? 'HM Duyệt (ACCEPTED)' : 'Duyệt hồ sơ'}</Button>
+      <Button type="button" variant="outline" busy={busy} disabled={isHiringManager ? (candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') : status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />{isHiringManager ? 'HM Từ chối (REJECTED)' : 'Loại hồ sơ'}</Button>
     </div>
     {decisionError && <p className="text-error" role="alert">{decisionError}</p>}
   </div>}>
@@ -260,7 +265,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                 onSelectEvidenceIndex={idx => showEvidence(criterion, idx)}
                 onReview={reviewCriterion}
                 busy={busy}
-                readOnly={readOnly}
+                readOnly={readOnly || isHiringManager}
               />
             ))
               : <p className="compare-document-empty">Hồ sơ chưa có đánh giá. Chạy sàng lọc để đối chiếu bằng chứng.</p>}
