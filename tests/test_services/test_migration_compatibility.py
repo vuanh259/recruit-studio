@@ -12,6 +12,12 @@ def test_account_migration_accepts_baseline_schema():
     check_account_schema(cur)
 
 
+def test_multi_tenant_role_constraint_keeps_both_manager_roles():
+    content = Path("migrations/009_multi_tenant_organizations.sql").read_text(encoding="utf-8")
+    assert "'HR_MANAGER'" in content
+    assert "'HIRING_MANAGER'" in content
+
+
 @pytest.mark.parametrize("columns,roles", [
     ([("email",), ("org_id",)], [("HIRING_MANAGER",)]),
     ([], [("HIRING_MANAGER",)]),

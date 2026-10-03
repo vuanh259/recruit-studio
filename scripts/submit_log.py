@@ -23,7 +23,21 @@ try:
     from dotenv import load_dotenv
     load_dotenv()
 except ImportError:
-    pass
+    # Hook runners may use a different Python installation than the app.
+    # Keep submission dependency-free by loading the small local .env file
+    # ourselves when python-dotenv is unavailable.
+    env_file = Path(".env")
+    if env_file.is_file():
+        for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            os.environ.setdefault(key, value)
 
 SERVER_URL = os.environ.get("AI_LOG_SERVER", "")
 API_KEY = os.environ.get("AI_LOG_API_KEY", "")
@@ -78,7 +92,9 @@ def main():
 
     # Atomic rename closes the race window: hook writes that arrive after this
     # land in a fresh LOG_FILE, not in the batch we're about to POST.
-    pending = LOG_FILE.with_name(f"session.pending.{int(time.time())}.jsonl")
+    pending = LOG_FILE.with_name(
+        f"session.pending.{time.time_ns()}.{os.getpid()}.jsonl"
+    )
     try:
         LOG_FILE.rename(pending)
     except FileNotFoundError:

@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS organizations (
 
 -- 2. Update users role check constraint to include HIRING_MANAGER
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('ADMIN', 'RECRUITER', 'HIRING_MANAGER', 'CANDIDATE'));
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('ADMIN', 'HR_MANAGER', 'RECRUITER', 'HIRING_MANAGER', 'CANDIDATE'));
 
 -- 3. Add org_id to users
 ALTER TABLE users ADD COLUMN IF NOT EXISTS org_id uuid REFERENCES organizations(id) ON DELETE SET NULL;

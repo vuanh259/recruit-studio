@@ -5,10 +5,12 @@ from src.core.auth import get_authenticated_user
 from src.core.database import get_db
 from src.services.db_utils import one, rows
 
+ADMIN_ROLES = ("ADMIN", "HR_MANAGER")
+
 
 def require_job(conn, job_id, user, write=False):
     job = one(conn, "SELECT * FROM jobs WHERE id=%s AND deleted_at IS NULL", (str(job_id),), "JD không tồn tại")
-    if user["role"] == "ADMIN":
+    if user["role"] in ADMIN_ROLES:
         return job
     if user["role"] == "RECRUITER" and str(job["recruiter_id"]) == str(user["id"]):
         return job
@@ -22,7 +24,7 @@ def require_job(conn, job_id, user, write=False):
 def require_application(conn, application_id, user, write=False):
     app = one(conn, "SELECT a.*,j.recruiter_id FROM job_applications a JOIN jobs j ON j.id=a.job_id "
               "WHERE a.id=%s AND j.deleted_at IS NULL", (str(application_id),), "Hồ sơ không tồn tại")
-    if user["role"] == "ADMIN":
+    if user["role"] in ADMIN_ROLES:
         return app
     if user["role"] == "RECRUITER" and str(app["recruiter_id"]) == str(user["id"]):
         return app
@@ -32,9 +34,9 @@ def require_application(conn, application_id, user, write=False):
 
 
 def authorize_resource(request: Request, user=Depends(get_authenticated_user), conn=Depends(get_db, scope="function")):
-    if user["role"] not in ("ADMIN", "RECRUITER", "HIRING_MANAGER"):
+    if user["role"] not in (*ADMIN_ROLES, "RECRUITER", "HIRING_MANAGER"):
         raise HTTPException(403, "This account cannot access recruitment resources")
-    if user["role"] == "ADMIN":
+    if user["role"] in ADMIN_ROLES:
         return user
     path = request.path_params
     write = request.method not in ("GET", "HEAD", "OPTIONS")

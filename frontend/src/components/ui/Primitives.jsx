@@ -1,9 +1,11 @@
 import { ArrowUpRight, Search, LoaderCircle, AlertCircle, FolderOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import hireBriefLight from '../../assets/brand/hirebrief-light.png';
+import hireBriefDark from '../../assets/brand/hirebrief-dark.png';
 import { initials, scoreLabel } from '../../utils/format.js';
 import { candidateStatus } from '../../utils/candidateStatus.js';
 
-export function Brand({ light = false }) { return <Link to="/" className={`brand ${light ? 'light' : ''}`} aria-label="Recruit Studio — Trang chủ">recruit studio<span>.</span></Link>; }
+export function Brand({ light = false }) { return <Link to="/" className={`brand ${light ? 'on-dark' : ''}`} aria-label="HireBrief — Trang chủ"><img className="brand-logo brand-logo-light" src={hireBriefLight} alt="HireBrief" /><img className="brand-logo brand-logo-dark" src={hireBriefDark} alt="" aria-hidden="true" /></Link>; }
 export function Button({ children, variant = 'default', busy = false, className = '', ...props }) { return <button className={`button ${variant} ${className}`} disabled={busy || props.disabled} {...props}>{busy && <LoaderCircle className="spin" size={16} />}{children}</button>; }
 export function LinkButton({ to, children, variant = 'primary', ...props }) { return <Link to={to} className={`button ${variant}`} {...props}>{children}</Link>; }
 export function Arrow() { return <ArrowUpRight size={18} strokeWidth={1.8} />; }
