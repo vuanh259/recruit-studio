@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 from uuid import uuid4
 
@@ -69,3 +70,36 @@ def test_create_job_does_not_hide_database_error(monkeypatch) -> None:
 
     with pytest.raises(RuntimeError, match="database unavailable"):
         job_service.create_job(_payload(), conn=MagicMock(), actor_id=str(uuid4()))
+
+
+@pytest.mark.parametrize(
+    "manager_value,explicit,expected",
+    [
+        (None, True, None),
+        (None, False, "existing-manager-id"),
+    ],
+)
+def test_update_job_distinguishes_clearing_manager_from_omitting_field(monkeypatch, manager_value, explicit, expected):
+    current = SimpleNamespace(
+        hiring_manager_id="existing-manager-id",
+        body=_payload().body,
+        jd_version=1,
+    )
+    payload_data = {
+        "title": "Backend Engineer",
+        "department": "Engineering",
+        "body": _payload().body,
+        "status": "OPEN",
+    }
+    if explicit:
+        payload_data["hiring_manager_id"] = manager_value
+    payload = JobCreate(**payload_data)
+    connection = MagicMock()
+    monkeypatch.setattr(job_service, "one", lambda *_args, **_kwargs: {"id": "job-id"})
+    monkeypatch.setattr(job_service, "get_job", lambda *_args, **_kwargs: current)
+    monkeypatch.setattr(job_service, "execute", MagicMock())
+
+    job_service.update_job("job-id", payload, connection)
+
+    update_params = job_service.execute.call_args.args[2]
+    assert update_params[3] == expected

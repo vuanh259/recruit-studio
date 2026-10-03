@@ -39,3 +39,7 @@ def get_manager(user=Depends(get_current_user)):
     if user["role"] not in ("ADMIN", "HR_MANAGER"):
         raise HTTPException(403, "Chỉ HR Manager được quản lý tài khoản.")
     return user
+
+
+get_authenticated_user = get_current_user
+

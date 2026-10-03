@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from io import BytesIO
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pymupdf
 import pytest
@@ -234,3 +235,37 @@ async def test_rag_answer_is_grounded_in_retrieved_chunks(monkeypatch) -> None:
 
     assert "Python" in response.answer
     assert response.sources[0].chunk_id == "chunk-1"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "role,scope_fragment",
+    [
+        ("RECRUITER", "j.recruiter_id=%s"),
+        ("HIRING_MANAGER", "a.forwarded_to_user_id=%s"),
+    ],
+)
+async def test_rag_search_sql_scopes_cv_and_jd_chunks_to_user(role, scope_fragment) -> None:
+    from unittest.mock import MagicMock
+
+    class FakeEmbeddings:
+        async def aembed_query(self, query):
+            return [0.1, 0.2, 0.3]
+
+    conn = MagicMock()
+    cur = conn.cursor.return_value.__enter__.return_value
+    cur.fetchall.return_value = []
+    user_id = str(uuid4())
+
+    await document_processing_pipeline.search_document_knowledge(
+        conn,
+        RAGSearchRequest(query="Find a Python engineer"),
+        current_user={"id": user_id, "role": role},
+        embedding_client=FakeEmbeddings(),
+    )
+
+    statement, params = cur.execute.call_args.args
+    assert scope_fragment in statement
+    assert "sc.id=dc.structured_cv_id" in statement
+    assert "sj.id=dc.structured_jd_id" in statement
+    assert params.count(user_id) == 2

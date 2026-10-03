@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.core.auth import get_authenticated_user
 from src.core.database import get_db
 from src.services.document_processing import contains
 from src.services.rediscovery import match_skills
@@ -15,11 +16,13 @@ def recommend_candidates(
     min_score: float = Query(85, ge=85, le=100, allow_inf_nan=False),
     limit: int = Query(50, ge=1, le=100),
     conn=Depends(get_db, scope="function"),
+    current_user=Depends(get_authenticated_user),
 ):
     """Re-evaluate recent rejected CVs on demand for the selected JD version."""
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT j.job_id, jobs.status, s.id, s.data FROM jds j JOIN jobs ON jobs.id = j.job_id "
+            "SELECT j.job_id, jobs.status, s.id, s.data, jobs.recruiter_id "
+            "FROM jds j JOIN jobs ON jobs.id = j.job_id "
             "LEFT JOIN LATERAL (SELECT id, data FROM structured_jd WHERE jd_id = j.id "
             "ORDER BY revision DESC LIMIT 1) s ON true WHERE j.id = %s",
             (str(jd_id),),
@@ -27,11 +30,33 @@ def recommend_candidates(
         target = cur.fetchone()
         if target is None:
             raise HTTPException(404, "JD does not exist")
-        job_id, status, parsed_jd_id, jd_data = target
+        job_id, status, parsed_jd_id, jd_data, recruiter_id = target
         if status != "OPEN":
             raise HTTPException(409, "Job is not open")
         if parsed_jd_id is None:
             raise HTTPException(409, "JD must be parsed before recommending candidates")
+        if current_user["role"] == "HIRING_MANAGER":
+            source_access = "a.forwarded_to_manager=true AND a.forwarded_to_user_id=%s"
+            scope_params = (str(current_user["id"]),)
+        elif current_user["role"] == "ADMIN":
+            source_access = "TRUE"
+            scope_params = ()
+        else:
+            source_access = "j.recruiter_id=%s"
+            scope_params = (str(current_user["id"]),)
+        target_access = (
+            current_user["role"] == "ADMIN"
+            or (current_user["role"] == "RECRUITER" and str(recruiter_id) == str(current_user["id"]))
+        )
+        if not target_access:
+            # Hiring managers may view recommendations only for an explicitly delivered JD.
+            cur.execute(
+                "SELECT 1 FROM job_applications WHERE job_id=%s AND forwarded_to_manager=true "
+                "AND forwarded_to_user_id=%s LIMIT 1",
+                (job_id, str(current_user["id"])),
+            )
+            if current_user["role"] != "HIRING_MANAGER" or cur.fetchone() is None:
+                raise HTTPException(404, "JD does not exist")
         try:
             match_skills({"skills": []}, jd_data)
         except ValueError as exc:
@@ -41,13 +66,14 @@ def recommend_candidates(
             "s.id, CASE WHEN p.processing_status = 'READY' THEN s.data || jsonb_build_object('extracted_text',s.extracted_text) END FROM recent_rejected_cvs p "
             "LEFT JOIN LATERAL (SELECT id, data, extracted_text FROM structured_cv WHERE resume_id = p.resume_id "
             "ORDER BY revision DESC LIMIT 1) s ON true "
-            "WHERE EXISTS (SELECT 1 FROM job_applications a WHERE a.resume_id = p.resume_id "
-            "AND a.recruiter_status = 'REJECT' AND a.job_id <> %s) "
+            "WHERE EXISTS (SELECT 1 FROM job_applications a JOIN jobs j ON j.id=a.job_id "
+            "WHERE a.resume_id = p.resume_id AND a.recruiter_status = 'REJECT' "
+            "AND a.job_id <> %s AND " + source_access + ") "
             "AND NOT EXISTS (SELECT 1 FROM job_applications a WHERE a.candidate_id = p.candidate_id "
             "AND a.job_id = %s) "
             "AND NOT EXISTS (SELECT 1 FROM job_applications a WHERE a.candidate_id = p.candidate_id "
             "AND a.recruiter_status = 'HIRED')",
-            (job_id, job_id),
+            (job_id, *scope_params, job_id, job_id),
         )
         pool = cur.fetchall()
     items = []
