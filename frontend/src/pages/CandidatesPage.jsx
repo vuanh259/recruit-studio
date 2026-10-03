@@ -87,9 +87,9 @@ export default function CandidatesPage({ view = 'candidates' }) {
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>
-    <CandidateTable rows={rows} onOpen={setSelected} onInterview={isHiringManager ? null : setInterview} onForward={isHiringManager ? null : setForwarding} onStopHiring={isHiringManager ? null : handleStopHiring} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
+    <CandidateTable rows={rows} onOpen={setSelected} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onStopHiring={isHiringManager ? null : handleStopHiring} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
     {selected && <CandidateDetail candidate={selected} onForward={isHiringManager ? null : setForwarding} onClose={() => setSelected(null)} />}
-    {interview && <InterviewModal candidate={interview} onClose={() => setInterview(null)} />}
+    {interview && <InterviewModal candidate={interview} readOnly={isHiringManager} onClose={() => setInterview(null)} />}
     {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}
   </>;
 }
