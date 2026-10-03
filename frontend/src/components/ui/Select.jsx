@@ -29,12 +29,16 @@ export default function Select({ value, onChange, options, ariaLabel, disabled =
       if (!triggerRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) setOpen(false);
     }
     function closeOnEscape(event) { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); triggerRef.current?.focus(); } }
+    function closeOnOutsideScroll(event) {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      setOpen(false);
+    }
+    function closeOnResize() { setOpen(false); }
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('keydown', closeOnEscape, true);
-    window.addEventListener('resize', closeOnEscapeResize);
-    window.addEventListener('scroll', closeOnEscapeResize, true);
-    function closeOnEscapeResize() { setOpen(false); }
-    return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', closeOnEscape, true); window.removeEventListener('resize', closeOnEscapeResize); window.removeEventListener('scroll', closeOnEscapeResize, true); };
+    window.addEventListener('resize', closeOnResize);
+    window.addEventListener('scroll', closeOnOutsideScroll, true);
+    return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', closeOnEscape, true); window.removeEventListener('resize', closeOnResize); window.removeEventListener('scroll', closeOnOutsideScroll, true); };
   }, [open]);
 
   function choose(option) { if (option.disabled) return; onChange(option.value); setOpen(false); triggerRef.current?.focus(); }
