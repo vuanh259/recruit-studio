@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import re
+from contextlib import suppress
+from time import perf_counter
 from uuid import UUID, uuid4
 
 from psycopg2.extras import Json
@@ -16,6 +19,7 @@ from src.models.jd import (
     StructuredJD,
 )
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights, PersistedMatchResponse
+from src.services.document_processing_pipeline import retrieve_screening_context
 from src.services.evidence_validator import evidence_exists_in_source
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.matching_service import analyze_match
@@ -31,6 +35,20 @@ class ParsedDocumentNotReadyError(RuntimeError):
 
 class ScreeningRunConflictError(RuntimeError):
     pass
+
+
+def matching_prompt_version(*, document_embeddings: bool, use_embeddings: bool, enhance_with_llm: bool) -> str:
+    """Identify which optional AI stages produced a screening run."""
+    version = "matching-v3-cv-evidence"
+    if document_embeddings:
+        version += "+document-embeddings"
+    if use_embeddings:
+        version += "+skill-embeddings"
+    if enhance_with_llm:
+        version += "+llm"
+    if document_embeddings and enhance_with_llm:
+        version += "+rag"
+    return version
 
 
 def _ground_experience_evidence(cv: StructuredCV, source_text: str) -> StructuredCV:
@@ -90,7 +108,9 @@ async def run_and_persist_application_match_ai(
     semantic_threshold: float = 0.76,
     use_embeddings: bool = True,
     enhance_with_llm: bool = True,
+    document_embeddings: bool = False,
     run_key: UUID | None = None,
+    timings: dict[str, float] | None = None,
 ) -> PersistedMatchResponse:
     """Run the connected matcher and persist one immutable, idempotent result."""
     existing = get_persisted_match_by_run_key(conn, application_id, run_key)
@@ -154,20 +174,54 @@ async def run_and_persist_application_match_ai(
                 confirmed_jd_data,
             )
             effective_weights = weights or MatchWeights.model_validate(job_weights or {})
-            result = await run_match_analysis(
-                MatchAnalysisRequest(
-                    cv=cv,
-                    jd=jd,
-                    weights=effective_weights,
-                    semantic_threshold=semantic_threshold,
-                    use_embeddings=use_embeddings,
-                    enhance_with_llm=enhance_with_llm,
+            retrieved_passages = None
+            if document_embeddings and enhance_with_llm:
+                query = " ".join([
+                    jd.job_title or "",
+                    *(item.name for item in jd.required_skills),
+                    *(item.name for item in jd.preferred_skills),
+                ]).strip()[:2000] or "Yêu cầu công việc và kinh nghiệm ứng viên"
+                async def retrieve_with_timing():
+                    stage_started = perf_counter()
+                    try:
+                        return await retrieve_screening_context(
+                            conn, structured_cv_id, structured_jd_id, query,
+                        )
+                    finally:
+                        if timings is not None:
+                            timings["rag_retrieval"] = round(perf_counter() - stage_started, 3)
+
+                # Retrieval is the only task touching this DB connection while
+                # the independent skill matcher waits for its embedding provider.
+                retrieved_passages = asyncio.create_task(retrieve_with_timing())
+            try:
+                result = await run_match_analysis(
+                    MatchAnalysisRequest(
+                        cv=cv,
+                        jd=jd,
+                        weights=effective_weights,
+                        semantic_threshold=semantic_threshold,
+                        use_embeddings=use_embeddings,
+                        enhance_with_llm=enhance_with_llm,
+                    ),
+                    retrieved_passages=retrieved_passages,
+                    timings=timings,
                 )
-            )
+            finally:
+                if isinstance(retrieved_passages, asyncio.Task):
+                    if not retrieved_passages.done():
+                        retrieved_passages.cancel()
+                    with suppress(asyncio.CancelledError, Exception):
+                        await retrieved_passages
             settings = get_settings()
             actual_run_key = run_key or uuid4()
             analyzer_model = settings.active_model_name if enhance_with_llm else "hybrid-deterministic"
-            prompt_version = "matching-v3-cv-evidence+llm" if enhance_with_llm else "matching-v3-cv-evidence"
+            prompt_version = matching_prompt_version(
+                document_embeddings=document_embeddings,
+                use_embeddings=use_embeddings,
+                enhance_with_llm=enhance_with_llm,
+            )
+            persist_started = perf_counter()
             cur.execute(
                 """
                 INSERT INTO screening_results (
@@ -201,6 +255,8 @@ async def run_and_persist_application_match_ai(
             _persist_criteria(cur, screening_result_id, structured_jd_id, result)
             cur.execute("UPDATE screening_results SET status='COMPLETED' WHERE id=%s", (screening_result_id,))
         conn.commit()
+        if timings is not None:
+            timings["db_persistence"] = round(perf_counter() - persist_started, 3)
     except Exception:
         conn.rollback()
         raise

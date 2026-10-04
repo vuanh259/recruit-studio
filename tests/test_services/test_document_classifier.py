@@ -109,3 +109,26 @@ Bảo hiểm và đào tạo chuyên môn.
     assert result.category == DocumentCategory.JD
     assert result.jd_score > result.cv_score
     assert "yêu cầu năng lực" in result.matched_signals
+
+
+def test_cv_with_jd_vocabulary_in_work_history_is_still_cv() -> None:
+    """A CV may describe responsibilities, requirements and employee benefits."""
+    text = """CURRICULUM VITAE
+Nguyen Minh Anh
+PROFILE
+Backend engineer with five years of experience building recruitment systems.
+WORK EXPERIENCE
+Senior Developer, Example Company
+Responsibilities: designed APIs and reviewed product requirements.
+Delivered a benefits administration module and improved service reliability.
+EDUCATION
+Bachelor of Computer Science
+TECHNICAL SKILLS
+Python, FastAPI, PostgreSQL and Docker
+"""
+
+    result = classify_document(text)
+
+    assert result.category == DocumentCategory.CV
+    assert result.cv_score > result.jd_score
+    assert "curriculum vitae" in result.matched_signals

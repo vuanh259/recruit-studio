@@ -7,8 +7,11 @@ from uuid import UUID
 from starlette.concurrency import run_in_threadpool
 
 from src.config import get_settings
+from src.services.db_utils import set_transaction_workspace
 from src.services.document_processing_pipeline import (
     PARSER_VERSION,
+    embed_confirmed_jd_document,
+    embed_parsed_cv_document,
     process_jd_document,
     process_resume_document,
 )
@@ -20,6 +23,26 @@ from src.services.matching_persistence import (
 from src.services.storage_service import storage_service
 
 logger = logging.getLogger(__name__)
+
+
+async def prepare_job_jd(conn, job_id: UUID, *, embed: bool) -> str:
+    """Prepare the current JD once before a bounded application batch."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT d.id FROM jobs j JOIN LATERAL ("
+            "SELECT id FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1"
+            ") d ON true WHERE j.id=%s AND j.deleted_at IS NULL AND j.status='OPEN'",
+            (str(job_id),),
+        )
+        row = cur.fetchone()
+    if row is None:
+        raise ApplicationNotFoundError("Open job or current JD does not exist")
+    jd_id = row[0]
+    if not _document_ready(conn, "jd", jd_id, require_embedding=embed) and not (
+        embed and await embed_confirmed_jd_document(conn, jd_id)
+    ):
+        await process_jd_document(conn, jd_id, embed=embed, force=False)
+    return str(jd_id)
 
 
 async def run_application_pipeline(
@@ -67,37 +90,45 @@ async def run_application_pipeline(
     cv_result = None
     stage_started = perf_counter()
     if force or not _document_ready(conn, "cv", resume_id, require_embedding=embed):
-        stream = await run_in_threadpool(storage_service.download_bytes_stream, drive_file_id)
-        cv_result = await process_resume_document(
-            conn,
-            resume_id,
-            stream.read(),
-            embed=embed,
-            force=force,
-        )
+        if force or not (embed and await embed_parsed_cv_document(conn, resume_id)):
+            stream = await run_in_threadpool(storage_service.download_bytes_stream, drive_file_id)
+            cv_result = await process_resume_document(
+                conn,
+                resume_id,
+                stream.read(),
+                embed=embed,
+                force=force,
+            )
 
     timings["cv_processing"] = round(perf_counter() - stage_started, 3)
     jd_result = None
     stage_started = perf_counter()
     if force or not _document_ready(conn, "jd", jd_id, require_embedding=embed):
-        jd_result = await process_jd_document(
-            conn,
-            jd_id,
-            embed=embed,
-            force=force,
-        )
+        if not (embed and await embed_confirmed_jd_document(conn, jd_id)):
+            jd_result = await process_jd_document(
+                conn,
+                jd_id,
+                embed=embed,
+                force=force,
+            )
 
     timings["jd_processing"] = round(perf_counter() - stage_started, 3)
     stage_started = perf_counter()
+    matching_timings: dict[str, float] = {}
+    with conn.cursor() as cur:
+        set_transaction_workspace(cur)
     screening = await run_and_persist_application_match_ai(
         conn,
         application_id,
         semantic_threshold=semantic_threshold,
         use_embeddings=use_embeddings,
         enhance_with_llm=enhance_with_llm,
+        document_embeddings=embed,
         run_key=run_key,
+        timings=matching_timings,
     )
     timings["matching"] = round(perf_counter() - stage_started, 3)
+    timings["matching_breakdown"] = matching_timings
     timings["total"] = round(perf_counter() - started, 3)
     logger.info("Screening application=%s timings_seconds=%s", application_id, timings)
     response = _response(screening, cv=cv_result, jd=jd_result, reused=False)
@@ -111,6 +142,7 @@ def _document_ready(conn, source_type: str, source_id, *, require_embedding: boo
     structured_table = "structured_cv" if source_type == "cv" else "structured_jd"
     chunk_column = "structured_cv_id" if source_type == "cv" else "structured_jd_id"
     with conn.cursor() as cur:
+        set_transaction_workspace(cur)
         cur.execute(
             f"""
             SELECT s.id, s.parser_version, s.model,
@@ -131,8 +163,10 @@ def _document_ready(conn, source_type: str, source_id, *, require_embedding: boo
     # Recruiter-confirmed criteria are already a structured JD snapshot. They
     # intentionally have no parser chunks; reparsing them for every CV wastes an
     # LLM call and can reject valid JDs that mention CV-like requirement labels.
-    if source_type == "jd" and row and row[1] == "hr-confirmed-v1" and not require_embedding:
-        return True
+    if source_type == "jd" and row and row[1] == "hr-confirmed-v1":
+        return not require_embedding or bool(row[3] and row[4])
+    if source_type == "cv":
+        return bool(row and row[1] == PARSER_VERSION and row[3] and (not require_embedding or row[4]))
     return bool(
         row
         and row[1] == PARSER_VERSION

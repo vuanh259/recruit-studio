@@ -7,216 +7,290 @@ sdk: docker
 app_port: 8000
 ---
 
-# AI20K Agent Template
+# Recruit Studio — P-104
 
-Đăng ký, đăng nhập và HR Manager: [hướng dẫn tài khoản và phân quyền](docs/accounts.md).
+Ứng dụng hỗ trợ tuyển dụng: quản lý mô tả công việc (JD), xử lý CV, đối chiếu CV–JD, giải thích điểm phù hợp và hỗ trợ đánh giá phỏng vấn. Dự án được phát triển trong VinUni AI20K Build Phase.
 
-Lưu file CV/JD: [Supabase Storage + Neon PostgreSQL](docs/supabase-storage.md).
+Backend sử dụng FastAPI, Pydantic và PostgreSQL/pgvector; frontend sử dụng React 19 và Vite. Các bước xử lý AI tích hợp OpenAI hoặc Google theo cấu hình.
 
-Backend Recruit Studio: [chạy thử và API cho frontend](docs/backend-frontend-quickstart.md).
+## Setup instructions
 
-Recruit Studio database: xem [schema, ERD, migration và upload API](docs/database.md).
+### 1. Yêu cầu
 
-Template chính thức cho học viên VinUni AI20K Build Phase: cấu trúc dự án, code
-mẫu và hướng dẫn kỹ thuật để xây dựng một AI Agent hoàn chỉnh — từ kiến trúc,
-code, test cho đến deploy và nộp bài Demo Day.
+- Python 3.11, Git.
+- Node.js 22 và npm (cùng phiên bản Node với Dockerfile).
+- PostgreSQL có extension `vector` (pgvector); không hỗ trợ SQLite.
+- API key của provider AI nếu dùng phân tích bằng LLM hoặc embedding.
+- Supabase Storage hoặc Google Drive nếu tải lên/lưu tệp CV, JD.
+- Docker Compose nếu chọn cách chạy bằng Docker.
 
-Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
+### 2. Cài dependencies
 
-## Template có sẵn những gì
+Clone repository của đội, sau đó mở terminal tại thư mục `P-104`.
 
-- **Cấu trúc thư mục tách lớp** — `agents/`, `api/`, `services/`, `models/` đã
-  chia sẵn, không phải bàn lại từ đầu.
-- **Code mẫu chạy được** — LangGraph agent (state, node, tool), FastAPI routes,
-  Pydantic settings, schema.
-- **Docker và CI** — Dockerfile multi-stage, `docker-compose.yml`, workflow
-  GitHub Actions chạy `ruff` + `pytest` khi push lên `main` và khi mở pull
-  request vào `main`.
-- **Technical Guidebook 10 chương** trong `docs/guide/`, đồng thời đọc được
-  online.
-- **Checklist 10 deliverables** của Demo Day.
-- **AI usage logging** — hook cài sẵn cho 6 công cụ AI, log tự động gửi lên
-  grading server mỗi lần `git push`.
+**Windows PowerShell:**
 
-## Yêu cầu
-
-- Python 3.11 (phiên bản CI đang dùng)
-- Git
-- Docker — tuỳ chọn, chỉ cần nếu chạy `docker compose`
-
-## Bắt đầu
-
-### 1. Clone repo của đội
-
-Khi đội được chốt, hệ thống tự sinh repo cho đội từ template này, nằm trong org
-GitHub của khoá bạn đang học và đặt tên theo mã đội. Copy URL ở trang đội trên
-Phoenix rồi clone về:
-
-```bash
-git clone https://github.com/<ORG-CỦA-KHOÁ>/<MÃ-ĐỘI>.git
-cd <MÃ-ĐỘI>
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Không cần `rm -rf .git`, `git init` hay `git remote add`: repo sinh từ template
-đã bắt đầu bằng lịch sử riêng của đội và remote trỏ sẵn đúng chỗ. Chưa thấy repo
-của đội thì báo BTC — repo tự tạo nằm ngoài org sẽ không được chấm.
-
-### 2. Cài môi trường
+**Linux / macOS:**
 
 ```bash
 python3.11 -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-### 3. Cấu hình biến môi trường
-
-```bash
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Mở `.env` và điền `OPENAI_API_KEY`, `DATABASE_URL` và cấu hình storage.
-Ứng dụng chỉ dùng provider và dữ liệu thật; không có chế độ giả lập. Riêng `AI_LOG_API_KEY`, mỗi thành viên tự
-tạo key riêng tại [dashboard Phoenix](https://phoenix.note.transformerlabs.ai/api-keys)
-rồi thay vào chỗ `<get-your-api-key-from-dashboard-phoenix>` — giá trị trong
-`.env.example` chỉ là placeholder, để nguyên thì log không vào được hệ thống chấm.
+Chỉ sao chép `.env.example` khi chưa có `.env`. Điền cấu hình theo phần **Env vars** bên dưới trước khi khởi tạo database.
 
-### 4. Cài hook ghi log AI
+### 3. Khởi tạo database và tài khoản
+
+Tạo database PostgreSQL trước và đặt `DATABASE_URL` trỏ đến database đó. Tài khoản database cần quyền tạo schema và extension `vector` (hoặc nhờ quản trị viên cài extension trước).
+
+Chạy từ thư mục gốc, trong môi trường Python đã kích hoạt:
 
 ```bash
-bash scripts/setup_hooks.sh                                      # Linux / macOS / Git Bash
-powershell -ExecutionPolicy Bypass -File scripts\setup_hooks.ps1 # Windows PowerShell
+python -m scripts.setup_workspace
 ```
 
-Chạy một lần sau khi clone. Hook ghi lại prompt khi bạn dùng Claude Code, Cursor,
-Codex CLI, Gemini CLI, Antigravity hoặc GitHub Copilot, và cài pre-push hook để
-đẩy log lên server.
+Lệnh này áp dụng migrations trong `migrations/` và hỏi thông tin để tạo HR Manager đầu tiên nếu chưa có. Giữ `DATABASE_SCHEMA=recruit_studio` để sử dụng workspace mặc định. Các lần chạy sau bỏ qua migrations đã áp dụng.
 
-### 5. Chạy server và giao diện Recruit Studio
+Khi chỉ cần cập nhật schema:
+
+```bash
+python -m scripts.migrate
+```
+
+### 4. Build giao diện và chạy backend
 
 ```bash
 cd frontend
 npm ci
 npm run build
 cd ..
-uvicorn src.main:app --reload --port 8000
+python -m uvicorn src.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Lần đầu, chạy `.venv\Scripts\python.exe -m scripts.setup_workspace` để khởi tạo workspace riêng và tạo HR Manager.
-Giữ `DATABASE_SCHEMA=recruit_studio` trong `.env`; dữ liệu của bản cũ được giữ nguyên ở vùng riêng, workspace mới bắt đầu trống.
-
-Landing page Recruit Studio ở <http://localhost:8000/>; workspace React ở
-<http://localhost:8000/dashboard> và Swagger UI ở
-<http://localhost:8000/docs>. Đăng nhập tại `/login`; đăng ký Recruiter tại `/register` và chờ Manager duyệt. Để phát triển giao diện,
-chạy `npm run dev` trong `frontend/` (Vite proxy API đến cổng 8000). Hoặc dùng `make run`, `make test`,
-`make lint` — xem `Makefile`.
-
-## Cấu trúc thư mục
-
-```
-src/
-  agents/            LangGraph agent
-    graph.py         State graph (nodes + edges)
-    state.py         State schema (TypedDict)
-    nodes/           Node functions
-    tools/           Agent tools (@tool)
-  api/routes.py      FastAPI endpoints
-  models/schemas.py  Pydantic schemas
-  services/llm.py    LLM client
-  config.py          Pydantic Settings
-  main.py            App entry point
-tests/               pytest suite
-scripts/             Hook ghi log AI + installer
-docs/
-  guide/             Technical Guidebook (nguồn của bản online)
-  architecture_diagram.md
-eval/                Kết quả evaluation
-presentation/        Slide và video Demo Day
-.claude/ .codex/ .cursor/ .gemini/ .agents/ .github/hooks/
-                     Config hook cho từng công cụ
-.github/workflows/   CI
-Dockerfile           Multi-stage build
-docker-compose.yml   Chạy backend bằng Docker
-README_boilerplate.md  Khung README cho dự án của đội
-```
-
-## Technical Guidebook
-
-| Chương | Nội dung | Thời gian |
-|---|---|---|
-| 1 | Lời mở đầu — mục tiêu, cách sử dụng | 15 phút |
-| 2 | Khởi tạo dự án — clone, setup, git workflow | 4 giờ |
-| 3 | Thiết kế kiến trúc — 3-tier, diagram, ADR | 6 giờ |
-| 4 | LangGraph Agent — state, node, edge, tool, RAG | 8 giờ |
-| 5 | FastAPI — routes, validation, error handling, streaming | 6 giờ |
-| 6 | Giao diện — Next.js và Streamlit | 6 giờ |
-| 7 | DevOps — Docker, CI/CD, deploy, logging | 6 giờ |
-| 8 | Kiểm thử — unit test, integration test, RAGAS | 4 giờ |
-| 9 | Demo Day — 10 deliverables, checklist | 2 giờ |
-| 10 | Tài nguyên — khoá học, tài liệu, BMAD method | tham khảo |
-
-Đọc online tại <https://phoenix.note.transformerlabs.ai/technical-book>: đăng
-nhập bằng GitHub (đúng account đã được BTC mời vào org của khoá), chọn tab
-**Technical Book** ở sidebar trái. Bản offline nằm trong `docs/guide/`, mở được
-bằng bất kỳ markdown viewer nào.
-
-## 10 deliverables cho Demo Day
-
-| # | Deliverable | Vị trí | Template lo tới đâu |
-|---|---|---|---|
-| 1 | Source code | `src/` | Khung sẵn |
-| 2 | README | copy `README_boilerplate.md` thành `README.md` | Khung sẵn |
-| 3 | Architecture diagram | `docs/architecture_diagram.md` | Khung sẵn |
-| 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | Cấu hình sẵn |
-| 5 | Live URL | deploy lên Render/Vercel | CI/CD sẵn |
-| 6 | Video demo | `presentation/` | Đội tự làm |
-| 7 | Pitch deck | `presentation/` | Đội tự làm |
-| 8 | Development journal | `JOURNAL.md` | Khung sẵn |
-| 9 | Worklog | `WORKLOG.md` | Khung sẵn |
-| 10 | Evaluation evidence | `eval/` | Đội tự làm |
-
-## Tech stack
-
-| Lớp | Công nghệ |
+| Địa chỉ | Chức năng |
 |---|---|
-| Agent | LangGraph + LangChain 0.3 |
-| Backend | FastAPI 0.115 + Uvicorn |
-| LLM | OpenAI, mặc định `gpt-4o-mini` |
-| Giao diện | React 19 + Vite |
-| Lint / test | ruff + pytest 8 |
-| DevOps | Docker + GitHub Actions |
+| http://127.0.0.1:8000/ | Giao diện Recruit Studio |
+| http://127.0.0.1:8000/login | Đăng nhập |
+| http://127.0.0.1:8000/dashboard | Workspace |
+| http://127.0.0.1:8000/docs | Swagger UI, thử API |
+| http://127.0.0.1:8000/openapi.json | OpenAPI schema |
+| http://127.0.0.1:8000/health | Trạng thái ứng dụng và cấu hình AI |
 
-## AI usage logging
+Khi phát triển frontend, mở terminal thứ hai và chạy `npm run dev` trong `frontend/`. Vite chuyển tiếp API đến backend ở cổng 8000; sử dụng URL được Vite in ra.
 
-Mọi prompt được ghi vào `.ai-log/session.jsonl` và tự động gửi lên grading server
-ở bước pre-push.
+### 5. Chạy bằng Docker (tùy chọn)
 
-| Công cụ | Cấu hình | Thời điểm ghi |
-|---|---|---|
-| Claude Code | `.claude/settings.json` | mỗi prompt (`UserPromptSubmit`) |
-| Cursor | `.cursor/hooks.json` | mỗi prompt và khi dừng |
-| OpenAI Codex CLI | `.codex/hooks.json` | mỗi prompt và khi dừng |
-| Gemini CLI | `.gemini/settings.json` | mỗi lượt agent chạy |
-| GitHub Copilot | `.github/hooks/hooks.json` | mỗi prompt và cuối session |
-| Antigravity IDE | `.agents/hooks.json` | mỗi prompt, kèm lần quét lại lúc `git push` |
-
-Dùng ChatGPT hay công cụ web khác thì log thủ công:
+Sau khi cấu hình `.env`, có thể thay các bước cài local/build bằng:
 
 ```bash
-bash scripts/_pyrun.sh scripts/log_manual.py --tool chatgpt --prompt "What you asked"
+docker compose build
+docker compose run --rm backend python -m scripts.setup_workspace
+docker compose up -d
+docker compose logs -f backend
 ```
 
-## Đóng góp
+Dockerfile tự build frontend. Compose hiện chỉ có backend, không tạo PostgreSQL hoặc storage. `DATABASE_URL` phải truy cập được từ container; nếu database chạy trên máy host với Docker Desktop, dùng `host.docker.internal` thay cho `localhost`. Nếu dùng Google Drive, cần cung cấp tệp service account vào container và đặt `GDRIVE_KEY_PATH` tương ứng.
 
-Repo này là open source. Đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi mở PR.
+## Env vars
 
-Nội dung trong `docs/guide/` là nguồn của Technical Book và được đồng bộ lên bản
-online, nên mọi thay đổi ở đó cần review của
-[@AI20K-Build-Phase/book-maintainers](https://github.com/orgs/AI20K-Build-Phase/teams/book-maintainers)
-— xem [.github/CODEOWNERS](.github/CODEOWNERS).
+Cấu hình trong `.env` ở thư mục gốc. Không commit `.env`, API key hoặc tệp service account. Các giá trị dưới đây là ví dụ, cần thay bằng cấu hình của bạn.
 
-Báo lỗ hổng bảo mật theo [SECURITY.md](SECURITY.md), đừng mở public issue.
+### Cấu hình tối thiểu cho luồng AI và lưu file bằng Supabase
 
-## License
+```dotenv
+AI_MODE=live
+AI_PROVIDER=openai
+OPENAI_API_KEY=your-openai-api-key
+MODEL_NAME=gpt-4o-mini
+EMBEDDING_MODEL=text-embedding-3-small
 
-[MIT](LICENSE) — dùng tự do cho mục đích giáo dục.
+# Hoặc là nếu bạn dùng model gemini
+AI_PROVIDER=google
+GOOGLE_API_KEY=
+MODEL_NAME=gemini-2.5-flash
+EMBEDDING_MODEL=models/gemini-embedding-001
+
+DATABASE_URL=postgresql://user:password@localhost:5432/recruit_studio
+DATABASE_SCHEMA=recruit_studio
+
+STORAGE_PROVIDER=supabase
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your-backend-secret-key
+SUPABASE_BUCKET=recruit-documents
+
+APP_ENV=development
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+LANGCHAIN_TRACING_V2=false
+```
+
+### Các biến chính
+
+| Biến | Mặc định / ví dụ | Ý nghĩa |
+|---|---|---|
+| `DATABASE_URL` | Không có mặc định hợp lệ | Kết nối PostgreSQL, cần cho đăng nhập và dữ liệu nghiệp vụ |
+| `DATABASE_SCHEMA` | `recruit_studio` | Schema workspace |
+| `AI_MODE` | `live` | Chỉ hỗ trợ provider thật |
+| `AI_PROVIDER` | `openai` | `openai` hoặc `google` |
+| `OPENAI_API_KEY` | Trống | Key khi dùng OpenAI |
+| `GOOGLE_API_KEY` | Trống | Key khi dùng Google; đặt model/embedding tương ứng với provider |
+| `MODEL_NAME` | `gpt-4o-mini` | Model dùng cho LLM |
+| `EMBEDDING_MODEL` | `text-embedding-3-small` | Model embedding |
+| `LLM_TEMPERATURE` | `0.7` | Temperature của LLM |
+| `LLM_THINKING_LEVEL` | `low` | Mức thinking khi provider/model hỗ trợ |
+| `LLM_TIMEOUT_SECONDS` | `120` | Thời gian chờ LLM, tính bằng giây |
+| `LLM_MAX_RETRIES` | `2` | Cấu hình số lần retry |
+| `RAG_AGENT_ENABLED` | `false` | Bật luồng RAG agent |
+| `STORAGE_PROVIDER` | `auto` | `auto`, `supabase`, `gdrive`; `auto` chọn Supabase khi có `SUPABASE_URL`, còn lại chọn Drive |
+| `SUPABASE_URL` | Trống | URL project lưu file |
+| `SUPABASE_KEY` | Trống | Backend secret key hoặc legacy service-role key |
+| `SUPABASE_BUCKET` | Trống | Bucket lưu tài liệu |
+| `GDRIVE_KEY_PATH` | `service_account.json` | Đường dẫn credentials cho Google Drive |
+| `GDRIVE_FOLDER_ID` | Trống | Folder Drive cho lưu tài liệu; cần chia sẻ quyền với service account |
+| `APP_ENV` | `development` | `development`, `production` hoặc `test` |
+| `APP_HOST`, `APP_PORT` | `0.0.0.0`, `8000` | Settings ứng dụng; lệnh Uvicorn và mapping cổng Compose ở trên đặt host/port riêng |
+| `CORS_ORIGINS` | Xem `.env.example` | Các origin được phép, phân cách bằng dấu phẩy |
+| `LOG_LEVEL` | `INFO` | Mức log ứng dụng |
+
+### Tracing và log AI20K (tùy chọn)
+
+| Biến | Ý nghĩa |
+|---|---|
+| `LANGCHAIN_TRACING_V2` | Bật/tắt tracing LangSmith; đặt `false` nếu chưa cấu hình |
+| `LANGCHAIN_API_KEY` | API key LangSmith |
+| `LANGCHAIN_PROJECT` | Tên project tracing |
+| `AI_LOG_SERVER` | Endpoint nhận log của khóa học, có sẵn trong `.env.example` |
+| `AI_LOG_API_KEY` | Key cá nhân từ dashboard Phoenix |
+| `AI_LOG_DIR` | Thư mục log, mặc định `.ai-log` |
+
+Nếu cần ghi log cho khóa học, cài hook một lần sau khi clone:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_hooks.ps1
+```
+
+Linux/macOS/Git Bash: `bash scripts/setup_hooks.sh`. Hook ghi log sử dụng AI và gửi log ở bước pre-push. Hướng dẫn gốc của khóa học nằm trong [Technical Guidebook](docs/guide/).
+
+## Sample queries
+
+Các ví dụ dưới đây dùng **PowerShell**, gọi backend local. Thực hiện đăng nhập trước các API nghiệp vụ; dùng tài khoản HR Manager đã tạo hoặc Recruiter đang hoạt động và có quyền truy cập dữ liệu.
+
+### 1. Kiểm tra ứng dụng và đăng nhập
+
+```powershell
+$baseUrl = 'http://127.0.0.1:8000'
+Invoke-RestMethod "$baseUrl/health"
+
+$credential = Get-Credential -Message 'Nhập email và mật khẩu Recruit Studio'
+$loginBody = @{
+    email = $credential.UserName
+    password = $credential.GetNetworkCredential().Password
+} | ConvertTo-Json
+$session = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/v1/auth/login" -ContentType 'application/json' -Body $loginBody
+$headers = @{ Authorization = "Bearer $($session.token)" }
+Invoke-RestMethod "$baseUrl/api/v1/auth/me" -Headers $headers
+```
+
+`/health` trả thông tin cấu hình; `status=ok` không xác nhận database, storage hay API key đã kết nối thành công. Login trả `token` để gửi trong header `Authorization: Bearer ...`. Với Swagger, chọn **Authorize** và nhập token này.
+
+### 2. Tạo JD và xem danh sách công việc
+
+```powershell
+$jobBody = @{
+    title = 'Python Backend Developer'
+    department = 'Engineering'
+    body = 'Build backend APIs with Python, FastAPI and PostgreSQL. Require Python and SQL; Docker is preferred.'
+    status = 'OPEN'
+} | ConvertTo-Json
+$job = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/v1/jobs" -Headers $headers -ContentType 'application/json' -Body $jobBody
+$jobId = $job.id
+Invoke-RestMethod "$baseUrl/api/v1/jobs" -Headers $headers
+```
+
+Lệnh POST tạo dữ liệu thật. Giữ `$jobId` cho các truy vấn tiếp theo.
+
+### 3. Tìm ứng viên và xem thống kê theo JD
+
+```powershell
+Invoke-RestMethod "$baseUrl/api/v1/jobs/$jobId/candidates?status=SHORTLIST&search=Nguyen" -Headers $headers
+Invoke-RestMethod "$baseUrl/api/v1/analytics/campaign/$jobId" -Headers $headers
+```
+
+`search` là chuỗi tìm kiếm, `status=SHORTLIST` lọc ứng viên được đưa vào danh sách chọn. JD mới chưa có ứng viên sẽ trả danh sách rỗng. Có thể bỏ query parameters để xem tất cả ứng viên được phép truy cập của JD.
+
+### 4. Phân tích CV–JD từ dữ liệu có cấu trúc
+
+```powershell
+$matchBody = @{
+    cv = @{
+        personal_info = @{ full_name = 'Nguyen Van A' }
+        skills = @(@{ name = 'Python' }, @{ name = 'SQL' })
+    }
+    jd = @{
+        job_title = 'Python Backend Developer'
+        required_skills = @(@{ name = 'Python' }, @{ name = 'SQL' })
+        preferred_skills = @(@{ name = 'Docker' })
+    }
+    use_embeddings = $false
+    enhance_with_llm = $false
+} | ConvertTo-Json -Depth 10
+$result = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/v1/matching/analyze" -Headers $headers -ContentType 'application/json' -Body $matchBody
+$result | ConvertTo-Json -Depth 10
+```
+
+Kết quả gồm `fit_score`, `match_tier`, `required_skills_coverage`, `skill_assessments`, `strengths`, `gaps` và `explanation`. Ví dụ dùng scoring trực tiếp trên dữ liệu đầu vào, không gọi LLM/embedding và không lưu một screening run. Đặt `use_embeddings` hoặc `enhance_with_llm` thành `$true` để bật xử lý AI tương ứng; cần key hợp lệ.
+
+### 5. Các API cho luồng upload và screening
+
+Thử multipart upload trong Swagger UI và lấy ID từ response của từng bước:
+
+| Bước | Request | Đầu vào |
+|---|---|---|
+| Gợi ý tiêu chí JD | `POST /api/v1/jobs/{job_id}/analyze` | ID của JD đã tạo |
+| Xác nhận tiêu chí | `POST /api/v1/jobs/{job_id}/criteria` | JSON tiêu chí HR đã kiểm tra |
+| Upload CV | `POST /api/v1/resumes/upload` | Multipart: `candidate_name`, `candidate_email`, `job_id`, `file` |
+| Xử lý CV | `POST /api/v1/resumes/{resume_id}/process` | `resume_id` trả về từ upload |
+| Chạy screening | `POST /api/v1/applications/{application_id}/screening` | `application_id`; header `Idempotency-Key` là UUID |
+| Xem kết quả | `GET /api/v1/applications/{application_id}/screening` | `application_id` đã chấm |
+
+CV cần xử lý thành công trước khi screening. Dùng lại `Idempotency-Key` khi retry cùng một lần chấm; tạo UUID mới khi muốn chấm lại. Xem payload chi tiết trong [API reference](docs/api/README.md) hoặc Swagger của backend đang chạy.
+
+## Cấu trúc dự án
+
+```text
+frontend/           React + Vite
+src/main.py         FastAPI entry point, frontend và health endpoint
+src/api/routes/     API tuyển dụng, tài liệu và tài khoản
+src/core/           Cấu hình database, xác thực và phân quyền
+src/services/       Parsing, matching, storage, screening và analytics
+src/models/         Pydantic request/response và dữ liệu CV/JD
+src/agents/         LangGraph agent
+migrations/         PostgreSQL migrations
+scripts/            Setup workspace, migration, evaluation và logging
+tests/              Tests API, services, database và agent
+docs/               Hướng dẫn kỹ thuật và API
+```
+
+## Kiểm tra và tài liệu
+
+```bash
+python -m ruff check src tests
+python -m pytest -q -p no:cacheprovider
+```
+
+Các bài kiểm tra database cần `TEST_DATABASE_URL` trỏ đến PostgreSQL/pgvector riêng. Xem cách khởi chạy database test bằng `compose.test.yml` trong [backend quickstart](docs/backend-frontend-quickstart.md); không dùng database ứng dụng làm database test.
+
+- [Tài khoản và phân quyền](docs/accounts.md)
+- [Database, ERD và migration](docs/database.md)
+- [Supabase Storage và PostgreSQL](docs/supabase-storage.md)
+- [API reference và Postman](docs/api/README.md)
+- [Hướng dẫn đóng góp](CONTRIBUTING.md)
+- [Giấy phép MIT](LICENSE)

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from inspect import isawaitable
+from time import perf_counter
 from typing import Any
 
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchMethod
@@ -12,6 +14,8 @@ async def run_match_analysis(
     request: MatchAnalysisRequest,
     embedding_matcher: Any | None = None,
     llm_analyzer: Any | None = None,
+    retrieved_passages: list | None = None,
+    timings: dict[str, float] | None = None,
 ) -> MatchAnalysisResponse:
     """Orchestrate deterministic scoring with opt-in embedding/LLM enhancement."""
     result = analyze_match(
@@ -30,11 +34,14 @@ async def run_match_analysis(
         candidate_skills = _candidate_skill_names(request)
         if requirements and candidate_skills:
             matcher = embedding_matcher or EmbeddingSkillMatcher()
+            stage_started = perf_counter()
             semantic_overrides = await matcher.best_matches(
                 requirements,
                 candidate_skills,
                 request.semantic_threshold,
             )
+            if timings is not None:
+                timings["skill_embeddings"] = round(perf_counter() - stage_started, 3)
             if semantic_overrides:
                 result = analyze_match(
                     request.cv,
@@ -44,8 +51,19 @@ async def run_match_analysis(
                     semantic_overrides=semantic_overrides,
                 )
     if request.enhance_with_llm:
+        if isawaitable(retrieved_passages):
+            retrieved_passages = await retrieved_passages
         analyzer = llm_analyzer or LLMMatchAnalyzer()
-        result = await analyzer.enhance(result, request.cv, request.jd, request.weights)
+        stage_started = perf_counter()
+        if retrieved_passages is None:
+            result = await analyzer.enhance(result, request.cv, request.jd, request.weights)
+        else:
+            result = await analyzer.enhance(
+                result, request.cv, request.jd, request.weights,
+                retrieved_passages=retrieved_passages,
+            )
+        if timings is not None:
+            timings["llm_explanation"] = round(perf_counter() - stage_started, 3)
     elif request.jd.behavioral_requirements:
         from src.services.matching_service import apply_behavioral_assessments
 

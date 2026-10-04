@@ -2,6 +2,10 @@
 """
 Shared AI hook logger — works with Claude Code, Gemini CLI, Codex, Cursor, Copilot.
 Reads JSON from stdin, normalizes to common format, appends to .ai-log/session.jsonl
+
+Pass --submit to immediately send the newly written entry to the configured
+AI_LOG_SERVER. Submission failures are non-blocking and leave the log queued
+locally for the next hook invocation or git push.
 """
 import json
 import os
@@ -180,8 +184,25 @@ def main():
     with open(log_file, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
-    # Output valid JSON (required by some tools like Gemini)
-    print(json.dumps({"status": "logged"}))
+    if "--submit" in sys.argv[1:]:
+        submit_script = Path(__file__).with_name("submit_log.py")
+        try:
+            subprocess.run(
+                [sys.executable, str(submit_script)],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=15,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            # submit_log.py preserves pending entries on network/server errors.
+            # A launcher failure must not block the Codex turn either.
+            pass
+
+    # Codex Stop/UserPromptSubmit hooks require a supported JSON object.
+    # An empty object means "success, no lifecycle decision" and is also
+    # accepted by the other supported hook runners.
+    print("{}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from src.api.routes.resumes import validate_document
 from src.core.auth import get_authenticated_user, get_hr
@@ -14,13 +16,15 @@ from src.models.schemas import (
     WeightsConfig,
 )
 from src.services import job_service
+from src.services.ai_provider import AIProviderConfigurationError
 from src.services.competency_rubric import LEVEL_RUBRIC
 from src.services.document_processing import extract_text
+from src.services.document_processing_pipeline import embed_confirmed_jd_document
 from src.services.document_upload import upload_with_record
 from src.services.jd_parser import JDParsingError
-from src.services.ai_provider import AIProviderConfigurationError
 
 router = APIRouter(prefix="/jobs", tags=["Jobs & JDs"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/level-rubric")
@@ -113,8 +117,19 @@ async def analyze_saved_job(job_id: UUID, conn=Depends(get_db, scope="function")
 
 
 @router.post("/{job_id}/criteria")
-def confirm_job_criteria(job_id: UUID, payload: ConfirmedCriteria, conn=Depends(get_db, scope="function")):
-    return job_service.confirm_criteria(job_id, payload, conn)
+async def confirm_job_criteria(job_id: UUID, payload: ConfirmedCriteria, conn=Depends(get_db, scope="function")):
+    result = await run_in_threadpool(job_service.confirm_criteria, job_id, payload, conn)
+    # Make the confirmed snapshot visible before the provider call. A failed
+    # embedding must not turn a successful confirmation into an ambiguous retry.
+    await run_in_threadpool(conn.commit)
+    try:
+        ready = await embed_confirmed_jd_document(conn, result["jd_id"])
+        result["embedding_status"] = "ready" if ready else "pending"
+    except Exception:
+        conn.rollback()
+        logger.exception("Could not precompute confirmed JD embedding job=%s", job_id)
+        result["embedding_status"] = "pending"
+    return result
 
 
 @router.get("/{job_id}/criteria")

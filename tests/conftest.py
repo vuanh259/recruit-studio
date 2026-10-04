@@ -58,6 +58,7 @@ def api(pg_db, monkeypatch):
 
     from fastapi.testclient import TestClient
 
+    from src.api.routes import jobs as jobs_route
     from src.core.database import get_db
     from src.services.storage_service import storage_service as drive_service
 
@@ -66,6 +67,9 @@ def api(pg_db, monkeypatch):
         cur.execute("INSERT INTO users(id,auth_subject,role) VALUES (%s,'test-hr','RECRUITER')", (actor,))
     files = {}
     monkeypatch.setattr(drive_service, "generate_file_id", lambda: str(uuid4()))
+    async def prepared_jd(_conn, _jd_id):
+        return True
+    monkeypatch.setattr(jobs_route, "embed_confirmed_jd_document", prepared_jd)
 
     def upload(content, name, mime, file_id):
         files[file_id] = content

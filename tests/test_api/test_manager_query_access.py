@@ -5,6 +5,12 @@ from starlette.requests import Request
 from src.core.access import authorize_resource
 
 
+def test_hr_manager_has_full_recruitment_access():
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/jobs", "headers": []})
+    user = {"id": "hr-manager", "role": "HR_MANAGER"}
+    assert authorize_resource(request, user, None) == user
+
+
 @pytest.mark.parametrize("path,allowed", [
     ("/api/v1/documents/search", True),
     ("/api/v1/documents/answer", True),
