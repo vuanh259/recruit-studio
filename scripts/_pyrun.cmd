@@ -4,21 +4,21 @@ REM Tries py -3 -> python -> python3 in order, runs the given script with all ar
 REM Exits 0 silently if no Python is found - hooks must never block the AI tool.
 
 where py >nul 2>nul
-if %ERRORLEVEL%==0 (
+if not errorlevel 1 (
   py -3 %*
-  exit /b %ERRORLEVEL%
+  exit /b
 )
 
 where python >nul 2>nul
-if %ERRORLEVEL%==0 (
+if not errorlevel 1 (
   python %*
-  exit /b %ERRORLEVEL%
+  exit /b
 )
 
 where python3 >nul 2>nul
-if %ERRORLEVEL%==0 (
+if not errorlevel 1 (
   python3 %*
-  exit /b %ERRORLEVEL%
+  exit /b
 )
 
 exit /b 0

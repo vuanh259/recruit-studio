@@ -4,6 +4,14 @@ from typing import Any
 
 from fastapi import HTTPException
 from psycopg2.extras import RealDictCursor
+from src.core.config import settings
+
+
+def set_transaction_workspace(cur):
+    # Poolers may assign a different backend after commit. Set the schema in
+    # every new transaction and never fall back to another application's public.
+    schema = settings.DATABASE_SCHEMA.replace('"', '""')
+    cur.execute(f'SET LOCAL search_path TO "{schema}", pg_catalog')
 
 
 @contextmanager
@@ -11,6 +19,7 @@ def transaction(conn) -> Iterator[Any]:
     """Run one short transaction without taking ownership of the connection."""
     try:
         with conn.cursor() as cur:
+            set_transaction_workspace(cur)
             yield cur
         conn.commit()
     except BaseException:

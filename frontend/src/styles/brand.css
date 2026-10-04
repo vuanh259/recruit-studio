@@ -1,0 +1,10 @@
+.brand{position:relative;display:inline-block;width:174px;height:36px;overflow:hidden;flex-shrink:0;color:transparent;font-size:0;line-height:0}
+.brand-logo{position:absolute;top:50%;left:0;display:block;width:100%;height:auto;transform:translateY(-50%)}
+.brand-logo-dark{display:none}
+.brand.on-dark .brand-logo-light,:where([data-theme="dark"],.theme-dark,.dark) .brand-logo-light{display:none}
+.brand.on-dark .brand-logo-dark,:where([data-theme="dark"],.theme-dark,.dark) .brand-logo-dark{display:block}
+.sidebar-brand .brand{width:174px;height:36px}
+.landing-nav .brand{width:160px;height:34px}
+.landing-footer .brand{width:150px;height:32px}
+.auth-story .brand{width:190px;height:42px}
+@media(max-width:700px){.landing-nav .brand{width:150px;height:32px}.auth-story .brand{width:160px;height:35px}}

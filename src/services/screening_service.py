@@ -62,11 +62,11 @@ def screening_is_stale(run, conn):
         settings = get_settings()
         from src.services.matching_service import SCORING_VERSION
 
+        confirmed_jd = jd[0]["parser_version"] == "hr-confirmed-v1" and jd[0]["model"] == "human"
         return (
             run["scoring_version"] != SCORING_VERSION
-            or
-            jd[0]["parser_version"] != PARSER_VERSION
-            or jd[0]["model"] != settings.active_model_name
+            or (not confirmed_jd and jd[0]["parser_version"] != PARSER_VERSION)
+            or (not confirmed_jd and jd[0]["model"] != settings.active_model_name)
             or cv[0]["parser_version"] != PARSER_VERSION
             or cv[0]["model"] != settings.active_model_name
         )

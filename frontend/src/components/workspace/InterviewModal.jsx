@@ -7,15 +7,26 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { api } from '../../services/api.js';
 import Select from '../ui/Select.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { interviewReasonChoice, interviewReasonNote, interviewScoreReasons } from '../../data/interviewScoreReasons.js';
 
 function QuestionEditor({ question, onSave, onVariant, busy, locked, readOnly = false }) {
   const [score, setScore] = useState(question.score != null ? String(question.score) : '');
   const [notes, setNotes] = useState(question.notes || '');
+  const [reasonChoice, setReasonChoice] = useState(() => interviewReasonChoice(question.notes));
 
   useEffect(() => {
     setScore(question.score != null ? String(question.score) : '');
     setNotes(question.notes || '');
+    setReasonChoice(interviewReasonChoice(question.notes));
   }, [question.score, question.notes]);
+
+  function chooseReason(value) {
+    const previousPreset = interviewReasonNote(reasonChoice);
+    const nextPreset = interviewReasonNote(value);
+    setReasonChoice(value);
+    if (nextPreset) setNotes(nextPreset);
+    else if (previousPreset === notes) setNotes('');
+  }
 
   const isSaved = question.score != null;
 
@@ -53,9 +64,10 @@ function QuestionEditor({ question, onSave, onVariant, busy, locked, readOnly = 
           <label className="field">Điểm đánh giá
             <Select value={score} onChange={setScore} ariaLabel="Điểm phỏng vấn" options={[{ value: '', label: 'Chưa chấm' }, ...[1, 2, 3, 4, 5].map(value => ({ value: String(value), label: `${value} / 5` }))]} />
           </label>
-          <label className="field">Lý do / Bằng chứng đánh giá
-            <input value={notes} onChange={event => setNotes(event.target.value)} placeholder="Nhập bằng chứng hoặc lý do chấm điểm từ câu trả lời…" />
-          </label>
+          <div className="field interview-reason-field"><span>Lý do / Bằng chứng đánh giá</span>
+            <Select value={reasonChoice} onChange={chooseReason} ariaLabel="Chọn lý do đánh giá" options={interviewScoreReasons} />
+            {reasonChoice === 'custom' && <textarea value={notes} onChange={event => setNotes(event.target.value)} placeholder="Nhập bằng chứng hoặc lý do chấm điểm từ câu trả lời…" rows={3} />}
+          </div>
           <Button type="submit" variant="dark" busy={busy} disabled={locked || !score}>{isSaved ? 'Cập nhật điểm' : 'Lưu điểm'}</Button>
         </div>
       </form>

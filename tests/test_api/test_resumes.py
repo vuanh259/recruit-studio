@@ -90,6 +90,30 @@ def test_preflight_accepts_cv_docx_and_rejects_jd_docx():
     assert error.value.status_code == 422
 
 
+def test_preflight_accepts_docx_cv_containing_jd_vocabulary():
+    cv = Document()
+    for line in [
+        "CURRICULUM VITAE",
+        "Nguyen Minh Anh | Email: anh@example.vn",
+        "PROFILE",
+        "Backend engineer experienced in recruitment systems.",
+        "WORK EXPERIENCE",
+        "Responsibilities: designed APIs and reviewed product requirements.",
+        "Delivered an employee benefits module for the HR team.",
+        "EDUCATION",
+        "Bachelor of Computer Science",
+        "TECHNICAL SKILLS",
+        "Python, FastAPI, PostgreSQL and Docker",
+    ]:
+        cv.add_paragraph(line)
+    stream = io.BytesIO()
+    cv.save(stream)
+
+    uploaded = document(stream.getvalue(), "candidate.docx", resumes.DOCX_MIME)
+
+    assert resumes.preflight_cv(uploaded)["valid"] is True
+
+
 @pytest.fixture
 def upload_context(monkeypatch):
     conn = MagicMock()

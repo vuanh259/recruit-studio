@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import math
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
+import psycopg2
 from langchain_core.messages import HumanMessage, SystemMessage
 from psycopg2.extras import Json
 
 from src.config import get_settings
+from src.core.config import settings as database_settings
 from src.models.classification import DocumentCategory, DocumentClassification
 from src.models.cv import StructuredCV
 from src.models.jd import StructuredJD
@@ -185,14 +188,55 @@ async def process_resume_document(
     embedding_client: Any | None = None,
     force: bool = False,
 ) -> DocumentProcessingResponse:
+    # A dedicated lock transaction survives parsing/persistence commits, even
+    # behind a transaction pooler. Worker exit releases it, unlike a status flag.
+    # Once acquired, a stale flag is safe to recover even without force=True.
+    with _resume_processing_lock(conn, str(resume_id)):
+        return await _process_resume_document_locked(
+            conn, resume_id, content, parser=parser, embed=embed,
+            embedding_client=embedding_client, force=True,
+        )
+
+
+@contextmanager
+def _resume_processing_lock(conn, resume_id: str):
+    key = f"cv-processing:{resume_id}"
+    # Never use session advisory locks on a transaction-pooled connection.
+    # Keep this separate transaction open while the document connection commits.
+    lock_conn = psycopg2.connect(database_settings.DATABASE_URL, connect_timeout=15)
+    try:
+        with lock_conn.cursor() as cur:
+            cur.execute("SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))", (key,))
+            if not cur.fetchone()[0]:
+                raise DocumentProcessingError(
+                    "PROCESSING_IN_PROGRESS", "CV đang được xử lý.", status_code=409,
+                )
+        yield
+    finally:
+        rollback_quietly(lock_conn)
+        lock_conn.close()
+
+
+async def _process_resume_document_locked(
+    conn,
+    resume_id: UUID | str,
+    content: bytes,
+    *,
+    parser: CVParser | None = None,
+    embed: bool = False,
+    embedding_client: Any | None = None,
+    force: bool = False,
+) -> DocumentProcessingResponse:
     source_id = str(resume_id)
     filename = _begin_resume_processing(conn, source_id, force=force)
     try:
         prepared = await prepare_cv_document(content, filename, parser=parser)
         vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed else None
         structured_id, revision, embedded = _persist_cv(conn, source_id, prepared, vectors)
-    except Exception as exc:
+    except BaseException as exc:
         _record_failure(conn, ProcessingSourceType.CV, source_id, exc)
+        if not isinstance(exc, Exception):
+            raise
         if isinstance(exc, DocumentProcessingError):
             raise
         raise _as_processing_error(exc) from exc

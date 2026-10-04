@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from contextlib import contextmanager
 
 from fastapi import HTTPException
 from psycopg2 import Error, OperationalError, sql
@@ -27,22 +28,29 @@ def select_workspace(conn, schema=None, *, require_ready=True):
                 raise WorkspaceNotReadyError("Workspace chưa cập nhật tài khoản. Chạy python -m scripts.migrate trước.")
 
 
-def get_db() -> Generator:
+@contextmanager
+def workspace_connection():
+    """Open an isolated workspace connection for background or batch work."""
     import psycopg2
 
-    if not settings.DATABASE_URL:
-        raise HTTPException(503, "DATABASE_URL is not configured")
-    try:
-        conn = psycopg2.connect(settings.DATABASE_URL, connect_timeout=15)
-    except OperationalError as exc:
-        raise HTTPException(503, "Database is unavailable") from exc
+    conn = psycopg2.connect(settings.DATABASE_URL, connect_timeout=15)
     try:
         with conn:
             select_workspace(conn)
             yield conn
+    finally:
+        conn.close()
+
+
+def get_db() -> Generator:
+    if not settings.DATABASE_URL:
+        raise HTTPException(503, "DATABASE_URL is not configured")
+    try:
+        with workspace_connection() as conn:
+            yield conn
+    except OperationalError as exc:
+        raise HTTPException(503, "Database is unavailable") from exc
     except WorkspaceNotReadyError as exc:
         raise HTTPException(503, str(exc)) from exc
     except Error as exc:
         raise HTTPException(503, "Database operation failed; check migrations and server logs") from exc
-    finally:
-        conn.close()

@@ -18,8 +18,27 @@ from src.services.matching_persistence import (
     run_and_persist_application_match_ai,
 )
 from src.services.storage_service import storage_service
+from src.services.db_utils import set_transaction_workspace
 
 logger = logging.getLogger(__name__)
+
+
+async def prepare_job_jd(conn, job_id: UUID, *, embed: bool) -> str:
+    """Prepare the current JD once before a bounded application batch."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT d.id FROM jobs j JOIN LATERAL ("
+            "SELECT id FROM jds WHERE job_id=j.id ORDER BY version DESC LIMIT 1"
+            ") d ON true WHERE j.id=%s AND j.deleted_at IS NULL AND j.status='OPEN'",
+            (str(job_id),),
+        )
+        row = cur.fetchone()
+    if row is None:
+        raise ApplicationNotFoundError("Open job or current JD does not exist")
+    jd_id = row[0]
+    if not _document_ready(conn, "jd", jd_id, require_embedding=embed):
+        await process_jd_document(conn, jd_id, embed=embed, force=False)
+    return str(jd_id)
 
 
 async def run_application_pipeline(
@@ -89,6 +108,8 @@ async def run_application_pipeline(
 
     timings["jd_processing"] = round(perf_counter() - stage_started, 3)
     stage_started = perf_counter()
+    with conn.cursor() as cur:
+        set_transaction_workspace(cur)
     screening = await run_and_persist_application_match_ai(
         conn,
         application_id,
@@ -111,6 +132,7 @@ def _document_ready(conn, source_type: str, source_id, *, require_embedding: boo
     structured_table = "structured_cv" if source_type == "cv" else "structured_jd"
     chunk_column = "structured_cv_id" if source_type == "cv" else "structured_jd_id"
     with conn.cursor() as cur:
+        set_transaction_workspace(cur)
         cur.execute(
             f"""
             SELECT s.id, s.parser_version, s.model,

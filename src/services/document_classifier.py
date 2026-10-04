@@ -11,6 +11,9 @@ MIN_SCORE_DIFFERENCE = 2
 # Các phrase đặc trưng được gán trọng số cao hơn từ khóa chung như "skills".
 # Có cả tiếng Việt và tiếng Anh để classifier hoạt động trước khi gọi LLM.
 CV_SIGNALS: dict[str, int] = {
+    "curriculum vitae": 5,
+    "resume": 5,
+    "résumé": 5,
     "work experience": 3,
     "professional experience": 3,
     "kinh nghiệm làm việc": 3,
@@ -31,6 +34,32 @@ CV_SIGNALS: dict[str, int] = {
     "career objective": 2,
     "mục tiêu nghề nghiệp": 2,
     "muc tieu nghe nghiep": 2,
+}
+
+CV_SECTION_HEADINGS: dict[str, int] = {
+    "curriculum vitae": 5,
+    "resume": 5,
+    "résumé": 5,
+    "professional summary": 4,
+    "personal profile": 4,
+    "profile": 3,
+    "work experience": 4,
+    "professional experience": 4,
+    "employment history": 4,
+    "kinh nghiệm làm việc": 4,
+    "kinh nghiem lam viec": 4,
+    "education": 3,
+    "học vấn": 3,
+    "hoc van": 3,
+    "technical skills": 3,
+    "kỹ năng": 2,
+    "ky nang": 2,
+    "certifications": 2,
+    "chứng chỉ": 2,
+    "chung chi": 2,
+    "projects": 2,
+    "dự án": 2,
+    "du an": 2,
 }
 
 JD_SIGNALS: dict[str, int] = {
@@ -89,7 +118,10 @@ def classify_document(text: str) -> DocumentClassification:
 
     cv_score, cv_matches = _score_signals(normalized_text, CV_SIGNALS)
     jd_score, jd_matches = _score_signals(normalized_text, JD_SIGNALS)
+    cv_heading_score, cv_heading_matches = _score_headings(text, CV_SECTION_HEADINGS)
     heading_score, heading_matches = _score_jd_headings(text)
+    cv_score += cv_heading_score
+    cv_matches.extend(cv_heading_matches)
     jd_score += heading_score
     jd_matches.extend(heading_matches)
     highest_score = max(cv_score, jd_score)
@@ -144,10 +176,19 @@ def _score_signals(text: str, signals: dict[str, int]) -> tuple[int, list[str]]:
 
 
 def _score_jd_headings(text: str) -> tuple[int, list[str]]:
+    return _score_headings(text, JD_SECTION_HEADINGS)
+
+
+def _score_headings(text: str, signals: dict[str, int]) -> tuple[int, list[str]]:
+    """Score phrases only when they begin a line, optionally after numbering."""
     headings = set()
     for line in text.splitlines():
         heading = re.sub(r"^\s*(?:\d+[.)]|[ivx]+[.)])\s*", "", line.casefold()).strip()
-        for phrase in JD_SECTION_HEADINGS:
+        # A heading is a compact line. Long prose beginning with words such as
+        # "work experience" must not receive structural heading weight.
+        if len(heading) > 100:
+            continue
+        for phrase in signals:
             if heading.startswith(phrase) and (len(heading) == len(phrase) or not heading[len(phrase)].isalpha()):
                 headings.add(phrase)
-    return sum(JD_SECTION_HEADINGS[phrase] for phrase in headings), sorted(headings)
+    return sum(signals[phrase] for phrase in headings), sorted(headings)
