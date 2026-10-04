@@ -1,10 +1,12 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import StreamingResponse
 
 from src.core.database import get_db
 from src.models.matching import (
     ApplicationPipelineRequest,
+    BatchScreeningRequest,
     MatchAnalysisRequest,
     MatchAnalysisResponse,
     MatchWeights,
@@ -13,8 +15,9 @@ from src.models.matching import (
     RankedCandidate,
     RankingRequest,
 )
-from src.services.application_pipeline import run_application_pipeline
 from src.services.ai_provider import AIProviderConfigurationError
+from src.services.application_pipeline import run_application_pipeline
+from src.services.batch_screening import stream_batch_screening
 from src.services.document_processing_pipeline import DocumentProcessingError
 from src.services.llm_match_analyzer import LLMAnalysisError
 from src.services.match_analysis_pipeline import run_match_analysis
@@ -28,6 +31,16 @@ from src.services.matching_service import MatchingInputError, analyze_match, app
 from src.services.semantic_matching import EmbeddingConfigurationError
 
 router = APIRouter(tags=["Matching & AI Analysis"])
+
+
+@router.post("/jobs/{job_id}/screening/batch")
+async def run_job_screening_batch(job_id: UUID, payload: BatchScreeningRequest):
+    """Screen stale/new applications with bounded workers and NDJSON progress."""
+    return StreamingResponse(
+        stream_batch_screening(job_id, payload),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/matching/analyze", response_model=MatchAnalysisResponse)
