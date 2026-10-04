@@ -67,6 +67,7 @@ export default function CandidateLibraryPicker({ job, candidates, onAttached, on
     title={`Chọn CV cho ${job.title}`}
     onClose={onClose}
     wide
+    className="candidate-picker-modal"
     footer={<Button type="button" variant="primary" onClick={onClose}>Hoàn tất</Button>}
   >
     <p className="candidate-picker-intro">Chọn trực tiếp CV đã lưu. Hồ sơ sẽ được thêm vào đợt tuyển hiện tại mà không rời bước 3.</p>
