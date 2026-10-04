@@ -24,7 +24,7 @@ from src.models.processing import (
     RetrievedChunk,
 )
 from src.services.cv_parser import CVParser, CVParsingError
-from src.services.db_utils import rollback_quietly, transaction
+from src.services.db_utils import rollback_quietly, set_transaction_workspace, transaction
 from src.services.document_classifier import classify_document
 from src.services.document_extractor import DocumentExtractionError, extract_document
 from src.services.jd_parser import JDParser, JDParsingError
@@ -198,6 +198,47 @@ async def process_resume_document(
         )
 
 
+async def embed_parsed_cv_document(conn, resume_id: UUID | str, *, embedding_client=None) -> bool:
+    """Embed an existing parsed CV without invoking its LLM parser again."""
+    source_id = str(resume_id)
+    with _resume_processing_lock(conn, source_id):
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, extracted_text, parser_version FROM structured_cv "
+                "WHERE resume_id=%s ORDER BY revision DESC LIMIT 1",
+                (source_id,),
+            )
+            row = cur.fetchone()
+            if row is None or row[2] != PARSER_VERSION:
+                return False
+            structured_id, extracted_text, _ = row
+            cur.execute(
+                "SELECT id, content FROM document_chunks WHERE structured_cv_id=%s ORDER BY chunk_index",
+                (structured_id,),
+            )
+            existing = cur.fetchall()
+
+        chunks = chunk_text(extracted_text) if not existing else []
+        source_chunks = chunks or [TextChunk(i, item[1], 0, 0) for i, item in enumerate(existing)]
+        vectors = await _generate_embeddings(source_chunks, embedding_client)
+        with transaction(conn) as cur:
+            cur.execute("SELECT id FROM structured_cv WHERE id=%s FOR UPDATE", (structured_id,))
+            cur.execute(
+                "SELECT id FROM document_chunks WHERE structured_cv_id=%s ORDER BY chunk_index",
+                (structured_id,),
+            )
+            current_ids = [item[0] for item in cur.fetchall()]
+            if not current_ids:
+                _persist_chunks(cur, ProcessingSourceType.CV, structured_id, chunks, vectors)
+            elif current_ids == [item[0] for item in existing]:
+                _persist_vectors(cur, current_ids, vectors)
+            cur.execute(
+                "UPDATE candidate_resumes SET processing_status='READY', error_code=NULL WHERE id=%s",
+                (source_id,),
+            )
+    return True
+
+
 @contextmanager
 def _resume_processing_lock(conn, resume_id: str):
     key = f"cv-processing:{resume_id}"
@@ -284,6 +325,48 @@ async def process_jd_document(
     )
 
 
+async def embed_confirmed_jd_document(conn, jd_id: UUID | str, *, embedding_client=None) -> bool:
+    """Embed a recruiter-confirmed JD without replacing its approved snapshot."""
+    with conn.cursor() as cur:
+        set_transaction_workspace(cur)
+        cur.execute(
+            "SELECT s.id, d.content, s.parser_version FROM structured_jd s "
+            "JOIN jds d ON d.id=s.jd_id WHERE s.jd_id=%s "
+            "ORDER BY s.revision DESC LIMIT 1",
+            (str(jd_id),),
+        )
+        row = cur.fetchone()
+        if row is None or row[2] != "hr-confirmed-v1":
+            return False
+        structured_id, content, _ = row
+        cur.execute(
+            "SELECT id, content FROM document_chunks WHERE structured_jd_id=%s ORDER BY chunk_index",
+            (structured_id,),
+        )
+        existing = cur.fetchall()
+
+    chunks = chunk_text(content) if not existing else []
+    source_chunks = chunks or [TextChunk(i, item[1], 0, 0) for i, item in enumerate(existing)]
+    vectors = await _generate_embeddings(source_chunks, embedding_client)
+    with transaction(conn) as cur:
+        cur.execute("SELECT id FROM structured_jd WHERE id=%s FOR UPDATE", (structured_id,))
+        cur.execute(
+            "SELECT id FROM document_chunks WHERE structured_jd_id=%s ORDER BY chunk_index",
+            (structured_id,),
+        )
+        current_ids = [item[0] for item in cur.fetchall()]
+        if not current_ids:
+            _persist_chunks(cur, ProcessingSourceType.JD, structured_id, chunks, vectors)
+        elif current_ids == [item[0] for item in existing]:
+            _persist_vectors(cur, current_ids, vectors)
+        # If another request inserted chunks, its transaction also stored their vectors.
+        cur.execute(
+            "UPDATE jds SET processing_status='READY', error_code=NULL WHERE id=%s",
+            (str(jd_id),),
+        )
+    return True
+
+
 async def ingest_knowledge_document(
     conn,
     source_uri: str,
@@ -333,10 +416,53 @@ async def ingest_knowledge_document(
     )
 
 
+async def retrieve_screening_context(
+    conn,
+    structured_cv_id,
+    structured_jd_id,
+    query: str,
+    *,
+    embedding_client=None,
+) -> list[RetrievedChunk]:
+    """Retrieve passages from only the CV and JD being screened."""
+    client = embedding_client or _configured_embeddings()
+    vector = await client.aembed_query(query)
+    _validate_vectors([vector], expected_count=1)
+    vector_literal = _vector_literal(vector)
+    model = get_settings().active_embedding_model
+    found = []
+    with conn.cursor() as cur:
+        set_transaction_workspace(cur)
+        for source_type, column, source_id in (
+            (ProcessingSourceType.CV, "structured_cv_id", structured_cv_id),
+            (ProcessingSourceType.JD, "structured_jd_id", structured_jd_id),
+        ):
+            cur.execute(
+                f"SELECT dc.id::text, dc.content, dc.locator, "
+                f"1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity "
+                f"FROM chunk_embeddings ce "
+                f"JOIN embedding_models em ON em.id=ce.model_id "
+                f"JOIN document_chunks dc ON dc.id=ce.chunk_id "
+                f"WHERE dc.{column}=%s AND em.name=%s AND em.revision=%s "
+                f"AND em.dimensions=%s "
+                f"ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector LIMIT 2",
+                (vector_literal, str(source_id), model, EMBEDDING_REVISION, len(vector), vector_literal),
+            )
+            found.extend(
+                RetrievedChunk(
+                    chunk_id=row[0], source_type=source_type, source_id=str(source_id),
+                    content=row[1], locator=row[2], similarity=round(float(row[3]), 4),
+                )
+                for row in cur.fetchall()
+            )
+    return found
+
+
 async def search_document_knowledge(
     conn,
     request: RAGSearchRequest,
     *,
+    current_user: dict | None = None,
     embedding_client: Any | None = None,
 ) -> RAGSearchResponse:
     client = embedding_client or _configured_embeddings()
@@ -345,11 +471,40 @@ async def search_document_knowledge(
     settings = get_settings()
     vector_literal = _vector_literal(vector)
     source_type = request.source_type.value if request.source_type else None
+    scope_sql = ""
+    scope_params: tuple = ()
+    if current_user and current_user["role"] in {"RECRUITER", "HIRING_MANAGER"}:
+        user_id = str(current_user["id"])
+        if current_user["role"] == "RECRUITER":
+            cv_access = "j.recruiter_id=%s"
+            jd_access = "j.recruiter_id=%s"
+        else:
+            cv_access = "a.forwarded_to_user_id=%s"
+            jd_access = "a.forwarded_to_user_id=%s"
+        scope_sql = f"""
+              AND (dc.knowledge_id IS NOT NULL
+                   OR EXISTS (
+                       SELECT 1 FROM structured_cv sc
+                       JOIN job_applications a ON a.resume_id=sc.resume_id
+                       JOIN jobs j ON j.id=a.job_id
+                       WHERE sc.id=dc.structured_cv_id AND {cv_access}
+                   )
+                   OR EXISTS (
+                       SELECT 1 FROM structured_jd sj
+                       JOIN jds d ON d.id=sj.jd_id
+                       JOIN jobs j ON j.id=d.job_id
+                       JOIN job_applications a ON a.job_id=j.id
+                       WHERE sj.id=dc.structured_jd_id AND {jd_access}
+                   ))
+        """
+        scope_params = (user_id, user_id)
+    elif current_user and current_user["role"] not in {"ADMIN", "HR_MANAGER"}:
+        raise DocumentProcessingError("RAG_FORBIDDEN", "Không có quyền truy xuất tài liệu.", status_code=403)
 
     try:
         with conn.cursor() as cur:
             cur.execute(
-                """
+                f"""
             SELECT dc.id::text,
                    CASE WHEN dc.structured_cv_id IS NOT NULL THEN 'cv'
                         WHEN dc.structured_jd_id IS NOT NULL THEN 'jd'
@@ -368,6 +523,7 @@ async def search_document_knowledge(
                     OR (%s::text = 'jd' AND dc.structured_jd_id IS NOT NULL)
                     OR (%s::text = 'knowledge' AND dc.knowledge_id IS NOT NULL)
               )
+              {scope_sql}
               AND 1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) >= %s
             ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector, dc.id
             LIMIT %s
@@ -381,6 +537,7 @@ async def search_document_knowledge(
                     source_type,
                     source_type,
                     source_type,
+                    *scope_params,
                     vector_literal,
                     request.minimum_similarity,
                     vector_literal,
@@ -417,14 +574,14 @@ async def answer_document_question(
     conn,
     request: RAGSearchRequest,
     *,
+    current_user: dict | None = None,
     embedding_client: Any | None = None,
     llm: Any | None = None,
 ) -> RAGAnswerResponse:
-    retrieval = await search_document_knowledge(
-        conn,
-        request,
-        embedding_client=embedding_client,
-    )
+    search_options = {"embedding_client": embedding_client}
+    if current_user is not None:
+        search_options["current_user"] = current_user
+    retrieval = await search_document_knowledge(conn, request, **search_options)
     if not retrieval.results:
         return RAGAnswerResponse(
             query=request.query,
@@ -621,6 +778,10 @@ def _persist_chunks(cur, source_type, source_id, chunks, vectors) -> int:
 
     if vectors is None:
         return 0
+    return _persist_vectors(cur, chunk_ids, vectors)
+
+
+def _persist_vectors(cur, chunk_ids, vectors) -> int:
     model_name, dimensions, values = vectors
     cur.execute(
         """
@@ -640,6 +801,7 @@ def _persist_chunks(cur, source_type, source_id, chunks, vectors) -> int:
             """
             INSERT INTO chunk_embeddings (chunk_id, model_id, dimensions, embedding)
             VALUES (%s, %s, %s, %s::public.vector)
+            ON CONFLICT (chunk_id, model_id) DO NOTHING
             """,
             (chunk_id, model_id, dimensions, _vector_literal(vector)),
         )

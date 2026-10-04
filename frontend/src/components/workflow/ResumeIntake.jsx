@@ -4,7 +4,7 @@ import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { Button, Alert, Badge } from '../ui/Primitives.jsx';
 import { validateFile } from '../../utils/format.js';
 import { readDrafts, writeDrafts, screeningKey, clearScreeningKey } from '../../services/drafts.js';
-import { api } from '../../services/api.js';
+import { api, screeningOptions } from '../../services/api.js';
 import CandidateLibraryPicker from './CandidateLibraryPicker.jsx';
 
 export default function ResumeIntake({ confirmed, onComplete }) {
@@ -127,7 +127,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
     }
     setPhase('screening');
     for (const { entry, uploaded } of uploadedRows) {
-      try { mark(entry.id, { status: 'screening' }); await screen({ application_id: uploaded.application_id }, screeningKey(job, uploaded.application_id)); clearScreeningKey(uploaded.application_id); mark(entry.id, { status: 'done' }); completed++; }
+      try { mark(entry.id, { status: 'screening' }); await screen({ application_id: uploaded.application_id }, screeningKey(job, uploaded.application_id, screeningOptions)); clearScreeningKey(uploaded.application_id); mark(entry.id, { status: 'done' }); completed++; }
       catch (err) { failures.push(`${entry.label}: ${err.message}`); mark(entry.id, { status: 'error', error: err.message }); }
     }
     try { await writeDrafts(job.id, batchEntries); } catch { setError('Không thể lưu trạng thái lượt CV trong trình duyệt.'); }

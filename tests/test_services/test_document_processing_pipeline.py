@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from io import BytesIO
+from contextlib import nullcontext
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -347,3 +348,104 @@ async def test_rag_search_sql_scopes_cv_and_jd_chunks_to_user(role, scope_fragme
     assert "sc.id=dc.structured_cv_id" in statement
     assert "sj.id=dc.structured_jd_id" in statement
     assert params.count(user_id) == 2
+
+
+@pytest.mark.asyncio
+async def test_screening_rag_retrieves_only_current_cv_and_jd():
+    from unittest.mock import MagicMock
+
+    class FakeEmbeddings:
+        async def aembed_query(self, query):
+            assert "Python" in query
+            return [0.1, 0.2, 0.3]
+
+    conn = MagicMock()
+    cur = conn.cursor.return_value.__enter__.return_value
+    cur.fetchall.side_effect = [
+        [("cv-chunk", "Built Python APIs", {}, 0.91)],
+        [("jd-chunk", "Requires Python", {}, 0.89)],
+    ]
+    passages = await document_processing_pipeline.retrieve_screening_context(
+        conn, "cv-snapshot", "jd-snapshot", "Python engineer",
+        embedding_client=FakeEmbeddings(),
+    )
+
+    statements = [call.args for call in cur.execute.call_args_list if "FROM chunk_embeddings" in call.args[0]]
+    assert len(statements) == 2
+    assert "dc.structured_cv_id=%s" in statements[0][0]
+    assert "dc.structured_jd_id=%s" in statements[1][0]
+    assert statements[0][1][1] == "cv-snapshot"
+    assert statements[1][1][1] == "jd-snapshot"
+    assert [item.content for item in passages] == ["Built Python APIs", "Requires Python"]
+
+
+@pytest.mark.asyncio
+async def test_confirmed_jd_embedding_preserves_structured_snapshot(monkeypatch):
+    class ConfirmedCursor(FakeCursor):
+        def execute(self, statement, params=None):
+            super().execute(statement, params)
+            if "SELECT s.id, d.content, s.parser_version" in statement:
+                self._row = ("confirmed-id", JD_TEXT, "hr-confirmed-v1")
+            elif "SELECT id FROM structured_jd WHERE id=" in statement:
+                self._row = ("confirmed-id",)
+
+    class ConfirmedConnection(FakeConnection):
+        def __init__(self):
+            super().__init__()
+            self.cursor_instance = ConfirmedCursor()
+
+    class Embeddings:
+        async def aembed_documents(self, texts):
+            assert texts == [JD_TEXT]
+            return [[0.1, 0.2, 0.3]]
+
+    persisted = []
+    monkeypatch.setattr(
+        document_processing_pipeline, "_persist_chunks",
+        lambda _cur, source, snapshot, chunks, vectors: persisted.append(
+            (source, snapshot, chunks, vectors)
+        ),
+    )
+    conn = ConfirmedConnection()
+    assert await document_processing_pipeline.embed_confirmed_jd_document(
+        conn, "jd-1", embedding_client=Embeddings(),
+    )
+    assert persisted[0][0] == ProcessingSourceType.JD
+    assert persisted[0][1] == "confirmed-id"
+    assert conn.commit_count == 1
+    assert not any("INSERT INTO structured_jd" in sql for sql, _ in conn.cursor_instance.calls)
+
+
+@pytest.mark.asyncio
+async def test_existing_cv_embedding_reuses_snapshot_and_clears_failure(monkeypatch):
+    class ParsedCursor(FakeCursor):
+        def execute(self, statement, params=None):
+            super().execute(statement, params)
+            if "SELECT id, extracted_text, parser_version FROM structured_cv" in statement:
+                self._row = ("cv-snapshot", CV_TEXT, document_processing_pipeline.PARSER_VERSION)
+            elif "SELECT id FROM structured_cv WHERE id=" in statement:
+                self._row = ("cv-snapshot",)
+
+    class ParsedConnection(FakeConnection):
+        def __init__(self):
+            super().__init__()
+            self.cursor_instance = ParsedCursor()
+
+    class Embeddings:
+        async def aembed_documents(self, texts):
+            assert texts == [CV_TEXT]
+            return [[0.1, 0.2, 0.3]]
+
+    persisted = []
+    monkeypatch.setattr(document_processing_pipeline, "_resume_processing_lock", lambda *_args: nullcontext())
+    monkeypatch.setattr(
+        document_processing_pipeline, "_persist_chunks",
+        lambda _cur, source, snapshot, chunks, vectors: persisted.append((source, snapshot, vectors)),
+    )
+    conn = ParsedConnection()
+    assert await document_processing_pipeline.embed_parsed_cv_document(
+        conn, "resume-1", embedding_client=Embeddings(),
+    )
+    assert persisted[0][0] == ProcessingSourceType.CV
+    assert persisted[0][1] == "cv-snapshot"
+    assert any("UPDATE candidate_resumes SET processing_status='READY'" in sql for sql, _ in conn.cursor_instance.calls)

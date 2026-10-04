@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'recruit-studio-session';
+export const screeningOptions = Object.freeze({ embed: true, use_embeddings: true, enhance_with_llm: true });
 export const getToken = () => { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
 export const setToken = value => value ? sessionStorage.setItem(TOKEN_KEY, value.trim()) : sessionStorage.removeItem(TOKEN_KEY);
 export async function request(path, { method = 'GET', body, headers = {}, signal } = {}) {
@@ -82,10 +83,10 @@ export const api = {
     if (!response.ok) throw new Error(`Không mở được CV gốc (${response.status}).`);
     return response.blob();
   },
-  // Document-search vectors are optional; skill matching generates its own vectors.
-  pipeline: (id, key) => request(`/applications/${id}/pipeline`, { method: 'POST', headers: { 'Idempotency-Key': key }, body: { embed: false, use_embeddings: false, enhance_with_llm: false } }),
+  // Document vectors ground the LLM explanation; skill matching uses separate vectors.
+  pipeline: (id, key) => request(`/applications/${id}/pipeline`, { method: 'POST', headers: { 'Idempotency-Key': key }, body: screeningOptions }),
   batchScreen: (jobId, applicationIds, onEvent, signal) => streamBatch(`/jobs/${jobId}/screening/batch`, {
-    application_ids: applicationIds, concurrency: 3, embed: false, use_embeddings: false, enhance_with_llm: false,
+    application_ids: applicationIds, concurrency: 3, ...screeningOptions,
   }, onEvent, signal),
   detail: id => request(`/applications/${id}/screening`),
   review: (id, key, review, note) => request(`/applications/${id}/criteria/${encodeURIComponent(key)}/review`, { method: 'POST', body: { review, note } }),

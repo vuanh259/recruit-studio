@@ -1,3 +1,6 @@
+import asyncio
+import json
+
 import pytest
 
 import src.services.matching_service as matching_service
@@ -11,6 +14,8 @@ from src.models.jd import (
     StructuredJD,
 )
 from src.models.matching import BehavioralRubricAssessment, MatchAnalysisRequest, MatchMethod, RankingCandidate
+from src.models.processing import ProcessingSourceType, RetrievedChunk
+from src.services.llm_match_analyzer import LLMMatchAnalyzer
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.matching_service import (
     MatchingInputError,
@@ -257,6 +262,94 @@ async def test_async_pipeline_connects_embeddings_and_llm():
 
     assert result.skill_assessments[0].similarity == 0.91
     assert result.explanation.startswith("LLM explanation")
+
+
+@pytest.mark.asyncio
+async def test_async_pipeline_passes_retrieved_passages_to_llm():
+    passages = ["CV passage", "JD passage"]
+
+    class RecordingAnalyzer:
+        async def enhance(self, result, cv, jd, weights, *, retrieved_passages):
+            assert retrieved_passages is passages
+            return result
+
+    request = MatchAnalysisRequest(
+        cv=make_cv(skills=[CVSkill(name="Python")]),
+        jd=StructuredJD(required_skills=[SkillRequirement(name="Python")]),
+        enhance_with_llm=True,
+    )
+    result = await run_match_analysis(
+        request, llm_analyzer=RecordingAnalyzer(), retrieved_passages=passages,
+    )
+    assert result.fit_score >= 0
+
+
+@pytest.mark.asyncio
+async def test_retrieval_overlaps_skill_embedding_and_records_timing():
+    retrieval_started = asyncio.Event()
+    release_retrieval = asyncio.Event()
+
+    async def retrieve():
+        retrieval_started.set()
+        await release_retrieval.wait()
+        return ["CV passage"]
+
+    class Matcher:
+        async def best_matches(self, *_args):
+            await asyncio.wait_for(retrieval_started.wait(), timeout=1)
+            release_retrieval.set()
+            return {}
+
+    class Analyzer:
+        async def enhance(self, result, _cv, _jd, _weights, *, retrieved_passages):
+            assert retrieved_passages == ["CV passage"]
+            return result
+
+    request = MatchAnalysisRequest(
+        cv=make_cv(skills=[CVSkill(name="Airflow")]),
+        jd=StructuredJD(required_skills=[SkillRequirement(name="Data orchestration")]),
+        use_embeddings=True,
+        enhance_with_llm=True,
+    )
+    timings = {}
+    await run_match_analysis(
+        request, embedding_matcher=Matcher(), llm_analyzer=Analyzer(),
+        retrieved_passages=asyncio.create_task(retrieve()), timings=timings,
+    )
+    assert "skill_embeddings" in timings
+    assert "llm_explanation" in timings
+
+
+@pytest.mark.asyncio
+async def test_llm_explanation_receives_rag_passage_without_changing_score():
+    captured = {}
+
+    class StructuredLLM:
+        async def ainvoke(self, messages):
+            captured.update(json.loads(messages[1].content.split("\n", 1)[1]))
+            return {"explanation": "Ứng viên có bằng chứng Python trong CV."}
+
+    class FakeLLM:
+        def with_structured_output(self, _schema):
+            return StructuredLLM()
+
+    cv = make_cv(skills=[CVSkill(name="Python", evidence=[SourceEvidence(text="Built Python APIs")])])
+    jd = StructuredJD(required_skills=[SkillRequirement(name="Python")])
+    baseline = analyze_match(cv, jd)
+    passage = RetrievedChunk(
+        chunk_id="chunk-1", source_type=ProcessingSourceType.CV,
+        source_id="cv-1", content="Built Python APIs", locator={}, similarity=0.91,
+    )
+    enhanced = await LLMMatchAnalyzer(FakeLLM()).enhance(
+        baseline, cv, jd, retrieved_passages=[passage],
+    )
+
+    assert captured["retrieved_source_passages"][0]["content"] == "Built Python APIs"
+    assert "personal_info" not in captured["cv"]
+    assert captured["cv"]["skills"] == ["Python"]
+    assert captured["cv"]["verified_evidence"] == ["Built Python APIs"]
+    assert captured["jd"]["required_skills"] == ["Python"]
+    assert enhanced.fit_score == baseline.fit_score
 
 
 @pytest.mark.asyncio

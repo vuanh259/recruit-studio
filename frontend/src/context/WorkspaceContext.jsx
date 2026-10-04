@@ -107,9 +107,11 @@ export function WorkspaceProvider({ children }) {
 
   async function confirmCriteria(criteria, weights) {
     await api.weights(job.id, weights);
-    await api.confirmCriteria(job.id, criteria);
+    const confirmation = await api.confirmCriteria(job.id, criteria);
     refresh();
-    setNotice('Đã xác nhận tiêu chí và trọng số.');
+    setNotice(confirmation.embedding_status === 'pending'
+      ? 'Đã xác nhận tiêu chí. Hệ thống sẽ chuẩn bị lại JD khi sàng lọc CV.'
+      : 'Đã xác nhận tiêu chí và chuẩn bị JD để sàng lọc CV.');
   }
 
   async function decision(candidate, status, reason) {

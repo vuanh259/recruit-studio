@@ -1,5 +1,51 @@
 from uuid import uuid4
 
+import pytest
+
+from src.api.routes import jobs as jobs_route
+
+
+@pytest.mark.asyncio
+async def test_confirm_criteria_prepares_jd_and_preserves_confirmation_on_embedding_failure(monkeypatch):
+    class Connection:
+        def __init__(self):
+            self.commits = 0
+            self.rollbacks = 0
+
+        def commit(self):
+            self.commits += 1
+
+        def rollback(self):
+            self.rollbacks += 1
+
+    conn = Connection()
+    job_id = uuid4()
+    calls = []
+
+    def confirm(_job_id, _payload, _conn):
+        calls.append("confirm")
+        return {"jd_id": str(uuid4()), "structured_jd_id": str(uuid4()), "revision": 2}
+
+    async def embed(_conn, _jd_id):
+        assert conn.commits == 1
+        calls.append("embed")
+        return True
+
+    monkeypatch.setattr(jobs_route.job_service, "confirm_criteria", confirm)
+    monkeypatch.setattr(jobs_route, "embed_confirmed_jd_document", embed)
+    ready = await jobs_route.confirm_job_criteria(job_id, object(), conn)
+    assert ready["embedding_status"] == "ready"
+    assert calls == ["confirm", "embed"]
+
+    async def fail(_conn, _jd_id):
+        raise RuntimeError("embedding provider unavailable")
+
+    monkeypatch.setattr(jobs_route, "embed_confirmed_jd_document", fail)
+    pending = await jobs_route.confirm_job_criteria(job_id, object(), conn)
+    assert pending["embedding_status"] == "pending"
+    assert conn.commits == 2
+    assert conn.rollbacks == 1
+
 
 def test_empty_database_does_not_return_mock_jobs(api):
     assert api.get("/api/v1/jobs").json() == []
