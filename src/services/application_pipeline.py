@@ -18,6 +18,7 @@ from src.services.matching_persistence import (
     run_and_persist_application_match_ai,
 )
 from src.services.storage_service import storage_service
+from src.services.db_utils import set_transaction_workspace
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +90,8 @@ async def run_application_pipeline(
 
     timings["jd_processing"] = round(perf_counter() - stage_started, 3)
     stage_started = perf_counter()
+    with conn.cursor() as cur:
+        set_transaction_workspace(cur)
     screening = await run_and_persist_application_match_ai(
         conn,
         application_id,
@@ -111,6 +114,7 @@ def _document_ready(conn, source_type: str, source_id, *, require_embedding: boo
     structured_table = "structured_cv" if source_type == "cv" else "structured_jd"
     chunk_column = "structured_cv_id" if source_type == "cv" else "structured_jd_id"
     with conn.cursor() as cur:
+        set_transaction_workspace(cur)
         cur.execute(
             f"""
             SELECT s.id, s.parser_version, s.model,
