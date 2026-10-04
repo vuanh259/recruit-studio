@@ -140,9 +140,9 @@ class BatchScreeningRequest(BaseModel):
 
     application_ids: list[UUID] = Field(min_length=1, max_length=100)
     concurrency: int = Field(default=3, ge=1, le=5)
-    embed: bool = False
-    use_embeddings: bool = False
-    enhance_with_llm: bool = False
+    embed: bool = True
+    use_embeddings: bool = True
+    enhance_with_llm: bool = True
     semantic_threshold: float = Field(default=0.76, ge=0.5, le=1.0)
 
     @model_validator(mode="after")

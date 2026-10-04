@@ -56,14 +56,61 @@ class LLMMatchAnalyzer:
         cv: StructuredCV,
         jd: StructuredJD,
         weights: MatchWeights | None = None,
+        *,
+        retrieved_passages: list | None = None,
     ) -> MatchAnalysisResponse:
+        # Scoring is already complete. Send the narrative model only the facts
+        # and verbatim evidence it needs, without personal/contact fields or
+        # repeated structured metadata from the full CV and JD snapshots.
+        source_evidence = list(dict.fromkeys(
+            evidence.text
+            for section in (cv.skills, cv.work_experience, cv.projects, cv.education,
+                            cv.certifications, cv.languages)
+            for item in section
+            for evidence in item.evidence
+            if evidence.text
+        ))
         payload = {
             "technical_score_before_behavioral_rubric": result.fit_score,
             "criteria": [item.model_dump(mode="json") for item in result.criteria],
             "deterministic_strengths": result.strengths,
             "deterministic_gaps": result.gaps,
-            "cv": cv.model_dump(mode="json"),
-            "jd": jd.model_dump(mode="json"),
+            "cv": {
+                "total_experience_years": cv.total_experience_years,
+                "skills": [item.name for item in cv.skills],
+                "work_experience": [
+                    {"position": item.position, "company": item.company,
+                     "start_date": item.start_date, "end_date": item.end_date,
+                     "technologies": item.technologies}
+                    for item in cv.work_experience
+                ],
+                "projects": [
+                    {"name": item.name, "role": item.role, "technologies": item.technologies}
+                    for item in cv.projects
+                ],
+                "education": [item.model_dump(mode="json", exclude={"evidence"}) for item in cv.education],
+                "certifications": [item.name for item in cv.certifications],
+                "languages": [item.model_dump(mode="json", exclude={"evidence"}) for item in cv.languages],
+                "verified_evidence": source_evidence,
+            },
+            "jd": {
+                "job_title": jd.job_title,
+                "required_skills": [item.name for item in jd.required_skills],
+                "preferred_skills": [item.name for item in jd.preferred_skills],
+                "experience_requirements": [
+                    item.model_dump(mode="json", exclude={"evidence"})
+                    for item in jd.experience_requirements
+                ],
+                "education_requirements": [
+                    item.model_dump(mode="json", exclude={"evidence"})
+                    for item in jd.education_requirements
+                ],
+                "certification_requirements": [item.name for item in jd.certification_requirements],
+                "language_requirements": [item.name for item in jd.language_requirements],
+            },
+            "retrieved_source_passages": [
+                passage.model_dump(mode="json") for passage in (retrieved_passages or [])
+            ],
             "behavioral_rubric": {
                 "seniority_level": jd.seniority_level,
                 "requirements": [item.model_dump(mode="json") for item in jd.behavioral_requirements],

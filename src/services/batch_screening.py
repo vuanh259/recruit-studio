@@ -16,6 +16,7 @@ from src.services.application_pipeline import prepare_job_jd, run_application_pi
 from src.services.db_utils import rows
 from src.services.document_processing_pipeline import PARSER_VERSION
 from src.services.matching_service import SCORING_VERSION
+from src.services.matching_persistence import matching_prompt_version
 from src.services.screening_service import screening_is_stale
 
 ConnectionFactory = Callable[[], AbstractContextManager]
@@ -35,10 +36,17 @@ def _latest_run(conn, application_id: UUID):
     return found[0] if found else None
 
 
-def needs_screening(conn, application_id: UUID) -> bool:
-    """A new application or a stale completed run must be screened."""
+def needs_screening(conn, application_id: UUID, request: BatchScreeningRequest) -> bool:
+    """Screen new, stale, or differently configured applications."""
     run = _latest_run(conn, application_id)
-    return run is None or screening_is_stale(run, conn)
+    if run is None:
+        return True
+    expected_mode = matching_prompt_version(
+        document_embeddings=request.embed,
+        use_embeddings=request.use_embeddings,
+        enhance_with_llm=request.enhance_with_llm,
+    )
+    return run["prompt_version"] != expected_mode or screening_is_stale(run, conn)
 
 
 def screening_run_key(conn, application_id: UUID, request: BatchScreeningRequest) -> UUID:
@@ -88,9 +96,9 @@ def screening_run_key(conn, application_id: UUID, request: BatchScreeningRequest
     return uuid5(NAMESPACE_URL, f"recruit-studio-screening:{digest}")
 
 
-def plan_batch(conn, job_id: UUID, application_ids: list[UUID]) -> tuple[list[UUID], list[dict]]:
+def plan_batch(conn, job_id: UUID, request: BatchScreeningRequest) -> tuple[list[UUID], list[dict]]:
     """Validate ownership by job and separate work from reusable results."""
-    requested = list(dict.fromkeys(application_ids))
+    requested = list(dict.fromkeys(request.application_ids))
     with conn.cursor() as cur:
         cur.execute("SELECT status FROM jobs WHERE id=%s AND deleted_at IS NULL", (str(job_id),))
         job = cur.fetchone()
@@ -99,12 +107,14 @@ def plan_batch(conn, job_id: UUID, application_ids: list[UUID]) -> tuple[list[UU
         if job[0] != "OPEN":
             raise RuntimeError("Job is not open for screening")
         cur.execute(
-            "SELECT a.id,r.processing_status FROM job_applications a "
+            "SELECT a.id,r.processing_status,EXISTS ("
+            "SELECT 1 FROM structured_cv sc WHERE sc.resume_id=r.id "
+            "AND sc.parser_version=%s) FROM job_applications a "
             "JOIN candidate_resumes r ON r.id=a.resume_id "
             "WHERE a.job_id=%s AND a.id=ANY(%s::uuid[]) AND a.recruiter_status<>'WITHDRAWN'",
-            (str(job_id), [str(item) for item in requested]),
+            (PARSER_VERSION, str(job_id), [str(item) for item in requested]),
         )
-        found = {str(row[0]): row[1] for row in cur.fetchall()}
+        found = {str(row[0]): (row[1], row[2]) for row in cur.fetchall()}
 
     ready = []
     skipped = []
@@ -112,9 +122,9 @@ def plan_batch(conn, job_id: UUID, application_ids: list[UUID]) -> tuple[list[UU
         key = str(application_id)
         if key not in found:
             skipped.append({"type": "item", "application_id": key, "status": "failed", "error": "Hồ sơ không thuộc đợt tuyển này."})
-        elif found[key] == "FAILED":
+        elif found[key][0] == "FAILED" and not (request.embed and found[key][1]):
             skipped.append({"type": "item", "application_id": key, "status": "failed", "error": "CV xử lý thất bại; cần tải lại trước khi chấm."})
-        elif not needs_screening(conn, application_id):
+        elif not needs_screening(conn, application_id, request):
             skipped.append({"type": "item", "application_id": key, "status": "skipped", "reason": "Kết quả hiện tại vẫn còn mới."})
         else:
             ready.append(application_id)
@@ -130,7 +140,7 @@ async def stream_batch_screening(
     """Stream NDJSON progress while at most ``concurrency`` CVs are processed."""
     try:
         with connection_factory() as conn:
-            pending, initial_events = plan_batch(conn, job_id, request.application_ids)
+            pending, initial_events = plan_batch(conn, job_id, request)
     except Exception as exc:
         yield _event({"type": "fatal", "error": str(exc)})
         return

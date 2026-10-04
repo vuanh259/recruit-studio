@@ -80,3 +80,52 @@ def test_batch_request_rejects_duplicate_applications():
     application_id = UUID(int=1)
     with pytest.raises(ValueError, match="must be unique"):
         BatchScreeningRequest(application_ids=[application_id, application_id])
+
+
+def test_batch_rescreens_when_ai_mode_changes(monkeypatch):
+    application_id = UUID(int=1)
+    request = BatchScreeningRequest(
+        application_ids=[application_id], embed=True,
+        use_embeddings=True, enhance_with_llm=True,
+    )
+    run = {"prompt_version": "matching-v3-cv-evidence"}
+    monkeypatch.setattr(batch_screening, "_latest_run", lambda *_args: run)
+    monkeypatch.setattr(batch_screening, "screening_is_stale", lambda *_args: False)
+
+    assert batch_screening.needs_screening(object(), application_id, request)
+    run["prompt_version"] = batch_screening.matching_prompt_version(
+        document_embeddings=True, use_embeddings=True, enhance_with_llm=True,
+    )
+    assert not batch_screening.needs_screening(object(), application_id, request)
+
+
+def test_batch_allows_failed_cv_with_reusable_parsed_snapshot(monkeypatch):
+    application_id = UUID(int=1)
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, statement, _params):
+            self.statement = statement
+
+        def fetchone(self):
+            return ("OPEN",)
+
+        def fetchall(self):
+            return [(application_id, "FAILED", True)]
+
+    class Connection:
+        def cursor(self):
+            return Cursor()
+
+    monkeypatch.setattr(batch_screening, "needs_screening", lambda *_args: True)
+    ready, skipped = batch_screening.plan_batch(
+        Connection(), UUID(int=2),
+        BatchScreeningRequest(application_ids=[application_id], embed=True),
+    )
+    assert ready == [application_id]
+    assert skipped == []

@@ -10,9 +10,9 @@ export async function writeDrafts(id, entries) {
   const db = await openDatabase();
   try { await new Promise((resolve, reject) => { const tx = db.transaction('jobs', 'readwrite'); tx.objectStore('jobs').put({ id, entries }); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); }); } finally { db.close(); }
 }
-export function screeningKey(job, applicationId) {
+export function screeningKey(job, applicationId, options = {}) {
   const slot = `recruit-react-run:${applicationId}`;
-  const signature = JSON.stringify([job.id, job.updated_at, job.body, job.weights]);
+  const signature = JSON.stringify([job.id, job.updated_at, job.body, job.weights, options]);
   let stored; try { stored = JSON.parse(sessionStorage.getItem(slot)); } catch { /* Ignore malformed cache. */ }
   if (!stored || stored.signature !== signature) { stored = { signature, key: crypto.randomUUID() }; sessionStorage.setItem(slot, JSON.stringify(stored)); }
   return stored.key;
