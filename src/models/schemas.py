@@ -189,6 +189,10 @@ class ManagerRejectionReason(BaseModel):
     category: Literal["SKILL_GAP", "EXPERIENCE_GAP", "OTHER"]
     subject: str = Field(min_length=1, max_length=200)
     evidence: str = Field(min_length=1, max_length=1000)
+    evidence_source: Literal["CV", "INTERVIEW", "HM_ASSESSMENT", "LEGACY"] = "LEGACY"
+    confirmed: bool = False
+    evidence_verified: bool = False
+    source_cv_id: UUID | None = None
 
     @model_validator(mode="after")
     def clean_reason(self):
@@ -208,6 +212,8 @@ class ManagerDecisionRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_rejection(self):
+        if any(r.evidence_source == "LEGACY" or not r.confirmed for r in self.rejection_reasons):
+            raise ValueError("HM cần chọn nguồn bằng chứng và xác nhận đã đối chiếu tiêu chí")
         if self.decision == "REJECTED" and not (self.notes or "").strip() and not self.rejection_reasons:
             raise ValueError("Cần ghi lý do từ chối hoặc tiêu chí đã xác minh")
         if self.decision != "REJECTED" and self.rejection_reasons:

@@ -3,7 +3,8 @@ import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCirc
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
-import { getEvidenceHighlights, findPhraseRanges } from '../../utils/evidence.js';
+import { getEvidenceHighlights } from '../../utils/evidence.js';
+import { createRejectionFeedback, updateRejectionFeedback } from '../../utils/rejectionFeedback.js';
 import Modal from '../ui/Modal.jsx';
 import { candidateStatus } from '../../utils/candidateStatus.js';
 import { Alert, Avatar, Badge, Button, Loading, Score } from '../ui/Primitives.jsx';
@@ -135,9 +136,14 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const [reason, setReason] = useState(isHiringManager ? (candidate.manager_notes || '') : (candidate.decision_reason || ''));
   const status = candidateStatus(candidate.recruiter_status);
   const [decisionError, setDecisionError] = useState('');
-  const [rejectionCategory, setRejectionCategory] = useState('SKILL_GAP');
-  const [rejectionSubject, setRejectionSubject] = useState('');
-  const [rejectionEvidence, setRejectionEvidence] = useState('');
+  const [feedback, setFeedback] = useState(createRejectionFeedback);
+  const { category: rejectionCategory, subject: rejectionSubject, evidence: rejectionEvidence, source: evidenceSource, confirmed: evidenceConfirmed } = feedback;
+  const updateFeedback = changes => setFeedback(previous => updateRejectionFeedback(previous, changes));
+  const setRejectionCategory = category => updateFeedback({ category });
+  const setRejectionSubject = subject => updateFeedback({ subject });
+  const setRejectionEvidence = evidence => updateFeedback({ evidence });
+  const setEvidenceSource = source => updateFeedback({ source });
+  const setEvidenceConfirmed = confirmed => updateFeedback({ confirmed });
   const [feedbackReadError, setFeedbackReadError] = useState('');
   const reasonRef = useRef(null);
   const [original, setOriginal] = useState(null);
@@ -219,6 +225,8 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
             setRejectionCategory(confirmed.category);
             setRejectionSubject(confirmed.subject);
             setRejectionEvidence(confirmed.evidence);
+            setEvidenceSource(confirmed.evidence_source === 'LEGACY' ? '' : (confirmed.evidence_source || ''));
+            setEvidenceConfirmed(false);
           }
         } else if (result.decision_reason) {
           setReason(result.decision_reason);
@@ -264,6 +272,15 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     onClose();
   }
 
+  function changeRejectionSubject(subject) {
+    if (subject !== rejectionSubject) {
+      setRejectionEvidence('');
+      setEvidenceSource('');
+    }
+    setRejectionSubject(subject);
+    setEvidenceConfirmed(false);
+  }
+
   async function persistDecision(nextStatus) {
     if (!reason.trim()) {
       setDecisionError('Nhập lý do trước khi lưu quyết định.');
@@ -276,7 +293,11 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         setDecisionError('Khi từ chối, hãy xác nhận tiêu chí chính và bằng chứng để HR có thể rút kinh nghiệm.');
         return;
       }
-      rejectionReasons.push({ category: rejectionCategory, subject: rejectionSubject.trim(), evidence: rejectionEvidence.trim() });
+      if (!evidenceSource || !evidenceConfirmed) {
+        setDecisionError('Chọn nguồn bằng chứng và xác nhận đã đối chiếu tiêu chí trước khi lưu.');
+        return;
+      }
+      rejectionReasons.push({ category: rejectionCategory, subject: rejectionSubject.trim(), evidence: rejectionEvidence.trim(), evidence_source: evidenceSource, confirmed: true });
     }
     setDecisionError('');
     const saved = await run(() => workspace.decision(candidate, nextStatus, reason.trim(), rejectionReasons));
@@ -301,11 +322,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                   key={gap}
                   type="button"
                   onClick={() => {
-                    setRejectionCategory('SKILL_GAP');
-                    setRejectionSubject(cleaned);
-                    if (!rejectionEvidence.trim()) {
-                      setRejectionEvidence(`Không tìm thấy kinh nghiệm hoặc bằng chứng cụ thể về ${cleaned} trong CV.`);
-                    }
+                    changeRejectionSubject(cleaned);
                   }}
                   style={{
                     fontSize: '0.78rem',
@@ -328,14 +345,14 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       )}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '0.65rem' }}>
         <label className="field">Nhóm lý do
-          <select value={rejectionCategory} onChange={e => setRejectionCategory(e.target.value)}>
+          <select value={rejectionCategory} onChange={e => { setRejectionCategory(e.target.value); setEvidenceConfirmed(false); }}>
             <option value="SKILL_GAP">Kỹ năng theo JD</option>
             <option value="EXPERIENCE_GAP">Kinh nghiệm theo JD</option>
             <option value="OTHER">Lý do khác (chỉ nhắc HR xem xét)</option>
           </select>
         </label>
         <label className="field">Tiêu chí cần xác minh
-          <input list="hm-rejection-criteria" value={rejectionSubject} onChange={e => setRejectionSubject(e.target.value)} maxLength={200} placeholder="Chọn tiêu chí JD hoặc nhập lý do khác" />
+          <input list="hm-rejection-criteria" value={rejectionSubject} onChange={e => changeRejectionSubject(e.target.value)} maxLength={200} placeholder="Chọn tiêu chí JD hoặc nhập lý do khác" />
         </label>
       </div>
       <datalist id="hm-rejection-criteria">{[...new Set((info?.criteria || []).map(c => c.label))].map(label => <option key={label} value={label} />)}</datalist>
@@ -351,7 +368,9 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                 onClick={() => {
                   const quote = selectedEvidence?.quote || selected.quote;
                   setRejectionSubject(selected.label || rejectionSubject);
-                  setRejectionEvidence(quote ? `Trích dẫn từ CV: "${quote}"` : rejectionEvidence);
+                  setRejectionEvidence(quote || '');
+                  setEvidenceSource('CV');
+                  setEvidenceConfirmed(false);
                 }}
                 title="Sao chép trích dẫn từ tiêu chí đang chọn trong CV"
               >
@@ -362,38 +381,38 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
               type="button"
               className="button button-text"
               style={{ fontSize: '0.78rem', padding: '1px 6px', color: 'var(--ink)' }}
+              onMouseDown={e => e.preventDefault()}
               onClick={() => {
                 const sel = window.getSelection()?.toString().trim();
                 if (sel) {
-                  setRejectionEvidence(prev => prev ? `${prev}\n"${sel}"` : `Trích dẫn từ CV: "${sel}"`);
+                  setRejectionEvidence(sel.slice(0, 1000));
+                  setEvidenceSource('CV');
+                  setEvidenceConfirmed(false);
                 }
               }}
-              title="Sao chép đoạn chữ bạn vừa bôi đen trong CV"
+              title="Lấy đoạn đang bôi đen; hệ thống sẽ kiểm tra với nguồn CV khi lưu"
             >
-              ✂ Trích đoạn bôi đen từ CV
+              ✂ Lấy đoạn đang bôi đen
             </button>
           </div>
         </div>
         <textarea
           value={rejectionEvidence}
-          onChange={e => setRejectionEvidence(e.target.value)}
+          onChange={e => { setRejectionEvidence(e.target.value); setEvidenceConfirmed(false); }}
           maxLength={1000}
           rows={3}
           placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; trích dẫn trực tiếp từ CV để đảm bảo tính xác thực."
         />
-        {rejectionEvidence.trim() && (
-          <div style={{ marginTop: '0.3rem', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            {cvText && findPhraseRanges(cvText, rejectionEvidence.replace(/^(Trích dẫn từ CV:|Trích dẫn CV:)\s*"?/i, '').replace(/"?$/, '')).length > 0 ? (
-              <span style={{ color: 'var(--green, #258742)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                <CheckCircle2 size={13} /> Dẫn chứng có mặt trực tiếp trong văn bản CV (Grounding xác thực 100%)
-              </span>
-            ) : (
-              <span style={{ color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                <BookOpen size={13} /> Ghi nhận từ phỏng vấn hoặc đánh giá độc lập của HM
-              </span>
-            )}
-          </div>
-        )}
+        <label className="field">Nguồn bằng chứng
+          <select value={evidenceSource} onChange={e => { setEvidenceSource(e.target.value); setEvidenceConfirmed(false); }}>
+            <option value="">Chọn nguồn đã đối chiếu</option>
+            <option value="CV">Trích dẫn nguyên văn CV</option>
+            <option value="INTERVIEW">Kết quả phỏng vấn</option>
+            <option value="HM_ASSESSMENT">Đánh giá độc lập của HM</option>
+          </select>
+        </label>
+        {evidenceSource === 'CV' && <p className="muted">Trích dẫn sẽ được kiểm tra với văn bản CV khi lưu. Việc có trích dẫn không tự xác nhận ứng viên thiếu năng lực.</p>}
+        <label><input type="checkbox" checked={evidenceConfirmed} onChange={e => setEvidenceConfirmed(e.target.checked)} /> Tôi đã đối chiếu tiêu chí và xác nhận bằng chứng này là lý do từ chối.</label>
       </div>
     </fieldset>}
     <div className="candidate-decision-actions">

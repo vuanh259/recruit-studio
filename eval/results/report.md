@@ -83,45 +83,67 @@ Hướng dẫn và giới hạn vận hành: [manager-decision-insights.md](../.
 
 ## 7. Đánh giá Định lượng: Accuracy, Precision, Recall & Hallucination Grounding
 
-*Thời điểm đo lường: 2026-10-05 14:22:33 UTC*
-*Dataset: `eval/datasets/hm_insights_benchmark.json`*
+Thời điểm: 2026-10-05 22:17:55 UTC+07:00.
 
-### 1. Kết quả đo lường các chỉ số cốt lõi
+Tập regression tổng hợp: 14 ca matching, 8 ca kiểm tra trích dẫn.
+Chỉ đo hàm đối chiếu tiền lệ và hàm kiểm tra văn bản nguồn. Kết quả không đại diện cho chất lượng tuyển dụng, tỷ lệ ảo giác của LLM hoặc toàn bộ luồng giao diện/API.
 
-| Tiêu chí đánh giá | Target | Thực tế (Actual) | Trạng thái | Ghi chú kỹ thuật |
-| :--- | :---: | :---: | :---: | :--- |
-| **Accuracy** (Độ chính xác tổng thể) | > 85.0% | **100.0%** | ✅ Đạt | $(TP + TN) / Total$ trên tập benchmark đa kịch bản |
-| **Precision** (Độ chuẩn xác tiền lệ) | > 90.0% | **100.0%** | ✅ Đạt | Bảo vệ chặt chẽ: Java $\neq$ JavaScript, R $\neq$ RAG |
-| **Recall** (Độ bao phủ phát hiện lỗi cũ) | > 85.0% | **100.0%** | ✅ Đạt | Nhờ Skill Alias Normalization (k8s, golang, reactjs, postgres) |
-| **F1-Score** | > 85.0% | **100.0%** | ✅ Đạt | Trung bình điều hòa cân bằng giữa Precision và Recall |
-| **Grounding Verification Rate** | > 95.0% | **100.0%** | ✅ Đạt | Bằng chứng neo chắc chắn vào trích đoạn CV nguồn |
-| **Hallucination Leakage Rate** | 0.0% | **0.0%** | ✅ Hoàn hảo | Không bịa đặt hoặc nhận nhầm dẫn chứng không có trong CV |
+| Chỉ số | Mục tiêu | Kết quả | Trạng thái |
+| --- | --- | --- | --- |
+| Matching accuracy | > 85.0% | 100.0% | Đạt trên tập thử |
+| Matching precision | > 90.0% | 100.0% | Đạt trên tập thử |
+| Matching recall | > 85.0% | 100.0% | Đạt trên tập thử |
+| Matching F1 | > 85.0% | 100.0% | Đạt trên tập thử |
+| Đúng toàn bộ tiêu chí cảnh báo | > 95.0% | 100.0% | Đạt trên tập thử |
+| Nhận diện trích dẫn hợp lệ | > 95.0% | 100.0% | Đạt trên tập thử |
+| Chấp nhận nhầm trích dẫn không hợp lệ | ≤ 0.0% | 0.0% | Đạt trên tập thử |
 
-### 2. Ma trận nhầm lẫn (Confusion Matrix)
+Matching: TP=9, FP=0, TN=5, FN=0.
+Trích dẫn: TP=4, FP=0, TN=4, FN=0.
 
-| | Dự đoán: Có cảnh báo tiền lệ (Alert) | Dự đoán: Không cảnh báo (No Alert) |
-| :--- | :---: | :---: |
-| **Thực tế: Có tiền lệ từ chối** | **TP = 6** (True Positive) | **FN = 0** (False Negative) |
-| **Thực tế: Không trùng tiền lệ** | **FP = 0** (False Positive) | **TN = 5** (True Negative) |
+Mẫu số của tỷ lệ chấp nhận nhầm là số trích dẫn không hợp lệ (FP + TN). N/A nghĩa là không có mẫu phù hợp để tính.
 
-### 3. Chi tiết các ca kiểm thử Precedent Matching
+| Ca | Mục đích | Kỳ vọng | Thực tế | Kết quả |
+| --- | --- | --- | --- | --- |
+| TC-01 | Exact match with standard gap prefix | True | True | Pass |
+| TC-02 | Alias matching for k8s -> kubernetes | True | True | Pass |
+| TC-03 | Alias matching for Go -> Golang | True | True | Pass |
+| TC-04 | Alias matching for Postgres -> PostgreSQL | True | True | Pass |
+| TC-05 | Alias matching for ReactJS -> React | True | True | Pass |
+| TC-06 | Multiple simultaneous matching precedent gaps | True | True | Pass |
+| TC-07 | No gaps overlapping with HM rejection precedent | False | False | Pass |
+| TC-08 | Strict boundary check - Java must not match JavaScript or unrelated | False | False | Pass |
+| TC-09 | Strict boundary check - single letter R must not match RAG | False | False | Pass |
+| TC-10 | Noise and malformed gap strings must never trigger precedent alert | False | False | Pass |
+| TC-11 | Scope isolation - guidelines from other jobs must never leak | False | False | Pass |
+| TC-12 | Positive alias control for JavaScript | True | True | Pass |
+| TC-13 | Positive exact control for RAG | True | True | Pass |
+| TC-14 | Experience criterion exact match | True | True | Pass |
+| GR-01 | Verbatim quote directly matching CV source text | True | True | Pass |
+| GR-02 | Subphrase accurately extracted from CV sentence | True | True | Pass |
+| GR-03 | Hallucinated claim with no backing in the CV text | False | False | Pass |
+| GR-04 | Fabricated education claim | False | False | Pass |
+| GR-05 | Changed Vietnamese diacritics must not be accepted | False | False | Pass |
+| GR-06 | Presentation whitespace normalization | True | True | Pass |
+| GR-07 | Quote presence alone does not establish meaning | True | True | Pass |
+| GR-08 | Altered meaning must not be accepted as a quote | False | False | Pass |
 
-| Test Case ID | Mục đích kiểm thử | Kỳ vọng | Thực tế | Trạng thái |
-| :--- | :--- | :---: | :---: | :---: |
-| `TC-01` | Exact match with standard gap prefix | Cảnh báo | Cảnh báo | ✅ TP (True Positive) |
-| `TC-02` | Alias matching for k8s -> kubernetes | Cảnh báo | Cảnh báo | ✅ TP (True Positive) |
-| `TC-03` | Alias matching for Go -> Golang | Cảnh báo | Cảnh báo | ✅ TP (True Positive) |
-| `TC-04` | Alias matching for Postgres -> PostgreSQL | Cảnh báo | Cảnh báo | ✅ TP (True Positive) |
-| `TC-05` | Alias matching for ReactJS -> React | Cảnh báo | Cảnh báo | ✅ TP (True Positive) |
-| `TC-06` | Multiple simultaneous matching precedent gaps | Cảnh báo | Cảnh báo | ✅ TP (True Positive) |
-| `TC-07` | No gaps overlapping with HM rejection precedent | Bỏ qua | Bỏ qua | ✅ TN (True Negative) |
-| `TC-08` | Strict boundary check - Java must not match JavaScript or unrelated | Bỏ qua | Bỏ qua | ✅ TN (True Negative) |
-| `TC-09` | Strict boundary check - single letter R must not match RAG | Bỏ qua | Bỏ qua | ✅ TN (True Negative) |
-| `TC-10` | Noise and malformed gap strings must never trigger precedent alert | Bỏ qua | Bỏ qua | ✅ TN (True Negative) |
-| `TC-11` | Scope isolation - guidelines from other jobs must never leak | Bỏ qua | Bỏ qua | ✅ TN (True Negative) |
+Các ca khác JD ở đây chỉ kiểm tra đầu vào rỗng; phân quyền phải được xác minh bằng test API riêng.
+Có trích dẫn trong CV chỉ chứng minh nguồn của câu chữ. HM vẫn phải xác nhận câu đó liên quan tới lý do từ chối.
 
-### 4. Kết luận & Khuyến nghị vận hành
+## 8. Sửa nguồn bằng chứng và xác nhận HM — 2026-10-05
 
-1. **Hiệu quả chống lặp lỗi của HR**: Nhờ chuẩn hóa danh mục kỹ năng (Alias Mapping), hệ thống nhận diện đúng 100% các biến thể cách viết tắt/tên gọi của kỹ năng mà HM từng từ chối (ví dụ: `k8s` cho `Kubernetes`, `reactjs` cho `React`), giúp tỷ lệ Recall đạt mức tối đa.
-2. **Loại trừ ảo giác (Anti-Hallucination)**: Toàn bộ cơ chế trích xuất bằng chứng (Evidence Card & Grounding Validation) được neo trực tiếp theo văn bản nguồn CV (`exact substring`). Bằng chứng không có trong CV bị loại bỏ hoàn toàn (Hallucination = 0%).
-3. **Bảo toàn quyền hạn**: Cảnh báo chỉ mang tính chất nhắc nhở HR xác minh trong phỏng vấn (`REVIEW`), hoàn toàn không tự ý can thiệp làm sai lệch điểm Fit Score gốc của ứng viên.
+- Đổi tiêu chí xóa bằng chứng và nguồn cũ. Sửa nhóm lý do, tiêu chí, nguồn hoặc bằng chứng sẽ yêu cầu HM xác nhận lại.
+- Gợi ý gap chỉ điền tiêu chí. Không tự tạo câu kết luận thiếu kinh nghiệm.
+- HM chọn nguồn CV, phỏng vấn hoặc đánh giá độc lập. Backend chặn trích dẫn CV không có trong nguồn của hồ sơ trước khi ghi quyết định.
+- Backend tự ghi trạng thái kiểm tra trích dẫn và ID nguồn CV; không tin trạng thái xác minh do client gửi.
+- Lý do cũ thiếu nguồn/xác nhận vẫn được giữ để tham khảo, chưa dùng làm tiền lệ tự động.
+- Benchmark bổ sung ca đối chứng JavaScript/RAG, kiểm tra toàn bộ tiêu chí cảnh báo, tính trạng thái theo ngưỡng và dùng mẫu số phù hợp cho trích dẫn không hợp lệ.
+
+Kiểm tra: 75 test backend passed, 8 PostgreSQL integration tests skipped vì chưa có `TEST_DATABASE_URL`;
+22 test frontend passed (gồm 4 regression tests cho sửa tiêu chí/bằng chứng), frontend build thành công.
+Kiểm tra Ruff trên các file Python của thay đổi đã đạt. Chưa kiểm tra thao tác trong trình duyệt.
+
+Các test nguồn CV kiểm tra câu nguyên văn hợp lệ, câu bịa, thay đổi dấu tiếng Việt,
+từ chối trước khi ghi dữ liệu và chống client giả mạo trạng thái xác minh.
+Test báo cáo kiểm tra metric thất bại/thiếu mẫu không hiển thị đạt và giữ nguyên các mục phía sau.

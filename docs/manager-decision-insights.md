@@ -14,6 +14,15 @@ Không commit thư mục data. Các file version 1.0 ở `data/` không còn đ�
 
 Ghi chú cũ được hiển thị nguyên văn để tham khảo. Không suy ra lý do HM từ các khoảng trống AI hoặc từ trạng thái REJECT của recruiter. API vẫn nhận phản hồi cũ chỉ có notes để tương thích, nhưng không biến chúng thành quy tắc tự động.
 
+Mỗi lý do có cấu trúc mới phải có `evidence_source` (CV, INTERVIEW hoặc HM_ASSESSMENT)
+và `confirmed=true` do HM xác nhận đã đối chiếu. Đổi tiêu chí sẽ xóa bằng chứng cũ;
+mọi thay đổi tiêu chí, nhóm lý do, bằng chứng hoặc nguồn sẽ bỏ đánh dấu xác nhận.
+Gợi ý AI chỉ điền tiêu chí, không tạo bằng chứng hoặc kết luận thiếu kinh nghiệm.
+Với nguồn CV, gửi nguyên văn câu trích dẫn: backend kiểm tra với CV của hồ sơ,
+tự ghi `evidence_verified` và `source_cv_id`. Nguồn khác được ghi nhận theo xác nhận
+của HM, không gắn nhãn đã xác minh bằng văn bản CV. Các lý do cũ thiếu nguồn/xác nhận
+vẫn được giữ trong lịch sử nhưng cần HM cập nhật trước khi dùng làm tiền lệ tự động.
+
 ## Phạm vi và độ tin cậy
 
 - Recruiter chỉ xem JD của mình; HM chỉ xem hồ sơ được chuyển trực tiếp cho mình. ADMIN/HR_MANAGER dùng quyền hiện có của hệ thống.

@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from psycopg2.extras import Json
@@ -557,15 +557,33 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
         if payload.decision == "ACCEPTED"
         else ("REJECT" if payload.decision == "REJECTED" else app["recruiter_status"])
     )
-    rejection_reasons = getattr(payload, "rejection_reasons", None) or []
-    reason_audit = "; ".join(f"{r.subject}: {r.evidence}" for r in rejection_reasons)
+    from src.models.schemas import ManagerRejectionReason
+    from src.services.evidence_validator import evidence_exists_in_source
+
+    rejection_reasons = []
+    for raw in getattr(payload, "rejection_reasons", None) or []:
+        r = ManagerRejectionReason.model_validate(raw.model_dump() if hasattr(raw, "model_dump") else raw)
+        if not r.confirmed or r.evidence_source == "LEGACY":
+            raise HTTPException(422, "HM cần chọn nguồn bằng chứng và xác nhận đã đối chiếu tiêu chí")
+        r.evidence_verified = False
+        r.source_cv_id = None
+        if r.evidence_source == "CV":
+            run = latest_run(application_id, conn)
+            source = one(conn, "SELECT extracted_text FROM structured_cv WHERE id=%s AND resume_id=%s",
+                         (run["structured_cv_id"], app["resume_id"]), "Không tìm thấy nguồn CV của hồ sơ")
+            if not evidence_exists_in_source(r.evidence, source["extracted_text"]):
+                raise HTTPException(422, "Trích dẫn không xuất hiện trong CV hiện tại. Hãy lấy lại nguyên văn từ CV.")
+            r.evidence_verified = True
+            r.source_cv_id = UUID(str(run["structured_cv_id"]))
+        rejection_reasons.append(r)
+    reason_audit = "; ".join(f"{r.subject} [{r.evidence_source}]: {r.evidence}" for r in rejection_reasons)
 
     execute(
         conn,
         "UPDATE job_applications SET manager_decision=%s, manager_notes=%s, manager_reviewed_at=%s, recruiter_status=%s, "
         "manager_rejection_reasons=%s WHERE id=%s",
         (payload.decision, note_text if note_text else None, now_ts, new_recruiter_status,
-         Json([r.model_dump() if hasattr(r, "model_dump") else r for r in rejection_reasons]), str(application_id)),
+         Json([r.model_dump(mode="json") for r in rejection_reasons]), str(application_id)),
     )
     event = one(
         conn,

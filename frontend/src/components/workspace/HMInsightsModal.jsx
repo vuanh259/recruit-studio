@@ -62,7 +62,7 @@ export default function HMInsightsModal({ jobId, onClose }) {
         {g.confirmed_reasons?.map(r => <div key={`${r.category}:${r.subject}`} style={{ marginBottom: '0.8rem' }}>
           <strong>{r.subject}</strong> <Badge tone="amber">{r.count} hồ sơ</Badge>
           {r.category === 'OTHER' && <small> · HR xem xét thủ công theo hoàn cảnh hiện tại</small>}
-          <ul>{r.examples?.map(example => <li key={example.application_id}>{example.evidence} <small className="muted">({example.reviewed_at?.slice(0, 10) || 'Chưa có ngày'})</small></li>)}</ul>
+          <ul>{r.examples?.map(example => <li key={example.application_id}>{example.evidence} <small className="muted">({example.reviewed_at?.slice(0, 10) || 'Chưa có ngày'} · {example.evidence_source === 'CV' ? 'Trích dẫn có trong CV' : example.evidence_source === 'INTERVIEW' ? 'Kết quả phỏng vấn do HM xác nhận' : 'Đánh giá độc lập do HM xác nhận'})</small></li>)}</ul>
         </div>)}
         {g.hr_screening_rules?.length > 0 && <><h4>Gợi ý cho lần sàng lọc sau</h4><ul>{g.hr_screening_rules.map(rule => <li key={rule}>{rule}</li>)}</ul></>}
         {g.unstructured_rejection_count > 0 && <p className="muted">{g.unstructured_rejection_count} quyết định chưa có lý do có cấu trúc; không suy luận lý do từ khoảng trống AI.</p>}

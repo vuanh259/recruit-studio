@@ -146,6 +146,10 @@ def aggregate_decisions(decisions):
         for decision in rejected:
             seen = set()
             for reason in decision.get("rejection_reasons", []):
+                if not reason.get("confirmed") or reason.get("evidence_source") not in ("CV", "INTERVIEW", "HM_ASSESSMENT"):
+                    continue
+                if reason.get("evidence_source") == "CV" and not reason.get("evidence_verified"):
+                    continue
                 subject = reason.get("subject", "").strip()
                 evidence = reason.get("evidence", "").strip()
                 category = reason.get("category")
@@ -160,6 +164,9 @@ def aggregate_decisions(decisions):
                 evidence_by_reason[key]["examples"].append({
                     "application_id": decision["application_id"], "evidence": evidence,
                     "reviewed_at": decision.get("manager_reviewed_at"),
+                    "evidence_source": reason["evidence_source"],
+                    "evidence_verified": bool(reason.get("evidence_verified")),
+                    "source_cv_id": reason.get("source_cv_id"),
                 })
         reasons = [dict(evidence_by_reason[key], count=count) for key, count in counts.most_common()]
         notes = list(dict.fromkeys(d["manager_notes"].strip() for d in rejected if (d.get("manager_notes") or "").strip()))
@@ -177,7 +184,11 @@ def aggregate_decisions(decisions):
             "top_rejection_reasons": [f"{r['subject']} — HM xác nhận trong {r['count']}/{len(rejected)} hồ sơ bị từ chối" for r in reasons],
             "recurrent_missing_skills": [r["subject"] for r in reasons if r["category"] == "SKILL_GAP"],
             "manager_direct_feedback": notes,
-            "unstructured_rejection_count": sum(not d.get("rejection_reasons") for d in rejected),
+            "unstructured_rejection_count": sum(not any(
+                r.get("confirmed") and r.get("evidence_source") in ("INTERVIEW", "HM_ASSESSMENT", "CV")
+                and (r.get("evidence_source") != "CV" or r.get("evidence_verified"))
+                for r in d.get("rejection_reasons", [])
+            ) for d in rejected),
             "hr_screening_rules": [f"Xác minh '{r['subject']}' theo JD và bằng chứng của ứng viên hiện tại." for r in reasons],
             "advice_summary": "Tiền lệ chỉ hỗ trợ xác minh; HR/HM quyết định theo JD và bằng chứng hiện tại. Không suy ra ngưỡng Fit Score.",
         }

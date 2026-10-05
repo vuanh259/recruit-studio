@@ -21,7 +21,8 @@ def decision(**overrides):
 
 
 def reason(subject="Kubernetes", category="SKILL_GAP"):
-    return {"category": category, "subject": subject, "evidence": "Đã hỏi phỏng vấn; chưa giải thích được cách triển khai."}
+    return {"category": category, "subject": subject, "evidence": "Đã hỏi phỏng vấn; chưa giải thích được cách triển khai.",
+            "evidence_source": "INTERVIEW", "confirmed": True, "evidence_verified": False, "source_cv_id": None}
 
 
 def test_ai_gaps_and_vague_notes_never_become_hm_reasons():
@@ -282,3 +283,66 @@ def test_decision_saves_confirmed_reasons_and_clears_them_on_reversal(monkeypatc
     assert writer.call_args.args[2][-2].adapted == ([reason()] if choice == "REJECTED" else [])
     audit = queries[-1][1][4]
     assert (reason()["evidence"] in audit) is (choice == "REJECTED")
+
+
+def test_legacy_feedback_is_retained_but_not_learned():
+    legacy = {"category": "SKILL_GAP", "subject": "Kubernetes", "evidence": "Old note"}
+    summary = service.aggregate_decisions([decision(rejection_reasons=[legacy])])
+    assert summary["recent_decisions"][0]["rejection_reasons"] == [legacy]
+    assert summary["guidelines_by_job"]["job-1"]["confirmed_reasons"] == []
+    assert summary["guidelines_by_job"]["job-1"]["unstructured_rejection_count"] == 1
+
+
+@pytest.mark.parametrize("source,confirmed", [("LEGACY", True), ("INTERVIEW", False)])
+def test_new_rejection_requires_an_explicit_source_and_confirmation(source, confirmed):
+    with pytest.raises(ValidationError):
+        ManagerDecisionRequest(decision="REJECTED", rejection_reasons=[dict(reason(), evidence_source=source, confirmed=confirmed)])
+
+
+@pytest.mark.parametrize("quote,valid", [("Deploy Docker", True), ("Deploy Kubernetes", False), ("bạn", False)])
+def test_cv_quote_checked_before_any_decision_write(monkeypatch, quote, valid):
+    from src.services import screening_service
+
+    uid, aid, cv_id, resume_id = [str(uuid4()) for _ in range(4)]
+
+    def one(_conn, statement, params=(), *_args):
+        if "FOR UPDATE" in statement:
+            return {"forwarded_to_manager": True, "forwarded_to_user_id": uid, "recruiter_status": "PENDING", "resume_id": resume_id}
+        if "FROM users" in statement:
+            return {"role": "HIRING_MANAGER"}
+        if "FROM structured_cv" in statement:
+            assert params == (cv_id, resume_id)
+            return {"extracted_text": "Deploy\n Docker; ban"}
+        return {"created_at": datetime.now(UTC)}
+
+    monkeypatch.setattr(screening_service, "one", one)
+    monkeypatch.setattr(screening_service, "latest_run", lambda *_: {"structured_cv_id": cv_id})
+    writer = MagicMock()
+    monkeypatch.setattr(screening_service, "execute", writer)
+    payload = ManagerDecisionRequest(decision="REJECTED", rejection_reasons=[dict(reason(), evidence=quote, evidence_source="CV", evidence_verified=True)])
+    if valid:
+        screening_service.submit_manager_decision(aid, payload, object(), uid)
+        saved = writer.call_args.args[2][-2].adapted[0]
+        assert saved["evidence_verified"] is True
+        assert saved["source_cv_id"] == cv_id
+    else:
+        with pytest.raises(HTTPException) as exc:
+            screening_service.submit_manager_decision(aid, payload, object(), uid)
+        assert exc.value.status_code == 422
+        writer.assert_not_called()
+
+
+def test_non_cv_evidence_cannot_spoof_verified_status(monkeypatch):
+    from src.services import screening_service
+
+    uid = str(uuid4())
+    replies = iter([{"forwarded_to_manager": True, "forwarded_to_user_id": uid, "recruiter_status": "PENDING"},
+                    {"role": "HIRING_MANAGER"}, {"created_at": datetime.now(UTC)}])
+    monkeypatch.setattr(screening_service, "one", lambda *args: next(replies))
+    writer = MagicMock()
+    monkeypatch.setattr(screening_service, "execute", writer)
+    payload = ManagerDecisionRequest(decision="REJECTED", rejection_reasons=[dict(reason(), evidence_verified=True, source_cv_id=str(uuid4()))])
+    screening_service.submit_manager_decision(str(uuid4()), payload, object(), uid)
+    saved = writer.call_args.args[2][-2].adapted[0]
+    assert saved["evidence_verified"] is False
+    assert saved["source_cv_id"] is None
