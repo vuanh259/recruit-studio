@@ -1,0 +1,28 @@
+{
+  "name": "synthetic-backend-smoke-not-reviewed",
+  "label_status": "provisional",
+  "threshold": 70,
+  "cases": [
+    {
+      "id": "backend-match",
+      "jd_text": "Backend Developer. Required skills: Python and PostgreSQL. Preferred: Docker. At least 3 years of backend experience. Build REST APIs and maintain database schemas.",
+      "cv_text": "Eval Candidate A. Backend developer with 4 years of experience. Skills: Python, PostgreSQL, Docker. Built Python REST APIs with PostgreSQL database schemas at Example Company from 2022 to 2026.",
+      "expected_relevant": true,
+      "expected_skill_matches": {"Python": true, "PostgreSQL": true, "Docker": true}
+    },
+    {
+      "id": "backend-mismatch",
+      "jd_text": "Backend Developer. Required skills: Python and PostgreSQL. Preferred: Docker. At least 3 years of backend experience. Build REST APIs and maintain database schemas.",
+      "cv_text": "Eval Candidate B. Graphic designer with one year of experience. Skills: Photoshop and Illustrator. Created printed marketing materials at Example Design Studio. No software development experience is stated.",
+      "expected_relevant": false,
+      "expected_skill_matches": {"Python": false, "PostgreSQL": false, "Docker": false}
+    },
+    {
+      "id": "backend-partial",
+      "jd_text": "Backend Developer. Required skills: Python and PostgreSQL. Preferred: Docker. At least 3 years of backend experience. Build REST APIs and maintain database schemas.",
+      "cv_text": "Eval Candidate C. Junior developer with one year of experience. Skills: Python. Built Python command-line utilities at Example Company. No PostgreSQL or Docker experience is stated in this CV.",
+      "expected_relevant": null,
+      "expected_skill_matches": {"Python": true, "PostgreSQL": false, "Docker": false}
+    }
+  ]
+}

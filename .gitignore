@@ -64,6 +64,7 @@ out/
 # AI logs — tracked structure, ignored content
 .ai-log/*.jsonl
 .ai-log/archive/
+benchmark/runs/
 
 # Custom AI log scripts & hook configs
 scripts/log_codex.py
