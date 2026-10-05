@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, FileText, RotateCcw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare } from 'lucide-react';
+import { Check, ExternalLink, FileText, RotateCcw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare, AlertTriangle, BookOpen } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -135,6 +135,9 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const [reason, setReason] = useState(isHiringManager ? (candidate.manager_notes || '') : (candidate.decision_reason || ''));
   const status = candidateStatus(candidate.recruiter_status);
   const [decisionError, setDecisionError] = useState('');
+  const [rejectionCategory, setRejectionCategory] = useState('SKILL_GAP');
+  const [rejectionSubject, setRejectionSubject] = useState('');
+  const [rejectionEvidence, setRejectionEvidence] = useState('');
   const reasonRef = useRef(null);
   const [original, setOriginal] = useState(null);
   const [originalError, setOriginalError] = useState('');
@@ -202,6 +205,12 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         setInfo(result);
         if (isHiringManager) {
           if (result.manager_notes) setReason(result.manager_notes);
+          const confirmed = result.manager_rejection_reasons?.[0];
+          if (confirmed) {
+            setRejectionCategory(confirmed.category);
+            setRejectionSubject(confirmed.subject);
+            setRejectionEvidence(confirmed.evidence);
+          }
         } else if (result.decision_reason) {
           setReason(result.decision_reason);
         }
@@ -252,13 +261,32 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       reasonRef.current?.focus();
       return;
     }
+    const rejectionReasons = [];
+    if (isHiringManager && nextStatus === 'REJECT') {
+      if (!rejectionSubject.trim() || !rejectionEvidence.trim()) {
+        setDecisionError('Khi từ chối, hãy xác nhận tiêu chí chính và bằng chứng để HR có thể rút kinh nghiệm.');
+        return;
+      }
+      rejectionReasons.push({ category: rejectionCategory, subject: rejectionSubject.trim(), evidence: rejectionEvidence.trim() });
+    }
     setDecisionError('');
-    const saved = await run(() => workspace.decision(candidate, nextStatus, reason.trim()));
+    const saved = await run(() => workspace.decision(candidate, nextStatus, reason.trim(), rejectionReasons));
     if (saved) closeDetail();
   }
 
   return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={readOnly ? null : <div className="candidate-decision-footer">
     <label className="field">{isHiringManager ? 'Nhận xét & lý do đánh giá của Hiring Manager' : 'Lý do quyết định'}<input ref={reasonRef} value={reason} onChange={event => { setReason(event.target.value); setDecisionError(''); }} placeholder={isHiringManager ? 'Ghi nhận xét và lý do đánh giá cho HR…' : 'Ghi lý do dựa trên CV và tiêu chí tuyển dụng'} maxLength={1000} /></label>
+    {isHiringManager && <fieldset className="field" style={{ width: '100%', border: '1px solid var(--border)', padding: '0.75rem' }}>
+      <legend>Lý do chính đã xác minh — điền khi từ chối</legend>
+      <label className="field">Nhóm lý do<select value={rejectionCategory} onChange={e => setRejectionCategory(e.target.value)}>
+        <option value="SKILL_GAP">Kỹ năng theo JD</option>
+        <option value="EXPERIENCE_GAP">Kinh nghiệm theo JD</option>
+        <option value="OTHER">Lý do khác (chỉ nhắc HR xem xét)</option>
+      </select></label>
+      <label className="field">Tiêu chí cần xác minh<input list="hm-rejection-criteria" value={rejectionSubject} onChange={e => setRejectionSubject(e.target.value)} maxLength={200} placeholder="Chọn tiêu chí JD hoặc nhập lý do khác" /></label>
+      <datalist id="hm-rejection-criteria">{[...new Set((info?.criteria || []).map(c => c.label))].map(label => <option key={label} value={label} />)}</datalist>
+      <label className="field">Bằng chứng / kết quả xác minh<textarea value={rejectionEvidence} onChange={e => setRejectionEvidence(e.target.value)} maxLength={1000} placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; không mặc định thiếu bằng chứng là thiếu năng lực." /></label>
+    </fieldset>}
     <div className="candidate-decision-actions">
       {!isHiringManager && (candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
         <Button
@@ -275,8 +303,8 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       )}
       {!isHiringManager && onForward && <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager"><Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}</Button>}
       {!isHiringManager && <Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button>}
-      <Button type="button" variant="primary" busy={busy} disabled={isHiringManager ? (candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') : status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />{isHiringManager ? 'HM Duyệt (ACCEPTED)' : 'Duyệt hồ sơ'}</Button>
-      <Button type="button" variant="outline" busy={busy} disabled={isHiringManager ? (candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') : status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />{isHiringManager ? 'HM Từ chối (REJECTED)' : 'Loại hồ sơ'}</Button>
+      <Button type="button" variant="primary" busy={busy} disabled={!isHiringManager && status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />{isHiringManager ? 'HM Duyệt / cập nhật duyệt' : 'Duyệt hồ sơ'}</Button>
+      <Button type="button" variant="outline" busy={busy} disabled={!isHiringManager && status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />{isHiringManager ? 'HM Từ chối / cập nhật lý do' : 'Loại hồ sơ'}</Button>
     </div>
     {decisionError && <p className="text-error" role="alert">{decisionError}</p>}
   </div>}>
@@ -292,6 +320,11 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && <Badge tone="green">Đã chuyển tiếp HM</Badge>}
       {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM duyệt: ACCEPTED</Badge>}
       {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: REJECTED</Badge>}
+      {info?.hm_rejection_risk?.has_rejection_risk ? (
+        <Badge tone="amber">Cần xác minh theo tiền lệ HM</Badge>
+      ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
+        <Badge tone="amber">Có tiền lệ HM để tham khảo</Badge>
+      ) : null}
     </div>
     {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
       <div className="note-panel" style={{ borderLeft: '4px solid var(--green, #258742)', background: 'var(--green-bg, #ddf5df)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
@@ -343,6 +376,42 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
             Ghi chú từ HR: {candidate.forwarding_notes || info?.forwarding_notes}
           </p>
         )}
+      </div>
+    )}
+    {info?.hm_rejection_risk?.has_rejection_risk && (
+      <div className="note-panel" style={{ borderLeft: '4px solid var(--red, #bd4c45)', background: '#fff4f2', padding: '0.85rem 1.15rem', margin: '0.85rem 0' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
+          <AlertTriangle size={20} style={{ color: 'var(--red, #bd4c45)', flexShrink: 0, marginTop: '2px' }} />
+          <div style={{ width: '100%' }}>
+            <div style={{ color: 'var(--red, #bd4c45)', fontWeight: 700, fontSize: '0.95rem' }}>
+              Tiêu chí cần xác minh theo phản hồi HM
+            </div>
+            <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink)', lineHeight: 1.5 }}>
+              {info.hm_rejection_risk.hr_warning_message}
+            </p>
+            {info.hm_rejection_risk.matched_risk_factors?.length > 0 && (
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.45rem' }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--muted)' }}>Tiêu chí HM đã xác nhận:</span>
+                {info.hm_rejection_risk.matched_risk_factors.map(factor => (
+                  <span key={factor} style={{ background: '#fde2dd', color: '#bd4c45', padding: '1px 7px', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
+                    {factor}
+                  </span>
+                ))}
+              </div>
+            )}
+            <p style={{ margin: '0.45rem 0 0', fontSize: '0.825rem', color: 'var(--ink)', fontStyle: 'italic', background: '#ffeae5', padding: '0.4rem 0.65rem', borderRadius: '4px' }}>
+              💡 <strong>Gợi ý cho HR:</strong> {info.hm_rejection_risk.advice_summary || 'Kiểm tra kỹ các khoảng trống này trước khi duyệt hoặc chuyển tiếp để không lặp lại lỗi.'}
+            </p>
+          </div>
+        </div>
+      </div>
+    )}
+    {!info?.hm_rejection_risk?.has_rejection_risk && (info?.hm_learned_guidelines?.guidelines?.rejected_count > 0) && (
+      <div className="note-panel" style={{ borderLeft: '4px solid var(--muted)', padding: '0.65rem 1rem', margin: '0.65rem 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: 'var(--muted)' }}>
+          <BookOpen size={17} style={{ flexShrink: 0 }} />
+          <span>{info?.hm_rejection_risk?.hr_warning_message || 'Chưa đủ dữ liệu để đối chiếu tiền lệ HM.'}</span>
+        </div>
       </div>
     )}
     <div className="tabs">

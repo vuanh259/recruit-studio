@@ -138,6 +138,8 @@ class ApplicationListItemResponse(BaseModel):
     manager_notes: str | None = None
     manager_reviewed_at: datetime | None = None
     decision_reason: str | None = None
+    has_hm_rejection_history: bool = False
+    hm_rejected_count: int = 0
 
 
 class RecruiterDecisionRequest(BaseModel):
@@ -179,11 +181,34 @@ class ForwardToManagerRequest(BaseModel):
     hiring_manager_id: UUID | None = Field(default=None, description="ID của Hiring Manager phụ trách")
 
 
+class ManagerRejectionReason(BaseModel):
+    category: Literal["SKILL_GAP", "EXPERIENCE_GAP", "OTHER"]
+    subject: str = Field(min_length=1, max_length=200)
+    evidence: str = Field(min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def clean_reason(self):
+        self.subject = self.subject.strip()
+        self.evidence = self.evidence.strip()
+        if not self.subject or not self.evidence:
+            raise ValueError("Tiêu chí và bằng chứng xác minh không được để trống")
+        return self
+
+
 class ManagerDecisionRequest(BaseModel):
     """Phản hồi và quyết định của Hiring Manager."""
 
     decision: Literal["ACCEPTED", "REJECTED", "PENDING"] = Field(..., description="Quyết định: ACCEPTED, REJECTED, PENDING")
-    notes: str | None = Field(default=None, description="Ghi chú nhận xét của Hiring Manager")
+    notes: str | None = Field(default=None, max_length=2000, description="Ghi chú nhận xét của Hiring Manager")
+    rejection_reasons: list[ManagerRejectionReason] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def validate_rejection(self):
+        if self.decision == "REJECTED" and not (self.notes or "").strip() and not self.rejection_reasons:
+            raise ValueError("Cần ghi lý do từ chối hoặc tiêu chí đã xác minh")
+        if self.decision != "REJECTED" and self.rejection_reasons:
+            raise ValueError("Chỉ ghi lý do từ chối cho quyết định REJECTED")
+        return self
 
 
 class ManagerDecisionResponse(BaseModel):
@@ -241,6 +266,9 @@ class ScreeningDetailResponse(BaseModel):
     seniority_level: str | None = None
     behavioral_coverage: float | None = None
     overall_narrative: str | None = None
+    hm_rejection_risk: dict | None = None
+    hm_learned_guidelines: dict | None = None
+    manager_rejection_reasons: list[ManagerRejectionReason] = Field(default_factory=list)
     decision_reason: str | None = None
     forwarded_to_manager: bool = False
     manager_decision: str = "PENDING"

@@ -105,5 +105,8 @@ export const api = {
   attach: (id, resume_id) => request(`/jobs/${id}/applications`, { method: 'POST', body: { resume_id } }),
   detachApplication: id => request(`/applications/${id}`, { method: 'DELETE' }),
   forwardApplication: (id, notes) => request(`/applications/${id}/forward`, { method: 'POST', body: { notes } }),
-  managerDecision: (id, decision, notes) => request(`/applications/${id}/manager-decision`, { method: 'POST', body: { decision, notes } }),
+  managerDecision: (id, decision, notes, rejectionReasons = []) => request(`/applications/${id}/manager-decision`, { method: 'POST', body: { decision, notes, rejection_reasons: rejectionReasons } }),
+  managerInsights: signal => request('/manager-insights/summary', { signal }),
+  syncManagerInsights: () => request('/manager-insights/sync', { method: 'POST' }),
+  jobManagerGuidelines: (jobId, signal) => request(`/manager-insights/jobs/${jobId}`, { signal }),
 };

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 
 from src.core.access import require_application
 from src.core.auth import get_authenticated_user, get_hr
@@ -64,12 +64,17 @@ def forward_to_manager(
 def submit_manager_decision(
     application_id: UUID,
     payload: ManagerDecisionRequest,
+    background_tasks: BackgroundTasks,
     conn=Depends(get_db, scope="function"),
     current_user=Depends(get_authenticated_user),
 ):
     """Hiring Manager gửi quyết định và nhận xét đánh giá ứng viên."""
     actor_id = current_user["id"] if current_user else "00000000-0000-0000-0000-000000000001"
-    return screening_service.submit_manager_decision(application_id, payload, conn, actor_id)
+    result = screening_service.submit_manager_decision(application_id, payload, conn, actor_id)
+    from src.services.manager_decision_insights_service import refresh_summary_after_commit
+    # get_db has function scope: its transaction commits before this task runs.
+    background_tasks.add_task(refresh_summary_after_commit)
+    return result
 
 
 @router.post("/jobs/{job_id}/applications")

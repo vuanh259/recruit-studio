@@ -1,0 +1,266 @@
+import json
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from unittest.mock import MagicMock
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from src.models.schemas import ManagerDecisionRequest, ScreeningDetailResponse
+from src.services import manager_decision_insights_service as service
+
+
+def decision(**overrides):
+    result = dict(application_id="app-1", job_id="job-1", job_title="Engineer", department="AI",
+                  decision="REJECTED", fit_score=95.0, manager_notes="Mức lương chưa phù hợp",
+                  manager_reviewed_at="2026-10-05T10:00:00Z", rejection_reasons=[], gaps=["Docker"])
+    return dict(result, **overrides)
+
+
+def reason(subject="Kubernetes", category="SKILL_GAP"):
+    return {"category": category, "subject": subject, "evidence": "Đã hỏi phỏng vấn; chưa giải thích được cách triển khai."}
+
+
+def test_ai_gaps_and_vague_notes_never_become_hm_reasons():
+    summary = service.aggregate_decisions([decision()])
+    g = summary["guidelines_by_job"]["job-1"]
+    assert g["confirmed_reasons"] == []
+    assert g["top_rejection_reasons"] == []
+    assert g["hr_screening_rules"] == []
+    assert g["unstructured_rejection_count"] == 1
+    assert g["manager_direct_feedback"] == ["Mức lương chưa phù hợp"]
+
+
+def test_confirmed_reasons_deduplicate_per_application_and_keep_evidence():
+    summary = service.aggregate_decisions([
+        decision(rejection_reasons=[reason(), reason("kubernetes")]),
+        decision(application_id="app-2", rejection_reasons=[reason()]),
+        decision(application_id="app-3", decision="ACCEPTED", rejection_reasons=[reason()]),
+    ])
+    g = summary["guidelines_by_job"]["job-1"]
+    assert g["confirmed_reasons"][0]["count"] == 2
+    assert len(g["confirmed_reasons"][0]["examples"]) == 2
+    assert g["accepted_count"] == 1
+    assert not any("tối thiểu" in r for r in g["hr_screening_rules"])
+
+
+def test_identical_titles_do_not_merge_jds():
+    summary = service.aggregate_decisions([decision(), decision(application_id="app-2", job_id="job-2")])
+    assert len(summary["guidelines_by_job"]) == 2
+    assert all(g["total_reviews"] == 1 for g in summary["guidelines_by_job"].values())
+
+
+def test_unknown_decision_is_not_a_manager_rejection():
+    assert service.aggregate_decisions([decision(decision="PENDING")])["meta"]["total_decisions"] == 0
+
+
+@pytest.mark.parametrize("gap,expected", [("Thiếu: Kubernetes", True), ("kubernetes", True), ("", False), ("Thiếu:", False), ("R", False), ("Java", False)])
+def test_matching_is_conservative_and_never_a_score_threshold(gap, expected):
+    summary = service.aggregate_decisions([decision(rejection_reasons=[reason(), reason("JavaScript"), reason("RAG")])])
+    result = service.evaluate_candidate_against_hm_history(job_info={"guidelines": summary["guidelines_by_job"]["job-1"]}, candidate_gaps=[gap])
+    assert result["has_rejection_risk"] is expected
+    assert result["score_risk"] is False
+    assert result["risk_level"] in ("REVIEW", "UNKNOWN")
+
+
+def test_other_reason_does_not_assert_a_cv_skill_gap():
+    summary = service.aggregate_decisions([decision(rejection_reasons=[reason("Salary", "OTHER")])])
+    result = service.evaluate_candidate_against_hm_history(job_info={"guidelines": summary["guidelines_by_job"]["job-1"]}, candidate_gaps=["Salary"])
+    assert result["has_rejection_risk"] is False
+    assert result["screening_rules"]
+
+
+@pytest.mark.parametrize("role,clause", [("RECRUITER", "j.recruiter_id=%s"), ("HIRING_MANAGER", "a.forwarded_to_user_id=%s")])
+def test_database_query_filters_access_and_only_explicit_manager_decisions(monkeypatch, role, clause):
+    captured = []
+    monkeypatch.setattr(service, "rows", lambda conn, query, params: captured.append((query, params)) or [])
+    service.fetch_all_manager_decisions(object(), {"id": "actor", "role": role}, job_id="jd")
+    query, params = captured[0]
+    assert clause in query and params == ("actor", "jd")
+    assert "a.manager_decision IN ('ACCEPTED', 'REJECTED')" in query
+    assert "OR (a.forwarded_to_manager" not in query
+    assert "completed_at <= a.manager_reviewed_at" in query
+    assert "j.deleted_at IS NULL" in query
+
+
+def test_missing_identity_fails_closed():
+    assert service.fetch_all_manager_decisions(None) == []
+    assert service.fetch_all_manager_decisions(None, {"role": "CANDIDATE"}) == []
+
+
+def test_guidance_checks_job_access_and_excludes_self(monkeypatch):
+    access = MagicMock()
+    monkeypatch.setattr(service, "require_job", access)
+    monkeypatch.setattr(service, "fetch_all_manager_decisions", lambda *a, **kw: [decision()])
+    user = {"id": "hr", "role": "RECRUITER"}
+    result = service.get_guidelines_for_job(job_id="job-1", conn=None, current_user=user, exclude_application_id="app-1")
+    assert result["guidelines"] is None
+    access.assert_called_once_with(None, "job-1", user)
+    access.side_effect = HTTPException(404)
+    with pytest.raises(HTTPException):
+        service.get_guidelines_for_job(job_id="job-2", conn=None, current_user=user)
+
+
+def test_json_replacement_failure_preserves_previous_file(tmp_path, monkeypatch):
+    path = tmp_path / "summary.json"
+    monkeypatch.setattr(service, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(service, "SUMMARY_JSON_FILE", path)
+    service.save_summary_to_file({"version": "old"})
+    monkeypatch.setattr(service.os, "replace", MagicMock(side_effect=OSError("disk failure")))
+    with pytest.raises(OSError):
+        service.save_summary_to_file({"version": "new"})
+    assert json.loads(path.read_text()) == {"version": "old"}
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_export_locks_before_reading_and_uses_a_new_connection(monkeypatch):
+    from src.core import database
+    events = []
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value.execute.side_effect = lambda *a: events.append("lock")
+
+    @contextmanager
+    def connection():
+        events.append("open")
+        yield conn
+        events.append("close")
+
+    monkeypatch.setattr(database, "workspace_connection", connection)
+    monkeypatch.setattr(service, "fetch_all_manager_decisions", lambda c, **kw: events.append("read") or [])
+    monkeypatch.setattr(service, "save_summary_to_file", lambda data: events.append("write"))
+    service.sync_and_save_decisions()
+    assert events == ["open", "lock", "read", "write", "close"]
+
+
+def test_validation_rejects_empty_or_misassigned_reasons():
+    with pytest.raises(ValidationError):
+        ManagerDecisionRequest(decision="REJECTED", notes=" ")
+    with pytest.raises(ValidationError):
+        ManagerDecisionRequest(decision="REJECTED", rejection_reasons=[dict(reason(), evidence=" ")])
+    with pytest.raises(ValidationError):
+        ManagerDecisionRequest(decision="ACCEPTED", rejection_reasons=[reason()])
+    assert ManagerDecisionRequest(decision="REJECTED", notes="Legacy note").rejection_reasons == []
+
+
+@pytest.fixture
+def insights_client(monkeypatch):
+    from src.core.auth import get_authenticated_user
+    from src.core.database import get_db
+    from src.main import app
+    user = {"id": str(uuid4()), "role": "HIRING_MANAGER"}
+    connection = MagicMock()
+    previous = app.dependency_overrides.copy()
+    app.dependency_overrides[get_authenticated_user] = lambda: user
+    app.dependency_overrides[get_db] = lambda: connection
+    monkeypatch.setattr(service, "refresh_summary_after_commit", lambda: None)
+    try:
+        with TestClient(app) as client:
+            yield client, user, connection
+    finally:
+        app.dependency_overrides = previous
+
+
+def test_summary_route_passes_identity_and_has_no_title_lookup_endpoint(insights_client, monkeypatch):
+    client, user, conn = insights_client
+    loader = MagicMock(return_value=service.aggregate_decisions([]))
+    monkeypatch.setattr(service, "load_decision_summary", loader)
+    assert client.get("/api/v1/manager-insights/summary").status_code == 200
+    loader.assert_called_once_with(conn, user)
+    assert client.post("/api/v1/manager-insights/evaluate", json={"job_title": "Engineer"}).status_code == 404
+    assert client.post("/api/v1/manager-insights/sync").status_code == 403
+
+
+def test_manual_export_failure_is_visible_to_hr(insights_client, monkeypatch):
+    client, user, _ = insights_client
+    user["role"] = "RECRUITER"
+    monkeypatch.setattr(service, "sync_and_save_decisions", MagicMock(side_effect=OSError("disk full")))
+    assert client.post("/api/v1/manager-insights/sync").status_code == 503
+
+
+def test_export_runs_after_commit_and_never_after_rollback(insights_client, monkeypatch):
+    from src.core.access import authorize_resource
+    from src.core.database import get_db
+    from src.main import app
+    from src.services import screening_service
+    client, user, _ = insights_client
+    events = []
+
+    def connection():
+        yield MagicMock()
+        events.append("commit")
+
+    app.dependency_overrides[get_db] = connection
+    app.dependency_overrides[authorize_resource] = lambda: user
+    monkeypatch.setattr(service, "refresh_summary_after_commit", lambda: events.append("export"))
+    monkeypatch.setattr(screening_service, "submit_manager_decision", lambda aid, *a: {
+        "application_id": str(aid), "decision": "ACCEPTED", "reviewed_at": datetime.now(UTC),
+    })
+    response = client.post(f"/api/v1/applications/{uuid4()}/manager-decision", json={"decision": "ACCEPTED"})
+    assert response.status_code == 200
+    assert events == ["commit", "export"]
+
+    def rollback():
+        yield MagicMock()
+        events.append("rollback")
+        raise RuntimeError("commit failed")
+
+    events.clear()
+    app.dependency_overrides[get_db] = rollback
+    with pytest.raises(RuntimeError, match="commit failed"):
+        client.post(f"/api/v1/applications/{uuid4()}/manager-decision", json={"decision": "ACCEPTED"})
+    assert events == ["rollback"]
+
+
+def test_screening_response_keeps_guidance_fields():
+    assert {"hm_learned_guidelines", "hm_rejection_risk", "manager_rejection_reasons"} <= ScreeningDetailResponse.model_fields.keys()
+
+
+def test_screening_api_serializes_guidance(insights_client, monkeypatch):
+    from src.core.access import authorize_resource
+    from src.main import app
+    from src.services import screening_service
+
+    client, user, _ = insights_client
+    app.dependency_overrides[authorize_resource] = lambda: user
+    aid = str(uuid4())
+    detail = dict(application_id=aid, screening_result_id=str(uuid4()), scoring_version="test", scoring_config={},
+                  screening_stale=False, candidate_name="Test", candidate_email="test@example.com", job_title="Engineer",
+                  fit_score=70, adjusted_score=70, match_tier="tier-potential", recruiter_status="PENDING",
+                  cv_text="CV", jd_body="JD", criteria=[], gaps=[], strengths=[],
+                  hm_rejection_risk={"risk_level": "UNKNOWN"}, hm_learned_guidelines={"matched_by": "job_id"},
+                  manager_rejection_reasons=[reason()])
+    getter = MagicMock(return_value=detail)
+    monkeypatch.setattr(screening_service, "get_screening_detail", getter)
+    response = client.get(f"/api/v1/applications/{aid}/screening")
+    assert response.status_code == 200
+    assert response.json()["hm_rejection_risk"] == {"risk_level": "UNKNOWN"}
+    assert response.json()["manager_rejection_reasons"] == [reason()]
+    assert getter.call_args.kwargs["current_user"] == user
+
+
+@pytest.mark.parametrize("choice", ["REJECTED", "ACCEPTED", "PENDING"])
+def test_decision_saves_confirmed_reasons_and_clears_them_on_reversal(monkeypatch, choice):
+    from src.services import screening_service
+
+    uid, aid = str(uuid4()), str(uuid4())
+    replies = iter([
+        {"forwarded_to_manager": True, "forwarded_to_user_id": uid, "recruiter_status": "REJECT"},
+        {"role": "HIRING_MANAGER"}, {"created_at": datetime.now(UTC)},
+    ])
+    queries = []
+
+    def one(_conn, statement, params=(), *_args):
+        queries.append((statement, params))
+        return next(replies)
+
+    writer = MagicMock()
+    monkeypatch.setattr(screening_service, "one", one)
+    monkeypatch.setattr(screening_service, "execute", writer)
+    payload = ManagerDecisionRequest(decision=choice, notes="HM note", rejection_reasons=[reason()] if choice == "REJECTED" else [])
+    screening_service.submit_manager_decision(aid, payload, object(), uid)
+    assert writer.call_args.args[2][-2].adapted == ([reason()] if choice == "REJECTED" else [])
+    audit = queries[-1][1][4]
+    assert (reason()["evidence"] in audit) is (choice == "REJECTED")

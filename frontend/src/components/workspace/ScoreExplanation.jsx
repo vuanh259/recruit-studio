@@ -59,5 +59,20 @@ export default function ScoreExplanation({ info, onSelectEvidence }) {
     {(info?.overall_narrative || info?.explanation) && <div className="score-overall"><span className="eyebrow">NHẬN ĐỊNH TỔNG QUAN</span><p>{info.overall_narrative || info.explanation}</p></div>}
     <div className="score-summary-columns"><div><b>Điểm mạnh</b>{info?.strengths?.length ? <ul>{info.strengths.map(item => <li key={item}>{item}</li>)}</ul> : <p>Chưa có dữ liệu.</p>}</div><div><b>Cần xác minh</b>{info?.gaps?.length ? <ul>{info.gaps.map(item => <li key={item}>{item}</li>)}</ul> : <p>Chưa ghi nhận khoảng trống.</p>}</div></div>
     {info?.recommendation && <p className="score-recommendation"><b>Gợi ý của AI:</b> {info.recommendation}</p>}
+    {info?.hm_learned_guidelines?.guidelines?.top_rejection_reasons?.length > 0 && (
+      <div className="note-panel" style={{ background: '#f8fafc', borderLeft: '4px solid var(--accent, #936c18)', margin: '1rem 0', borderRadius: '4px' }}>
+        <h4 style={{ margin: '0 0 0.4rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--ink)' }}>
+          💡 Tiền lệ đánh giá từ Hiring Manager ({info.job_title}):
+        </h4>
+        <p style={{ margin: '0 0 0.4rem', fontSize: '0.85rem', color: 'var(--muted)' }}>
+          HM từng loại {info.hm_learned_guidelines.guidelines.rejected_count} hồ sơ ở vị trí này. Các lý do thường gặp:
+        </p>
+        <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.85rem', color: 'var(--ink)', lineHeight: 1.5 }}>
+          {info.hm_learned_guidelines.guidelines.top_rejection_reasons.map((r, i) => (
+            <li key={i}>{r}</li>
+          ))}
+        </ul>
+      </div>
+    )}
   </section>;
 }

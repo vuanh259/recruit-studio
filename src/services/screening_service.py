@@ -149,6 +149,7 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
             *extra_params,
         ),
     )
+    job_guidelines_cache = {}
     for item in data:
         score = float(item["fit_score"]) if item["fit_score"] is not None else None
         rejected = item.pop("rejected_reviews")
@@ -156,6 +157,15 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         item["match_tier"] = tier(item["adjusted_score"])
         if item["interview_status"] is None:
             item["interview_score"] = None
+        jid = str(item["job_id"])
+        if jid not in job_guidelines_cache:
+            from src.services.manager_decision_insights_service import get_guidelines_for_job
+            job_guidelines_cache[jid] = get_guidelines_for_job(
+                job_id=jid, conn=conn, current_user=current_user,
+            ).get("guidelines") if current_user else None
+        jg = job_guidelines_cache[jid]
+        item["has_hm_rejection_history"] = bool(jg and jg.get("rejected_count", 0) > 0)
+        item["hm_rejected_count"] = jg.get("rejected_count", 0) if jg else 0
     data.sort(
         key=lambda item: (item["adjusted_score"] is None, -(item["adjusted_score"] or 0), str(item["application_id"]))
     )
@@ -257,7 +267,7 @@ def run_screening(application_id, conn, run_key=None):
     return {"screening_result_id": str(run["id"]), "status": "COMPLETED", "fit_score": round(fit, 2)}
 
 
-def get_screening_detail(application_id, conn):
+def get_screening_detail(application_id, conn, current_user=None):
     app = one(
         conn,
         "SELECT a.*,c.full_name,c.email,j.title FROM job_applications a JOIN candidates c ON c.id=a.candidate_id "
@@ -309,12 +319,25 @@ def get_screening_detail(application_id, conn):
         )
     adjusted = max(0, float(run["fit_score"]) - 6 * sum(row["review"] == "rejected" for row in reviews.values()))
     analysis = run["explanation"] if isinstance(run["explanation"], dict) else {}
+    from src.services.manager_decision_insights_service import (
+        evaluate_candidate_against_hm_history,
+        get_guidelines_for_job,
+    )
+    hm_info = get_guidelines_for_job(
+        job_id=app["job_id"], conn=conn, current_user=current_user, exclude_application_id=application_id,
+    ) if current_user else {"matched_by": "none", "guidelines": None}
+    # Use current criterion labels and recruiter confirmations, not generated prose.
+    stale = screening_is_stale(run, conn)
+    hm_gaps = [i["label"] for i in items if (i["state"] != "match" or i["recruiter_review"] == "rejected") and i["recruiter_review"] != "accepted"] if not stale else []
+    hm_risk = evaluate_candidate_against_hm_history(job_info=hm_info, candidate_gaps=hm_gaps)
+    if stale:
+        hm_risk["hr_warning_message"] = "Kết quả sàng lọc đã cũ. Cần sàng lọc lại trước khi đối chiếu tiền lệ HM."
     return {
         "application_id": str(application_id),
         "screening_result_id": str(run["id"]),
         "scoring_version": run["scoring_version"],
         "scoring_config": run["scoring_config"],
-        "screening_stale": screening_is_stale(run, conn),
+        "screening_stale": stale,
         "candidate_name": app["full_name"],
         "candidate_email": app["email"],
         "job_title": app["title"],
@@ -345,6 +368,9 @@ def get_screening_detail(application_id, conn):
         "seniority_level": analysis.get("seniority_level"),
         "behavioral_coverage": analysis.get("behavioral_coverage"),
         "overall_narrative": analysis.get("overall_narrative"),
+        "hm_rejection_risk": hm_risk,
+        "hm_learned_guidelines": hm_info,
+        "manager_rejection_reasons": app.get("manager_rejection_reasons") or [],
     }
 
 
@@ -445,8 +471,9 @@ def forward_application_to_manager(application_id, payload, conn, actor_id):
         "forwarded_by_user_id=%s, forwarded_at=now(), "
         "manager_decision=CASE WHEN %s THEN manager_decision ELSE 'PENDING' END, "
         "manager_notes=CASE WHEN %s THEN manager_notes ELSE NULL END, "
-        "manager_reviewed_at=CASE WHEN %s THEN manager_reviewed_at ELSE NULL END WHERE id=%s",
-        (recipient, actor_id, same_recipient, same_recipient, same_recipient, str(application_id)),
+        "manager_reviewed_at=CASE WHEN %s THEN manager_reviewed_at ELSE NULL END, "
+        "manager_rejection_reasons=CASE WHEN %s THEN manager_rejection_reasons ELSE '[]'::jsonb END WHERE id=%s",
+        (recipient, actor_id, same_recipient, same_recipient, same_recipient, same_recipient, str(application_id)),
     )
     execute(
         conn,
@@ -498,11 +525,14 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
         if payload.decision == "ACCEPTED"
         else ("REJECT" if payload.decision == "REJECTED" else app["recruiter_status"])
     )
+    reason_audit = "; ".join(f"{r.subject}: {r.evidence}" for r in payload.rejection_reasons)
 
     execute(
         conn,
-        "UPDATE job_applications SET manager_decision=%s, manager_notes=%s, manager_reviewed_at=%s, recruiter_status=%s WHERE id=%s",
-        (payload.decision, note_text if note_text else None, now_ts, new_recruiter_status, str(application_id)),
+        "UPDATE job_applications SET manager_decision=%s, manager_notes=%s, manager_reviewed_at=%s, recruiter_status=%s, "
+        "manager_rejection_reasons=%s WHERE id=%s",
+        (payload.decision, note_text if note_text else None, now_ts, new_recruiter_status,
+         Json([r.model_dump() for r in payload.rejection_reasons]), str(application_id)),
     )
     event = one(
         conn,
@@ -513,7 +543,8 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
             actor_id,
             app["recruiter_status"],
             new_recruiter_status,
-            f"Hiring Manager quyết định: {payload.decision}. Ghi chú: {note_text or 'Không có'}",
+            f"Hiring Manager quyết định: {payload.decision}. Ghi chú: {note_text or 'Không có'}"
+            + (f". Lý do đã xác minh: {reason_audit}" if reason_audit else ""),
             "INTERVIEW_SCORE" if payload.decision == "ACCEPTED" else "OTHER",
         ),
     )

@@ -8,6 +8,13 @@ from src.core.auth import get_hr
 from src.main import app
 
 
+@pytest.fixture(autouse=True)
+def isolate_manager_export(monkeypatch):
+    # API tests must not open the configured production DB in a background task.
+    from src.services import manager_decision_insights_service
+    monkeypatch.setattr(manager_decision_insights_service, "refresh_summary_after_commit", lambda: None)
+
+
 @pytest_asyncio.fixture
 async def client():
     """Async HTTP client for testing API endpoints."""

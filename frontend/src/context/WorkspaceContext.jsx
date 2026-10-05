@@ -114,10 +114,10 @@ export function WorkspaceProvider({ children }) {
       : 'Đã xác nhận tiêu chí và chuẩn bị JD để sàng lọc CV.');
   }
 
-  async function decision(candidate, status, reason) {
+  async function decision(candidate, status, reason, rejectionReasons = []) {
     if (user?.role === 'HIRING_MANAGER') {
       const decisionType = status === 'SHORTLIST' ? 'ACCEPTED' : 'REJECTED';
-      const result = await api.managerDecision(candidate.application_id, decisionType, reason);
+      const result = await api.managerDecision(candidate.application_id, decisionType, reason, rejectionReasons);
       setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
         ? { ...row, recruiter_status: result.recruiter_status, manager_decision: result.manager_decision, manager_notes: result.manager_notes } : row));
       refresh();

@@ -1,0 +1,207 @@
+"""HM-confirmed feedback; DB is authoritative, JSON is a private export."""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import tempfile
+from collections import Counter
+from datetime import UTC, datetime
+from pathlib import Path
+
+from src.core.access import require_job
+from src.core.config import settings
+from src.services.db_utils import rows
+
+logger = logging.getLogger(__name__)
+DATA_DIR = Path(__file__).resolve().parents[2] / "data" / settings.DATABASE_SCHEMA
+SUMMARY_JSON_FILE = DATA_DIR / "hiring_manager_decisions_summary.json"
+
+
+def _clean_gap_text(text):
+    text = re.sub(r"^(Thiếu hoặc chưa đủ bằng chứng:|Khoảng trống:|Thiếu:)\s*", "", text.strip(), flags=re.I)
+    return re.sub(r":\s*cần xác minh trong phỏng vấn.*$", "", text, flags=re.I).strip()
+
+
+def fetch_all_manager_decisions(conn, current_user=None, *, job_id=None, export=False):
+    filters = ["j.deleted_at IS NULL", "a.recruiter_status <> 'WITHDRAWN'",
+               "a.manager_decision IN ('ACCEPTED', 'REJECTED')", "a.manager_reviewed_at IS NOT NULL"]
+    params = []
+    if not export:
+        if not current_user:
+            return []
+        role = current_user.get("role")
+        if role == "HIRING_MANAGER":
+            filters.extend(["a.forwarded_to_manager=true", "a.forwarded_to_user_id=%s"])
+            params.append(str(current_user["id"]))
+        elif role == "RECRUITER":
+            filters.append("j.recruiter_id=%s")
+            params.append(str(current_user["id"]))
+        elif role not in ("ADMIN", "HR_MANAGER"):
+            return []
+    if job_id:
+        filters.append("a.job_id=%s")
+        params.append(str(job_id))
+    data = rows(conn, """
+        SELECT a.id AS application_id, a.job_id, j.title AS job_title, j.department,
+               c.full_name AS candidate_name, c.email AS candidate_email,
+               a.manager_decision AS decision, a.manager_notes, a.manager_reviewed_at,
+               a.manager_rejection_reasons AS rejection_reasons, s.fit_score
+        FROM job_applications a
+        JOIN jobs j ON j.id=a.job_id
+        JOIN candidates c ON c.id=a.candidate_id
+        LEFT JOIN LATERAL (
+            SELECT fit_score FROM screening_results
+            WHERE application_id=a.id AND status='COMPLETED'
+              AND completed_at <= a.manager_reviewed_at
+            ORDER BY completed_at DESC, id DESC LIMIT 1
+        ) s ON true
+        WHERE """ + " AND ".join(filters) + " ORDER BY a.manager_reviewed_at DESC,a.id", tuple(params))
+    for item in data:
+        item["application_id"] = str(item["application_id"])
+        item["job_id"] = str(item["job_id"])
+        item["manager_reviewed_at"] = item["manager_reviewed_at"].isoformat()
+        item["fit_score"] = float(item["fit_score"]) if item["fit_score"] is not None else None
+        item["rejection_reasons"] = item.get("rejection_reasons") or []
+    return data
+
+
+def aggregate_decisions(decisions):
+    # The current decision supersedes earlier decisions on the same application.
+    decisions = [d for d in decisions if d["decision"] in ("ACCEPTED", "REJECTED")]
+    by_job = {}
+    for decision in decisions:
+        by_job.setdefault(str(decision["job_id"]), []).append(decision)
+    guidelines = {}
+    for job_id, reviews in by_job.items():
+        rejected = [d for d in reviews if d["decision"] == "REJECTED"]
+        accepted = [d for d in reviews if d["decision"] == "ACCEPTED"]
+        counts = Counter()
+        evidence_by_reason = {}
+        for decision in rejected:
+            seen = set()
+            for reason in decision.get("rejection_reasons", []):
+                subject = reason.get("subject", "").strip()
+                evidence = reason.get("evidence", "").strip()
+                category = reason.get("category")
+                if not subject or not evidence or category not in ("SKILL_GAP", "EXPERIENCE_GAP", "OTHER"):
+                    continue
+                key = (category, subject.casefold())
+                if key in seen:
+                    continue
+                seen.add(key)
+                counts[key] += 1
+                evidence_by_reason.setdefault(key, {"category": category, "subject": subject, "examples": []})
+                evidence_by_reason[key]["examples"].append({
+                    "application_id": decision["application_id"], "evidence": evidence,
+                    "reviewed_at": decision.get("manager_reviewed_at"),
+                })
+        reasons = [dict(evidence_by_reason[key], count=count) for key, count in counts.most_common()]
+        notes = list(dict.fromkeys(d["manager_notes"].strip() for d in rejected if (d.get("manager_notes") or "").strip()))
+
+        def average(items):
+            scores = [d["fit_score"] for d in items if d.get("fit_score") is not None]
+            return round(sum(scores) / len(scores), 1) if scores else None
+
+        guidelines[job_id] = {
+            "job_id": job_id, "job_title": reviews[0]["job_title"], "department": reviews[0].get("department") or "",
+            "total_reviews": len(reviews), "accepted_count": len(accepted), "rejected_count": len(rejected),
+            "rejection_rate": f"{len(rejected) / len(reviews) * 100:.1f}%",
+            "avg_rejected_score": average(rejected), "avg_accepted_score": average(accepted),
+            "confirmed_reasons": reasons,
+            "top_rejection_reasons": [f"{r['subject']} — HM xác nhận trong {r['count']}/{len(rejected)} hồ sơ bị từ chối" for r in reasons],
+            "recurrent_missing_skills": [r["subject"] for r in reasons if r["category"] == "SKILL_GAP"],
+            "manager_direct_feedback": notes,
+            "unstructured_rejection_count": sum(not d.get("rejection_reasons") for d in rejected),
+            "hr_screening_rules": [f"Xác minh '{r['subject']}' theo JD và bằng chứng của ứng viên hiện tại." for r in reasons],
+            "advice_summary": "Tiền lệ chỉ hỗ trợ xác minh; HR/HM quyết định theo JD và bằng chứng hiện tại. Không suy ra ngưỡng Fit Score.",
+        }
+    accepted_count = sum(d["decision"] == "ACCEPTED" for d in decisions)
+    return {
+        "version": "2.0", "last_updated": datetime.now(UTC).isoformat(),
+        "meta": {"total_decisions": len(decisions), "accepted_count": accepted_count,
+                 "rejected_count": len(decisions) - accepted_count, "jobs_count": len(guidelines),
+                 "acceptance_rate": f"{accepted_count / len(decisions) * 100:.1f}%" if decisions else "0%",
+                 "source": "database", "scope": "authorized_resources"},
+        "guidelines_by_job": guidelines,
+        "global_guidelines": {"most_common_rejection_gaps": [], "top_red_flags": [],
+                              "advice_for_recruiters": ["Chọn JD để xem lý do HM đã xác nhận. Không áp dụng tự động tiền lệ của JD khác."]},
+        "recent_decisions": decisions[:50],
+    }
+
+
+def load_decision_summary(conn, current_user):
+    """Never serve a shared export as an API cache."""
+    return aggregate_decisions(fetch_all_manager_decisions(conn, current_user))
+
+
+def save_summary_to_file(summary):
+    """Readers see either the previous or the complete new JSON."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=DATA_DIR, suffix=".tmp", delete=False) as file:
+            temp_path = Path(file.name)
+            json.dump(summary, file, ensure_ascii=False, indent=2)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temp_path, SUMMARY_JSON_FILE)
+    finally:
+        if temp_path and temp_path.exists():
+            temp_path.unlink()
+    return SUMMARY_JSON_FILE
+
+
+def sync_and_save_decisions():
+    """New connection after request commit. Serialize exporters across workers.
+
+    READ COMMITTED fetch occurs after acquiring the lock, preventing a waiting
+    exporter from overwriting newer data with an earlier transaction snapshot.
+    """
+    from src.core.database import workspace_connection
+    with workspace_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(104, 13)")
+        summary = aggregate_decisions(fetch_all_manager_decisions(conn, export=True))
+        summary["meta"]["scope"] = "private_workspace_export"
+        save_summary_to_file(summary)
+
+
+def refresh_summary_after_commit():
+    try:
+        sync_and_save_decisions()
+    except Exception:
+        # Live suggestions remain fresh. Summary access retries the export.
+        logger.exception("HM decision saved; private JSON export failed and will retry on summary access")
+
+
+def get_guidelines_for_job(*, job_id, conn, current_user, exclude_application_id=None):
+    require_job(conn, job_id, current_user)
+    decisions = fetch_all_manager_decisions(conn, current_user, job_id=job_id)
+    if exclude_application_id:
+        decisions = [d for d in decisions if d["application_id"] != str(exclude_application_id)]
+    summary = aggregate_decisions(decisions)
+    guidelines = summary["guidelines_by_job"].get(str(job_id))
+    return {"matched_by": "job_id" if guidelines else "none", "guidelines": guidelines,
+            "global_guidelines": summary["global_guidelines"], "meta": summary["meta"]}
+
+
+def evaluate_candidate_against_hm_history(*, job_info, candidate_gaps=None):
+    guidelines = job_info.get("guidelines") or {}
+    gaps = {_clean_gap_text(g).casefold() for g in (candidate_gaps or []) if isinstance(g, str) and _clean_gap_text(g)}
+    # Exact labels avoid R/RAG, Java/JavaScript and empty-string matches.
+    matched = [r["subject"] for r in guidelines.get("confirmed_reasons", [])
+               if r["category"] in ("SKILL_GAP", "EXPERIENCE_GAP") and r["subject"].casefold() in gaps]
+    rejected = guidelines.get("rejected_count", 0)
+    message = (
+        f"Cần xác minh các tiêu chí trùng tiền lệ HM: {', '.join(matched)}. Chưa kết luận ứng viên không đạt."
+        if matched else "Chưa phát hiện tiêu chí trùng tiền lệ; điều này không có nghĩa ứng viên đã đạt yêu cầu."
+        if rejected else "Chưa có tiền lệ HM phù hợp cho JD này."
+    )
+    return {"has_rejection_risk": bool(matched), "risk_level": "REVIEW" if matched else "UNKNOWN",
+            "matched_risk_factors": matched, "score_risk": False,
+            "rejection_count_for_job": rejected, "hr_warning_message": message,
+            "top_rejection_reasons": guidelines.get("top_rejection_reasons", []),
+            "screening_rules": guidelines.get("hr_screening_rules", []),
+            "advice_summary": guidelines.get("advice_summary", "Cần HR xác minh theo JD hiện tại.")}

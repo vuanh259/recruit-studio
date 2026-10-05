@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Plus, Bell } from 'lucide-react';
+import { Download, Plus, Bell, BookOpen } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { PageHeading, LinkButton, Button, SearchInput, Badge } from '../components/ui/Primitives.jsx';
@@ -8,6 +8,7 @@ import CandidateTable from '../components/workspace/CandidateTable.jsx';
 import CandidateDetail from '../components/workspace/CandidateDetail.jsx';
 import InterviewModal from '../components/workspace/InterviewModal.jsx';
 import ForwardModal from '../components/workspace/ForwardModal.jsx';
+import HMInsightsModal from '../components/workspace/HMInsightsModal.jsx';
 import { matches } from '../utils/format.js';
 import { candidateStatus, candidateStatusLabels } from '../utils/candidateStatus.js';
 
@@ -34,6 +35,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
   const [selected, setSelected] = useState(null);
   const [interview, setInterview] = useState(null);
   const [forwarding, setForwarding] = useState(null);
+  const [showInsights, setShowInsights] = useState(false);
 
   const base = view === 'approved' ? candidates.filter(row => candidateStatus(row.recruiter_status) === 'SHORTLIST') : candidates;
   const rows = base.filter(row => matches(`${row.candidate_name} ${row.candidate_email}`, query)
@@ -61,6 +63,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
 
   return <>
     <PageHeading eyebrow={isHiringManager ? 'HIRING MANAGER WORKSPACE' : 'CANDIDATE WORKSPACE'} title={isHiringManager ? (view === 'approved' ? 'Hồ sơ đã duyệt' : 'Hồ sơ được chuyển tiếp') : headings[view][0]} description={isHiringManager ? 'Kiểm tra bằng chứng đối chiếu CV - JD và đưa ra quyết định duyệt hoặc loại.' : headings[view][1]}>
+      <Button variant="outline" onClick={() => setShowInsights(true)} title="Xem tổng hợp lý do bị loại và cẩm nang sàng lọc từ Hiring Manager"><BookOpen size={17} />Kinh nghiệm từ HM</Button>
       <Button onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
       {!isHiringManager && <LinkButton to={`/workflow${job ? `?jd=${job.id}&step=3` : ''}`}><Plus size={17} />Thêm hồ sơ</LinkButton>}
     </PageHeading>
@@ -78,7 +81,11 @@ export default function CandidatesPage({ view = 'candidates' }) {
             </span>
           </div>
         </div>
-        <span className="muted" style={{ fontSize: '0.8rem' }}>Xem nhận xét hoặc bấm "Dừng tuyển" ở hồ sơ đạt</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Button variant="outline" style={{ fontSize: '11px', height: '28px', padding: '0 8px' }} onClick={() => setShowInsights(true)} title="Xem phân tích lý do bị loại và cẩm nang sàng lọc từ Hiring Manager">
+            <BookOpen size={13} />Xem lý do & gợi ý cho HR
+          </Button>
+        </div>
       </div>
     )}
     <div className="list-toolbar">
@@ -91,5 +98,6 @@ export default function CandidatesPage({ view = 'candidates' }) {
     {selected && <CandidateDetail candidate={selected} onForward={isHiringManager ? null : setForwarding} onClose={() => setSelected(null)} />}
     {interview && <InterviewModal candidate={interview} readOnly={isHiringManager} onClose={() => setInterview(null)} />}
     {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}
+    {showInsights && <HMInsightsModal jobId={job?.id} onClose={() => setShowInsights(false)} />}
   </>;
 }
