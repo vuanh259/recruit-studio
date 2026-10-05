@@ -557,14 +557,15 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
         if payload.decision == "ACCEPTED"
         else ("REJECT" if payload.decision == "REJECTED" else app["recruiter_status"])
     )
-    reason_audit = "; ".join(f"{r.subject}: {r.evidence}" for r in payload.rejection_reasons)
+    rejection_reasons = getattr(payload, "rejection_reasons", None) or []
+    reason_audit = "; ".join(f"{r.subject}: {r.evidence}" for r in rejection_reasons)
 
     execute(
         conn,
         "UPDATE job_applications SET manager_decision=%s, manager_notes=%s, manager_reviewed_at=%s, recruiter_status=%s, "
         "manager_rejection_reasons=%s WHERE id=%s",
         (payload.decision, note_text if note_text else None, now_ts, new_recruiter_status,
-         Json([r.model_dump() for r in payload.rejection_reasons]), str(application_id)),
+         Json([r.model_dump() if hasattr(r, "model_dump") else r for r in rejection_reasons]), str(application_id)),
     )
     event = one(
         conn,
@@ -580,7 +581,7 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
             "INTERVIEW_SCORE" if payload.decision == "ACCEPTED" else "OTHER",
         ),
     )
-    if payload.decision in ("ACCEPTED", "REJECTED"):
+    if payload.decision in ("ACCEPTED", "REJECTED") and app.get("job_id"):
         execute(
             conn,
             "INSERT INTO manager_feedback_notifications(application_id,reviewed_at,recipient_id,actor_id) "
