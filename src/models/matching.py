@@ -61,6 +61,8 @@ class CriterionAssessment(BaseModel):
     state: str
     explanation: str
     evidence: list[SourceEvidence] = Field(default_factory=list)
+    # Plain-language reason written by the LLM; never changes ``score``.
+    ai_reason: str | None = None
 
 
 class BehavioralRubricAssessment(BaseModel):

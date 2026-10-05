@@ -11,6 +11,7 @@ from src.models.schemas import (
     ForwardToManagerRequest,
     ManagerDecisionRequest,
     ManagerDecisionResponse,
+    ManagerFeedbackReadRequest,
     RecruiterDecisionRequest,
     RecruiterDecisionResponse,
 )
@@ -75,6 +76,16 @@ def submit_manager_decision(
     # get_db has function scope: its transaction commits before this task runs.
     background_tasks.add_task(refresh_summary_after_commit)
     return result
+
+
+@router.post("/applications/{application_id}/manager-feedback/read")
+def read_manager_feedback(
+    application_id: UUID,
+    payload: ManagerFeedbackReadRequest,
+    conn=Depends(get_db, scope="function"),
+    actor_id=Depends(get_hr, scope="function"),
+):
+    return screening_service.mark_manager_feedback_read(application_id, payload.notification_id, conn, actor_id)
 
 
 @router.post("/jobs/{job_id}/applications")

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, FileText, RotateCcw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare, AlertTriangle, BookOpen } from 'lucide-react';
+import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare, AlertTriangle, BookOpen } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -43,7 +43,7 @@ function EvidenceCard({
 
   return <article className={`compare-criterion is-${visualState} ${selected ? 'is-selected' : ''}`} tabIndex={0} role="group" onClick={onSelect} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(); } }}>
     <button className="compare-criterion-select" aria-pressed={selected} aria-label={`Đối chiếu ${criterion.label} trên JD và CV`}>
-      <span className={`criterion-icon ${criterion.state}`}>{criterion.state === 'match' ? <Check size={15} /> : <FileText size={15} />}</span>
+      <span className={`criterion-icon is-${visualState}`}>{visualState === 'matched' ? <Check size={15} /> : visualState === 'rejected' ? <X size={15} /> : <FileText size={15} />}</span>
       <strong>{criterion.label}</strong>
       <Badge tone={tone}>{stateLabel}</Badge>
     </button>
@@ -115,8 +115,8 @@ function EvidenceCard({
     {criterion.explanation && <p className="compare-criterion-explanation">{criterion.explanation}</p>}
     {!readOnly && <div className="compare-review">
       <span>Kiểm định của recruiter</span>
-      <Button variant="outline" busy={busy} onClick={() => onReview(criterion, 'accepted')}><Check size={14} />Xác nhận</Button>
-      <Button variant="text" busy={busy} onClick={() => onReview(criterion, 'rejected')}><X size={14} />Bác bỏ</Button>
+      <Button variant="outline" className={review === 'accepted' ? 'review-on review-accepted' : ''} aria-pressed={review === 'accepted'} busy={busy} onClick={() => onReview(criterion, 'accepted')}><Check size={14} />{review === 'accepted' ? 'Đã xác nhận' : 'Xác nhận'}</Button>
+      <Button variant="text" className={review === 'rejected' ? 'review-on review-rejected' : ''} aria-pressed={review === 'rejected'} busy={busy} onClick={() => onReview(criterion, 'rejected')}><X size={14} />{review === 'rejected' ? 'Đã bác bỏ' : 'Bác bỏ'}</Button>
     </div>}
   </article>;
 }
@@ -138,24 +138,33 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const [rejectionCategory, setRejectionCategory] = useState('SKILL_GAP');
   const [rejectionSubject, setRejectionSubject] = useState('');
   const [rejectionEvidence, setRejectionEvidence] = useState('');
+  const [feedbackReadError, setFeedbackReadError] = useState('');
   const reasonRef = useRef(null);
   const [original, setOriginal] = useState(null);
   const [originalError, setOriginalError] = useState('');
-  const [busyStop, setBusyStop] = useState(false);
-  const targetJob = workspace.jobs?.find(j => j.id === (candidate.job_id || workspace.job?.id)) || workspace.job;
-  const isJobClosed = targetJob?.status === 'CLOSED';
+  // Bumped after a single-profile re-score so the detail below reloads in place.
+  const [detailVersion, setDetailVersion] = useState(0);
+  const canRescreen = !readOnly && !isHiringManager;
+  const rescreening = workspace.rescreeningIds?.includes(String(candidate.application_id));
 
-  async function handleStopHiring() {
-    if (!targetJob) return;
-    setBusyStop(true);
+  async function rescreenThis() {
+    setError('');
     try {
-      await workspace.changeJobStatus(targetJob.id, 'CLOSED');
+      await workspace.rescreenCandidate(candidate);
+      setDetailVersion(value => value + 1);
     } catch (err) {
-      setDecisionError(err.message);
-    } finally {
-      setBusyStop(false);
+      setError(`Chưa chấm lại được: ${err.message}`);
     }
   }
+
+  useEffect(() => {
+    if (isHiringManager || readOnly || !candidate.manager_feedback_notification_id || candidate.manager_feedback_read_at) return undefined;
+    let active = true;
+    workspace.readManagerFeedback(candidate).catch(err => {
+      if (active) setFeedbackReadError(err.message);
+    });
+    return () => { active = false; };
+  }, [candidate.application_id, candidate.manager_feedback_notification_id, isHiringManager, readOnly]);
 
   useEffect(() => {
     if (tab !== 'original' || !candidate.drive_file_id) return undefined;
@@ -194,7 +203,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
 
   useEffect(() => {
     let active = true;
-    if (!candidate.screening_result_id && candidate.fit_score == null) {
+    if (!detailVersion && !candidate.screening_result_id && candidate.fit_score == null) {
       setInfo(null);
       setLoading(false);
       return () => { active = false; };
@@ -221,7 +230,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     }).catch(err => { if (active) setError(err.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [candidate.application_id]);
+  }, [candidate.application_id, detailVersion]);
 
   const criteria = info?.criteria || [];
   const selected = criteria.find(item => item.key === selectedKey) || null;
@@ -288,23 +297,10 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       <label className="field">Bằng chứng / kết quả xác minh<textarea value={rejectionEvidence} onChange={e => setRejectionEvidence(e.target.value)} maxLength={1000} placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; không mặc định thiếu bằng chứng là thiếu năng lực." /></label>
     </fieldset>}
     <div className="candidate-decision-actions">
-      {!isHiringManager && (candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
-        <Button
-          type="button"
-          variant="outline"
-          busy={busyStop}
-          disabled={isJobClosed}
-          onClick={handleStopHiring}
-          title="Hiring Manager đã duyệt ứng viên này. Bấm để dừng tuyển vị trí."
-          style={{ borderColor: 'var(--green, #258742)', color: 'var(--green, #258742)' }}
-        >
-          <StopCircle size={15} />{isJobClosed ? 'Đã dừng tuyển' : 'Dừng tuyển'}
-        </Button>
-      )}
       {!isHiringManager && onForward && <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager"><Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}</Button>}
       {!isHiringManager && <Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button>}
-      <Button type="button" variant="primary" busy={busy} disabled={!isHiringManager && status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />{isHiringManager ? 'HM Duyệt / cập nhật duyệt' : 'Duyệt hồ sơ'}</Button>
-      <Button type="button" variant="outline" busy={busy} disabled={!isHiringManager && status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />{isHiringManager ? 'HM Từ chối / cập nhật lý do' : 'Loại hồ sơ'}</Button>
+      <Button type="button" variant="primary" busy={busy} disabled={!isHiringManager && status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />{isHiringManager ? 'HM chấp thuận' : 'Duyệt hồ sơ'}</Button>
+      <Button type="button" variant="outline" busy={busy} disabled={!isHiringManager && status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />{isHiringManager ? 'HM Từ chối (REJECTED)' : 'Loại hồ sơ'}</Button>
     </div>
     {decisionError && <p className="text-error" role="alert">{decisionError}</p>}
   </div>}>
@@ -318,13 +314,14 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       <Badge status={status} />
       <span>CV phiên bản {candidate.cv_version || 1}</span>
       {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && <Badge tone="green">Đã chuyển tiếp HM</Badge>}
-      {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM duyệt: ACCEPTED</Badge>}
-      {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: REJECTED</Badge>}
+      {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
+      {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
       {info?.hm_rejection_risk?.has_rejection_risk ? (
         <Badge tone="amber">Cần xác minh theo tiền lệ HM</Badge>
       ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
         <Badge tone="amber">Có tiền lệ HM để tham khảo</Badge>
       ) : null}
+      {canRescreen && <Button type="button" variant="text" className="detail-rescreen" busy={rescreening} disabled={rescreening} onClick={rescreenThis} title="Chạy lại AI cho riêng hồ sơ này với JD, tiêu chí và trọng số hiện tại"><RefreshCw size={15} />{rescreening ? 'Đang chấm…' : info ? 'Chấm lại hồ sơ này' : 'Chấm hồ sơ này'}</Button>}
     </div>
     {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
       <div className="note-panel" style={{ borderLeft: '4px solid var(--green, #258742)', background: 'var(--green-bg, #ddf5df)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
@@ -332,25 +329,12 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--green, #258742)', fontWeight: 700, fontSize: '0.95rem' }}>
               <CheckCircle2 size={18} />
-              <span>Thông báo: Hiring Manager đã CHẤP THUẬN ứng viên này</span>
+              <span>Phản hồi của Hiring Manager: Chấp thuận</span>
             </div>
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink)' }}>
-              <strong>Nhận xét từ {candidate.recipient_name || info?.recipient_name || 'Hiring Manager'}:</strong> {candidate.manager_notes || info?.manager_notes || 'Ứng viên phù hợp chuyên môn, đồng ý tiếp nhận.'}
+              <strong>Nhận xét từ {candidate.manager_reviewer_name || candidate.recipient_name || info?.recipient_name || 'Hiring Manager'}:</strong> {candidate.manager_notes || info?.manager_notes || 'Ứng viên phù hợp chuyên môn, đồng ý tiếp nhận.'}
             </p>
           </div>
-          {!isHiringManager && (
-            <Button
-              type="button"
-              variant="outline"
-              busy={busyStop}
-              disabled={isJobClosed}
-              onClick={handleStopHiring}
-              title="Dừng tuyển vị trí này vì đã có ứng viên được duyệt"
-              style={{ borderColor: 'var(--green, #258742)', color: 'var(--green, #258742)', fontWeight: 600, background: '#fff' }}
-            >
-              <StopCircle size={16} /> {isJobClosed ? 'Vị trí đã dừng tuyển' : 'Dừng tuyển vị trí này'}
-            </Button>
-          )}
         </div>
       </div>
     )}
@@ -358,10 +342,10 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       <div className="note-panel" style={{ borderLeft: '4px solid var(--red, #bd4c45)', background: 'var(--red-bg, #fff0ec)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--red, #bd4c45)', fontWeight: 700, fontSize: '0.95rem' }}>
           <XCircle size={18} />
-          <span>Thông báo: Hiring Manager đã TỪ CHỐI ứng viên này</span>
+          <span>Phản hồi của Hiring Manager: Từ chối</span>
         </div>
         <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink)' }}>
-          <strong>Lý do từ {candidate.recipient_name || info?.recipient_name || 'Hiring Manager'}:</strong> {candidate.manager_notes || info?.manager_notes || 'Chưa đạt yêu cầu chuyên môn.'}
+          <strong>Lý do từ {candidate.manager_reviewer_name || candidate.recipient_name || info?.recipient_name || 'Hiring Manager'}:</strong> {candidate.manager_notes || info?.manager_notes || 'Chưa đạt yêu cầu chuyên môn.'}
         </p>
       </div>
     )}
@@ -422,7 +406,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       </button>
       {candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}
     </div>
-    <Alert>{error}</Alert>
+    <Alert>{error || feedbackReadError}</Alert>
     {tab === 'interview' ? (
       <div className="interview-tab-content" style={{ padding: '0.5rem 0' }}>
         <Alert>{interviewError}</Alert>
@@ -499,7 +483,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         )}
       </div>
     ) : tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
-      {info?.screening_stale && <Alert>JD, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi. Dùng “Chấm lại toàn bộ” ở bước đánh giá để cập nhật điểm.</Alert>}
+      {info?.screening_stale && <div className="stale-notice" role="status"><span>Điểm này đã cũ: JD, tiêu chí, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi sau lần chấm.</span>{canRescreen && <Button type="button" variant="dark" busy={rescreening} disabled={rescreening} onClick={rescreenThis}><RefreshCw size={15} />Chấm lại ngay</Button>}</div>}
       <p className="compare-instruction">Chọn một tiêu chí hoặc đoạn trích để xem phần tương ứng trong JD và CV. Nội dung gốc luôn được giữ nguyên.</p>
       <div className="comparison-grid">
         <section className="compare-evidence" aria-label="Danh sách đánh giá bằng chứng">

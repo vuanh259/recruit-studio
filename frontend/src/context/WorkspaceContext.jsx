@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api.js';
 import { candidateStatus } from '../utils/candidateStatus.js';
 
@@ -139,6 +139,15 @@ export function WorkspaceProvider({ children }) {
     return result;
   }
 
+  async function readManagerFeedback(candidate) {
+    const notificationId = candidate.manager_feedback_notification_id;
+    if (!notificationId) return;
+    const result = await api.readManagerFeedback(candidate.application_id, notificationId);
+    setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
+      && row.manager_feedback_notification_id === notificationId
+      ? { ...row, manager_feedback_read_at: result.read_at } : row));
+  }
+
   async function detail(candidate) {
     return api.detail(candidate.application_id);
   }
@@ -208,12 +217,37 @@ export function WorkspaceProvider({ children }) {
     return result;
   }
 
+  // Re-score one application on demand. The key is reused if a retry follows a failure,
+  // so a double click or network retry never creates two screening runs.
+  const rescreenKeys = useRef(new Map());
+  const rescreenInFlight = useRef(new Set());
+  const [rescreeningIds, setRescreeningIds] = useState([]);
+  async function rescreenCandidate(candidate) {
+    const id = String(candidate.application_id);
+    if (rescreenInFlight.current.has(id)) return null;
+    rescreenInFlight.current.add(id);
+    if (!rescreenKeys.current.has(id)) rescreenKeys.current.set(id, crypto.randomUUID());
+    setRescreeningIds(ids => [...ids, id]);
+    try {
+      const result = await screen(candidate, rescreenKeys.current.get(id));
+      rescreenKeys.current.delete(id);
+      refresh();
+      setNotice(`Đã chấm lại hồ sơ của ${candidate.candidate_name || 'ứng viên'}.`);
+      return result;
+    } finally {
+      rescreenInFlight.current.delete(id);
+      setRescreeningIds(ids => ids.filter(item => item !== id));
+    }
+  }
+
   const value = {
     connected, jobs, job, candidates, selectedId: job?.id || '', selectJob: setSelectedId,
+    readManagerFeedback,
     loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
     setSettingsOpen, saveJob, uploadJob, changeJobStatus, deleteJob,
     loadCriteria, analyze, confirmCriteria, decision, detail, review, uploadResume,
     screen, attachResume, detachCandidate, updateInterviewScore, forwardApplication,
+    rescreenCandidate, rescreeningIds,
   };
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

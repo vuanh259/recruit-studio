@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, Plus, Bell, BookOpen } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { PageHeading, LinkButton, Button, SearchInput, Badge } from '../components/ui/Primitives.jsx';
+import { PageHeading, LinkButton, Button, SearchInput, Badge, Alert } from '../components/ui/Primitives.jsx';
 import Select from '../components/ui/Select.jsx';
 import CandidateTable from '../components/workspace/CandidateTable.jsx';
 import CandidateDetail from '../components/workspace/CandidateDetail.jsx';
@@ -11,6 +11,7 @@ import ForwardModal from '../components/workspace/ForwardModal.jsx';
 import HMInsightsModal from '../components/workspace/HMInsightsModal.jsx';
 import { matches } from '../utils/format.js';
 import { candidateStatus, candidateStatusLabels } from '../utils/candidateStatus.js';
+import '../styles/feedback.css';
 
 const headings = {
   candidates: ['Hồ sơ, trong một không gian.', 'Xem điểm phù hợp, kiểm định bằng chứng và theo dõi từng ứng viên.'],
@@ -25,7 +26,7 @@ const scoreOptions = [
 ];
 
 export default function CandidatesPage({ view = 'candidates' }) {
-  const { candidates, job, changeJobStatus } = useWorkspace();
+  const { candidates, job, readManagerFeedback, rescreenCandidate, rescreeningIds } = useWorkspace();
   const { user } = useAuth();
   const isHiringManager = user?.role === 'HIRING_MANAGER';
   const [query, setQuery] = useState('');
@@ -36,6 +37,8 @@ export default function CandidatesPage({ view = 'candidates' }) {
   const [interview, setInterview] = useState(null);
   const [forwarding, setForwarding] = useState(null);
   const [showInsights, setShowInsights] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
+  const [readingId, setReadingId] = useState(null);
 
   const base = view === 'approved' ? candidates.filter(row => candidateStatus(row.recruiter_status) === 'SHORTLIST') : candidates;
   const rows = base.filter(row => matches(`${row.candidate_name} ${row.candidate_email}`, query)
@@ -43,13 +46,26 @@ export default function CandidatesPage({ view = 'candidates' }) {
     && (scoreFilter === 'all' || (scoreFilter === 'unscored' ? row.fit_score == null : (row.adjusted_score ?? row.fit_score ?? -1) >= 85)))
     .sort((a, b) => ((a.adjusted_score ?? a.fit_score ?? -1) - (b.adjusted_score ?? b.fit_score ?? -1)) * (sort === 'desc' ? -1 : 1));
 
-  const acceptedCount = rows.filter(r => r.manager_decision === 'ACCEPTED').length;
-  const rejectedCount = rows.filter(r => r.manager_decision === 'REJECTED').length;
+  const unreadFeedback = view === 'candidates' && !isHiringManager
+    ? candidates.filter(row => row.manager_feedback_notification_id && !row.manager_feedback_read_at)
+      .sort((a, b) => new Date(b.manager_reviewed_at) - new Date(a.manager_reviewed_at))
+    : [];
 
-  async function handleStopHiring(candidateRow) {
-    const jobId = candidateRow.job_id || job?.id;
-    if (!jobId) return;
-    await changeJobStatus(jobId, 'CLOSED');
+  async function markFeedbackRead(candidate) {
+    if (!candidate.manager_feedback_notification_id || candidate.manager_feedback_read_at) return;
+    setFeedbackError('');
+    setReadingId(candidate.application_id);
+    try {
+      await readManagerFeedback(candidate);
+    } catch (error) {
+      setFeedbackError(error.message);
+    } finally {
+      setReadingId(null);
+    }
+  }
+
+  function openCandidate(candidate) {
+    setSelected(candidate);
   }
 
   function exportCsv() {
@@ -68,33 +84,23 @@ export default function CandidatesPage({ view = 'candidates' }) {
       {!isHiringManager && <LinkButton to={`/workflow${job ? `?jd=${job.id}&step=3` : ''}`}><Plus size={17} />Thêm hồ sơ</LinkButton>}
     </PageHeading>
     <div className="candidate-summary"><span>{job?.title || 'Chưa chọn JD'}</span><Badge>{base.length} hồ sơ</Badge><span className="muted">Điểm cao không tự động duyệt ứng viên.</span></div>
-    {!isHiringManager && (acceptedCount > 0 || rejectedCount > 0) && (
-      <div className="note-panel" style={{ margin: '0.65rem 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', background: '#f8fafc', borderLeft: '4px solid var(--accent, #936c18)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <Bell size={18} style={{ color: 'var(--accent, #936c18)', flexShrink: 0 }} />
-          <div>
-            <strong>Thông báo từ Hiring Manager:</strong>
-            <span style={{ marginLeft: '8px' }}>
-              {acceptedCount > 0 && <span style={{ color: 'var(--green, #258742)', fontWeight: 600 }}>{acceptedCount} hồ sơ được Chấp thuận</span>}
-              {acceptedCount > 0 && rejectedCount > 0 && <span> · </span>}
-              {rejectedCount > 0 && <span style={{ color: 'var(--red, #bd4c45)', fontWeight: 600 }}>{rejectedCount} hồ sơ bị Từ chối</span>}
-            </span>
-          </div>
+    <div aria-live="polite"><Alert>{feedbackError}</Alert></div>
+    {unreadFeedback.length > 0 && <section className="feedback-notifications" aria-label="Phản hồi chưa đọc từ Hiring Manager">
+      <h2><Bell size={18} />Phản hồi mới từ Hiring Manager <span>{unreadFeedback.length}</span></h2>
+      <div className="feedback-notification-list">{unreadFeedback.map(candidate => <article className="feedback-notification" key={candidate.manager_feedback_notification_id}>
+        <div><strong>{candidate.candidate_name}</strong><span className={candidate.manager_decision === 'ACCEPTED' ? 'feedback-accepted' : 'feedback-rejected'}>{candidate.manager_decision === 'ACCEPTED' ? 'Chấp thuận' : 'Từ chối'}</span>
+          <p>{candidate.manager_reviewer_name || candidate.recipient_name || 'Hiring Manager'}{candidate.manager_notes ? ` · ${candidate.manager_notes}` : ''}</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Button variant="outline" style={{ fontSize: '11px', height: '28px', padding: '0 8px' }} onClick={() => setShowInsights(true)} title="Xem phân tích lý do bị loại và cẩm nang sàng lọc từ Hiring Manager">
-            <BookOpen size={13} />Xem lý do & gợi ý cho HR
-          </Button>
-        </div>
-      </div>
-    )}
+        <div className="feedback-notification-actions"><Button onClick={() => openCandidate(candidate)}>Xem hồ sơ</Button><Button variant="text" busy={readingId === candidate.application_id} onClick={() => markFeedbackRead(candidate)}>Đánh dấu đã đọc</Button></div>
+      </article>)}</div>
+    </section>}
     <div className="list-toolbar">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm tên hoặc email ứng viên…" />
       <Select value={status} onChange={setStatus} options={statusOptions} ariaLabel="Lọc trạng thái ứng viên" />
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>
-    <CandidateTable rows={rows} onOpen={setSelected} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onStopHiring={isHiringManager ? null : handleStopHiring} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
+    <CandidateTable rows={rows} onOpen={openCandidate} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onRescreen={isHiringManager ? null : row => rescreenCandidate(row).catch(err => setFeedbackError(`${row.candidate_name}: ${err.message}`))} rescreeningIds={rescreeningIds} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
     {selected && <CandidateDetail candidate={selected} onForward={isHiringManager ? null : setForwarding} onClose={() => setSelected(null)} />}
     {interview && <InterviewModal candidate={interview} readOnly={isHiringManager} onClose={() => setInterview(null)} />}
     {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}

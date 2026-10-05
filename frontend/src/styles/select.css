@@ -15,5 +15,6 @@
 .job-selector .theme-select{min-width:185px;max-width:260px}
 .list-toolbar .theme-select{min-width:150px}
 .job-card footer .theme-select{min-width:115px;max-width:130px;margin-left:auto}
+.job-card footer{flex-wrap:wrap}
 .job-card footer .theme-select-trigger{min-height:35px;padding:6px 9px;font-size:10px}
 @media(max-width:700px){.theme-select-menu{max-width:calc(100vw - 20px)}.list-toolbar .theme-select{flex:1}.job-selector .theme-select{min-width:150px}}

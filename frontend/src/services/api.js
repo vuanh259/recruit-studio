@@ -20,46 +20,6 @@ export async function request(path, { method = 'GET', body, headers = {}, signal
   return payload;
 }
 
-async function streamBatch(path, body, onEvent, signal) {
-  const timeout = AbortSignal.timeout(15 * 60 * 1000);
-  const response = await fetch(`/api/v1${path}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
-  if (!response.ok) {
-    if (response.status === 401) window.dispatchEvent(new Event('auth-expired'));
-    const payload = response.headers.get('content-type')?.includes('application/json') ? await response.json() : await response.text();
-    const detail = payload?.detail ?? payload;
-    const error = new Error(typeof detail === 'string' ? detail : detail?.message || `Yêu cầu thất bại (${response.status}).`);
-    error.status = response.status;
-    throw error;
-  }
-  if (!response.body) throw new Error('Trình duyệt không hỗ trợ nhận tiến độ chấm điểm.');
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let summary = null;
-  function consume(line) {
-    if (!line.trim()) return;
-    const event = JSON.parse(line);
-    onEvent?.(event);
-    if (event.type === 'fatal') throw new Error(event.error || 'Không thể chạy chấm điểm hàng loạt.');
-    if (event.type === 'complete') summary = event;
-  }
-  while (true) {
-    const { value, done } = await reader.read();
-    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() || '';
-    lines.forEach(consume);
-    if (done) break;
-  }
-  consume(buffer);
-  if (!summary) throw new Error('Luồng chấm điểm kết thúc mà không có kết quả tổng hợp.');
-  return summary;
-}
 export const api = {
   jobs: signal => request('/jobs', { signal }),
   saveJob: (job, id) => request(id ? `/jobs/${id}` : '/jobs', { method: id ? 'PUT' : 'POST', body: job }),
@@ -85,9 +45,6 @@ export const api = {
   },
   // Document vectors ground the LLM explanation; skill matching uses separate vectors.
   pipeline: (id, key) => request(`/applications/${id}/pipeline`, { method: 'POST', headers: { 'Idempotency-Key': key }, body: screeningOptions }),
-  batchScreen: (jobId, applicationIds, onEvent, signal) => streamBatch(`/jobs/${jobId}/screening/batch`, {
-    application_ids: applicationIds, concurrency: 3, ...screeningOptions,
-  }, onEvent, signal),
   detail: id => request(`/applications/${id}/screening`),
   review: (id, key, review, note) => request(`/applications/${id}/criteria/${encodeURIComponent(key)}/review`, { method: 'POST', body: { review, note } }),
   decision: (id, status, reason) => request(`/applications/${id}/decision`, { method: 'POST', body: { status, reason, reason_category: status === 'REJECT' ? 'OTHER' : null } }),
@@ -109,4 +66,5 @@ export const api = {
   managerInsights: signal => request('/manager-insights/summary', { signal }),
   syncManagerInsights: () => request('/manager-insights/sync', { method: 'POST' }),
   jobManagerGuidelines: (jobId, signal) => request(`/manager-insights/jobs/${jobId}`, { signal }),
+  readManagerFeedback: (id, notificationId) => request(`/applications/${id}/manager-feedback/read`, { method: 'POST', body: { notification_id: notificationId } }),
 };
