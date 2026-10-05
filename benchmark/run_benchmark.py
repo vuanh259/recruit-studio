@@ -18,8 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from benchmark.reliability import PacedLLM, ProviderPacer, decode_response
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights
 
-PROMPT_VERSION = "benchmark-direct-v1"
-METHODS = ("llm_only", "recruit_studio")
+PROMPT_VERSION = "benchmark-direct-v2"
+METHODS = ("rule_based", "llm_only", "recruit_studio")
 
 
 class Case(BaseModel):
@@ -61,6 +61,9 @@ def measurements(result: MatchAnalysisResponse, case: Case, threshold: float) ->
     source = normalized(case.cv_text)
     return {
         "fit_score": result.fit_score,
+        "question_count": len(result.interview_questions),
+        "question_levels_complete": {q.level for q in result.interview_questions} == {1, 2, 3},
+        "explanation_present": bool(result.explanation.strip()),
         "recommendation": result.recommendation,
         "predicted_relevant": result.fit_score >= threshold,
         "relevance_correct": (result.fit_score >= threshold) == case.expected_relevant
@@ -89,6 +92,9 @@ class LiveMethods:
         self.enhance = enhance
 
     async def __call__(self, method: str, case: Case):
+        if method == "rule_based":
+            from benchmark.rule_based import assess
+            return {"response": assess(case.jd_text, case.cv_text).model_dump(mode="json"), "usage": None}
         if method == "llm_only":
             from langchain_core.messages import HumanMessage, SystemMessage
             messages = [
@@ -99,6 +105,8 @@ class LiveMethods:
                     "provided schema, with exact CV quotes as evidence. Missing information "
                     "must not be invented. Use the provided weights and a 0-100 score. "
                     "Behavioral competency weight is zero; do not infer personality.\n"
+                    "Include an evidence-grounded explanation and at least three interview "
+                    "questions covering levels 1, 2 and 3, with criterion and reason.\n"
                     + json.dumps(MatchAnalysisResponse.model_json_schema(), ensure_ascii=False)
                     + "\nWeights: " + self.weights.model_dump_json()
                 )),
@@ -111,6 +119,7 @@ class LiveMethods:
             return {"response": content, "usage": getattr(response, "usage_metadata", None)}
         from src.services.cv_parser import CVParser
         from src.services.jd_parser import JDParser
+        from src.services.llm_match_analyzer import LLMMatchAnalyzer
         from src.services.match_analysis_pipeline import run_match_analysis
         # Fresh parsing on every repetition, no persistence or cached snapshots.
         jd = await JDParser(self.llm).parse(case.jd_text)
@@ -119,7 +128,7 @@ class LiveMethods:
         result = await run_match_analysis(MatchAnalysisRequest(
             cv=cv, jd=jd, weights=self.weights,
             use_embeddings=self.embeddings, enhance_with_llm=self.enhance,
-        ), timings=timings)
+        ), timings=timings, llm_analyzer=LLMMatchAnalyzer(self.llm) if self.enhance else None)
         return {"response": result.model_dump(mode="json"), "parsed_jd": jd.model_dump(mode="json"),
                 "parsed_cv": cv.model_dump(mode="json"), "stage_timings": timings, "usage": None}
 
@@ -201,6 +210,7 @@ def summarize(records: list[dict]) -> dict:
             "stability": stability,
             "label_conditioned_consistency": consistency,
             "cost_usd": None,
+            "question_levels_complete_rate": sum(r.get("question_levels_complete", False) for r in valid) / len(valid) if valid else None,
         }
     return summary
 
@@ -213,25 +223,25 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
         (out / name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
     columns = ["case_id", "method", "repetition", "schema_valid", "error_type", "fit_score",
                "recommendation", "relevance_correct", "skill_accuracy", "quote_presence_rate", "latency_seconds",
-               "raw_schema_valid", "normalization", "retry_count"]
+               "raw_schema_valid", "normalization", "retry_count", "question_count", "question_levels_complete", "explanation_present"]
     with (out / "results.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(records)
-    text = [f"# Benchmark {dataset.name}", "", f"Labels: {dataset.label_status}",
-            "Scope: text -> parse -> matching services. No upload, DB, UI or interview generation.",
-            "Quote presence is NOT semantic grounding. Human reviewers must verify whether each quote supports its claim.",
-            "Cost is unavailable: pipeline parser token usage is not exposed; do not infer zero cost.",
-            "Accuracy excludes invalid outputs; always interpret it alongside success rate. Stability requires at least two successful runs.",
-            "Schema rate permits only an outer Markdown JSON fence removal. Raw schema rate is in summary.json; raw output is preserved.",
-            "Latency includes pacing, provider retries and backoff. Retry events are recorded; no repair of invalid JSON or fields.",
-            "", "| Method | Success | Schema rate | Relevance accuracy | Skill accuracy | Quote presence | Mean latency (s) |",
+    text = [f"# Benchmark {dataset.name}", "", f"Trạng thái nhãn: {dataset.label_status}",
+            "Phạm vi: văn bản -> parse -> matching -> giải thích/câu hỏi nếu bật enhancement. Không kiểm thử upload, DB hoặc UI.",
+            "Trích dẫn có trong CV chưa chứng minh nhận xét đúng; cần người duyệt kiểm tra grounding.",
+            "Chi phí là N/A vì chưa có token toàn pipeline; không có nghĩa là miễn phí.",
+            "Độ chính xác loại output lỗi, phải xem cùng tỷ lệ thành công. Độ ổn định cần ít nhất hai lượt thành công.",
+            "Chỉ bỏ khung Markdown JSON ngoài cùng; giữ output gốc và tỷ lệ schema trước chuẩn hóa trong summary.json.",
+            "Thời gian gồm chờ, retry và backoff; không sửa JSON hoặc trường sai.",
+            "", "| Phương pháp | Thành công | Đúng schema | Đúng nhãn phù hợp | Đúng nhãn kỹ năng | Trích dẫn có trong CV | Thời gian TB (s) |",
             "| --- | --- | --- | --- | --- | --- | --- |"]
     for method, s in summary.items():
         vals = [s[k] for k in ["schema_valid_rate", "relevance_accuracy_valid_only", "skill_accuracy_valid_only", "quote_presence_rate", "mean_latency_all_attempts"]]
         text.append(f"| {method} | {s['successes']}/{s['attempts']} | " + " | ".join("N/A" if v is None else f"{v:.3f}" for v in vals) + " |")
-    text += ["", "Review evidence_review.csv manually. source_present checks literal CV quotes, not claim validity."]
-    text += ["Cross-CV consistency by JD/criterion/expected label is in summary.json; agreement is not correctness."]
+    text += ["", "Chấm evidence_review.csv và narrative_review.csv; chạy python -m benchmark.review <thư_mục_run> để tổng hợp."]
+    text += ["Nhất quán giữa CV cùng JD/kỹ năng/nhãn nằm trong summary.json; đồng thuận không đồng nghĩa đúng."]
     (out / "summary.md").write_text("\n".join(text) + "\n", encoding="utf-8")
     with (out / "evidence_review.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
@@ -246,6 +256,23 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
                 for evidence in skill.evidence:
                     writer.writerow([row["case_id"], row["method"], row["repetition"], skill.requirement, skill.matched,
                                      evidence.text, bool(normalized(evidence.text)) and normalized(evidence.text) in normalized(case.cv_text), "", ""])
+            for criterion in result.criteria:
+                for evidence in criterion.evidence:
+                    writer.writerow([row["case_id"], row["method"], row["repetition"],
+                                     criterion.explanation, criterion.state, evidence.text,
+                                     bool(normalized(evidence.text)) and normalized(evidence.text) in normalized(case.cv_text), "", ""])
+    with (out / "narrative_review.csv").open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["case_id", "method", "repetition", "kind", "criterion", "text", "reason",
+                         "grounded", "relevant", "useful", "reviewer_notes"])
+        for row in records:
+            if not row["schema_valid"]:
+                continue
+            result, _ = decode_response(row["raw"]["response"])
+            prefix = [row["case_id"], row["method"], row["repetition"]]
+            writer.writerow(prefix + ["explanation", "", result.explanation, "", "", "", "", ""])
+            for q in result.interview_questions:
+                writer.writerow(prefix + [f"question_level_{q.level}", q.criterion, q.question, q.reason, "", "", "", ""])
 
 
 def main():
@@ -259,7 +286,8 @@ def main():
     parser.add_argument("--retry-backoff", type=float, default=30)
     parser.add_argument("--output-root", type=Path, default=Path("benchmark/runs"))
     parser.add_argument("--embeddings", action="store_true")
-    parser.add_argument("--enhance-with-llm", action="store_true")
+    parser.add_argument("--enhance-with-llm", action=argparse.BooleanOptionalAction, default=True,
+                        help="Default: include real LLM explanation and interview suggestions; disable for ablation")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("timeout must be positive")
@@ -281,7 +309,9 @@ def main():
                 "request_interval": args.request_interval, "max_retries": args.max_retries,
                 "retry_backoff": args.retry_backoff, "timeout": args.timeout,
                 "normalization_version": "outer-json-fence-v1", "parsing_order": "sequential",
-                "scope": "uncached text-to-matching service pipeline", "started_at": datetime.now(UTC).isoformat()}
+                "scope": "uncached AI service pipeline; no document extraction, persistence or UI",
+                "methods": METHODS, "rule_scoring": "keyword coverage, not MatchWeights",
+                "started_at": datetime.now(UTC).isoformat()}
     invoke = LiveMethods(dataset.weights, args.embeddings, args.enhance_with_llm,
                          args.request_interval, args.max_retries, args.retry_backoff)
     records = asyncio.run(run(dataset, invoke, args.repetitions, args.timeout))

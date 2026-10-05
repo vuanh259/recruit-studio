@@ -32,7 +32,7 @@ def test_invalid_output_retained_and_failures_not_zero_scores(tmp_path):
 
     dataset = Dataset(name="test", cases=[case()])
     rows = asyncio.run(run(dataset, invoke, repetitions=2))
-    assert calls == ["llm_only", "recruit_studio", "recruit_studio", "llm_only"]
+    assert calls == ["rule_based", "llm_only", "recruit_studio", "recruit_studio", "llm_only", "rule_based"]
     failures = [r for r in rows if not r["schema_valid"]]
     assert len(failures) == 2
     assert failures[0]["raw"]["response"] == "not json"
@@ -100,6 +100,10 @@ def test_service_adapter_fresh_parsing_and_shared_prompt(monkeypatch):
                 calls.append(schema.__name__)
                 if schema is StructuredCV:
                     return StructuredCV(skills=[{"name": "Python"}])
+                if schema.__name__ == "MatchNarrative":
+                    return {"explanation": "Python matches.", "interview_questions": [
+                        {"level": level, "criterion": "Python", "question": "Describe your Python work.",
+                         "reason": "Verify stated Python experience."} for level in (1, 2, 3)]}
                 return StructuredJD(required_skills=[{"name": "Python"}])
             return SimpleNamespace(ainvoke=parse)
 
@@ -109,11 +113,13 @@ def test_service_adapter_fresh_parsing_and_shared_prompt(monkeypatch):
             return SimpleNamespace(content=output().model_dump_json(), usage_metadata={"total_tokens": 12})
 
     monkeypatch.setattr("src.services.llm.get_llm", lambda: FakeLLM())
-    adapter = LiveMethods(MatchWeights())
+    adapter = LiveMethods(MatchWeights(), enhance=True)
     rows = asyncio.run(run(Dataset(name="test", cases=[case()]), adapter, repetitions=2))
     assert all(row["schema_valid"] for row in rows)
     assert calls.count("StructuredCV") == 2
     assert calls.count("StructuredJD") == 2
+    assert calls.count("MatchNarrative") == 2
+    assert all(r["question_levels_complete"] for r in rows if r["method"] == "recruit_studio")
 
 
 def test_consistency_requires_multiple_cases_with_same_label():
