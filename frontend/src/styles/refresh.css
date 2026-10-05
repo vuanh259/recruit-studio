@@ -201,3 +201,11 @@
 .xp-later ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .xp-later li{font-size:13px} .xp-later li span{display:block;color:var(--muted);font-size:12.5px}
 @media(max-width:760px){.xp-summary{grid-template-columns:1fr}.xp-columns{grid-template-columns:1fr}.xp-row-main{grid-template-columns:1fr auto;}.xp-row-meter{grid-column:1/-1;order:3}.xp-row-contrib{grid-column:2}}
+
+/* Single-profile re-score */
+.detail-meta .detail-rescreen{margin-left:auto;min-height:34px;padding:6px 12px;font-size:12.5px;border:1px solid var(--line-strong)}
+.stale-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;padding:11px 14px;border:1px solid #eedda8;border-radius:10px;background:var(--amber-bg);color:#5c4100;font-size:13px}
+.stale-notice>span{flex:1;min-width:220px}
+.stale-notice .button{min-height:34px;padding:6px 14px}
+.table-actions .icon-button.is-rescreen{color:var(--amber)}
+.table-actions .icon-button.is-rescreen:hover{border-color:#eedda8;background:var(--amber-bg)}

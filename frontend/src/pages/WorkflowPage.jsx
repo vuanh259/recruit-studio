@@ -16,7 +16,7 @@ import { screeningOptions } from '../services/api.js';
 import { screeningKey, clearScreeningKey } from '../services/drafts.js';
 
 export default function WorkflowPage() {
-  const { job, jobs, selectJob, candidates, loadCriteria, notify, refresh, detachCandidate, screen } = useWorkspace();
+  const { job, jobs, selectJob, candidates, loadCriteria, notify, refresh, detachCandidate, screen, rescreenCandidate, rescreeningIds } = useWorkspace();
   const [params, setParams] = useSearchParams();
   const step = Math.min(4, Math.max(1, Number(params.get('step')) || 1));
   const [confirmed, setConfirmed] = useState(false);
@@ -98,7 +98,7 @@ export default function WorkflowPage() {
               {confirmAll && <div className="confirm-strip" role="alert"><span>Chấm lại cả {screenable.length} CV sẽ gọi lại AI cho từng hồ sơ, kể cả CV đã có điểm mới.</span><Button variant="text" onClick={() => setConfirmAll(false)}>Hủy</Button><Button variant="dark" busy={busy} onClick={() => rescreen(screenable, 'Đang chấm lại tất cả CV')}>Chấm lại {screenable.length} CV</Button></div>}
               <div className="screening-summary"><Badge>{candidates.length} hồ sơ</Badge><Badge tone="green">{candidates.filter(row => (row.adjusted_score ?? row.fit_score ?? 0) >= 85).length} từ 85 điểm</Badge><span className="muted">Mặc định chỉ chấm CV chưa có điểm hoặc có điểm cũ (JD, tiêu chí, trọng số hay CV đã thay đổi). CV không hợp lệ được bỏ qua.</span></div>
               {progress && <TaskProgress {...progress} active={busy} />}
-              <CandidateTable rows={[...candidates].sort((a, b) => (b.adjusted_score ?? b.fit_score ?? -1) - (a.adjusted_score ?? a.fit_score ?? -1))} onOpen={setCandidate} onInterview={setInterview} onRemove={remove} />
+              <CandidateTable rows={[...candidates].sort((a, b) => (b.adjusted_score ?? b.fit_score ?? -1) - (a.adjusted_score ?? a.fit_score ?? -1))} onOpen={setCandidate} onInterview={setInterview} onRemove={remove} onRescreen={row => run(() => rescreenCandidate(row))} rescreeningIds={rescreeningIds} />
               <div className="step-footer"><Button onClick={() => goStep(3)}>Thêm CV</Button><span className="muted">AI gợi ý. Bạn quyết định.</span></div>
             </>}
     </section>

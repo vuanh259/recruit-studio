@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, FileText, RotateCcw, X, Send, CheckCircle2, XCircle, Clock, MessagesSquare } from 'lucide-react';
+import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCircle2, XCircle, Clock, MessagesSquare } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -139,6 +139,20 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const reasonRef = useRef(null);
   const [original, setOriginal] = useState(null);
   const [originalError, setOriginalError] = useState('');
+  // Bumped after a single-profile re-score so the detail below reloads in place.
+  const [detailVersion, setDetailVersion] = useState(0);
+  const canRescreen = !readOnly && !isHiringManager;
+  const rescreening = workspace.rescreeningIds?.includes(String(candidate.application_id));
+
+  async function rescreenThis() {
+    setError('');
+    try {
+      await workspace.rescreenCandidate(candidate);
+      setDetailVersion(value => value + 1);
+    } catch (err) {
+      setError(`Chưa chấm lại được: ${err.message}`);
+    }
+  }
 
   useEffect(() => {
     if (isHiringManager || readOnly || !candidate.manager_feedback_notification_id || candidate.manager_feedback_read_at) return undefined;
@@ -186,7 +200,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
 
   useEffect(() => {
     let active = true;
-    if (!candidate.screening_result_id && candidate.fit_score == null) {
+    if (!detailVersion && !candidate.screening_result_id && candidate.fit_score == null) {
       setInfo(null);
       setLoading(false);
       return () => { active = false; };
@@ -207,7 +221,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     }).catch(err => { if (active) setError(err.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [candidate.application_id]);
+  }, [candidate.application_id, detailVersion]);
 
   const criteria = info?.criteria || [];
   const selected = criteria.find(item => item.key === selectedKey) || null;
@@ -273,7 +287,8 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       <span>CV phiên bản {candidate.cv_version || 1}</span>
       {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && <Badge tone="green">Đã chuyển tiếp HM</Badge>}
       {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
-      {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: REJECTED</Badge>}
+      {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
+      {canRescreen && <Button type="button" variant="text" className="detail-rescreen" busy={rescreening} disabled={rescreening} onClick={rescreenThis} title="Chạy lại AI cho riêng hồ sơ này với JD, tiêu chí và trọng số hiện tại"><RefreshCw size={15} />{rescreening ? 'Đang chấm…' : info ? 'Chấm lại hồ sơ này' : 'Chấm hồ sơ này'}</Button>}
     </div>
     {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
       <div className="note-panel" style={{ borderLeft: '4px solid var(--green, #258742)', background: 'var(--green-bg, #ddf5df)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
@@ -399,7 +414,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         )}
       </div>
     ) : tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
-      {info?.screening_stale && <Alert>JD, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi. Dùng “Chấm lại toàn bộ” ở bước đánh giá để cập nhật điểm.</Alert>}
+      {info?.screening_stale && <div className="stale-notice" role="status"><span>Điểm này đã cũ: JD, tiêu chí, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi sau lần chấm.</span>{canRescreen && <Button type="button" variant="dark" busy={rescreening} disabled={rescreening} onClick={rescreenThis}><RefreshCw size={15} />Chấm lại ngay</Button>}</div>}
       <p className="compare-instruction">Chọn một tiêu chí hoặc đoạn trích để xem phần tương ứng trong JD và CV. Nội dung gốc luôn được giữ nguyên.</p>
       <div className="comparison-grid">
         <section className="compare-evidence" aria-label="Danh sách đánh giá bằng chứng">

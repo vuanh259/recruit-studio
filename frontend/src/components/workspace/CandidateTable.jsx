@@ -1,9 +1,9 @@
-import { ArrowUpRight, ArrowDown, ArrowUp, MessagesSquare, Trash2, Send } from 'lucide-react';
+import { ArrowUpRight, ArrowDown, ArrowUp, MessagesSquare, Trash2, Send, RefreshCw } from 'lucide-react';
 import { Avatar, Badge, Score, EmptyState } from '../ui/Primitives.jsx';
 import { dateLabel } from '../../utils/format.js';
 import { candidateStatus } from '../../utils/candidateStatus.js';
 
-export default function CandidateTable({ rows, onOpen, onInterview, onForward, onRemove, results = false, showJob = false, ranked = false, sort = 'desc', onSort }) {
+export default function CandidateTable({ rows, onOpen, onInterview, onForward, onRemove, onRescreen, rescreeningIds = [], results = false, showJob = false, ranked = false, sort = 'desc', onSort }) {
   if (!rows.length) return <EmptyState title="Chưa có ứng viên phù hợp">Thử điều chỉnh bộ lọc hoặc thêm hồ sơ vào đợt tuyển.</EmptyState>;
   return <div className="table-scroll"><table className="data-table candidates-table"><thead><tr>
     {ranked && <th>Hạng</th>}<th>Ứng viên</th>{showJob && <th>Đợt tuyển / JD</th>}
@@ -19,6 +19,11 @@ export default function CandidateTable({ rows, onOpen, onInterview, onForward, o
     <td><div className="table-actions">
       {onForward && <button className="icon-button" onClick={() => onForward(row)} aria-label={`Chuyển tiếp ${row.candidate_name} cho Hiring Manager`} title={row.forwarded_to_manager ? `Đã gửi cho ${row.recipient_name || 'Hiring Manager'}. Bấm để gửi lại.` : 'Chuyển tiếp cho Hiring Manager'}><Send size={16} /></button>}
       {onInterview && (candidateStatus(row.recruiter_status) === 'SHORTLIST' || row.forwarded_to_manager || row.interview_score != null) && <button className="icon-button" onClick={() => onInterview(row)} aria-label={`Xem câu hỏi và phỏng vấn ${row.candidate_name}`} title={row.interview_score != null ? `Xem câu hỏi và điểm PV (${Number(row.interview_score).toFixed(1)}/5)` : 'Câu hỏi phỏng vấn'}><MessagesSquare size={17} /></button>}
+      {onRescreen && (row.fit_score == null || row.screening_stale || row.cv_processing_status === 'FAILED') && (() => {
+        const running = rescreeningIds.includes(String(row.application_id));
+        const label = row.fit_score == null ? 'Chấm hồ sơ này' : 'Chấm lại hồ sơ này (điểm cũ)';
+        return <button className="icon-button is-rescreen" disabled={running} onClick={() => onRescreen(row)} aria-label={`${label}: ${row.candidate_name}`} title={running ? 'Đang chấm…' : label}><RefreshCw size={16} className={running ? 'spin' : ''} /></button>;
+      })()}
       <button className="icon-button" onClick={() => onOpen(row)} aria-label={`Xem đánh giá ${row.candidate_name}`} title="Xem đánh giá"><ArrowUpRight size={18} /></button>
       {onRemove && <button className="icon-button is-danger" onClick={() => onRemove(row)} aria-label={`Gỡ ${row.candidate_name} khỏi đợt tuyển`} title="Gỡ khỏi đợt tuyển"><Trash2 size={17} /></button>}
     </div></td>
