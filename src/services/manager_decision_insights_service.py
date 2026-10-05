@@ -19,9 +19,73 @@ DATA_DIR = Path(__file__).resolve().parents[2] / "data" / settings.DATABASE_SCHE
 SUMMARY_JSON_FILE = DATA_DIR / "hiring_manager_decisions_summary.json"
 
 
+SKILL_ALIASES = {
+    "k8s": "kubernetes",
+    "kubernetes": "kubernetes",
+    "golang": "go",
+    "go": "go",
+    "reactjs": "react",
+    "react.js": "react",
+    "react": "react",
+    "nodejs": "node.js",
+    "node.js": "node.js",
+    "node": "node.js",
+    "postgres": "postgresql",
+    "postgresql": "postgresql",
+    "psql": "postgresql",
+    "aws": "amazon web services",
+    "amazon web services": "amazon web services",
+    "gcp": "google cloud",
+    "google cloud": "google cloud",
+    "google cloud platform": "google cloud",
+    "azure": "azure",
+    "microsoft azure": "azure",
+    "ci/cd": "cicd",
+    "cicd": "cicd",
+    "ci / cd": "cicd",
+    "rest api": "rest api",
+    "restful api": "rest api",
+    "rest": "rest api",
+    "vue": "vue",
+    "vuejs": "vue",
+    "vue.js": "vue",
+    "typescript": "typescript",
+    "ts": "typescript",
+    "javascript": "javascript",
+    "js": "javascript",
+    "docker": "docker",
+    "mongodb": "mongodb",
+    "mongo": "mongodb",
+    "redis": "redis",
+    "kafka": "kafka",
+    "apache kafka": "kafka",
+    "spark": "spark",
+    "apache spark": "spark",
+    "graphql": "graphql",
+    "machine learning": "machine learning",
+    "ml": "machine learning",
+    "deep learning": "deep learning",
+    "dl": "deep learning",
+    "artificial intelligence": "ai",
+    "ai": "ai",
+}
+
+
 def _clean_gap_text(text):
     text = re.sub(r"^(Thiếu hoặc chưa đủ bằng chứng:|Khoảng trống:|Thiếu:)\s*", "", text.strip(), flags=re.I)
     return re.sub(r":\s*cần xác minh trong phỏng vấn.*$", "", text, flags=re.I).strip()
+
+
+def canonical_skill_name(term: str) -> str:
+    cleaned = _clean_gap_text(term).strip().casefold()
+    if not cleaned:
+        return ""
+    if cleaned in SKILL_ALIASES:
+        return SKILL_ALIASES[cleaned]
+    no_dot = cleaned.replace(".", "")
+    if no_dot in SKILL_ALIASES:
+        return SKILL_ALIASES[no_dot]
+    return cleaned
 
 
 def fetch_all_manager_decisions(conn, current_user=None, *, job_id=None, export=False):
@@ -189,10 +253,17 @@ def get_guidelines_for_job(*, job_id, conn, current_user, exclude_application_id
 
 def evaluate_candidate_against_hm_history(*, job_info, candidate_gaps=None):
     guidelines = job_info.get("guidelines") or {}
-    gaps = {_clean_gap_text(g).casefold() for g in (candidate_gaps or []) if isinstance(g, str) and _clean_gap_text(g)}
-    # Exact labels avoid R/RAG, Java/JavaScript and empty-string matches.
-    matched = [r["subject"] for r in guidelines.get("confirmed_reasons", [])
-               if r["category"] in ("SKILL_GAP", "EXPERIENCE_GAP") and r["subject"].casefold() in gaps]
+    raw_gaps = [_clean_gap_text(g) for g in (candidate_gaps or []) if isinstance(g, str) and _clean_gap_text(g)]
+    canonical_gaps = {canonical_skill_name(g) for g in raw_gaps if canonical_skill_name(g)}
+    casefold_gaps = {g.casefold() for g in raw_gaps}
+
+    matched = []
+    for r in guidelines.get("confirmed_reasons", []):
+        if r.get("category") in ("SKILL_GAP", "EXPERIENCE_GAP"):
+            subject = r.get("subject", "").strip()
+            c_subj = canonical_skill_name(subject)
+            if subject.casefold() in casefold_gaps or (c_subj and c_subj in canonical_gaps):
+                matched.append(subject)
     rejected = guidelines.get("rejected_count", 0)
     message = (
         f"Cần xác minh các tiêu chí trùng tiền lệ HM: {', '.join(matched)}. Chưa kết luận ứng viên không đạt."

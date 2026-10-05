@@ -57,13 +57,31 @@ def test_unknown_decision_is_not_a_manager_rejection():
     assert service.aggregate_decisions([decision(decision="PENDING")])["meta"]["total_decisions"] == 0
 
 
-@pytest.mark.parametrize("gap,expected", [("Thiếu: Kubernetes", True), ("kubernetes", True), ("", False), ("Thiếu:", False), ("R", False), ("Java", False)])
+@pytest.mark.parametrize("gap,expected", [("Thiếu: Kubernetes", True), ("kubernetes", True), ("k8s", True), ("", False), ("Thiếu:", False), ("R", False), ("Java", False)])
 def test_matching_is_conservative_and_never_a_score_threshold(gap, expected):
     summary = service.aggregate_decisions([decision(rejection_reasons=[reason(), reason("JavaScript"), reason("RAG")])])
     result = service.evaluate_candidate_against_hm_history(job_info={"guidelines": summary["guidelines_by_job"]["job-1"]}, candidate_gaps=[gap])
     assert result["has_rejection_risk"] is expected
     assert result["score_risk"] is False
     assert result["risk_level"] in ("REVIEW", "UNKNOWN")
+
+
+def test_alias_matching_increases_recall_without_sacrificing_precision():
+    summary = service.aggregate_decisions([
+        decision(rejection_reasons=[
+            reason("Golang"),
+            reason("PostgreSQL"),
+            reason("React"),
+        ])
+    ])
+    job_info = {"guidelines": summary["guidelines_by_job"]["job-1"]}
+    # Aliases match (High Recall)
+    assert service.evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=["go"])["has_rejection_risk"] is True
+    assert service.evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=["postgres"])["has_rejection_risk"] is True
+    assert service.evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=["reactjs"])["has_rejection_risk"] is True
+    # Non-matching distinct skills do NOT match (High Precision)
+    assert service.evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=["google"])["has_rejection_risk"] is False
+    assert service.evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=["mysql"])["has_rejection_risk"] is False
 
 
 def test_other_reason_does_not_assert_a_cv_skill_gap():

@@ -3,7 +3,7 @@ import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCirc
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
-import { getEvidenceHighlights } from '../../utils/evidence.js';
+import { getEvidenceHighlights, findPhraseRanges } from '../../utils/evidence.js';
 import Modal from '../ui/Modal.jsx';
 import { candidateStatus } from '../../utils/candidateStatus.js';
 import { Alert, Avatar, Badge, Button, Loading, Score } from '../ui/Primitives.jsx';
@@ -285,16 +285,116 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
 
   return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={readOnly ? null : <div className="candidate-decision-footer">
     <label className="field">{isHiringManager ? 'Nhận xét & lý do đánh giá của Hiring Manager' : 'Lý do quyết định'}<input ref={reasonRef} value={reason} onChange={event => { setReason(event.target.value); setDecisionError(''); }} placeholder={isHiringManager ? 'Ghi nhận xét và lý do đánh giá cho HR…' : 'Ghi lý do dựa trên CV và tiêu chí tuyển dụng'} maxLength={1000} /></label>
-    {isHiringManager && <fieldset className="field" style={{ width: '100%', border: '1px solid var(--border)', padding: '0.75rem' }}>
-      <legend>Lý do chính đã xác minh — điền khi từ chối</legend>
-      <label className="field">Nhóm lý do<select value={rejectionCategory} onChange={e => setRejectionCategory(e.target.value)}>
-        <option value="SKILL_GAP">Kỹ năng theo JD</option>
-        <option value="EXPERIENCE_GAP">Kinh nghiệm theo JD</option>
-        <option value="OTHER">Lý do khác (chỉ nhắc HR xem xét)</option>
-      </select></label>
-      <label className="field">Tiêu chí cần xác minh<input list="hm-rejection-criteria" value={rejectionSubject} onChange={e => setRejectionSubject(e.target.value)} maxLength={200} placeholder="Chọn tiêu chí JD hoặc nhập lý do khác" /></label>
+    {isHiringManager && <fieldset className="field" style={{ width: '100%', border: '1px solid var(--border)', padding: '0.85rem', borderRadius: '6px', background: '#fafbfc' }}>
+      <legend style={{ fontWeight: 600, color: 'var(--ink)' }}>Lý do chính đã xác minh — điền khi từ chối</legend>
+      {((info?.gaps && info.gaps.length > 0) || criteria.some(c => c.state === 'missing' || c.state === 'warn')) && (
+        <div style={{ marginBottom: '0.65rem', background: '#fff', border: '1px dashed var(--border)', borderRadius: '6px', padding: '0.5rem 0.75rem' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
+            💡 Gợi ý tiêu chí cần xác minh từ hồ sơ ứng viên:
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+            {(info?.gaps || []).slice(0, 5).map(gap => {
+              const cleaned = gap.replace(/^(Thiếu hoặc chưa đủ bằng chứng:|Khoảng trống:|Thiếu:)\s*/i, '').replace(/:\s*cần xác minh trong phỏng vấn.*$/i, '').trim();
+              if (!cleaned) return null;
+              return (
+                <button
+                  key={gap}
+                  type="button"
+                  onClick={() => {
+                    setRejectionCategory('SKILL_GAP');
+                    setRejectionSubject(cleaned);
+                    if (!rejectionEvidence.trim()) {
+                      setRejectionEvidence(`Không tìm thấy kinh nghiệm hoặc bằng chứng cụ thể về ${cleaned} trong CV.`);
+                    }
+                  }}
+                  style={{
+                    fontSize: '0.78rem',
+                    padding: '2px 8px',
+                    borderRadius: '4px',
+                    border: '1px solid #fed7aa',
+                    background: '#fffaf5',
+                    color: '#c2410c',
+                    cursor: 'pointer',
+                    textAlign: 'left'
+                  }}
+                  title="Bấm để chọn tiêu chí này"
+                >
+                  + {cleaned}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '0.65rem' }}>
+        <label className="field">Nhóm lý do
+          <select value={rejectionCategory} onChange={e => setRejectionCategory(e.target.value)}>
+            <option value="SKILL_GAP">Kỹ năng theo JD</option>
+            <option value="EXPERIENCE_GAP">Kinh nghiệm theo JD</option>
+            <option value="OTHER">Lý do khác (chỉ nhắc HR xem xét)</option>
+          </select>
+        </label>
+        <label className="field">Tiêu chí cần xác minh
+          <input list="hm-rejection-criteria" value={rejectionSubject} onChange={e => setRejectionSubject(e.target.value)} maxLength={200} placeholder="Chọn tiêu chí JD hoặc nhập lý do khác" />
+        </label>
+      </div>
       <datalist id="hm-rejection-criteria">{[...new Set((info?.criteria || []).map(c => c.label))].map(label => <option key={label} value={label} />)}</datalist>
-      <label className="field">Bằng chứng / kết quả xác minh<textarea value={rejectionEvidence} onChange={e => setRejectionEvidence(e.target.value)} maxLength={1000} placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; không mặc định thiếu bằng chứng là thiếu năng lực." /></label>
+      <div style={{ marginTop: '0.45rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+          <label className="field" style={{ margin: 0, fontWeight: 600 }}>Bằng chứng / kết quả xác minh:</label>
+          <div style={{ display: 'flex', gap: '0.4rem' }}>
+            {selected && (selectedEvidence?.quote || selected.quote) && (
+              <button
+                type="button"
+                className="button button-text"
+                style={{ fontSize: '0.78rem', padding: '1px 6px', color: 'var(--brand)' }}
+                onClick={() => {
+                  const quote = selectedEvidence?.quote || selected.quote;
+                  setRejectionSubject(selected.label || rejectionSubject);
+                  setRejectionEvidence(quote ? `Trích dẫn từ CV: "${quote}"` : rejectionEvidence);
+                }}
+                title="Sao chép trích dẫn từ tiêu chí đang chọn trong CV"
+              >
+                📋 Lấy trích dẫn tiêu chí đang chọn
+              </button>
+            )}
+            <button
+              type="button"
+              className="button button-text"
+              style={{ fontSize: '0.78rem', padding: '1px 6px', color: 'var(--ink)' }}
+              onClick={() => {
+                const sel = window.getSelection()?.toString().trim();
+                if (sel) {
+                  setRejectionEvidence(prev => prev ? `${prev}\n"${sel}"` : `Trích dẫn từ CV: "${sel}"`);
+                }
+              }}
+              title="Sao chép đoạn chữ bạn vừa bôi đen trong CV"
+            >
+              ✂ Trích đoạn bôi đen từ CV
+            </button>
+          </div>
+        </div>
+        <textarea
+          value={rejectionEvidence}
+          onChange={e => setRejectionEvidence(e.target.value)}
+          maxLength={1000}
+          rows={3}
+          placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; trích dẫn trực tiếp từ CV để đảm bảo tính xác thực."
+        />
+        {rejectionEvidence.trim() && (
+          <div style={{ marginTop: '0.3rem', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            {cvText && findPhraseRanges(cvText, rejectionEvidence.replace(/^(Trích dẫn từ CV:|Trích dẫn CV:)\s*"?/i, '').replace(/"?$/, '')).length > 0 ? (
+              <span style={{ color: 'var(--green, #258742)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                <CheckCircle2 size={13} /> Dẫn chứng có mặt trực tiếp trong văn bản CV (Grounding xác thực 100%)
+              </span>
+            ) : (
+              <span style={{ color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                <BookOpen size={13} /> Ghi nhận từ phỏng vấn hoặc đánh giá độc lập của HM
+              </span>
+            )}
+          </div>
+        )}
+      </div>
     </fieldset>}
     <div className="candidate-decision-actions">
       {!isHiringManager && onForward && <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager"><Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}</Button>}
