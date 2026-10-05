@@ -20,16 +20,16 @@ from src.services.llm import get_llm
 
 class CriterionReason(BaseModel):
     key: str
-    reason: str = Field(min_length=1, max_length=500)
+    reason: str = Field(default="")
 
 
 class MatchNarrative(BaseModel):
-    strengths: list[str] = Field(default_factory=list, max_length=8)
-    gaps: list[str] = Field(default_factory=list, max_length=8)
-    explanation: str = Field(min_length=1, max_length=2000)
-    interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list, max_length=9)
-    behavioral_assessments: list[BehavioralRubricAssessment] = Field(default_factory=list, max_length=10)
-    criterion_reasons: list[CriterionReason] = Field(default_factory=list, max_length=12)
+    strengths: list[str] = Field(default_factory=list)
+    gaps: list[str] = Field(default_factory=list)
+    explanation: str = Field(default="")
+    interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list)
+    behavioral_assessments: list[BehavioralRubricAssessment] = Field(default_factory=list)
+    criterion_reasons: list[CriterionReason] = Field(default_factory=list)
 
 
 class LLMAnalysisError(RuntimeError):
