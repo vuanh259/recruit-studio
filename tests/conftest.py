@@ -6,6 +6,7 @@ from httpx import ASGITransport, AsyncClient
 
 from src.core.auth import get_hr
 from src.main import app
+from src.services import document_cache
 
 
 @pytest_asyncio.fixture
@@ -144,3 +145,11 @@ def mock_llm():
     mock = AsyncMock()
     mock.ainvoke.return_value = AsyncMock(content="Mocked LLM response")
     return mock
+
+
+@pytest.fixture(autouse=True)
+def _isolate_document_cache():
+    """Uploads cache bytes in-process; keep tests independent of run order."""
+    document_cache.clear()
+    yield
+    document_cache.clear()

@@ -19,8 +19,9 @@ from src.models.classification import DocumentCategory
 from src.models.schemas import DriveResumeImport
 from src.services.candidate_identity import UNKNOWN_NAME, resolve_candidate_name
 from src.services.db_utils import rows
+from src.services.document_cache import cached_extract, remember_upload
 from src.services.document_classifier import classify_document
-from src.services.document_extractor import DocumentExtractionError, extract_document
+from src.services.document_extractor import DocumentExtractionError
 from src.services.document_processing import process_resume
 from src.services.drive_import import fetch_drive_document
 from src.services.storage_service import storage_service as drive_service
@@ -69,7 +70,7 @@ def preflight_cv(file: UploadFile = File(...)):
     """Reject a non-CV before the browser adds it to an upload batch."""
     content, name, _mime = validate_document(file)
     try:
-        extracted = extract_document(content, name)
+        extracted = cached_extract(content, name)
     except DocumentExtractionError as exc:
         raise HTTPException(422, exc.message) from exc
     classification = classify_document(extracted.text)
@@ -86,7 +87,11 @@ def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tup
     email = ""
     name = ""
     try:
-        text = extract_text(content, mime)
+        # Reuse the text read during preflight for these exact bytes.
+        try:
+            text = cached_extract(content, file_name).text
+        except Exception:
+            text = extract_text(content, mime)
         emails = re.findall(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", text)
         if emails:
             candidate_email = emails[0].strip().lower()
@@ -226,6 +231,8 @@ def upload_cv(
                 ("CLEANED" if reused else "ATTACHED", drive_id),
             )
         conn.commit()
+        if not reused:
+            remember_upload(resume[1], content)
         return upload_response(candidate_key, (application_id, *resume), reused=reused)
     except Exception as exc:
         # COMMIT may have an unknown outcome. Recheck durable state before deletion.

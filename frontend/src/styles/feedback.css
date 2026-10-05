@@ -1,0 +1,14 @@
+.feedback-notifications{margin:14px 0 22px;padding:17px 19px;border:1px solid #e4d9b8;border-radius:13px;background:#fffdf5}
+.feedback-notifications h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}
+.feedback-notifications h2 span{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:#202020;color:#fff;font-size:11px}
+.feedback-notification-list{display:grid;gap:8px}
+.feedback-notification{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 13px;border:1px solid #ece7d8;border-radius:9px;background:#fff}
+.feedback-notification>div:first-child{min-width:0;flex:1}
+.feedback-notification strong{font-size:13px}
+.feedback-notification p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0 0;color:var(--muted);font-size:12px}
+.feedback-notification .feedback-accepted,.feedback-notification .feedback-rejected{margin-left:9px;font-size:11px;font-weight:700}
+.feedback-accepted{color:var(--green,#258742)}
+.feedback-rejected{color:var(--red,#bd4c45)}
+.feedback-notification-actions{display:flex;flex-wrap:wrap;gap:6px}
+.feedback-notification-actions .button{min-height:34px;padding:6px 10px;font-size:11px}
+@media(max-width:700px){.feedback-notification{align-items:flex-start;flex-direction:column}.feedback-notification-actions{width:100%}}

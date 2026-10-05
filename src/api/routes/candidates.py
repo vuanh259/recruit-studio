@@ -11,6 +11,7 @@ from src.models.schemas import (
     ForwardToManagerRequest,
     ManagerDecisionRequest,
     ManagerDecisionResponse,
+    ManagerFeedbackReadRequest,
     RecruiterDecisionRequest,
     RecruiterDecisionResponse,
 )
@@ -70,6 +71,16 @@ def submit_manager_decision(
     """Hiring Manager gửi quyết định và nhận xét đánh giá ứng viên."""
     actor_id = current_user["id"] if current_user else "00000000-0000-0000-0000-000000000001"
     return screening_service.submit_manager_decision(application_id, payload, conn, actor_id)
+
+
+@router.post("/applications/{application_id}/manager-feedback/read")
+def read_manager_feedback(
+    application_id: UUID,
+    payload: ManagerFeedbackReadRequest,
+    conn=Depends(get_db, scope="function"),
+    actor_id=Depends(get_hr, scope="function"),
+):
+    return screening_service.mark_manager_feedback_read(application_id, payload.notification_id, conn, actor_id)
 
 
 @router.post("/jobs/{job_id}/applications")

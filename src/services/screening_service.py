@@ -81,6 +81,12 @@ def screening_is_stale(run, conn):
     )
 
 
+def _current_scoring_version():
+    from src.services.matching_service import SCORING_VERSION
+
+    return SCORING_VERSION
+
+
 def list_applications_for_job(job_id, status_filter=None, search_query=None, conn=None, current_user=None):
     if job_id is not None:
         one(conn, "SELECT id FROM jobs WHERE id=%s", (str(job_id),), "Job not found")
@@ -111,7 +117,17 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
                (SELECT h.reason FROM application_status_history h WHERE h.application_id=a.id
                 ORDER BY h.created_at DESC,h.id DESC LIMIT 1) AS decision_reason,
                a.manager_decision,a.manager_notes,a.manager_reviewed_at,
+               feedback.id AS manager_feedback_notification_id,feedback.read_at AS manager_feedback_read_at,
+               reviewer.full_name AS manager_reviewer_name,
                s.id AS screening_result_id,s.fit_score,s.scoring_version,coalesce(rv.rejected_reviews,0) AS rejected_reviews,
+               (s.id IS NOT NULL AND (
+                    s.scoring_version IS DISTINCT FROM %s
+                    OR s.structured_cv_id IS DISTINCT FROM latest_cv.id
+                    OR s.structured_jd_id IS DISTINCT FROM latest_jd.id
+                    OR (coalesce(j.weights,'{{}}'::jsonb) <> '{{}}'::jsonb
+                        AND ('{{"behavioral_competencies":0}}'::jsonb || s.scoring_config)
+                            <> ('{{"behavioral_competencies":0}}'::jsonb || j.weights))
+               )) AS screening_stale,
                sc.average_score AS interview_score,
                CASE WHEN sc.answered_questions=0 THEN NULL
                     WHEN sc.answered_questions=sc.total_questions THEN 'completed' ELSE 'in_progress' END AS interview_status
@@ -119,8 +135,16 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         JOIN jobs j ON j.id=a.job_id JOIN candidate_resumes r ON r.id=a.resume_id
         LEFT JOIN users sender ON sender.id=a.forwarded_by_user_id
         LEFT JOIN users recipient ON recipient.id=a.forwarded_to_user_id
-        LEFT JOIN LATERAL (SELECT id,fit_score,scoring_version FROM screening_results WHERE application_id=a.id AND status='COMPLETED'
+        LEFT JOIN manager_feedback_notifications feedback ON feedback.application_id=a.id
+            AND feedback.recipient_id=%s AND feedback.reviewed_at=a.manager_reviewed_at
+        LEFT JOIN users reviewer ON reviewer.id=feedback.actor_id
+        LEFT JOIN LATERAL (SELECT id,fit_score,scoring_version,structured_cv_id,structured_jd_id,scoring_config
+                           FROM screening_results WHERE application_id=a.id AND status='COMPLETED'
                            ORDER BY created_at DESC,id DESC LIMIT 1) s ON true
+        LEFT JOIN LATERAL (SELECT id FROM structured_cv WHERE resume_id=a.resume_id
+                           ORDER BY revision DESC LIMIT 1) latest_cv ON true
+        LEFT JOIN LATERAL (SELECT sj.id FROM jds d JOIN structured_jd sj ON sj.jd_id=d.id WHERE d.job_id=a.job_id
+                           ORDER BY d.version DESC,sj.revision DESC LIMIT 1) latest_jd ON true
         LEFT JOIN LATERAL (
             SELECT count(*) FILTER (WHERE latest.review='rejected') AS rejected_reviews
             FROM (
@@ -139,6 +163,8 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         ORDER BY s.fit_score DESC NULLS LAST,a.created_at DESC,a.id
     """,
         (
+            _current_scoring_version(),
+            str(current_user["id"]) if current_user else None,
             str(job_id) if job_id is not None else None,
             str(job_id) if job_id is not None else None,
             status_filter if status_filter != "ALL" else None,
@@ -273,6 +299,12 @@ def get_screening_detail(application_id, conn):
         "WHERE r.screening_result_id=%s ORDER BY r.id",
         (run["id"],),
     )
+    analysis = run["explanation"] if isinstance(run["explanation"], dict) else {}
+    ai_reasons = {
+        item.get("label"): item.get("ai_reason")
+        for item in analysis.get("criteria") or []
+        if isinstance(item, dict) and item.get("ai_reason")
+    }
     items = []
     for row in criteria:
         review = reviews.get(str(row["id"]), {})
@@ -290,6 +322,7 @@ def get_screening_detail(application_id, conn):
                 "recruiter_review": review.get("review"),
                 "review_note": review.get("note"),
                 "explanation": row.get("explanation"),
+                "ai_reason": ai_reasons.get(row["description"]),
                 "requirement": evidence.get("requirement"),
                 "candidate_skill": evidence.get("candidate_skill"),
                 "evidence": [
@@ -308,7 +341,6 @@ def get_screening_detail(application_id, conn):
             }
         )
     adjusted = max(0, float(run["fit_score"]) - 6 * sum(row["review"] == "rejected" for row in reviews.values()))
-    analysis = run["explanation"] if isinstance(run["explanation"], dict) else {}
     return {
         "application_id": str(application_id),
         "screening_result_id": str(run["id"]),
@@ -517,6 +549,15 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
             "INTERVIEW_SCORE" if payload.decision == "ACCEPTED" else "OTHER",
         ),
     )
+    if payload.decision in ("ACCEPTED", "REJECTED"):
+        execute(
+            conn,
+            "INSERT INTO manager_feedback_notifications(application_id,reviewed_at,recipient_id,actor_id) "
+            "SELECT %s,%s,u.id,%s FROM users u JOIN jobs j ON j.id=%s "
+            "WHERE u.account_status='ACTIVE' AND (u.role IN ('ADMIN','HR_MANAGER') OR u.id=j.recruiter_id) "
+            "AND u.id<>%s ON CONFLICT (application_id,reviewed_at,recipient_id) DO NOTHING",
+            (str(application_id), now_ts, str(actor_id), str(app["job_id"]), str(actor_id)),
+        )
     return {
         "application_id": str(application_id),
         "decision": payload.decision,
@@ -527,3 +568,23 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
         "manager_reviewed_at": event["created_at"],
         "recruiter_status": new_recruiter_status,
     }
+
+
+def mark_manager_feedback_read(application_id, notification_id, conn, user_id):
+    feedback = one(
+        conn,
+        "SELECT n.id,n.read_at,n.reviewed_at,a.manager_reviewed_at,a.manager_decision "
+        "FROM manager_feedback_notifications n JOIN job_applications a ON a.id=n.application_id "
+        "WHERE n.id=%s AND n.application_id=%s AND n.recipient_id=%s FOR UPDATE OF n",
+        (str(notification_id), str(application_id), str(user_id)),
+        "Không tìm thấy thông báo này.",
+    )
+    if feedback["reviewed_at"] != feedback["manager_reviewed_at"] or feedback["manager_decision"] not in ("ACCEPTED", "REJECTED"):
+        raise HTTPException(409, "Phản hồi đã thay đổi. Hãy tải lại danh sách hồ sơ.")
+    if feedback["read_at"] is None:
+        feedback["read_at"] = one(
+            conn,
+            "UPDATE manager_feedback_notifications SET read_at=now() WHERE id=%s RETURNING read_at",
+            (str(notification_id),),
+        )["read_at"]
+    return {"application_id": str(application_id), "notification_id": str(notification_id), "read_at": feedback["read_at"]}

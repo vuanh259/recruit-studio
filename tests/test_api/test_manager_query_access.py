@@ -17,6 +17,7 @@ def test_hr_manager_has_full_recruitment_access():
     ("/api/v1/documents/knowledge", False),
     ("/api/v1/jobs", False),
     ("/api/v1/resumes/upload", False),
+    ("/api/v1/applications/test-id/manager-feedback/read", False),
 ])
 def test_manager_query_exception_does_not_allow_other_writes(path, allowed):
     request = Request({"type": "http", "method": "POST", "path": path, "headers": []})

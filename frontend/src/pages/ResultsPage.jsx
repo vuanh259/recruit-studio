@@ -22,6 +22,7 @@ export default function ResultsPage() {
   const { revision, jobs } = useWorkspace();
   const [params] = useSearchParams();
   const jobId = params.get('jd') || 'all';
+  const screenedOnly = params.get('screened') === '1';
   const [allRows, setAllRows] = useState([]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -51,7 +52,8 @@ export default function ResultsPage() {
     return () => controller.abort();
   }, [loadResults, revision]);
 
-  const campaignRows = jobId === 'all' ? allRows : allRows.filter(row => row.job_id === jobId);
+  const jobRows = jobId === 'all' ? allRows : allRows.filter(row => row.job_id === jobId);
+  const campaignRows = screenedOnly ? jobRows.filter(row => row.fit_score != null) : jobRows;
   const rows = campaignRows.filter(row =>
     matches(`${row.candidate_name} ${row.candidate_email} ${row.job_title}`, query)
     && (status === 'all' || candidateStatus(row.recruiter_status) === status)
@@ -59,10 +61,10 @@ export default function ResultsPage() {
   ).sort((a, b) => ((a.adjusted_score ?? a.fit_score ?? -1) - (b.adjusted_score ?? b.fit_score ?? -1)) * (sort === 'desc' ? -1 : 1));
 
   const stats = [
-    { label: 'Lần ứng tuyển', value: campaignRows.length },
-    { label: 'Đã sàng lọc', value: campaignRows.filter(row => row.fit_score != null).length },
-    { label: 'Đã duyệt', value: campaignRows.filter(row => candidateStatus(row.recruiter_status) === 'SHORTLIST').length },
-    { label: 'Đã phỏng vấn', value: campaignRows.filter(row => row.interview_score != null).length },
+    { label: 'Lần ứng tuyển', value: jobRows.length },
+    { label: 'Đã sàng lọc', value: jobRows.filter(row => row.fit_score != null).length },
+    { label: 'Đã duyệt', value: jobRows.filter(row => candidateStatus(row.recruiter_status) === 'SHORTLIST').length },
+    { label: 'Đã phỏng vấn', value: jobRows.filter(row => row.interview_score != null).length },
   ];
 
   function exportCsv() {
@@ -76,19 +78,19 @@ export default function ResultsPage() {
   }
 
   return <>
-    <PageHeading eyebrow="KẾT QUẢ TUYỂN DỤNG" title="Kết quả qua mọi đợt tuyển." description="Mỗi dòng là một lần ứng tuyển vào một JD: điểm sàng lọc, phỏng vấn và quyết định. Kho ứng viên gom lịch sử theo từng người.">
+    <PageHeading eyebrow="KẾT QUẢ TUYỂN DỤNG" title={screenedOnly ? 'Xếp hạng CV đã sàng lọc.' : 'Kết quả qua mọi đợt tuyển.'} description="Mỗi dòng là một lần ứng tuyển vào một JD: điểm sàng lọc, phỏng vấn và quyết định. Kho ứng viên gom lịch sử theo từng người.">
       <Button onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
     </PageHeading>
-    <div className="candidate-summary"><span>{jobId === 'all' ? 'Tất cả đợt tuyển' : jobs.find(item => item.id === jobId)?.title || 'Đợt tuyển đã chọn'}</span><span className="muted">Chọn đợt tuyển ở thanh phía trên để thu hẹp kết quả.</span></div>
+    <div className="candidate-summary"><span>{jobId === 'all' ? 'Tất cả đợt tuyển' : jobs.find(item => item.id === jobId)?.title || 'Đợt tuyển đã chọn'}</span><span className="muted">{screenedOnly ? 'Xếp hạng CV đã sàng lọc theo điểm phù hợp.' : 'Chọn đợt tuyển ở thanh phía trên để thu hẹp kết quả.'}</span></div>
     <Metrics items={stats} />
     <div className="list-toolbar">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm ứng viên hoặc JD…" />
       <Select value={status} onChange={setStatus} options={statusOptions} ariaLabel="Lọc trạng thái" />
-      <Select value={scoreFilter} onChange={setScoreFilter} options={[{ value: 'all', label: 'Mọi mức điểm' }, { value: 'high', label: 'Từ 85 điểm' }, { value: 'unscored', label: 'Chưa sàng lọc' }]} ariaLabel="Lọc điểm" />
+      <Select value={scoreFilter} onChange={setScoreFilter} options={[{ value: 'all', label: 'Mọi mức điểm' }, { value: 'high', label: 'Từ 85 điểm' }, ...(!screenedOnly ? [{ value: 'unscored', label: 'Chưa sàng lọc' }] : [])]} ariaLabel="Lọc điểm" />
       <span className="result-count">{rows.length} kết quả</span>
     </div>
     <Alert>{error}</Alert>
-    {loading ? <Loading /> : <CandidateTable rows={rows} showJob results onOpen={setSelected} onInterview={setInterview} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />}
+    {loading ? <Loading /> : <CandidateTable rows={rows} showJob results ranked={screenedOnly} onOpen={setSelected} onInterview={setInterview} sort={sort} onSort={screenedOnly ? null : () => setSort(value => value === 'desc' ? 'asc' : 'desc')} />}
     {selected && <CandidateDetail candidate={selected} initialTab={selected.screening_result_id ? 'compare' : 'original'} onClose={() => { setSelected(null); loadResults(); }} />}
     {interview && <InterviewModal candidate={interview} onClose={() => { setInterview(null); loadResults(); }} />}
   </>;

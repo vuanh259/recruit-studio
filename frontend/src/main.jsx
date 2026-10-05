@@ -16,6 +16,7 @@ import './styles/select.css';
 import './styles/score-explanation.css';
 import './styles/rubric.css';
 import './styles/brand.css';
+import './styles/refresh.css';
 
 function SessionWorkspace({ children }) {
   const { user } = useAuth();

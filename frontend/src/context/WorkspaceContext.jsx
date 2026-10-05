@@ -139,6 +139,15 @@ export function WorkspaceProvider({ children }) {
     return result;
   }
 
+  async function readManagerFeedback(candidate) {
+    const notificationId = candidate.manager_feedback_notification_id;
+    if (!notificationId) return;
+    const result = await api.readManagerFeedback(candidate.application_id, notificationId);
+    setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
+      && row.manager_feedback_notification_id === notificationId
+      ? { ...row, manager_feedback_read_at: result.read_at } : row));
+  }
+
   async function detail(candidate) {
     return api.detail(candidate.application_id);
   }
@@ -210,6 +219,7 @@ export function WorkspaceProvider({ children }) {
 
   const value = {
     connected, jobs, job, candidates, selectedId: job?.id || '', selectJob: setSelectedId,
+    readManagerFeedback,
     loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
     setSettingsOpen, saveJob, uploadJob, changeJobStatus, deleteJob,
     loadCriteria, analyze, confirmCriteria, decision, detail, review, uploadResume,

@@ -137,6 +137,10 @@ class ApplicationListItemResponse(BaseModel):
     manager_decision: str = "PENDING"
     manager_notes: str | None = None
     manager_reviewed_at: datetime | None = None
+    manager_feedback_notification_id: UUID | None = None
+    manager_feedback_read_at: datetime | None = None
+    manager_reviewer_name: str | None = None
+    screening_stale: bool = False
     decision_reason: str | None = None
 
 
@@ -195,6 +199,10 @@ class ManagerDecisionResponse(BaseModel):
     reviewed_at: datetime
     manager_reviewed_at: datetime | None = None
     recruiter_status: str | None = None
+
+
+class ManagerFeedbackReadRequest(BaseModel):
+    notification_id: UUID
 
 
 # --- Screening & Evidence Verification Models ---
