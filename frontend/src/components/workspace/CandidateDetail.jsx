@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare, AlertTriangle, BookOpen } from 'lucide-react';
+import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare, AlertTriangle, BookOpen, PanelRightClose } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { getEvidenceHighlights } from '../../utils/evidence.js';
-import { createRejectionFeedback, updateRejectionFeedback } from '../../utils/rejectionFeedback.js';
+import { buildRejectionReasons, createRejectionFeedback, updateRejectionFeedback } from '../../utils/rejectionFeedback.js';
 import Modal from '../ui/Modal.jsx';
 import { candidateStatus } from '../../utils/candidateStatus.js';
 import { Alert, Avatar, Badge, Button, Loading, Score } from '../ui/Primitives.jsx';
@@ -148,6 +148,73 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const reasonRef = useRef(null);
   const [original, setOriginal] = useState(null);
   const [originalError, setOriginalError] = useState('');
+  const [showHmPanel, setShowHmPanel] = useState(false);
+  const [hmPanelWidth, setHmPanelWidth] = useState(() => {
+    try {
+      const saved = localStorage.getItem('rs_hm_panel_width');
+      const width = Number(saved);
+      return saved && Number.isFinite(width) ? Math.min(800, Math.max(320, width)) : 460;
+    } catch {
+      return 460;
+    }
+  });
+  const [isDragging, setIsDragging] = useState(false);
+  const containerRef = useRef(null);
+
+  const widthRef = useRef(hmPanelWidth);
+  const savePanelWidth = width => {
+    widthRef.current = width;
+    setHmPanelWidth(width);
+    try { localStorage.setItem('rs_hm_panel_width', String(width)); } catch {}
+  };
+  const handleMouseDown = e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  useEffect(() => {
+    if (!isDragging || !showHmPanel) return;
+    let frame = null;
+    let clientX = null;
+    let finished = false;
+    const applyWidth = () => {
+      frame = null;
+      if (!containerRef.current || clientX === null) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const maxWidth = Math.max(320, Math.round(rect.width * 0.7));
+      widthRef.current = Math.min(maxWidth, Math.max(320, Math.round(rect.right - clientX)));
+      containerRef.current.style.setProperty('--hm-panel-width', `${widthRef.current}px`);
+    };
+    const handleMouseMove = e => {
+      clientX = e.clientX;
+      if (frame === null) frame = requestAnimationFrame(applyWidth);
+    };
+    const finish = e => {
+      if (finished) return;
+      finished = true;
+      if (e.type === 'mouseup') clientX = e.clientX;
+      if (frame !== null) cancelAnimationFrame(frame);
+      applyWidth();
+      savePanelWidth(widthRef.current);
+      setIsDragging(false);
+    };
+    const oldCursor = document.body.style.cursor;
+    const oldUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', finish);
+    window.addEventListener('blur', finish);
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      document.body.style.cursor = oldCursor;
+      document.body.style.userSelect = oldUserSelect;
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', finish);
+      window.removeEventListener('blur', finish);
+    };
+  }, [isDragging, showHmPanel]);
   // Bumped after a single-profile re-score so the detail below reloads in place.
   const [detailVersion, setDetailVersion] = useState(0);
   const canRescreen = !readOnly && !isHiringManager;
@@ -282,166 +349,155 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   }
 
   async function persistDecision(nextStatus) {
-    if (!reason.trim()) {
-      setDecisionError('Nhập lý do trước khi lưu quyết định.');
-      reasonRef.current?.focus();
+    let finalReason = reason.trim();
+    if (!finalReason) {
+      if (isHiringManager) {
+        finalReason = nextStatus === 'SHORTLIST'
+          ? 'Hiring Manager chấp thuận hồ sơ.'
+          : 'Chưa phù hợp với yêu cầu vị trí.';
+      } else {
+        finalReason = nextStatus === 'SHORTLIST'
+          ? 'Hồ sơ phù hợp với tiêu chí tuyển dụng.'
+          : nextStatus === 'REJECT'
+          ? 'Hồ sơ chưa đạt yêu cầu tuyển dụng.'
+          : 'Chờ xem xét thêm.';
+      }
+    }
+
+    setDecisionError('');
+    let rejectionReasons = [];
+    try {
+      if (isHiringManager && nextStatus === 'REJECT') {
+        rejectionReasons = buildRejectionReasons(feedback, Boolean((info?.manager_rejection_reasons || candidate.manager_rejection_reasons)?.length));
+      }
+    } catch (err) {
+      setDecisionError(err.message);
+      setShowHmPanel(true);
       return;
     }
-    const rejectionReasons = [];
-    if (isHiringManager && nextStatus === 'REJECT') {
-      if (!rejectionSubject.trim() || !rejectionEvidence.trim()) {
-        setDecisionError('Khi từ chối, hãy xác nhận tiêu chí chính và bằng chứng để HR có thể rút kinh nghiệm.');
-        return;
-      }
-      if (!evidenceSource || !evidenceConfirmed) {
-        setDecisionError('Chọn nguồn bằng chứng và xác nhận đã đối chiếu tiêu chí trước khi lưu.');
-        return;
-      }
-      rejectionReasons.push({ category: rejectionCategory, subject: rejectionSubject.trim(), evidence: rejectionEvidence.trim(), evidence_source: evidenceSource, confirmed: true });
+    try {
+      const saved = await run(async () => {
+        try {
+          return await workspace.decision(candidate, nextStatus, finalReason, rejectionReasons);
+        } catch (err) {
+          setDecisionError(err.message || 'Ch?a l?u ???c quy?t ??nh. Vui l?ng th? l?i.');
+          throw err;
+        }
+      });
+      if (saved) closeDetail();
+    } catch (err) {
+      setDecisionError(err.message || 'Chưa lưu được quyết định. Vui lòng thử lại.');
     }
-    setDecisionError('');
-    const saved = await run(() => workspace.decision(candidate, nextStatus, reason.trim(), rejectionReasons));
-    if (saved) closeDetail();
   }
 
-  return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={readOnly ? null : <div className="candidate-decision-footer">
-    <label className="field">{isHiringManager ? 'Nhận xét & lý do đánh giá của Hiring Manager' : 'Lý do quyết định'}<input ref={reasonRef} value={reason} onChange={event => { setReason(event.target.value); setDecisionError(''); }} placeholder={isHiringManager ? 'Ghi nhận xét và lý do đánh giá cho HR…' : 'Ghi lý do dựa trên CV và tiêu chí tuyển dụng'} maxLength={1000} /></label>
-    {isHiringManager && <fieldset className="field" style={{ width: '100%', border: '1px solid var(--border)', padding: '0.85rem', borderRadius: '6px', background: '#fafbfc' }}>
-      <legend style={{ fontWeight: 600, color: 'var(--ink)' }}>Lý do chính đã xác minh — điền khi từ chối</legend>
-      {((info?.gaps && info.gaps.length > 0) || criteria.some(c => c.state === 'missing' || c.state === 'warn')) && (
-        <div style={{ marginBottom: '0.65rem', background: '#fff', border: '1px dashed var(--border)', borderRadius: '6px', padding: '0.5rem 0.75rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
-            💡 Gợi ý tiêu chí cần xác minh từ hồ sơ ứng viên:
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-            {(info?.gaps || []).slice(0, 5).map(gap => {
-              const cleaned = gap.replace(/^(Thiếu hoặc chưa đủ bằng chứng:|Khoảng trống:|Thiếu:)\s*/i, '').replace(/:\s*cần xác minh trong phỏng vấn.*$/i, '').trim();
-              if (!cleaned) return null;
-              return (
-                <button
-                  key={gap}
-                  type="button"
-                  onClick={() => {
-                    changeRejectionSubject(cleaned);
-                  }}
-                  style={{
-                    fontSize: '0.78rem',
-                    padding: '2px 8px',
-                    borderRadius: '4px',
-                    border: '1px solid #fed7aa',
-                    background: '#fffaf5',
-                    color: '#c2410c',
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                  title="Bấm để chọn tiêu chí này"
-                >
-                  + {cleaned}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '0.65rem' }}>
-        <label className="field">Nhóm lý do
-          <select value={rejectionCategory} onChange={e => { setRejectionCategory(e.target.value); setEvidenceConfirmed(false); }}>
-            <option value="SKILL_GAP">Kỹ năng theo JD</option>
-            <option value="EXPERIENCE_GAP">Kinh nghiệm theo JD</option>
-            <option value="OTHER">Lý do khác (chỉ nhắc HR xem xét)</option>
-          </select>
-        </label>
-        <label className="field">Tiêu chí cần xác minh
-          <input list="hm-rejection-criteria" value={rejectionSubject} onChange={e => changeRejectionSubject(e.target.value)} maxLength={200} placeholder="Chọn tiêu chí JD hoặc nhập lý do khác" />
-        </label>
+  const modalFooter = readOnly ? null : isHiringManager ? (
+    <div className="candidate-decision-footer hm-decision-footer">
+      <div className="hm-footer-left">
+        <Button
+          type="button"
+          variant={showHmPanel ? "secondary" : "primary"}
+          onClick={() => setShowHmPanel(!showHmPanel)}
+          className="hm-footer-toggle-btn"
+        >
+          {showHmPanel ? <PanelRightClose size={16} /> : <MessagesSquare size={16} />}
+          <span>{showHmPanel ? 'Thu gọn bảng đánh giá' : '✍️ Nhận xét & Lý do đánh giá của Hiring Manager'}</span>
+          {reason.trim() && <Badge tone="neutral" style={{ marginLeft: '4px' }}>Đã có ghi chú</Badge>}
+        </Button>
+        {!showHmPanel && (
+          <span className="hm-footer-hint">
+            💡 Bấm để mở bảng đánh giá song song (tùy chọn) — vừa đọc CV/JD vừa điền nhận xét
+          </span>
+        )}
       </div>
-      <datalist id="hm-rejection-criteria">{[...new Set((info?.criteria || []).map(c => c.label))].map(label => <option key={label} value={label} />)}</datalist>
-      <div style={{ marginTop: '0.45rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem', flexWrap: 'wrap', gap: '0.4rem' }}>
-          <label className="field" style={{ margin: 0, fontWeight: 600 }}>Bằng chứng / kết quả xác minh:</label>
-          <div style={{ display: 'flex', gap: '0.4rem' }}>
-            {selected && (selectedEvidence?.quote || selected.quote) && (
-              <button
-                type="button"
-                className="button button-text"
-                style={{ fontSize: '0.78rem', padding: '1px 6px', color: 'var(--brand)' }}
-                onClick={() => {
-                  const quote = selectedEvidence?.quote || selected.quote;
-                  setRejectionSubject(selected.label || rejectionSubject);
-                  setRejectionEvidence(quote || '');
-                  setEvidenceSource('CV');
-                  setEvidenceConfirmed(false);
-                }}
-                title="Sao chép trích dẫn từ tiêu chí đang chọn trong CV"
-              >
-                📋 Lấy trích dẫn tiêu chí đang chọn
-              </button>
-            )}
-            <button
-              type="button"
-              className="button button-text"
-              style={{ fontSize: '0.78rem', padding: '1px 6px', color: 'var(--ink)' }}
-              onMouseDown={e => e.preventDefault()}
-              onClick={() => {
-                const sel = window.getSelection()?.toString().trim();
-                if (sel) {
-                  setRejectionEvidence(sel.slice(0, 1000));
-                  setEvidenceSource('CV');
-                  setEvidenceConfirmed(false);
-                }
-              }}
-              title="Lấy đoạn đang bôi đen; hệ thống sẽ kiểm tra với nguồn CV khi lưu"
-            >
-              ✂ Lấy đoạn đang bôi đen
-            </button>
-          </div>
-        </div>
-        <textarea
-          value={rejectionEvidence}
-          onChange={e => { setRejectionEvidence(e.target.value); setEvidenceConfirmed(false); }}
+
+      <div className="candidate-decision-actions">
+        <Button
+          type="button"
+          variant="primary"
+          busy={busy}
+          onClick={() => persistDecision('SHORTLIST')}
+          title="HM chấp thuận ứng viên này"
+        >
+          <Check size={16} /> HM chấp thuận
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          busy={busy}
+          onClick={() => persistDecision('REJECT')}
+          title="HM từ chối hồ sơ này"
+        >
+          <X size={16} /> HM Từ chối (REJECTED)
+        </Button>
+      </div>
+      {decisionError && <p className="text-error" role="alert" style={{ width: '100%', marginTop: '6px' }}>{decisionError}</p>}
+    </div>
+  ) : (
+    <div className="candidate-decision-footer recruiter-decision-footer">
+      <label className="field">
+        Lý do quyết định
+        <input
+          ref={reasonRef}
+          value={reason}
+          onChange={event => { setReason(event.target.value); setDecisionError(''); }}
+          placeholder="Ghi lý do dựa trên CV và tiêu chí tuyển dụng"
           maxLength={1000}
-          rows={3}
-          placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; trích dẫn trực tiếp từ CV để đảm bảo tính xác thực."
         />
-        <label className="field">Nguồn bằng chứng
-          <select value={evidenceSource} onChange={e => { setEvidenceSource(e.target.value); setEvidenceConfirmed(false); }}>
-            <option value="">Chọn nguồn đã đối chiếu</option>
-            <option value="CV">Trích dẫn nguyên văn CV</option>
-            <option value="INTERVIEW">Kết quả phỏng vấn</option>
-            <option value="HM_ASSESSMENT">Đánh giá độc lập của HM</option>
-          </select>
-        </label>
-        {evidenceSource === 'CV' && <p className="muted">Trích dẫn sẽ được kiểm tra với văn bản CV khi lưu. Việc có trích dẫn không tự xác nhận ứng viên thiếu năng lực.</p>}
-        <label><input type="checkbox" checked={evidenceConfirmed} onChange={e => setEvidenceConfirmed(e.target.checked)} /> Tôi đã đối chiếu tiêu chí và xác nhận bằng chứng này là lý do từ chối.</label>
+      </label>
+      <div className="candidate-decision-actions">
+        {onForward && (
+          <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager">
+            <Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}
+          </Button>
+        )}
+        <Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}>
+          <RotateCcw size={16} />Chờ xem xét
+        </Button>
+        <Button type="button" variant="primary" busy={busy} disabled={status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}>
+          <Check size={16} />Duyệt hồ sơ
+        </Button>
+        <Button type="button" variant="outline" busy={busy} disabled={status === 'REJECT'} onClick={() => persistDecision('REJECT')}>
+          <X size={16} />Loại hồ sơ
+        </Button>
       </div>
-    </fieldset>}
-    <div className="candidate-decision-actions">
-      {!isHiringManager && onForward && <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager"><Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}</Button>}
-      {!isHiringManager && <Button type="button" variant="text" busy={busy} disabled={status === 'PENDING'} onClick={() => persistDecision('PENDING')}><RotateCcw size={16} />Chờ xem xét</Button>}
-      <Button type="button" variant="primary" busy={busy} disabled={!isHiringManager && status === 'SHORTLIST'} onClick={() => persistDecision('SHORTLIST')}><Check size={16} />{isHiringManager ? 'HM chấp thuận' : 'Duyệt hồ sơ'}</Button>
-      <Button type="button" variant="outline" busy={busy} disabled={!isHiringManager && status === 'REJECT'} onClick={() => persistDecision('REJECT')}><X size={16} />{isHiringManager ? 'HM Từ chối (REJECTED)' : 'Loại hồ sơ'}</Button>
+      {decisionError && <p className="text-error" role="alert">{decisionError}</p>}
     </div>
-    {decisionError && <p className="text-error" role="alert">{decisionError}</p>}
-  </div>}>
-    <div className="candidate-detail-head">
-      <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2>{candidate.candidate_name}</h2><p>{candidate.candidate_email}</p></div></div>
-      <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
-    </div>
-    <div className="detail-meta">
-      <span>{candidate.job_title}</span>
-      {info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}
-      <Badge status={status} />
-      <span>CV phiên bản {candidate.cv_version || 1}</span>
-      {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && <Badge tone="green">Đã chuyển tiếp HM</Badge>}
-      {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
-      {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
-      {info?.hm_rejection_risk?.has_rejection_risk ? (
-        <Badge tone="amber">Cần xác minh theo tiền lệ HM</Badge>
-      ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
-        <Badge tone="amber">Có tiền lệ HM để tham khảo</Badge>
-      ) : null}
-      {canRescreen && <Button type="button" variant="text" className="detail-rescreen" busy={rescreening} disabled={rescreening} onClick={rescreenThis} title="Chạy lại AI cho riêng hồ sơ này với JD, tiêu chí và trọng số hiện tại"><RefreshCw size={15} />{rescreening ? 'Đang chấm…' : info ? 'Chấm lại hồ sơ này' : 'Chấm hồ sơ này'}</Button>}
-    </div>
+  );
+
+  return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={modalFooter}>
+    <div ref={containerRef} style={{ '--hm-panel-width': `${hmPanelWidth}px` }} className={`candidate-split-container ${showHmPanel && isHiringManager ? 'is-split-active' : ''}`}>
+      <div className="candidate-left-viewport">
+        <div className="candidate-detail-head">
+          <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2>{candidate.candidate_name}</h2><p>{candidate.candidate_email}</p></div></div>
+          <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
+        </div>
+        <div className="detail-meta">
+          <span>{candidate.job_title}</span>
+          {info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}
+          <Badge status={status} />
+          <span>CV phiên bản {candidate.cv_version || 1}</span>
+          {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && <Badge tone="green">Đã chuyển tiếp HM</Badge>}
+          {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
+          {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
+          {info?.hm_rejection_risk?.has_rejection_risk ? (
+            <Badge tone="amber">Cần xác minh theo tiền lệ HM</Badge>
+          ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
+            <Badge tone="amber">Có tiền lệ HM để tham khảo</Badge>
+          ) : null}
+          {canRescreen && <Button type="button" variant="text" className="detail-rescreen" busy={rescreening} disabled={rescreening} onClick={rescreenThis} title="Chạy lại AI cho riêng hồ sơ này với JD, tiêu chí và trọng số hiện tại"><RefreshCw size={15} />{rescreening ? 'Đang chấm…' : info ? 'Chấm lại hồ sơ này' : 'Chấm hồ sơ này'}</Button>}
+          {isHiringManager && (
+            <Button
+              type="button"
+              variant={showHmPanel ? "outline" : "primary"}
+              className="meta-hm-toggle-btn"
+              onClick={() => setShowHmPanel(!showHmPanel)}
+              title={showHmPanel ? "Thu gọn bảng đánh giá HM" : "Mở bảng đánh giá của Hiring Manager"}
+            >
+              {showHmPanel ? <PanelRightClose size={14} /> : <MessagesSquare size={14} />}
+              <span>{showHmPanel ? 'Thu gọn đánh giá' : '✍️ Đánh giá của HM'}</span>
+            </Button>
+          )}
+        </div>
     {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
       <div className="note-panel" style={{ borderLeft: '4px solid var(--green, #258742)', background: 'var(--green-bg, #ddf5df)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
@@ -630,5 +686,209 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       </div>
       {info?.gaps?.length > 0 && <div className="note-panel"><h3>Cần xác minh thêm</h3><ul>{info.gaps.map(gap => <li key={gap}>{gap}</li>)}</ul></div>}
     </>}
+      </div>
+
+      {showHmPanel && isHiringManager && (
+        <>
+          <div
+            className={`split-divider-handle ${isDragging ? 'is-dragging' : ''}`}
+            onMouseDown={handleMouseDown}
+            onDoubleClick={() => savePanelWidth(460)}
+            title="Kéo sang trái / phải để điều chỉnh kích thước. Nhấp đúp để đặt lại mặc định (460px)."
+            role="separator"
+            aria-orientation="vertical"
+          >
+            <div className="divider-line" />
+            <div className="divider-thumb">
+              <span>⋮</span>
+            </div>
+          </div>
+
+          <aside className="candidate-right-panel">
+            <div className="side-panel-header">
+              <div className="side-panel-title">
+                <MessagesSquare size={17} />
+                <h3>Nhận xét & Đánh giá của Hiring Manager</h3>
+              </div>
+              <div className="side-panel-tools">
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => savePanelWidth(460)}
+                  title="Đặt lại độ rộng mặc định (460px)"
+                  aria-label="Đặt lại kích thước"
+                >
+                  <RotateCcw size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => setShowHmPanel(false)}
+                  title="Thu gọn bảng đánh giá"
+                  aria-label="Đóng bảng đánh giá"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="side-panel-body">
+              <div className="side-panel-tip">
+                💡 <span>Vừa xem CV & JD bên trái vừa điền nhận xét, trích dẫn bằng chứng (tùy chọn) và quyết định tại đây.</span>
+              </div>
+
+              <label className="field">
+                <span className="field-label-text">
+                  Nhận xét & lý do đánh giá cho HR (Không bắt buộc)
+                  <small>{reason.length}/1000 ký tự</small>
+                </span>
+                <textarea
+                  ref={reasonRef}
+                  value={reason}
+                  onChange={event => { setReason(event.target.value); setDecisionError(''); }}
+                  placeholder="Ghi nhận xét và lý do đánh giá chuyên môn cho HR (tùy chọn)…"
+                  maxLength={1000}
+                  rows={4}
+                />
+              </label>
+
+              <fieldset className="field hm-rejection-fieldset">
+                <legend>Lý do chính đã xác minh (Tùy chọn — điền nếu muốn lưu bằng chứng)</legend>
+
+                {((info?.gaps && info.gaps.length > 0) || criteria.some(c => c.state === 'missing' || c.state === 'warn')) && (
+                  <div className="hm-gap-suggestions">
+                    <div className="hm-gap-title">
+                      💡 Gợi ý tiêu chí cần xác minh từ hồ sơ ứng viên:
+                    </div>
+                    <div className="hm-gap-chips">
+                      {(info?.gaps || []).slice(0, 5).map(gap => {
+                        const cleaned = gap.replace(/^(Thiếu hoặc chưa đủ bằng chứng:|Khoảng trống:|Thiếu:)\s*/i, '').replace(/:\s*cần xác minh trong phỏng vấn.*$/i, '').trim();
+                        if (!cleaned) return null;
+                        return (
+                          <button
+                            key={gap}
+                            type="button"
+                            onClick={() => changeRejectionSubject(cleaned)}
+                            className="hm-gap-chip"
+                            title="Bấm để chọn tiêu chí này"
+                          >
+                            + {cleaned}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="hm-form-row">
+                  <label className="field">
+                    Nhóm lý do
+                    <select value={rejectionCategory} onChange={e => { setRejectionCategory(e.target.value); setEvidenceConfirmed(false); }}>
+                      <option value="SKILL_GAP">Kỹ năng theo JD</option>
+                      <option value="EXPERIENCE_GAP">Kinh nghiệm theo JD</option>
+                      <option value="OTHER">Lý do khác (chỉ nhắc HR xem xét)</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    Tiêu chí cần xác minh
+                    <input
+                      list="hm-rejection-criteria"
+                      value={rejectionSubject}
+                      onChange={e => changeRejectionSubject(e.target.value)}
+                      maxLength={200}
+                      placeholder="Chọn tiêu chí JD hoặc nhập lý do"
+                    />
+                  </label>
+                </div>
+                <datalist id="hm-rejection-criteria">
+                  {[...new Set((info?.criteria || []).map(c => c.label))].map(label => (
+                    <option key={label} value={label} />
+                  ))}
+                </datalist>
+
+                <div className="hm-evidence-box">
+                  <div className="hm-evidence-header">
+                    <span className="field-label-text" style={{ margin: 0 }}>Bằng chứng / kết quả xác minh:</span>
+                    <div className="hm-evidence-tools">
+                      {selected && (selectedEvidence?.quote || selected.quote) && (
+                        <button
+                          type="button"
+                          className="button button-text hm-tool-btn"
+                          onClick={() => {
+                            const quote = selectedEvidence?.quote || selected.quote;
+                            setRejectionSubject(selected.label || rejectionSubject);
+                            setRejectionEvidence(quote || '');
+                            setEvidenceSource('CV');
+                            setEvidenceConfirmed(false);
+                          }}
+                          title="Sao chép trích dẫn từ tiêu chí đang chọn trong CV"
+                        >
+                          📋 Lấy trích dẫn tiêu chí
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="button button-text hm-tool-btn"
+                        onMouseDown={e => e.preventDefault()}
+                        onClick={() => {
+                          const sel = window.getSelection()?.toString().trim();
+                          if (sel) {
+                            setRejectionEvidence(sel.slice(0, 1000));
+                            setEvidenceSource('CV');
+                            setEvidenceConfirmed(false);
+                          }
+                        }}
+                        title="Lấy đoạn đang bôi đen; hệ thống sẽ kiểm tra với nguồn CV khi lưu"
+                      >
+                        ✂ Lấy đoạn đang bôi đen
+                      </button>
+                    </div>
+                  </div>
+
+                  <textarea
+                    value={rejectionEvidence}
+                    onChange={e => { setRejectionEvidence(e.target.value); setEvidenceConfirmed(false); }}
+                    maxLength={1000}
+                    rows={3}
+                    placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; trích dẫn trực tiếp từ CV để đảm bảo tính xác thực."
+                  />
+
+                  <label className="field" style={{ marginTop: '0.45rem' }}>
+                    Nguồn bằng chứng
+                    <select value={evidenceSource} onChange={e => { setEvidenceSource(e.target.value); setEvidenceConfirmed(false); }}>
+                      <option value="">Chọn nguồn đã đối chiếu</option>
+                      <option value="CV">Trích dẫn nguyên văn CV</option>
+                      <option value="INTERVIEW">Kết quả phỏng vấn</option>
+                      <option value="HM_ASSESSMENT">Đánh giá độc lập của HM</option>
+                    </select>
+                  </label>
+                  {evidenceSource === 'CV' && (
+                    <p className="muted hm-cv-source-note">
+                      Trích dẫn sẽ được kiểm tra với văn bản CV khi lưu. Việc có trích dẫn không tự xác nhận ứng viên thiếu năng lực.
+                    </p>
+                  )}
+
+                  <label className="hm-confirm-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={evidenceConfirmed}
+                      onChange={e => setEvidenceConfirmed(e.target.checked)}
+                    />
+                    <span>Tôi đã đối chiếu tiêu chí và xác nhận bằng chứng này là lý do từ chối.</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              {decisionError && (
+                <div className="alert hm-error-alert" role="alert">
+                  <AlertTriangle size={16} />
+                  <span>{decisionError}</span>
+                </div>
+              )}
+            </div>
+          </aside>
+        </>
+      )}
+    </div>
   </Modal>;
 }

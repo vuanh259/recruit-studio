@@ -1,8 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRejectionFeedback, updateRejectionFeedback } from './rejectionFeedback.js';
+import { buildRejectionReasons, createRejectionFeedback, updateRejectionFeedback } from './rejectionFeedback.js';
 
 const verified = { category: 'SKILL_GAP', subject: 'Kubernetes', evidence: 'Kubernetes interview result', source: 'INTERVIEW', confirmed: true };
+
+test('optional empty feedback is allowed but cannot erase saved reasons', () => {
+  assert.deepEqual(buildRejectionReasons(createRejectionFeedback()), []);
+  assert.throws(() => buildRejectionReasons(createRejectionFeedback(), true));
+});
+
+test('partially entered or unconfirmed feedback is never silently discarded', () => {
+  for (const changes of [{ subject: 'Docker' }, { evidence: 'Quote' }, { source: 'CV' }, { confirmed: true }]) {
+    assert.throws(() => buildRejectionReasons({ ...createRejectionFeedback(), ...changes }));
+  }
+  assert.throws(() => buildRejectionReasons({ ...verified, confirmed: false }));
+  assert.throws(() => buildRejectionReasons({ ...verified, source: 'LEGACY' }));
+});
+
+test('complete confirmed feedback sends trimmed evidence and its explicit source', () => {
+  assert.deepEqual(buildRejectionReasons({ ...verified, subject: ' Kubernetes ', evidence: ' Interview result ' }), [{
+    category: 'SKILL_GAP', subject: 'Kubernetes', evidence: 'Interview result', evidence_source: 'INTERVIEW', confirmed: true,
+  }]);
+});
 
 test('changing criterion cannot reuse the old criterion evidence', () => {
   const next = updateRejectionFeedback(verified, { subject: 'PostgreSQL' });
