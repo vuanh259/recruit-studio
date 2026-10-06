@@ -57,6 +57,7 @@ class JobStatusUpdate(BaseModel):
 
 class JobResponse(BaseModel):
     id: UUID
+    campaign_number: int | None = None
     title: str
     department: str | None = None
     hiring_manager: str | None = None

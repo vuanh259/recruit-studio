@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSameOriginalJd, groupJobsByOriginalJd } from './jobGrouping.js';
+import { getCampaignLabel, isSameOriginalJd, groupJobsByOriginalJd } from './jobGrouping.js';
+
+test('HR labels use permanent numbers and distinguish records without a migrated number', () => {
+  assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software', campaign_number: 2 }), 'Junior Software 2');
+  assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software' }), 'Junior Software · abcdefgh');
+});
 
 test('jobs with same title and identical JD content are detected as same original JD', () => {
   const job1 = {
@@ -32,10 +37,10 @@ test('jobs with same title but different JD content are separated into different
 
 test('groupJobsByOriginalJd groups matching JDs and keeps conflicting titles separated with distinctive labels', () => {
   const jobs = [
-    { id: '1', title: 'Junior Software', body: 'Yêu cầu: Python 3+, SQL', recruiter_name: 'HR Lan' },
-    { id: '2', title: 'Junior Software', body: 'Yêu cầu: Python 3+, SQL', recruiter_name: 'HR Minh' },
-    { id: '3', title: 'Junior Software', body: 'Yêu cầu: React, Node.js', recruiter_name: 'HR Hùng' },
-    { id: '4', title: 'AI Engineer', body: 'Yêu cầu: PyTorch, ML', recruiter_name: 'HR Lan' },
+    { id: '1', title: 'Junior Software', body: 'Yêu cầu: Python 3+, SQL', recruiter_name: 'HR Lan', campaign_number: 1 },
+    { id: '2', title: 'Junior Software', body: 'Yêu cầu: Python 3+, SQL', recruiter_name: 'HR Minh', campaign_number: 1 },
+    { id: '3', title: 'Junior Software', body: 'Yêu cầu: React, Node.js', recruiter_name: 'HR Hùng', campaign_number: 2 },
+    { id: '4', title: 'AI Engineer', body: 'Yêu cầu: PyTorch, ML', recruiter_name: 'HR Lan', campaign_number: 1 },
   ];
 
   const groups = groupJobsByOriginalJd(jobs);
@@ -57,21 +62,22 @@ test('groupJobsByOriginalJd groups matching JDs and keeps conflicting titles sep
   const g3 = groups.find(g => g.jobIds.includes('4'));
   assert.deepEqual(g3.jobIds, ['4']);
   assert.equal(g3.title, 'AI Engineer');
-  assert.equal(g3.label, 'AI Engineer');
+  assert.equal(g3.label, 'AI Engineer 1');
 });
 
 test('conflicting JDs from the same HR have numbered labels stable across response order', () => {
   const jobs = [
-    { id: 'b', title: 'Junior Software', body: 'React', recruiter_name: 'HR Lan', created_at: '2026-10-02' },
-    { id: 'a', title: 'Junior Software', body: 'Python', recruiter_name: 'HR Lan', created_at: '2026-10-01' },
+    { id: 'b', title: 'Junior Software', body: 'React', recruiter_name: 'HR Lan', created_at: '2026-10-02', campaign_number: 2 },
+    { id: 'a', title: 'Junior Software', body: 'Python', recruiter_name: 'HR Lan', created_at: '2026-10-01', campaign_number: 1 },
   ];
   const groups = groupJobsByOriginalJd(jobs);
   assert.deepEqual(groups.map(g => g.label), ['Junior Software 1', 'Junior Software 2']);
   assert.deepEqual(groupJobsByOriginalJd([...jobs].reverse()), groups);
-  const expanded = groupJobsByOriginalJd([...jobs, { id: 'c', title: 'Junior Software', body: 'Python', created_at: '2026-10-03' }]);
+  const expanded = groupJobsByOriginalJd([...jobs, { id: 'c', title: 'Junior Software', body: 'Python', created_at: '2026-10-03', campaign_number: 1 }]);
   assert.equal(expanded[0].id, 'a');
   assert.equal(expanded[0].label, 'Junior Software 1');
   assert.deepEqual(expanded[0].jobIds, ['a', 'c']);
+  assert.equal(groupJobsByOriginalJd([jobs[0]])[0].label, 'Junior Software 2');
 });
 
 test('matching titles without JD content cannot prove a shared original JD', () => {

@@ -1,3 +1,9 @@
+export function getCampaignLabel(job) {
+  return Number.isInteger(job.campaign_number) && job.campaign_number > 0
+    ? `${job.title} ${job.campaign_number}`
+    : `${job.title} · ${job.id.slice(0, 8)}`;
+}
+
 export function normalizeJdBody(text) {
   if (!text) return '';
   return text.trim().toLowerCase().replace(/\r\n/g, '\n').replace(/\s+/g, ' ');
@@ -49,24 +55,11 @@ export function groupJobsByOriginalJd(jobs) {
     }
   }
 
-  const titleCounts = new Map();
-  const titleNumbers = new Map();
-  for (const g of groups) {
-    const norm = normalizeTitle(g.title);
-    titleCounts.set(norm, (titleCounts.get(norm) || 0) + 1);
-  }
-
   return groups.map(g => {
-    const norm = normalizeTitle(g.title);
-    let label = g.title;
-    let campaignNumber = null;
-    if (titleCounts.get(norm) > 1) {
-      campaignNumber = (titleNumbers.get(norm) || 0) + 1;
-      titleNumbers.set(norm, campaignNumber);
-      label = `${g.title} ${campaignNumber}`;
-    } else if (g.senders.length > 1) {
-      label = `${g.title} (${g.senders.join(', ')})`;
-    }
+    const numbers = g.jobs.map(job => job.campaign_number).filter(number => Number.isInteger(number) && number > 0);
+    const campaignNumber = numbers.length ? Math.min(...numbers) : null;
+    // A permanent number comes from the DB; never recreate it from visible rows.
+    const label = getCampaignLabel({ title: g.title, id: g.id, campaign_number: campaignNumber });
     return { ...g, campaignNumber, label };
   });
 }

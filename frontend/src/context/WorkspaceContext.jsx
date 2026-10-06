@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { candidateStatus } from '../utils/candidateStatus.js';
 import { getSenderKey, getSenderOptions } from '../utils/workspaceFilters.js';
@@ -7,11 +8,13 @@ import { useAuth } from './AuthContext.jsx';
 
 const WorkspaceContext = createContext(null);
 
-import { groupJobsByOriginalJd } from '../utils/jobGrouping.js';
+import { getCampaignLabel, groupJobsByOriginalJd } from '../utils/jobGrouping.js';
 
 
 export function WorkspaceProvider({ children }) {
   const { user } = useAuth();
+  const routerLocation = useLocation();
+  const navigate = useNavigate();
   const isHiringManager = user?.role === 'HIRING_MANAGER';
   const connected = Boolean(user);
   const [liveJobs, setLiveJobs] = useState([]);
@@ -26,7 +29,7 @@ export function WorkspaceProvider({ children }) {
   const [notice, setNotice] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const refresh = useCallback(() => setRevision(value => value + 1), []);
-  const jobs = liveJobs;
+  const jobs = useMemo(() => liveJobs.map(item => ({ ...item, label: getCampaignLabel(item) })), [liveJobs]);
 
   const jobGroups = useMemo(() => {
     if (!isHiringManager) return [];
@@ -34,7 +37,7 @@ export function WorkspaceProvider({ children }) {
   }, [isHiringManager, liveJobs]);
 
   const job = useMemo(() => {
-    if (selectedId === 'all') {
+    if (isHiringManager && routerLocation.pathname !== '/workflow' && selectedId === 'all') {
       return {
         id: 'all',
         title: 'Tất cả đợt tuyển',
@@ -53,8 +56,27 @@ export function WorkspaceProvider({ children }) {
         jobIds: found.jobIds,
       };
     }
-    return liveJobs.find(item => item.id === selectedId) || liveJobs[0] || null;
-  }, [selectedId, isHiringManager, jobGroups, liveJobs]);
+    const selected = liveJobs.find(item => item.id === selectedId) || liveJobs[0];
+    return selected ? { ...selected, label: getCampaignLabel(selected) } : null;
+  }, [selectedId, isHiringManager, jobGroups, liveJobs, routerLocation.pathname]);
+
+  const selectJob = useCallback(id => {
+    setSelectedId(id);
+    const next = new URLSearchParams(routerLocation.search);
+    if (id) next.set('jd', id); else next.delete('jd');
+    navigate({ pathname: routerLocation.pathname, search: next.toString() }, { replace: true });
+  }, [navigate, routerLocation.pathname, routerLocation.search]);
+
+  useEffect(() => {
+    const requested = new URLSearchParams(routerLocation.search).get('jd');
+    if (routerLocation.pathname === '/results' || routerLocation.pathname === '/pool') return;
+    if (requested === 'all' && (!isHiringManager || routerLocation.pathname === '/workflow')) {
+      // List filters are not valid job identifiers for editing or screening.
+      if (liveJobs.length) selectJob(liveJobs[0].id);
+    } else if (requested && (requested === 'all' || liveJobs.some(row => row.id === requested))) {
+      setSelectedId(requested);
+    }
+  }, [routerLocation.pathname, routerLocation.search, isHiringManager, liveJobs, selectJob]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -75,12 +97,12 @@ export function WorkspaceProvider({ children }) {
       .then(rows => {
         if (controller.signal.aborted) return;
         setLiveJobs(rows);
-        setSelectedId(current => (current === 'all' || rows.some(item => item.id === current)) ? current : rows[0]?.id || '');
+        setSelectedId(current => ((isHiringManager && current === 'all') || rows.some(item => item.id === current)) ? current : rows[0]?.id || '');
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setJobsLoading(false); });
     return () => controller.abort();
-  }, [connected, user?.id, revision]);
+  }, [connected, user?.id, isHiringManager, revision]);
 
   // HM campaigns share one dataset: changing the selected group only filters locally.
   const candidateScope = isHiringManager ? 'all' : job?.id;
@@ -140,7 +162,8 @@ export function WorkspaceProvider({ children }) {
 
   async function saveJob(payload, id) {
     const result = await api.saveJob(payload, id);
-    setSelectedId(result.id);
+    setLiveJobs(rows => [result, ...rows.filter(row => row.id !== result.id)]);
+    selectJob(result.id);
     refresh();
     setNotice(id ? 'Đã cập nhật JD.' : 'Đã tạo đợt tuyển mới.');
     return result;
@@ -151,7 +174,8 @@ export function WorkspaceProvider({ children }) {
     form.append('title', title);
     form.append('file', file);
     const result = await api.uploadJob(form);
-    setSelectedId(result.id);
+    setLiveJobs(rows => [result, ...rows.filter(row => row.id !== result.id)]);
+    selectJob(result.id);
     refresh();
     setNotice('Đã tạo JD từ tệp.');
     return result;
@@ -171,16 +195,22 @@ export function WorkspaceProvider({ children }) {
   }
 
   async function loadCriteria() {
-    if (!job) return { confirmed: false, criteria: {} };
+    if (!job || job.id === 'all') return { confirmed: false, criteria: {} };
     return api.criteria(job.id);
   }
 
   async function analyze() {
-    if (!job) throw new Error('Chọn JD trước khi phân tích.');
+    if (!job || job.id === 'all') throw new Error('Chọn JD trước khi phân tích.');
     return api.analyze(job.id);
   }
 
+  function requireJob() {
+    if (!job || job.id === 'all') throw new Error('Chọn một đợt tuyển cụ thể trước khi tiếp tục.');
+    return job.id;
+  }
+
   async function confirmCriteria(criteria, weights) {
+    requireJob();
     await api.weights(job.id, weights);
     const confirmation = await api.confirmCriteria(job.id, criteria);
     refresh();
@@ -236,6 +266,7 @@ export function WorkspaceProvider({ children }) {
   }
 
   async function uploadResume(entry, signal) {
+    requireJob();
     if (entry.source === 'drive') {
       return api.importDrive({ url: entry.url, job_id: job.id }, signal);
     }
@@ -263,6 +294,7 @@ export function WorkspaceProvider({ children }) {
   }
 
   async function attachResume(row) {
+    requireJob();
     if (!job || job.status !== 'OPEN') throw new Error('Chọn đợt tuyển đang mở trước khi thêm hồ sơ.');
     await api.attach(job.id, row.resume_id);
     refresh();
@@ -317,7 +349,7 @@ export function WorkspaceProvider({ children }) {
 
   const value = {
     connected, jobs, job, jobGroups, candidates, rawCandidates: liveCandidates, campaignCandidates,
-    selectedId: job?.id || '', selectJob: setSelectedId,
+    selectedId: job?.id || '', selectJob,
     readManagerFeedback,
     senderFilter, setSenderFilter, senderOptions, isHiringManager,
     loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
