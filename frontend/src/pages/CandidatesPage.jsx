@@ -9,7 +9,7 @@ import CandidateDetail from '../components/workspace/CandidateDetail.jsx';
 import InterviewModal from '../components/workspace/InterviewModal.jsx';
 import ForwardModal from '../components/workspace/ForwardModal.jsx';
 import HMInsightsModal from '../components/workspace/HMInsightsModal.jsx';
-import { matches } from '../utils/format.js';
+import { matches, dateLabel } from '../utils/format.js';
 import { candidateStatus, candidateStatusLabels } from '../utils/candidateStatus.js';
 import '../styles/feedback.css';
 
@@ -26,7 +26,10 @@ const scoreOptions = [
 ];
 
 export default function CandidatesPage({ view = 'candidates' }) {
-  const { candidates, job, readManagerFeedback, rescreenCandidate, rescreeningIds } = useWorkspace();
+  const {
+    candidates, rawCandidates, job, readManagerFeedback, rescreenCandidate, rescreeningIds,
+    senderFilter, setSenderFilter, senderOptions, showAllMatchingJd, setShowAllMatchingJd,
+  } = useWorkspace();
   const { user } = useAuth();
   const isHiringManager = user?.role === 'HIRING_MANAGER';
   const [query, setQuery] = useState('');
@@ -51,6 +54,11 @@ export default function CandidatesPage({ view = 'candidates' }) {
       .sort((a, b) => new Date(b.manager_reviewed_at) - new Date(a.manager_reviewed_at))
     : [];
 
+  const pendingHmMessages = view === 'candidates' && isHiringManager
+    ? (rawCandidates || candidates).filter(row => (!row.manager_decision || row.manager_decision === 'PENDING') && row.forwarded_to_manager)
+      .sort((a, b) => new Date(b.forwarded_at || 0) - new Date(a.forwarded_at || 0))
+    : [];
+
   async function markFeedbackRead(candidate) {
     if (!candidate.manager_feedback_notification_id || candidate.manager_feedback_read_at) return;
     setFeedbackError('');
@@ -70,7 +78,16 @@ export default function CandidatesPage({ view = 'candidates' }) {
 
   function exportCsv() {
     const cell = value => `"${String(value ?? '').replace(/^[=+@-]/, "'").replaceAll('"', '""')}"`;
-    const content = [['Ứng viên', 'Email', 'Vị trí', 'Điểm phù hợp', 'Cách tính điểm', 'Trạng thái', 'Điểm phỏng vấn'], ...rows.map(row => [row.candidate_name, row.candidate_email, row.job_title, row.adjusted_score ?? row.fit_score, row.fit_score == null ? 'Chưa sàng lọc' : row.scoring_version?.includes('level-rubric') ? 'Cũ: có thể gồm hành vi từ CV' : 'Điểm CV chuyên môn', candidateStatusLabels[candidateStatus(row.recruiter_status)], row.interview_score])]
+    const content = [['Ứng viên', 'Email', 'Vị trí', 'Người gửi', 'Điểm phù hợp', 'Cách tính điểm', 'Trạng thái', 'Điểm phỏng vấn'], ...rows.map(row => [
+      row.candidate_name,
+      row.candidate_email,
+      row.job_title,
+      row.sender_name ? `${row.sender_name} (${row.sender_email || ''})` : (row.sender_email || ''),
+      row.adjusted_score ?? row.fit_score,
+      row.fit_score == null ? 'Chưa sàng lọc' : row.scoring_version?.includes('level-rubric') ? 'Cũ: có thể gồm hành vi từ CV' : 'Điểm CV chuyên môn',
+      candidateStatusLabels[candidateStatus(row.recruiter_status)],
+      row.interview_score,
+    ])]
       .map(row => row.map(cell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a'); link.href = url; link.download = 'recruit-studio-candidates.csv'; link.click();
@@ -83,7 +100,20 @@ export default function CandidatesPage({ view = 'candidates' }) {
       <Button onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
       {!isHiringManager && <LinkButton to={`/workflow${job ? `?jd=${job.id}&step=3` : ''}`}><Plus size={17} />Thêm hồ sơ</LinkButton>}
     </PageHeading>
-    <div className="candidate-summary"><span>{job?.title || 'Chưa chọn JD'}</span><Badge>{base.length} hồ sơ</Badge><span className="muted">Điểm cao không tự động duyệt ứng viên.</span></div>
+    <div className="candidate-summary">
+      <span>
+        {job?.id === 'all'
+          ? 'Tất cả đợt tuyển (Toàn bộ hồ sơ chuyển tiếp)'
+          : `${job?.title || 'Chưa chọn JD'}${showAllMatchingJd ? ' · Hiện tất cả theo JD gốc' : ''}`}
+      </span>
+      <Badge>{base.length} hồ sơ</Badge>
+      {isHiringManager && senderFilter !== 'all' && (
+        <span className="tag tag-sender" style={{ fontSize: '11px' }}>
+          Lọc người gửi: {senderOptions?.find(o => o.value === senderFilter)?.label || senderFilter}
+        </span>
+      )}
+      <span className="muted">Điểm cao không tự động duyệt ứng viên.</span>
+    </div>
     <div aria-live="polite"><Alert>{feedbackError}</Alert></div>
     {unreadFeedback.length > 0 && <section className="feedback-notifications" aria-label="Phản hồi chưa đọc từ Hiring Manager">
       <h2><Bell size={18} />Phản hồi mới từ Hiring Manager <span>{unreadFeedback.length}</span></h2>
@@ -94,13 +124,56 @@ export default function CandidatesPage({ view = 'candidates' }) {
         <div className="feedback-notification-actions"><Button onClick={() => openCandidate(candidate)}>Xem hồ sơ</Button><Button variant="text" busy={readingId === candidate.application_id} onClick={() => markFeedbackRead(candidate)}>Đánh dấu đã đọc</Button></div>
       </article>)}</div>
     </section>}
+    {pendingHmMessages.length > 0 && <section className="feedback-notifications" aria-label="Hồ sơ mới cần Hiring Manager đánh giá">
+      <h2><Bell size={18} />Hồ sơ chuyển tiếp cần bạn đánh giá <span>{pendingHmMessages.length}</span></h2>
+      <div className="feedback-notification-list">{pendingHmMessages.map(candidate => <article className="feedback-notification" key={candidate.application_id}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <strong>{candidate.candidate_name}</strong>
+            <span className="feedback-pending">Chờ đánh giá</span>
+            <span className="tag tag-sender" title={`Người gửi: ${candidate.sender_name || 'Recruiter'} (${candidate.sender_email || ''})`}>
+              Người gửi: <b>{candidate.sender_name || 'Recruiter'}</b>{candidate.sender_email ? ` (${candidate.sender_email})` : ''}
+            </span>
+            {candidate.job_title && (
+              <span className="tag">Vị trí: {candidate.job_title}</span>
+            )}
+          </div>
+          {candidate.forwarding_notes && (
+            <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--ink)' }}>
+              <em>Ghi chú từ {candidate.sender_name || 'HR'}:</em> “{candidate.forwarding_notes}”
+            </p>
+          )}
+          {candidate.forwarded_at && (
+            <small style={{ display: 'block', marginTop: '4px', color: 'var(--muted)', fontSize: '11px' }}>
+              Thời gian gửi: {dateLabel(candidate.forwarded_at)}
+            </small>
+          )}
+        </div>
+        <div className="feedback-notification-actions">
+          <Button onClick={() => openCandidate(candidate)}>Xem & Đánh giá</Button>
+        </div>
+      </article>)}</div>
+    </section>}
     <div className="list-toolbar">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm tên hoặc email ứng viên…" />
+      {isHiringManager && (
+        <Select value={senderFilter} onChange={setSenderFilter} options={senderOptions} ariaLabel="Lọc theo người gửi" />
+      )}
       <Select value={status} onChange={setStatus} options={statusOptions} ariaLabel="Lọc trạng thái ứng viên" />
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
+      {isHiringManager && (
+        <label className="checkbox-toggle-label" title="Hiện tất cả CV được các người gửi chuyển tiếp nếu có cùng JD gốc">
+          <input
+            type="checkbox"
+            checked={showAllMatchingJd}
+            onChange={e => setShowAllMatchingJd(e.target.checked)}
+          />
+          <span>Hiện tất cả CV trùng JD gốc</span>
+        </label>
+      )}
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>
-    <CandidateTable rows={rows} onOpen={openCandidate} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onRescreen={isHiringManager ? null : row => rescreenCandidate(row).catch(err => setFeedbackError(`${row.candidate_name}: ${err.message}`))} rescreeningIds={rescreeningIds} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
+    <CandidateTable rows={rows} showJob={isHiringManager || showAllMatchingJd || job?.id === 'all'} onOpen={openCandidate} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onRescreen={isHiringManager ? null : row => rescreenCandidate(row).catch(err => setFeedbackError(`${row.candidate_name}: ${err.message}`))} rescreeningIds={rescreeningIds} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
     {selected && <CandidateDetail candidate={selected} onForward={isHiringManager ? null : setForwarding} onClose={() => setSelected(null)} />}
     {interview && <InterviewModal candidate={interview} readOnly={isHiringManager} onClose={() => setInterview(null)} />}
     {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}

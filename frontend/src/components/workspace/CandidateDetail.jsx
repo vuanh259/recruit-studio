@@ -476,7 +476,13 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           {info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}
           <Badge status={status} />
           <span>CV phiên bản {candidate.cv_version || 1}</span>
-          {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && <Badge tone="green">Đã chuyển tiếp HM</Badge>}
+          {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && (
+            <Badge tone="blue">
+              {isHiringManager
+                ? `Người gửi: ${candidate.sender_name || info?.sender_name || 'Recruiter'}`
+                : 'Đã chuyển tiếp HM'}
+            </Badge>
+          )}
           {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
           {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
           {info?.hm_rejection_risk?.has_rejection_risk ? (
@@ -528,11 +534,15 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       <div className="note-panel" style={{ borderLeft: '4px solid var(--amber, #936c18)', background: 'var(--amber-bg, #fff5da)', padding: '0.75rem 1rem', margin: '0.85rem 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--amber, #936c18)', fontWeight: 600, fontSize: '0.9rem' }}>
           <Clock size={16} />
-          <span>Hồ sơ đã chuyển tiếp cho {candidate.recipient_name || 'Hiring Manager'} · Đang chờ phản hồi</span>
+          <span>
+            {isHiringManager
+              ? `Hồ sơ được chuyển tiếp bởi ${candidate.sender_name || info?.sender_name || 'Recruiter'}${candidate.sender_email || info?.sender_email ? ` (${candidate.sender_email || info?.sender_email})` : ''} · Đang chờ bạn đánh giá`
+              : `Hồ sơ đã chuyển tiếp cho ${candidate.recipient_name || info?.recipient_name || 'Hiring Manager'} · Đang chờ phản hồi`}
+          </span>
         </div>
         {(candidate.forwarding_notes || info?.forwarding_notes) && (
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--muted)' }}>
-            Ghi chú từ HR: {candidate.forwarding_notes || info?.forwarding_notes}
+            Ghi chú từ {isHiringManager ? (candidate.sender_name || info?.sender_name || 'người gửi') : 'HR'}: {candidate.forwarding_notes || info?.forwarding_notes}
           </p>
         )}
       </div>

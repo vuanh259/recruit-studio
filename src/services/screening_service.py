@@ -156,7 +156,7 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
             ) latest
         ) rv ON true
         LEFT JOIN interview_scorecards sc ON sc.application_id=a.id
-        WHERE a.recruiter_status <> 'WITHDRAWN'
+        WHERE a.recruiter_status <> 'WITHDRAWN' AND j.deleted_at IS NULL
           AND (%s::uuid IS NULL OR a.job_id=%s::uuid) AND (%s IS NULL OR a.recruiter_status=%s)
           AND (%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)
           {extra_sql}

@@ -9,6 +9,10 @@
 .feedback-notification .feedback-accepted,.feedback-notification .feedback-rejected{margin-left:9px;font-size:11px;font-weight:700}
 .feedback-accepted{color:var(--green,#258742)}
 .feedback-rejected{color:var(--red,#bd4c45)}
+.feedback-pending{margin-left:9px;font-size:11px;font-weight:700;color:var(--amber,#936c18)}
+.tag-sender{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:600;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe}
+.checkbox-toggle-label{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:var(--ink,#222);cursor:pointer;user-select:none;white-space:nowrap}
+.checkbox-toggle-label input[type="checkbox"]{width:15px;height:15px;cursor:pointer;accent-color:#181818}
 .feedback-notification-actions{display:flex;flex-wrap:wrap;gap:6px}
 .feedback-notification-actions .button{min-height:34px;padding:6px 10px;font-size:11px}
 @media(max-width:700px){.feedback-notification{align-items:flex-start;flex-direction:column}.feedback-notification-actions{width:100%}}

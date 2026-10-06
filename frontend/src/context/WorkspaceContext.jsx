@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../services/api.js';
 import { candidateStatus } from '../utils/candidateStatus.js';
 
@@ -8,10 +8,13 @@ const WorkspaceContext = createContext(null);
 
 export function WorkspaceProvider({ children }) {
   const { user } = useAuth();
+  const isHiringManager = user?.role === 'HIRING_MANAGER';
   const connected = Boolean(user);
   const [liveJobs, setLiveJobs] = useState([]);
   const [liveCandidates, setLiveCandidates] = useState([]);
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(location.search).get('jd') || '');
+  const [senderFilter, setSenderFilter] = useState('all');
+  const [showAllMatchingJd, setShowAllMatchingJd] = useState(false);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -19,8 +22,9 @@ export function WorkspaceProvider({ children }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   const jobs = liveJobs;
-  const job = jobs.find(item => item.id === selectedId) || jobs[0] || null;
-  const candidates = liveCandidates;
+  const job = selectedId === 'all'
+    ? { id: 'all', title: 'Tất cả đợt tuyển', status: 'ALL' }
+    : (jobs.find(item => item.id === selectedId) || jobs[0] || null);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -41,7 +45,7 @@ export function WorkspaceProvider({ children }) {
     api.jobs(controller.signal)
       .then(rows => {
         setLiveJobs(rows);
-        setSelectedId(current => rows.some(item => item.id === current) ? current : rows[0]?.id || '');
+        setSelectedId(current => (current === 'all' || rows.some(item => item.id === current)) ? current : rows[0]?.id || '');
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -49,19 +53,75 @@ export function WorkspaceProvider({ children }) {
   }, [connected, revision]);
 
   useEffect(() => {
-    if (!connected || !job?.id) {
+    if (!connected) {
+      setLiveCandidates([]);
+      return undefined;
+    }
+    if (!isHiringManager && !job?.id) {
       setLiveCandidates([]);
       return undefined;
     }
     const controller = new AbortController();
     setLiveCandidates([]);
     setLoading(true);
-    api.candidates(job.id, controller.signal)
-      .then(setLiveCandidates)
+    const fetchPromise = (isHiringManager || job?.id === 'all')
+      ? api.results(controller.signal)
+      : api.candidates(job.id, controller.signal);
+
+    fetchPromise
+      .then(rows => {
+        if (!controller.signal.aborted) setLiveCandidates(rows || []);
+      })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [connected, job?.id, revision]);
+  }, [connected, isHiringManager, job?.id, revision]);
+
+  const uniqueSenders = useMemo(() => {
+    const map = new Map();
+    for (const c of liveCandidates) {
+      const key = c.sender_email || c.sender_name || c.forwarded_by_user_id;
+      if (key && !map.has(key)) {
+        map.set(key, {
+          value: key,
+          label: c.sender_name ? `${c.sender_name}${c.sender_email ? ` (${c.sender_email})` : ''}` : c.sender_email,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [liveCandidates]);
+
+  const senderOptions = [
+    { value: 'all', label: 'Tất cả người gửi' },
+    ...uniqueSenders,
+  ];
+
+  const candidates = useMemo(() => {
+    if (!isHiringManager) {
+      return liveCandidates;
+    }
+    let list = liveCandidates;
+    if (job?.id && job.id !== 'all') {
+      if (showAllMatchingJd) {
+        const normJobTitle = (job.title || '').trim().toLowerCase();
+        const normJobBody = (job.body || '').trim();
+        const matchingJobIds = new Set(
+          liveJobs
+            .filter(j => j.id === job.id
+              || (j.title && j.title.trim().toLowerCase() === normJobTitle)
+              || (normJobBody && j.body && j.body.trim() === normJobBody))
+            .map(j => j.id)
+        );
+        list = list.filter(c => matchingJobIds.has(c.job_id) || (c.job_title && c.job_title.trim().toLowerCase() === normJobTitle));
+      } else {
+        list = list.filter(c => c.job_id === job.id);
+      }
+    }
+    if (senderFilter && senderFilter !== 'all') {
+      list = list.filter(c => c.sender_email === senderFilter || c.sender_name === senderFilter || c.forwarded_by_user_id === senderFilter);
+    }
+    return list;
+  }, [isHiringManager, liveCandidates, liveJobs, job, showAllMatchingJd, senderFilter]);
 
   async function saveJob(payload, id) {
     const result = await api.saveJob(payload, id);
@@ -241,8 +301,9 @@ export function WorkspaceProvider({ children }) {
   }
 
   const value = {
-    connected, jobs, job, candidates, selectedId: job?.id || '', selectJob: setSelectedId,
+    connected, jobs, job, candidates, rawCandidates: liveCandidates, selectedId: job?.id || '', selectJob: setSelectedId,
     readManagerFeedback,
+    senderFilter, setSenderFilter, senderOptions, showAllMatchingJd, setShowAllMatchingJd, isHiringManager,
     loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
     setSettingsOpen, saveJob, uploadJob, changeJobStatus, deleteJob,
     loadCriteria, analyze, confirmCriteria, decision, detail, review, uploadResume,
