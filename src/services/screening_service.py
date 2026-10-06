@@ -68,7 +68,8 @@ def screening_is_stale(run, conn):
             or (not confirmed_jd and jd[0]["parser_version"] != PARSER_VERSION)
             or (not confirmed_jd and jd[0]["model"] != settings.active_model_name)
             or cv[0]["parser_version"] != PARSER_VERSION
-            or cv[0]["model"] != settings.active_model_name
+            # The pipeline reuses a current CV snapshot across provider/model
+            # changes. Its snapshot ID and parser version determine freshness.
         )
     engine = get_screening_engine()
     parser = get_document_engine()
@@ -89,7 +90,7 @@ def _current_scoring_version():
 
 def list_applications_for_job(job_id, status_filter=None, search_query=None, conn=None, current_user=None):
     if job_id is not None:
-        one(conn, "SELECT id FROM jobs WHERE id=%s", (str(job_id),), "Job not found")
+        one(conn, "SELECT id FROM jobs WHERE id=%s AND deleted_at IS NULL", (str(job_id),), "Job not found")
 
     where_extra = []
     extra_params = []
@@ -157,6 +158,7 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         ) rv ON true
         LEFT JOIN interview_scorecards sc ON sc.application_id=a.id
         WHERE a.recruiter_status <> 'WITHDRAWN'
+          AND j.deleted_at IS NULL
           AND (%s::uuid IS NULL OR a.job_id=%s::uuid) AND (%s IS NULL OR a.recruiter_status=%s)
           AND (%s IS NULL OR c.full_name ILIKE %s OR c.email ILIKE %s)
           {extra_sql}
