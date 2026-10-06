@@ -139,7 +139,7 @@ def build_dataset() -> dict:
 
     dataset = {
         "name": "recruit-studio-real-world-benchmark",
-        "label_status": "reviewed",
+        "label_status": "provisional",
         "threshold": 70,
         "cases": cases
     }

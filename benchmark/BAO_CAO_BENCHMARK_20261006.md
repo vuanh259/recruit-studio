@@ -1,5 +1,7 @@
 # Báo cáo kiểm thử và benchmark Recruit Studio
 
+> Đây là báo cáo lịch sử theo phép đo ban đầu. Xem [báo cáo tính lại với phép đo v3](BAO_CAO_TINH_LAI_BENCHMARK_V3_20261006.md) để đọc số đo sau khi chuẩn hóa alias kỹ năng, tách nguồn trích dẫn CV/JD và đánh dấu nhãn chưa có hồ sơ duyệt là provisional. Các bảng bên dưới giữ nguyên để đối chiếu.
+
 **Ngày báo cáo:** 06/10/2026, múi giờ Việt Nam/Thái Lan (UTC+7).
 **Nguồn số đo:** ba thư mục kết quả hiện có trong `benchmark/runs/`.
 **Mục đích:** giải thích dữ liệu đầu vào, phương pháp đánh giá, kết quả thực đo và mức độ có thể tin cậy khi sử dụng kết quả.

@@ -1,6 +1,6 @@
 {
   "name": "recruit-studio-real-smoke-test",
-  "label_status": "reviewed",
+  "label_status": "provisional",
   "threshold": 70,
   "cases": [
     {

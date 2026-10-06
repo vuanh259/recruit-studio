@@ -83,7 +83,7 @@ def build_option1_english(qa_cv: str, acc_cv: str) -> dict:
 
     return {
         "name": "real-option1-english-livecareer",
-        "label_status": "reviewed",
+        "label_status": "provisional",
         "threshold": 70,
         "cases": cases
     }
@@ -169,7 +169,7 @@ def build_option2_vietnamese(tinixai_jd: str) -> dict:
 
     return {
         "name": "real-option2-vietnamese-tinixai",
-        "label_status": "reviewed",
+        "label_status": "provisional",
         "threshold": 70,
         "cases": cases
     }

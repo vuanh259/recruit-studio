@@ -16,9 +16,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from benchmark.reliability import PacedLLM, ProviderPacer, decode_response
+from benchmark.metrics import METRIC_VERSION, evidence_items, quote_metrics, skill_metrics
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights
 
-PROMPT_VERSION = "benchmark-direct-v2"
+PROMPT_VERSION = "benchmark-direct-v3"
 METHODS = ("rule_based", "llm_only", "recruit_studio")
 
 
@@ -36,6 +37,8 @@ class Dataset(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str
     label_status: Literal["provisional", "reviewed"] = "provisional"
+    label_reviewers: list[str] = Field(default_factory=list)
+    label_review_notes: str | None = None
     threshold: float = Field(default=70, ge=0, le=100)
     weights: MatchWeights = Field(default_factory=MatchWeights)
     cases: list[Case] = Field(min_length=1)
@@ -44,6 +47,10 @@ class Dataset(BaseModel):
     def unique_ids(self):
         if len({case.id for case in self.cases}) != len(self.cases):
             raise ValueError("Case IDs must be unique")
+        if self.label_status == "reviewed" and (not self.label_reviewers or
+                not all(name.strip() for name in self.label_reviewers) or
+                not self.label_review_notes or not self.label_review_notes.strip()):
+            raise ValueError("Reviewed labels require label_reviewers and label_review_notes")
         return self
 
 
@@ -51,14 +58,7 @@ def normalized(text: str) -> str:
     return " ".join(text.casefold().split())
 
 
-def measurements(result: MatchAnalysisResponse, case: Case, threshold: float) -> dict:
-    predictions = {normalized(s.requirement): s.matched for s in result.skill_assessments}
-    labels = {normalized(k): v for k, v in case.expected_skill_matches.items()}
-    # Missing assessments are not treated as correct negative predictions.
-    correct = sum(k in predictions and predictions[k] == v for k, v in labels.items())
-    quotes = [e.text for c in result.criteria for e in c.evidence]
-    quotes += [e.text for s in result.skill_assessments for e in s.evidence]
-    source = normalized(case.cv_text)
+def measurements(result: MatchAnalysisResponse, case: Case, threshold: float, method="llm_only") -> dict:
     return {
         "fit_score": result.fit_score,
         "question_count": len(result.interview_questions),
@@ -68,16 +68,10 @@ def measurements(result: MatchAnalysisResponse, case: Case, threshold: float) ->
         "predicted_relevant": result.fit_score >= threshold,
         "relevance_correct": (result.fit_score >= threshold) == case.expected_relevant
         if case.expected_relevant is not None else None,
-        "skill_label_count": len(labels),
-        "skill_correct_count": correct,
-        "skill_accuracy": correct / len(labels) if labels else None,
-        "skill_predictions": predictions,
-        "skill_labels": labels,
+        "metric_version": METRIC_VERSION,
+        **skill_metrics(result.skill_assessments, case.expected_skill_matches),
         "jd_sha256": hashlib.sha256(case.jd_text.encode()).hexdigest(),
-        "quote_count": len(quotes),
-        "source_quote_count": sum(bool(normalized(q)) and normalized(q) in source for q in quotes),
-        "quote_presence_rate": sum(bool(normalized(q)) and normalized(q) in source for q in quotes)
-        / len(quotes) if quotes else None,
+        **quote_metrics(evidence_items(result, case, method)),
     }
 
 
@@ -107,6 +101,8 @@ class LiveMethods:
                     "Behavioral competency weight is zero; do not infer personality.\n"
                     "Include an evidence-grounded explanation and at least three interview "
                     "questions covering levels 1, 2 and 3, with criterion and reason.\n"
+                    "Return one skill_assessment per atomic JD skill; do not combine multiple "
+                    "skills in a requirement. Use concise skill names, e.g. Java, Spring, PostgreSQL.\n"
                     + json.dumps(MatchAnalysisResponse.model_json_schema(), ensure_ascii=False)
                     + "\nWeights: " + self.weights.model_dump_json()
                 )),
@@ -151,7 +147,7 @@ async def run(dataset: Dataset, invoke, repetitions=3, timeout=180) -> list[dict
                     result, unfenced = decode_response(response)
                     row["normalization"] = "markdown_fence_removed" if unfenced else "none"
                     row["raw_schema_valid"] = not unfenced
-                    row.update(measurements(result, case, dataset.threshold))
+                    row.update(measurements(result, case, dataset.threshold, method))
                     row["schema_valid"] = True
                 except Exception as exc:
                     # Preserve raw invalid output; never turn failed requests into zero scores.
@@ -172,7 +168,9 @@ def summarize(records: list[dict]) -> dict:
         valid = [r for r in rows if r["schema_valid"]]
         labeled = [r for r in valid if r.get("relevance_correct") is not None]
         skill_total = sum(r["skill_label_count"] for r in valid)
-        quote_total = sum(r["quote_count"] for r in valid)
+        quote_total = sum(r.get("cv_quote_count", r["quote_count"]) for r in valid)
+        assessed_total = sum(r.get("skill_assessed_count", r["skill_label_count"]) for r in valid)
+        jd_total = sum(r.get("jd_quote_count", 0) for r in valid)
         # Compare the same criterion for the same JD and the same expected label,
         # not different CVs that legitimately require different judgments.
         groups = {}
@@ -204,6 +202,13 @@ def summarize(records: list[dict]) -> dict:
             "retries": sum(r.get("retry_count", 0) for r in rows),
             "relevance_accuracy_valid_only": sum(r["relevance_correct"] for r in labeled) / len(labeled) if labeled else None,
             "skill_accuracy_valid_only": sum(r["skill_correct_count"] for r in valid) / skill_total if skill_total else None,
+            "skill_assessment_coverage": assessed_total / skill_total if skill_total else None,
+            "skill_accuracy_assessed_only": sum(r["skill_correct_count"] for r in valid) / assessed_total if assessed_total else None,
+            "skill_missing_count": sum(r.get("skill_missing_count", 0) for r in valid),
+            "skill_conflict_count": sum(r.get("skill_conflict_count", 0) for r in valid),
+            "cv_quote_count": quote_total,
+            "jd_quote_count": jd_total,
+            "jd_quote_presence_rate": sum(r.get("jd_source_quote_count", 0) for r in valid) / jd_total if jd_total else None,
             "quote_presence_rate": sum(r["source_quote_count"] for r in valid) / quote_total if quote_total else None,
             "mean_latency_all_attempts": statistics.mean(r["latency_seconds"] for r in rows) if rows else None,
             "mean_latency_successes": statistics.mean(r["latency_seconds"] for r in valid) if valid else None,
@@ -223,7 +228,9 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
         (out / name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
     columns = ["case_id", "method", "repetition", "schema_valid", "error_type", "fit_score",
                "recommendation", "relevance_correct", "skill_accuracy", "quote_presence_rate", "latency_seconds",
-               "raw_schema_valid", "normalization", "retry_count", "question_count", "question_levels_complete", "explanation_present"]
+               "raw_schema_valid", "normalization", "retry_count", "question_count", "question_levels_complete", "explanation_present",
+               "metric_version", "skill_assessment_coverage", "skill_accuracy_assessed_only", "skill_missing_count", "skill_conflict_count",
+               "cv_quote_count", "jd_quote_count", "jd_quote_presence_rate"]
     with (out / "results.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
@@ -242,25 +249,23 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
         text.append(f"| {method} | {s['successes']}/{s['attempts']} | " + " | ".join("N/A" if v is None else f"{v:.3f}" for v in vals) + " |")
     text += ["", "Chấm evidence_review.csv và narrative_review.csv; chạy python -m benchmark.review <thư_mục_run> để tổng hợp."]
     text += ["Nhất quán giữa CV cùng JD/kỹ năng/nhãn nằm trong summary.json; đồng thuận không đồng nghĩa đúng."]
+    text += ["Kỹ năng dùng alias giới hạn; mục thiếu/gộp không được suy đoán. Xem coverage và accuracy trên mục đã đánh giá trong summary.json.",
+             "Trích dẫn CV/JD được đo riêng; nguồn suy ra theo hợp đồng adapter, không phải xác minh ngữ nghĩa. Xem source_attribution trong evidence_review.csv."]
     (out / "summary.md").write_text("\n".join(text) + "\n", encoding="utf-8")
     with (out / "evidence_review.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["case_id", "method", "repetition", "requirement", "matched", "quote", "source_present", "supports_claim", "reviewer_notes"])
+        writer.writerow(["case_id", "method", "repetition", "requirement", "matched", "quote", "source_present", "supports_claim", "reviewer_notes",
+                         "source_document", "source_attribution", "cv_present", "jd_present"])
         for row in records:
             if not row["schema_valid"]:
                 continue
             raw = row["raw"]["response"]
             result, _ = decode_response(raw)
             case = next(c for c in dataset.cases if c.id == row["case_id"])
-            for skill in result.skill_assessments:
-                for evidence in skill.evidence:
-                    writer.writerow([row["case_id"], row["method"], row["repetition"], skill.requirement, skill.matched,
-                                     evidence.text, bool(normalized(evidence.text)) and normalized(evidence.text) in normalized(case.cv_text), "", ""])
-            for criterion in result.criteria:
-                for evidence in criterion.evidence:
-                    writer.writerow([row["case_id"], row["method"], row["repetition"],
-                                     criterion.explanation, criterion.state, evidence.text,
-                                     bool(normalized(evidence.text)) and normalized(evidence.text) in normalized(case.cv_text), "", ""])
+            for evidence in evidence_items(result, case, row["method"]):
+                writer.writerow([row["case_id"], row["method"], row["repetition"], evidence["claim"], evidence["matched"],
+                                 evidence["quote"], evidence["source_present"], "", "", evidence["source_document"],
+                                 evidence["source_attribution"], evidence["cv_present"], evidence["jd_present"]])
     with (out / "narrative_review.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["case_id", "method", "repetition", "kind", "criterion", "text", "reason",
@@ -304,6 +309,7 @@ def main():
     metadata = {"dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(), "dataset": dataset.name,
                 "commit": commit, "provider": settings.ai_provider, "model": settings.model_name,
                 "temperature": settings.llm_temperature, "prompt_version": PROMPT_VERSION,
+                "metric_version": METRIC_VERSION,
                 "weights": dataset.weights.model_dump(), "repetitions": args.repetitions,
                 "embeddings": args.embeddings, "enhance_with_llm": args.enhance_with_llm,
                 "request_interval": args.request_interval, "max_retries": args.max_retries,

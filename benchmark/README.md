@@ -1,5 +1,31 @@
 # Benchmark đánh giá Recruit Studio
 
+## Phép đo v3 và tính lại offline
+
+Runner hiện ghi `metric_version=benchmark-metrics-v3`, prompt trực tiếp `benchmark-direct-v3`.
+Prompt yêu cầu mỗi kỹ năng JD là một assessment riêng; không gửi nhãn tham chiếu.
+Các run cũ vẫn giữ prompt và output gốc khi tính lại.
+
+- Tên kỹ năng được đối chiếu bằng alias nguyên mục trong `metrics.py`, ví dụ Spring Framework/Spring, Hibernate ORM/Hibernate, Postgres/PostgreSQL. Spring Boot vẫn khác Spring. Không tách hoặc suy diễn mục gộp.
+- `skill_accuracy` và `skill_accuracy_valid_only` vẫn tính cả nhãn thiếu trong mẫu số. Đọc cùng `skill_assessment_coverage`, `skill_accuracy_assessed_only`, `skill_missing_count`, `skill_conflict_count`; phán đoán trùng tên mâu thuẫn không được tự chọn một giá trị.
+- `quote_presence_rate` chỉ tính evidence có nguồn CV; `jd_quote_presence_rate` tính riêng evidence JD. `cv_quote_count` và `jd_quote_count` lưu mẫu số. `quote_count` là tổng cả hai nguồn.
+- Nguồn được suy ra theo hợp đồng adapter: evidence của skill không khớp từ Recruit Studio thuộc JD; criteria và skill khớp thuộc CV; LLM-only/Rule-based dùng CV. CSV review ghi `source_document`, `source_attribution=adapter_contract_inferred`, `cv_present`, `jd_present`. Không tự đổi nguồn chỉ vì đoạn trích tìm được ở tài liệu kia. Đây chưa phải đánh giá nội dung bằng chứng hỗ trợ nhận xét.
+- Các dataset xây bằng script phải là `provisional`. Muốn đặt `reviewed`, cần `label_reviewers` (danh sách tên người duyệt) và `label_review_notes` (căn cứ/quy trình/ngày duyệt). Schema kiểm tra có hồ sơ, không tự chứng nhận chất lượng người duyệt.
+
+Tính lại các run đã lưu mà không gọi AI:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.rescore benchmark/runs/<run_1> benchmark/runs/<run_2> --report benchmark/bao_cao_tinh_lai.md
+```
+
+Lệnh tạo `benchmark/runs/rescore_<timestamp>/<run_goc>/` riêng, không ghi đè run gốc.
+Lỗi, output, Fit Score, latency và prompt gốc được giữ nguyên; chỉ các phép đo được tính lại.
+Snapshot cũ ghi reviewed nhưng thiếu hồ sơ duyệt được đánh giá như provisional trong bản mới,
+kèm trạng thái và hash file nguồn trong metadata. CSV review mới để trống; không tự chuyển review cũ
+do nguồn/mẫu số đã thay đổi. Chi tiết run vẫn ignored bởi Git, báo cáo tổng hợp có thể commit.
+
+Xem [báo cáo v3 ngày 06/10/2026](BAO_CAO_TINH_LAI_BENCHMARK_V3_20261006.md).
+
 ## Mục tiêu và phạm vi
 
 So sánh ba phương pháp trên cùng văn bản CV/JD, không truyền đáp án tham chiếu
