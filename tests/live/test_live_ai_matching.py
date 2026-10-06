@@ -58,12 +58,54 @@ async def test_real_embedding_provider_returns_semantic_match(
     matches = await matcher.best_matches(
         ["data orchestration platform"],
         ["Apache Airflow workflow orchestration"],
-        threshold=0.0,
+        threshold=0.76,
     )
 
     match = matches["data orchestration platform"]
     assert match.candidate_skill == "Apache Airflow workflow orchestration"
     assert 0 < match.similarity <= 1
+
+
+@pytest.mark.asyncio
+async def test_real_embedding_provider_rejects_related_but_wrong_technologies(live_ai_settings: Settings) -> None:
+    matcher = EmbeddingSkillMatcher()
+    matches = await matcher.best_matches(
+        ["Python", "FastAPI", "PostgreSQL", "Redis", "MLOps"],
+        ["Java", "Spring Boot", "MySQL", "SQLite", "MLflow", "Kubeflow", "Terraform"],
+        threshold=0.76,
+    )
+    assert matches == {}
+    result = await run_match_analysis(
+        MatchAnalysisRequest(
+            cv=StructuredCV.model_validate({"skills": [{"name": name} for name in ("Java", "Spring Boot", "MySQL", "SQLite")]}),
+            jd=StructuredJD.model_validate({
+                "required_skills": [{"name": name} for name in ("Python", "FastAPI", "PostgreSQL")],
+                "preferred_skills": [{"name": "Redis"}],
+            }),
+            use_embeddings=True,
+        ),
+        embedding_matcher=matcher,
+    )
+    assert result.required_skills_coverage == 0
+    assert result.fit_score == 0
+
+
+@pytest.mark.asyncio
+async def test_real_llm_preserves_explicit_mlops_stack_for_scoring(live_ai_settings: Settings) -> None:
+    line = "Full MLOps Stack: Kubeflow, MLflow, Wandb, DVC, Terraform, K8s"
+    cv_text = "SAMPLE APPLICANT\nTechnical skills used to deploy production machine learning systems.\n" + line
+    cv = await CVParser().parse(cv_text)
+    result = await run_match_analysis(MatchAnalysisRequest(
+        cv=cv,
+        jd=StructuredJD.model_validate({
+            "required_skills": [{"name": name} for name in ("MLOps", "MLflow", "Kubeflow", "Kubernetes")],
+        }),
+        use_embeddings=True,
+    ))
+    assert all(skill.matched for skill in result.skill_assessments)
+    mlops = result.skill_assessments[0]
+    assert any(evidence.text == line for evidence in mlops.evidence)
+    assert result.required_skills_coverage == 100
 
 
 @pytest.mark.asyncio

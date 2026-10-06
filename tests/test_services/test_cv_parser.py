@@ -92,6 +92,17 @@ async def test_parse_cv_accepts_structured_cv_instance() -> None:
 
 
 @pytest.mark.asyncio
+async def test_parser_recovers_explicit_mlops_when_llm_returns_only_tools() -> None:
+    line = "Full MLOps Stack: Kubeflow, MLflow, Wandb, DVC, Terraform, K8s"
+    text = "AI engineer experienced in deploying production machine learning systems.\n" + line
+    parser = CVParser(llm=FakeLLM(FakeStructuredRunnable(response={"skills": [{"name": "Terraform"}]})))
+    result = await parser.parse(text)
+    mlops = next(skill for skill in result.skills if skill.normalized_name == "mlops")
+    assert mlops.evidence[0].text == line
+    assert {skill.normalized_name for skill in result.skills} >= {"kubeflow", "mlflow", "kubernetes"}
+
+
+@pytest.mark.asyncio
 async def test_reject_short_cv_before_calling_llm() -> None:
     """Input quá ngắn phải bị chặn trước để không tốn một lần gọi LLM."""
     runnable = FakeStructuredRunnable(response=StructuredCV())

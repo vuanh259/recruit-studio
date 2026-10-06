@@ -9,10 +9,10 @@ def get_embeddings():
             raise AIProviderConfigurationError("Set OPENAI_API_KEY in .env to use OpenAI embeddings.")
         from langchain_openai import OpenAIEmbeddings
 
-        return OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key)
+        return OpenAIEmbeddings(model=settings.active_embedding_model, api_key=settings.openai_api_key)
 
     if not settings.google_api_key:
         raise AIProviderConfigurationError("Set GOOGLE_API_KEY in .env to use Gemini embeddings.")
     from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
-    return GoogleGenerativeAIEmbeddings(model=settings.embedding_model, google_api_key=settings.google_api_key)
+    return GoogleGenerativeAIEmbeddings(model=settings.active_embedding_model, google_api_key=settings.google_api_key)

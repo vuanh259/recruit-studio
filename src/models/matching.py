@@ -50,6 +50,7 @@ class SkillAssessment(BaseModel):
     required: bool = True
     matched: bool = False
     evidence: list[SourceEvidence] = Field(default_factory=list)
+    match_reason: str | None = None
 
 
 class CriterionAssessment(BaseModel):
