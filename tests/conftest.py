@@ -36,7 +36,7 @@ def pg_db():
     import psycopg2
     from psycopg2 import sql
 
-    from scripts.migrate import MIGRATIONS, migration_sql
+    from scripts.migrate import migrate
 
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
@@ -44,11 +44,9 @@ def pg_db():
     conn = psycopg2.connect(dsn)
     schema = "test_workflow_" + uuid4().hex
     try:
+        migrate(dsn, schema)
         with conn.cursor() as cur:
-            cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
             cur.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema)))
-            for path in sorted(MIGRATIONS.glob("*.sql")):
-                cur.execute(migration_sql(path, path.read_text(encoding="utf-8"), cur))
         conn.commit()
         yield conn
     finally:

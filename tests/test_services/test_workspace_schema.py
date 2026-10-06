@@ -44,10 +44,15 @@ def test_missing_schema_fails_closed(pg_db):
         select_workspace(pg_db, "test_missing_" + uuid4().hex)
 
 
-def test_unmigrated_schema_fails_closed(pg_db):
+@pytest.mark.parametrize('ledger_state', ['missing', 'incomplete'])
+def test_unmigrated_schema_fails_closed(pg_db, ledger_state):
     with pg_db.cursor() as cur:
         cur.execute("SELECT current_schema()")
         schema = cur.fetchone()[0]
-    # pg_db applies migration SQL but deliberately does not have the migration ledger.
+        # Explicitly simulate an unready workspace; pg_db uses the real runner.
+        if ledger_state == 'missing':
+            cur.execute('DROP TABLE schema_migrations')
+        else:
+            cur.execute("DELETE FROM schema_migrations WHERE name='009_account_auth.sql'")
     with pytest.raises(WorkspaceNotReadyError):
         select_workspace(pg_db, schema)
