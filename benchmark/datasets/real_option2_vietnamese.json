@@ -1,0 +1,35 @@
+{
+  "name": "real-option2-vietnamese-tinixai",
+  "label_status": "reviewed",
+  "threshold": 70,
+  "cases": [
+    {
+      "id": "real-vi-java-developer-match",
+      "jd_text": "Tiêu đề: Java Software Engineer - MSCV 233-2\nMô tả công việc:\nCông ty vốn Nhật chuyên cung cấp dịch vụ điện toán đám mây (SaaS) Nội dung công việc:Phát triển hệ thống quản lý chi phí và công tác phí dành cho các doanh nghiệp đang được sử dụng tại Nhật Bản - Nâng cao và cải thiện chất lượng sản phẩm - Nâng cao kỹ năng chuyên môn để có cơ hội thử thách trở thành Team Leader trong tương lai - Phối hợp với Team Leader và các thành viên trong nhóm để hoàn thànhdự án được giao đúng thời hạn. - Lập báo cáo hằng ngày để theo dõi và quản lý tiến độ - Chủ động sử dụng các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,...trong công việc Thời gian làm việc: 80~ 170 (Thứ 2~ thứ 6) - Ngày nghỉ: Thứ 7, Chủ nhật và các ngày lễ Địa điểm làm việc: Phường Trung Mỹ Tây(Quận 12), TP. HCM\nYêu cầu ứng viên:\nYêu cầu: - Từ 25 ~ 39 tuổi - Trên 3 năm kinh nghiệm về kiến thức và đam mê lập trình ứng dụng web với: + JavaScript, jQuery. + Các Frameworks như Spring hay Struts, Seasar2, Hibernate,.. + Ngôn ngữ: Java + PostgreSQL, MySQL... - Có khả năng research để giải quyết các vấn đề về kĩ thuật. - Có kinh nghiệm DevOps: Git, GitHub, Jenkins,Docker - Có khả năng tạo/trình bày tài liệu kỹ thuật dễ hiểu và chia sẻ kiến thức với đồng nghiệp - Có kinh nghiệm Automation test: Jmeter, JUnit, Selenium Ưu tiên: - Hiểu quy trình và phong cách làm việc tại công ty Nhật - Sử dụng hiệu quả các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,... - Đọc hiểu tài liệu bằng tiếng Anh tốt - Có khả năng giao tiếp tốt - Có khả năng đọc, hiểu và phân tích yêu cầu nghiệp vụ từ phía khách hàng - Có khả năng phát hiện và giải quyết vấn đề tốt",
+      "cv_text": "Họ và tên: Hoàng Minh Tuấn\nEmail: tuan.hoangminh@gmail.com | Điện thoại: 0918234567 | Hà Nội\nMục tiêu nghề nghiệp: Kỹ sư Lập trình Java với hơn 4 năm kinh nghiệm chuyên sâu về phát triển ứng dụng web hướng dịch vụ (SaaS) và xây dựng hệ thống quản lý chi phí doanh nghiệp.\nKỹ năng chuyên môn:\n- Ngôn ngữ lập trình: Java (Java 8/11/17), JavaScript, TypeScript, SQL.\n- Frameworks: Spring Framework, Spring Boot, Hibernate, JPA, Seasar2, jQuery.\n- Cơ sở dữ liệu: PostgreSQL, MySQL, Redis.\n- Công cụ & Phương pháp: Git, Docker, RESTful API, Agile/Scrum.\nKinh nghiệm làm việc:\nSenior Java Software Engineer · F-Tech Solutions (2022 - Hiện tại)\n- Tham gia phát triển hệ thống SaaS quản lý chi phí và công tác phí cho doanh nghiệp.\n- Lập trình ứng dụng web backend với Java, Spring Framework và Hibernate, tích hợp cơ sở dữ liệu PostgreSQL.\n- Viết các module frontend tương tác bằng JavaScript và jQuery.\n- Tối ưu hóa truy vấn cơ sở dữ liệu PostgreSQL và MySQL giúp cải thiện 30% tốc độ tải trang.\n- Tham gia quy trình phát triển phần mềm theo mô hình Agile/Scrum.\nJava Web Developer · VietSoftware Co. (2020 - 2022)\n- Lập trình các chức năng quản lý tài khoản và phân quyền người dùng với Java, Spring Boot và MySQL.\n- Nghiên cứu (research) và giải quyết các vấn đề kỹ thuật phát sinh trong quá trình vận hành hệ thống.\nHọc vấn:\nCử nhân Công nghệ Thông tin · Đại học Bách Khoa Hà Nội (2016 - 2020)",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Java": true,
+        "Spring": true,
+        "Hibernate": true,
+        "PostgreSQL": true,
+        "JavaScript": true
+      },
+      "equivalent_group": "java-group"
+    },
+    {
+      "id": "real-vi-accountant-vs-java-mismatch",
+      "jd_text": "Tiêu đề: Java Software Engineer - MSCV 233-2\nMô tả công việc:\nCông ty vốn Nhật chuyên cung cấp dịch vụ điện toán đám mây (SaaS) Nội dung công việc:Phát triển hệ thống quản lý chi phí và công tác phí dành cho các doanh nghiệp đang được sử dụng tại Nhật Bản - Nâng cao và cải thiện chất lượng sản phẩm - Nâng cao kỹ năng chuyên môn để có cơ hội thử thách trở thành Team Leader trong tương lai - Phối hợp với Team Leader và các thành viên trong nhóm để hoàn thànhdự án được giao đúng thời hạn. - Lập báo cáo hằng ngày để theo dõi và quản lý tiến độ - Chủ động sử dụng các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,...trong công việc Thời gian làm việc: 80~ 170 (Thứ 2~ thứ 6) - Ngày nghỉ: Thứ 7, Chủ nhật và các ngày lễ Địa điểm làm việc: Phường Trung Mỹ Tây(Quận 12), TP. HCM\nYêu cầu ứng viên:\nYêu cầu: - Từ 25 ~ 39 tuổi - Trên 3 năm kinh nghiệm về kiến thức và đam mê lập trình ứng dụng web với: + JavaScript, jQuery. + Các Frameworks như Spring hay Struts, Seasar2, Hibernate,.. + Ngôn ngữ: Java + PostgreSQL, MySQL... - Có khả năng research để giải quyết các vấn đề về kĩ thuật. - Có kinh nghiệm DevOps: Git, GitHub, Jenkins,Docker - Có khả năng tạo/trình bày tài liệu kỹ thuật dễ hiểu và chia sẻ kiến thức với đồng nghiệp - Có kinh nghiệm Automation test: Jmeter, JUnit, Selenium Ưu tiên: - Hiểu quy trình và phong cách làm việc tại công ty Nhật - Sử dụng hiệu quả các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,... - Đọc hiểu tài liệu bằng tiếng Anh tốt - Có khả năng giao tiếp tốt - Có khả năng đọc, hiểu và phân tích yêu cầu nghiệp vụ từ phía khách hàng - Có khả năng phát hiện và giải quyết vấn đề tốt",
+      "cv_text": "Họ và tên: Nguyễn Thu Trang\nEmail: trang.nguyenthu@gmail.com | Điện thoại: 0984123890 | Hà Nội\nTóm tắt chuyên môn: Chuyên viên Kế toán tổng hợp với hơn 4 năm kinh nghiệm trong công tác tài chính, kế toán doanh nghiệp thương mại và dịch vụ.\nKỹ năng chuyên môn:\n- Kế toán tổng hợp, lập báo cáo tài chính, quyết toán thuế thu nhập doanh nghiệp và thuế GTGT.\n- Sử dụng thành thạo phần mềm kế toán MISA, FAST, Bravo.\n- Kỹ năng tin học văn phòng nâng cao: Microsoft Excel (VLOOKUP, Pivot Table, hàm tài chính), Word, PowerPoint.\n- Kỹ năng giao tiếp, cẩn thận, quản lý thời gian và kiểm soát chứng từ thu chi.\nKinh nghiệm làm việc:\nKế toán viên tổng hợp · Công ty TNHH Thương mại Minh Phát (2022 - Hiện tại)\n- Thực hiện kiểm tra, đối chiếu số liệu thu chi, theo dõi công nợ phải thu và phải trả của khách hàng.\n- Lập báo cáo thuế hàng quý và báo cáo tài chính năm nộp cơ quan thuế đúng quy định.\n- Quản lý sổ sách kế toán, chứng từ thu chi nội bộ.\nNhân viên Kế toán nội bộ · Công ty Cổ phần Dịch vụ Á Châu (2020 - 2022)\n- Nhập liệu chứng từ mua bán hàng hóa vào phần mềm MISA.\n- Hỗ trợ công tác kiểm kê kho hàng định kỳ.\nHọc vấn:\nCử nhân Kế toán Doanh nghiệp · Học viện Tài chính (2016 - 2020)",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Java": false,
+        "Spring": false,
+        "Hibernate": false,
+        "PostgreSQL": false,
+        "JavaScript": false
+      },
+      "equivalent_group": "java-group"
+    }
+  ]
+}
