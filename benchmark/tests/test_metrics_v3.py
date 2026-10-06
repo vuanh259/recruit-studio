@@ -1,11 +1,11 @@
-import json
 import hashlib
+import json
 
 import pytest
 
-from benchmark.metrics import skill_metrics, evidence_items, quote_metrics
-from benchmark.run_benchmark import Dataset, Case, measurements, write_reports
+from benchmark.metrics import evidence_items, quote_metrics, skill_metrics
 from benchmark.rescore import rescore
+from benchmark.run_benchmark import Case, Dataset, measurements, write_reports
 from src.models.matching import MatchAnalysisResponse, SkillAssessment
 
 
@@ -80,3 +80,24 @@ def test_rescore_preserves_original_files_and_failure(tmp_path):
     for a, b in zip(original, revised):
         for key in ('raw', 'latency_seconds', 'error_type', 'fit_score', 'relevance_correct'):
             assert a.get(key) == b.get(key)
+
+
+def test_rescore_cli_accepts_legacy_two_method_summary(tmp_path, monkeypatch):
+    import sys
+
+    from benchmark.rescore import main
+    from benchmark.tests.test_runner import case, output
+
+    item = case()
+    row = {"case_id": item.id, "method": "llm_only", "repetition": 1,
+           "schema_valid": True, "latency_seconds": 1,
+           "raw": {"response": output().model_dump()}, **measurements(output(), item, 70)}
+    source = tmp_path / "legacy"
+    write_reports(source, Dataset(name="legacy", cases=[item]), [row], {})
+    summary_path = source / "summary.json"
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    del summary["rule_based"]
+    summary_path.write_text(json.dumps(summary), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["rescore", str(source), "--output-root", str(tmp_path / "rescored")])
+    main()
+    assert list((tmp_path / "rescored").glob("*/legacy/readiness.json"))

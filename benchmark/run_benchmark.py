@@ -15,11 +15,12 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from benchmark.reliability import PacedLLM, ProviderPacer, decode_response
+from benchmark.consistency import criterion_metrics, summarize_consistency
 from benchmark.metrics import METRIC_VERSION, evidence_items, quote_metrics, skill_metrics
+from benchmark.reliability import PacedLLM, ProviderPacer, decode_response
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights
 
-PROMPT_VERSION = "benchmark-direct-v3"
+PROMPT_VERSION = "benchmark-direct-v4"
 METHODS = ("rule_based", "llm_only", "recruit_studio")
 
 
@@ -30,6 +31,7 @@ class Case(BaseModel):
     cv_text: str = Field(min_length=80, max_length=100_000)
     expected_relevant: bool | None = None
     expected_skill_matches: dict[str, bool] = Field(default_factory=dict)
+    expected_criterion_states: dict[str, Literal["match", "warn", "err", "unknown"]] = Field(default_factory=dict)
     equivalent_group: str | None = None
 
 
@@ -70,6 +72,8 @@ def measurements(result: MatchAnalysisResponse, case: Case, threshold: float, me
         if case.expected_relevant is not None else None,
         "metric_version": METRIC_VERSION,
         **skill_metrics(result.skill_assessments, case.expected_skill_matches),
+        **criterion_metrics(result, case.expected_criterion_states),
+        "equivalent_group": case.equivalent_group,
         "jd_sha256": hashlib.sha256(case.jd_text.encode()).hexdigest(),
         **quote_metrics(evidence_items(result, case, method)),
     }
@@ -103,6 +107,10 @@ class LiveMethods:
                     "questions covering levels 1, 2 and 3, with criterion and reason.\n"
                     "Return one skill_assessment per atomic JD skill; do not combine multiple "
                     "skills in a requirement. Use concise skill names, e.g. Java, Spring, PostgreSQL.\n"
+                    "For applicable criteria use keys required_skills, relevant_experience, "
+                    "education, preferred_projects. Use states match for score >=80, warn "
+                    "for >=50, err for lower; unknown for insufficient information. "
+                    "Omit criteria not required by the JD; do not invent evidence.\n"
                     + json.dumps(MatchAnalysisResponse.model_json_schema(), ensure_ascii=False)
                     + "\nWeights: " + self.weights.model_dump_json()
                 )),
@@ -137,6 +145,8 @@ async def run(dataset: Dataset, invoke, repetitions=3, timeout=180) -> list[dict
             for method in METHODS[::1 if repetition % 2 == 0 else -1]:
                 started = perf_counter()
                 row = {"case_id": case.id, "method": method, "repetition": repetition + 1,
+                       "equivalent_group": case.equivalent_group,
+                       "jd_sha256": hashlib.sha256(case.jd_text.encode()).hexdigest(),
                        "schema_valid": False, "error_type": None, "raw": None}
                 pacer = getattr(invoke, "pacer", None)
                 event_start = len(pacer.events) if pacer else 0
@@ -171,6 +181,7 @@ def summarize(records: list[dict]) -> dict:
         quote_total = sum(r.get("cv_quote_count", r["quote_count"]) for r in valid)
         assessed_total = sum(r.get("skill_assessed_count", r["skill_label_count"]) for r in valid)
         jd_total = sum(r.get("jd_quote_count", 0) for r in valid)
+        criterion_total = sum(r.get("criterion_label_count", 0) for r in valid)
         # Compare the same criterion for the same JD and the same expected label,
         # not different CVs that legitimately require different judgments.
         groups = {}
@@ -213,6 +224,9 @@ def summarize(records: list[dict]) -> dict:
             "mean_latency_all_attempts": statistics.mean(r["latency_seconds"] for r in rows) if rows else None,
             "mean_latency_successes": statistics.mean(r["latency_seconds"] for r in valid) if valid else None,
             "stability": stability,
+            **summarize_consistency(rows),
+            "criterion_accuracy_valid_only": sum(r.get("criterion_correct_count", 0) for r in valid) / criterion_total if criterion_total else None,
+            "criterion_assessment_coverage": sum(r.get("criterion_assessed_count", 0) for r in valid) / criterion_total if criterion_total else None,
             "label_conditioned_consistency": consistency,
             "cost_usd": None,
             "question_levels_complete_rate": sum(r.get("question_levels_complete", False) for r in valid) / len(valid) if valid else None,
@@ -230,7 +244,8 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
                "recommendation", "relevance_correct", "skill_accuracy", "quote_presence_rate", "latency_seconds",
                "raw_schema_valid", "normalization", "retry_count", "question_count", "question_levels_complete", "explanation_present",
                "metric_version", "skill_assessment_coverage", "skill_accuracy_assessed_only", "skill_missing_count", "skill_conflict_count",
-               "cv_quote_count", "jd_quote_count", "jd_quote_presence_rate"]
+               "cv_quote_count", "jd_quote_count", "jd_quote_presence_rate", "equivalent_group",
+               "criterion_accuracy", "criterion_assessment_coverage"]
     with (out / "results.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
@@ -278,6 +293,13 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
             writer.writerow(prefix + ["explanation", "", result.explanation, "", "", "", "", ""])
             for q in result.interview_questions:
                 writer.writerow(prefix + [f"question_level_{q.level}", q.criterion, q.question, q.reason, "", "", "", ""])
+    # Review packets include source documents so reviewers need not reconstruct context.
+    packet = [f"# Hồ sơ duyệt — {dataset.name}", "", "Chưa được duyệt: không phải đáp án chuyên gia."]
+    for case in dataset.cases:
+        packet += ["", f"## {case.id}", "", "### JD", "", case.jd_text, "", "### CV", "", case.cv_text]
+    (out / "review_context.md").write_text("\n".join(packet) + "\n", encoding="utf-8")
+    from benchmark.readiness import write_readiness
+    write_readiness(out)
 
 
 def main():

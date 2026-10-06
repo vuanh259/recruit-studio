@@ -1,5 +1,5 @@
 """Conservative, versioned measurements; never infer missing model judgments."""
-METRIC_VERSION = "benchmark-metrics-v3"
+METRIC_VERSION = "benchmark-metrics-v4"
 ALIASES = {
     "spring framework": "spring", "hibernate orm": "hibernate",
     "postgres": "postgresql", "postgres sql": "postgresql",

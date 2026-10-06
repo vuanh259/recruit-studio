@@ -1,8 +1,9 @@
 # Benchmark đánh giá Recruit Studio
 
-## Phép đo v3 và tính lại offline
+## Phép đo v4 và tính lại offline
 
-Runner hiện ghi `metric_version=benchmark-metrics-v3`, prompt trực tiếp `benchmark-direct-v3`.
+Runner hiện ghi `metric_version=benchmark-metrics-v4`, prompt trực tiếp `benchmark-direct-v4`.
+V4 bổ sung đo tiêu chí, cặp CV tương đương và báo cáo mức hoàn thiện bằng chứng.
 Prompt yêu cầu mỗi kỹ năng JD là một assessment riêng; không gửi nhãn tham chiếu.
 Các run cũ vẫn giữ prompt và output gốc khi tính lại.
 
@@ -24,7 +25,8 @@ Snapshot cũ ghi reviewed nhưng thiếu hồ sơ duyệt được đánh giá n
 kèm trạng thái và hash file nguồn trong metadata. CSV review mới để trống; không tự chuyển review cũ
 do nguồn/mẫu số đã thay đổi. Chi tiết run vẫn ignored bởi Git, báo cáo tổng hợp có thể commit.
 
-Xem [báo cáo v3 ngày 06/10/2026](BAO_CAO_TINH_LAI_BENCHMARK_V3_20261006.md).
+Xem [báo cáo lịch sử v3 ngày 06/10/2026](BAO_CAO_TINH_LAI_BENCHMARK_V3_20261006.md).
+Báo cáo lịch sử không phải kết quả chạy lại bằng code v4.
 
 ## Mục tiêu và phạm vi
 
@@ -130,9 +132,19 @@ chạy cả hai phương pháp cùng cấu hình. Báo cáo cũ không bị ghi 
 Nhóm kết quả theo cùng văn bản JD, yêu cầu kỹ năng và nhãn mong đợi, với ít nhất
 hai case khác nhau. Đồng thuận theo đa số không phải độ chính xác: các kết quả
 có thể cùng sai. Các nhóm được lưu trong `summary.json`.
-Phiên bản này chưa có chỉ số xếp hạng hoặc nhất quán cho mọi tiêu chí như học vấn
-và kinh nghiệm. `equivalent_group` chỉ là metadata, chưa được dùng để tính chỉ số.
-Không suy rộng nhất quán kỹ năng thành nhất quán toàn bộ đánh giá.
+Ngoài kỹ năng, phiên bản bổ sung đo theo bốn key tiêu chí chuẩn:
+`required_skills`, `relevant_experience`, `education`, `preferred_projects`.
+Case có thể khai báo `expected_criterion_states` với trạng thái `match`, `warn`,
+`err`, `unknown`; không có nhãn thì không tính accuracy. Nhãn mẫu vẫn tạm thời.
+Key bị lặp được đánh dấu, không tự chọn một phán đoán. Mục thiếu làm giảm coverage.
+
+`criterion_label_conditioned_consistency` so sánh cùng JD/key/nhãn trong **cùng
+lần lặp**, với ít nhất hai CV khác nhau. Đồng thuận không chứng minh đúng.
+`equivalent_group` dành cho các bản CV có **cùng dữ kiện**, khác bố cục/thứ tự.
+`equivalent_cv_pairs` báo chênh lệch điểm và recommendation, trạng thái/điểm của
+các tiêu chí chung. Chỉ ghép cùng JD và lần lặp; cặp có lượt lỗi được giữ với
+delta N/A. Tiêu chí không có ở cả hai bản không được suy đoán là đồng thuận.
+Chưa có chỉ số xếp hạng hoặc đánh giá năng lực hành vi đầy đủ.
 
 ## Năm nhóm đo chính
 
@@ -140,7 +152,7 @@ Không suy rộng nhất quán kỹ năng thành nhất quán toàn bộ đánh 
 | --- | --- | --- |
 | Stability | Độ lệch chuẩn, khoảng dao động điểm, số recommendation khác nhau qua 3–5 lần | `summary.json` → `stability` |
 | Evidence grounding | Tỷ lệ trích dẫn có trong CV + người duyệt xác minh đoạn trích thực sự hỗ trợ nhận xét | `evidence_review.csv`, báo cáo chấm thủ công |
-| Consistency | Đồng thuận giữa ít nhất hai CV cùng JD, kỹ năng và nhãn tham chiếu | `label_conditioned_consistency` |
+| Consistency | Đồng thuận kỹ năng/tiêu chí theo nhãn; độ lệch giữa CV có cùng dữ kiện | `label_conditioned_consistency`, `criterion_label_conditioned_consistency`, `equivalent_cv_pairs` |
 | Output structure | Tỷ lệ đúng schema trước/sau bỏ khung JSON; số câu hỏi và đủ cấp 1/2/3 | `results.csv`, `summary.json` |
 | Latency | Thời gian toàn lượt, bao gồm chờ/retry, tổng hợp mọi lượt và riêng lượt thành công | `summary.json` |
 
@@ -165,9 +177,34 @@ Mở CSV trong thư mục kết quả, đối chiếu `dataset_snapshot.json`:
 ```
 
 Lệnh không gọi AI, tạo `human_review_summary.json` theo phương pháp/loại đánh giá.
+Đồng thời cập nhật `readiness.json` và `readiness.md` để phản ánh mục còn chờ duyệt.
 Luôn báo cả tỷ lệ đã duyệt (`coverage`) và tỷ lệ đạt trên mục đã duyệt.
 Chưa chấm thì kết quả N/A, không tự coi là đạt. Đây là tỷ lệ theo mục review,
 không phải độ chính xác chuyên gia của toàn bộ ứng viên.
+
+## Chạy đủ vòng và kiểm tra mục còn thiếu
+
+Bộ `consistency_example.json` có năm CV giả lập, gồm hai cặp cùng dữ kiện khác
+thứ tự trình bày, cùng JD có yêu cầu kinh nghiệm/học vấn/kỹ năng ưu tiên.
+Đây là smoke test có nhãn tạm, không thay thế tập kiểm thử thực tế đã được duyệt.
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_benchmark benchmark/datasets/consistency_example.json
+.\.venv\Scripts\python.exe -m benchmark.run_benchmark benchmark/datasets/consistency_example.json --live --repetitions 3
+# Đổi thành --repetitions 5 nếu quota và ngân sách cho phép.
+.\.venv\Scripts\python.exe -m benchmark.readiness benchmark/runs/<thu_muc_run>
+```
+
+Sau mỗi lần chạy có `review_context.md` chứa CV/JD để đối chiếu CSV, và báo cáo
+`readiness.json`/`readiness.md`: case/phương pháp chưa đủ ba lượt thành công, lượt
+lỗi, tiêu chí chưa có nhãn/chưa được trả về, và nhóm review chưa hoàn tất.
+Ba lượt thành công là mức tối thiểu kiểm tra tính ổn định, không đảm bảo kết luận
+thống kê. Bộ chỉ có một lượt vẫn N/A; rescore không thể tạo thêm lượt chạy.
+Không có evidence/câu hỏi không được tính là đã hoàn thành review.
+
+Muốn đánh giá end-to-end, cần test riêng upload PDF/DOCX → lưu DB → pipeline →
+hiển thị/phân quyền trong môi trường test. Không đổi tên benchmark dịch vụ AI
+thành benchmark toàn hệ thống, không ghi nhận test đầu-cuối khi chưa chạy.
 
 ## Giới hạn baseline từ khóa
 

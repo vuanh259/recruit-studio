@@ -37,6 +37,8 @@ def main():
     report = aggregate(args.run_directory)
     (args.run_directory / "human_review_summary.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    from benchmark.readiness import write_readiness
+    write_readiness(args.run_directory)
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

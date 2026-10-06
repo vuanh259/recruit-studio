@@ -41,8 +41,8 @@ def main():
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     batch = args.output_root / datetime.now(UTC).strftime("rescore_%Y%m%dT%H%M%S_%fZ")
-    report = ["# Báo cáo tính lại benchmark với phép đo v3", "",
-              "Tính lại offline trên output đã lưu ngày 06/10/2026; không gọi AI, không chạy lại sản phẩm.",
+    report = [f"# Báo cáo tính lại benchmark — {METRIC_VERSION}", "",
+              "Tính lại offline trên output đã lưu; không gọi AI, không chạy lại sản phẩm.",
               "Fit Score, kết luận phù hợp, thời gian và lỗi giữ nguyên. Báo cáo gốc là số đo lịch sử.",
               "Nhãn thiếu hồ sơ người duyệt được đánh giá như provisional; chưa phải đáp án chuyên gia.", "",
               "Alias chỉ áp dụng cho tên kỹ năng nguyên mục. Không tách mục gộp hoặc suy đoán phán đoán thiếu.",
@@ -53,21 +53,23 @@ def main():
         dataset, stats = rescore(source, batch / source.name)
         old = json.loads((source / "summary.json").read_text(encoding="utf-8"))
         report += [f"## {dataset.name}", "", f"Nguồn: `{source.name}`; {len(dataset.cases)} case; nhãn: {dataset.label_status}.", "",
-                   "| Phương pháp | Thành công | Đúng phù hợp | Kỹ năng cũ | Kỹ năng v3 | Coverage kỹ năng | Đúng trên mục đã đánh giá | Mục thiếu / xung đột | Trích dẫn CV cũ (trộn nguồn) | Trích dẫn CV v3 | Trích dẫn JD v3 |",
+                   "| Phương pháp | Thành công | Đúng phù hợp | Kỹ năng cũ | Kỹ năng tính lại | Coverage kỹ năng | Đúng trên mục đã đánh giá | Mục thiếu / xung đột | Trích dẫn CV cũ | Trích dẫn CV tính lại | Trích dẫn JD tính lại |",
                    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
         def percent(value):
             return "N/A" if value is None else f"{value * 100:.2f}%"
         for method, s in stats.items():
+            previous = old.get(method, {})
             report.append("| " + " | ".join([method, f"{s['successes']}/{s['attempts']}",
-                percent(s['relevance_accuracy_valid_only']), percent(old[method]['skill_accuracy_valid_only']),
+                percent(s['relevance_accuracy_valid_only']), percent(previous.get('skill_accuracy_valid_only')),
                 percent(s['skill_accuracy_valid_only']), percent(s['skill_assessment_coverage']),
                 percent(s['skill_accuracy_assessed_only']), f"{s['skill_missing_count']} / {s['skill_conflict_count']}",
-                percent(old[method]['quote_presence_rate']), percent(s['quote_presence_rate']),
+                percent(previous.get('quote_presence_rate')), percent(s['quote_presence_rate']),
                 percent(s['jd_quote_presence_rate'])]) + " |")
-        report += ["", "Tỷ lệ CV cũ và v3 khác mẫu số nên không được hiểu là sản phẩm đã cải thiện.", ""]
+        report += ["", "Phép đo mới có thể khác mẫu số; không được hiểu là sản phẩm đã cải thiện.", ""]
     report += ["## Kết luận", "", "Các thay đổi phản ánh phép đo mới trên cùng output, không phải chất lượng model mới.",
                "Các lượt gộp tên kỹ năng vẫn có coverage thấp; không thể khôi phục phán đoán nguyên tử bằng cách đoán.",
-               "Độ ổn định vẫn N/A vì mỗi case chỉ chạy một lần. Review ngữ nghĩa vẫn chưa hoàn tất.",
+               "Độ ổn định chỉ tính nếu có ít nhất hai lượt thành công; mức tối thiểu đề xuất là ba lượt. Xem readiness.md từng run.",
+               "Review ngữ nghĩa cần thực hiện trên CSV mới, không tự chuyển nhãn từ phép đo cũ.",
                "Cần duyệt nhãn, bổ sung ca khó và chạy lặp trước khi dùng kết quả để kết luận chất lượng tuyển dụng.", "",
                f"Chi tiết tính lại được lưu local trong `{batch.as_posix()}` (ignored by Git).", ""]
     if args.report:
