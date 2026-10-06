@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Download, Plus, Bell, BookOpen } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -27,9 +28,16 @@ const scoreOptions = [
 
 export default function CandidatesPage({ view = 'candidates' }) {
   const {
-    candidates, rawCandidates, job, readManagerFeedback, rescreenCandidate, rescreeningIds,
+    candidates, job, readManagerFeedback, rescreenCandidate, rescreeningIds,
     senderFilter, setSenderFilter, senderOptions,
   } = useWorkspace();
+  const [params, setParams] = useSearchParams();
+  const changeSender = value => {
+    setSenderFilter(value);
+    const next = new URLSearchParams(params);
+    next.set('sender', value);
+    setParams(next, { replace: true });
+  };
   const { user } = useAuth();
   const isHiringManager = user?.role === 'HIRING_MANAGER';
   const [query, setQuery] = useState('');
@@ -55,7 +63,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
     : [];
 
   const pendingHmMessages = view === 'candidates' && isHiringManager
-    ? (rawCandidates || candidates).filter(row => (!row.manager_decision || row.manager_decision === 'PENDING') && row.forwarded_to_manager)
+    ? candidates.filter(row => (!row.manager_decision || row.manager_decision === 'PENDING') && row.forwarded_to_manager)
       .sort((a, b) => new Date(b.forwarded_at || 0) - new Date(a.forwarded_at || 0))
     : [];
 
@@ -157,7 +165,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
     <div className="list-toolbar">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm tên hoặc email ứng viên…" />
       {isHiringManager && (
-        <Select value={senderFilter} onChange={setSenderFilter} options={senderOptions} ariaLabel="Lọc theo người gửi" />
+        <Select value={senderFilter} onChange={changeSender} options={senderOptions} ariaLabel="Lọc theo người gửi" />
       )}
       <Select value={status} onChange={setStatus} options={statusOptions} ariaLabel="Lọc trạng thái ứng viên" />
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />

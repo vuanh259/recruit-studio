@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../services/api.js';
 import { candidateStatus } from '../utils/candidateStatus.js';
+import { getSenderKey, getSenderOptions } from '../utils/workspaceFilters.js';
 
 import { useAuth } from './AuthContext.jsx';
 
@@ -16,9 +17,11 @@ export function WorkspaceProvider({ children }) {
   const [liveJobs, setLiveJobs] = useState([]);
   const [liveCandidates, setLiveCandidates] = useState([]);
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(location.search).get('jd') || '');
-  const [senderFilter, setSenderFilter] = useState('all');
+  const [senderFilter, setSenderFilter] = useState(() => new URLSearchParams(location.search).get('sender') || 'all');
   const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [jobsLoading, setJobsLoading] = useState(false);
+  const [candidatesLoading, setCandidatesLoading] = useState(false);
+  const loading = jobsLoading || candidatesLoading;
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -62,47 +65,49 @@ export function WorkspaceProvider({ children }) {
   useEffect(() => {
     if (!connected) {
       setLiveJobs([]);
-      setLiveCandidates([]);
-      setLoading(false);
+      setJobsLoading(false);
       return undefined;
     }
     const controller = new AbortController();
-    setLoading(true);
+    setJobsLoading(true);
     setError('');
     api.jobs(controller.signal)
       .then(rows => {
+        if (controller.signal.aborted) return;
         setLiveJobs(rows);
         setSelectedId(current => (current === 'all' || rows.some(item => item.id === current)) ? current : rows[0]?.id || '');
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      .finally(() => { if (!controller.signal.aborted) setJobsLoading(false); });
     return () => controller.abort();
-  }, [connected, revision]);
+  }, [connected, user?.id, revision]);
 
+  // HM campaigns share one dataset: changing the selected group only filters locally.
+  const candidateScope = isHiringManager ? 'all' : job?.id;
+  const lastCandidateScope = useRef('');
   useEffect(() => {
-    if (!connected) {
+    if (!connected || !candidateScope) {
       setLiveCandidates([]);
+      setCandidatesLoading(false);
+      lastCandidateScope.current = '';
       return undefined;
     }
-    if (!isHiringManager && !job?.id) {
-      setLiveCandidates([]);
-      return undefined;
-    }
+    const scope = `${user?.id}:${candidateScope}`;
+    if (lastCandidateScope.current !== scope) setLiveCandidates([]);
+    lastCandidateScope.current = scope;
     const controller = new AbortController();
-    setLiveCandidates([]);
-    setLoading(true);
-    const fetchPromise = (isHiringManager || job?.id === 'all')
+    setCandidatesLoading(true);
+    const fetchPromise = candidateScope === 'all'
       ? api.results(controller.signal)
-      : api.candidates(job.id, controller.signal);
-
+      : api.candidates(candidateScope, controller.signal);
     fetchPromise
       .then(rows => {
         if (!controller.signal.aborted) setLiveCandidates(rows || []);
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      .finally(() => { if (!controller.signal.aborted) setCandidatesLoading(false); });
     return () => controller.abort();
-  }, [connected, isHiringManager, job?.id, revision]);
+  }, [connected, user?.id, candidateScope, revision]);
 
   // Candidates for the currently selected campaign/group (matching original JD across HRs)
   const campaignCandidates = useMemo(() => {
@@ -116,30 +121,9 @@ export function WorkspaceProvider({ children }) {
     return liveCandidates.filter(c => targetJobIds.has(c.job_id));
   }, [isHiringManager, liveCandidates, job]);
 
-  // Senders who forwarded candidates for this specific campaign
-  const senderOptions = useMemo(() => {
-    const map = new Map();
-    for (const c of campaignCandidates) {
-      const key = c.sender_email || c.sender_name || c.forwarded_by_user_id;
-      if (key && !map.has(key)) {
-        map.set(key, {
-          value: key,
-          label: c.sender_name ? `${c.sender_name}${c.sender_email ? ` (${c.sender_email})` : ''}` : c.sender_email,
-        });
-      }
-    }
-    return [
-      { value: 'all', label: 'Tất cả người gửi' },
-      ...Array.from(map.values()),
-    ];
-  }, [campaignCandidates]);
-
-  // Auto-reset sender filter if the selected sender is not in the newly selected campaign
-  useEffect(() => {
-    if (senderFilter !== 'all' && !senderOptions.some(o => o.value === senderFilter)) {
-      setSenderFilter('all');
-    }
-  }, [senderOptions, senderFilter]);
+  // Keep the current sender selectable even when this campaign has no matching rows.
+  const senderOptions = useMemo(() => getSenderOptions(campaignCandidates, liveCandidates, senderFilter),
+    [campaignCandidates, liveCandidates, senderFilter]);
 
   // Final filtered candidate list based on campaign and selected sender
   const candidates = useMemo(() => {
@@ -150,9 +134,7 @@ export function WorkspaceProvider({ children }) {
       return campaignCandidates;
     }
     return campaignCandidates.filter(c =>
-      c.sender_email === senderFilter ||
-      c.sender_name === senderFilter ||
-      c.forwarded_by_user_id === senderFilter
+      getSenderKey(c) === senderFilter
     );
   }, [isHiringManager, liveCandidates, campaignCandidates, senderFilter]);
 

@@ -16,15 +16,18 @@ export function isSameOriginalJd(jobA, jobB) {
   if (titleA !== titleB) return false;
   const bodyA = normalizeJdBody(jobA.body);
   const bodyB = normalizeJdBody(jobB.body);
-  if (bodyA && bodyB) {
-    return bodyA === bodyB;
-  }
-  return bodyA === bodyB;
+  return Boolean(bodyA && bodyB && bodyA === bodyB);
 }
 
 export function groupJobsByOriginalJd(jobs) {
   const groups = [];
-  for (const j of jobs) {
+  // Stable representatives and numbering, independent of API response order.
+  const orderedJobs = [...jobs].sort((a, b) => {
+    const timeA = Date.parse(a.created_at) || 0;
+    const timeB = Date.parse(b.created_at) || 0;
+    return timeA - timeB || String(a.id).localeCompare(String(b.id));
+  });
+  for (const j of orderedJobs) {
     const existing = groups.find(g => isSameOriginalJd(g.primaryJob, j));
     if (existing) {
       existing.jobIds.push(j.id);
@@ -46,22 +49,24 @@ export function groupJobsByOriginalJd(jobs) {
     }
   }
 
-  const titleCounts = {};
+  const titleCounts = new Map();
+  const titleNumbers = new Map();
   for (const g of groups) {
     const norm = normalizeTitle(g.title);
-    titleCounts[norm] = (titleCounts[norm] || 0) + 1;
+    titleCounts.set(norm, (titleCounts.get(norm) || 0) + 1);
   }
 
   return groups.map(g => {
     const norm = normalizeTitle(g.title);
-    const hasDuplicateTitle = titleCounts[norm] > 1;
     let label = g.title;
-    if (hasDuplicateTitle) {
-      const senderText = g.senders.length ? g.senders.join(', ') : 'Khác JD gốc';
-      label = `${g.title} (JD từ ${senderText})`;
+    let campaignNumber = null;
+    if (titleCounts.get(norm) > 1) {
+      campaignNumber = (titleNumbers.get(norm) || 0) + 1;
+      titleNumbers.set(norm, campaignNumber);
+      label = `${g.title} ${campaignNumber}`;
     } else if (g.senders.length > 1) {
       label = `${g.title} (${g.senders.join(', ')})`;
     }
-    return { ...g, label };
+    return { ...g, campaignNumber, label };
   });
 }
