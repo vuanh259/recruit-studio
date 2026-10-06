@@ -28,7 +28,7 @@ const scoreOptions = [
 export default function CandidatesPage({ view = 'candidates' }) {
   const {
     candidates, rawCandidates, job, readManagerFeedback, rescreenCandidate, rescreeningIds,
-    senderFilter, setSenderFilter, senderOptions, showAllMatchingJd, setShowAllMatchingJd,
+    senderFilter, setSenderFilter, senderOptions,
   } = useWorkspace();
   const { user } = useAuth();
   const isHiringManager = user?.role === 'HIRING_MANAGER';
@@ -104,7 +104,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
       <span>
         {job?.id === 'all'
           ? 'Tất cả đợt tuyển (Toàn bộ hồ sơ chuyển tiếp)'
-          : `${job?.title || 'Chưa chọn JD'}${showAllMatchingJd ? ' · Hiện tất cả theo JD gốc' : ''}`}
+          : (job?.label || job?.title || 'Chưa chọn JD')}
       </span>
       <Badge>{base.length} hồ sơ</Badge>
       {isHiringManager && senderFilter !== 'all' && (
@@ -161,19 +161,9 @@ export default function CandidatesPage({ view = 'candidates' }) {
       )}
       <Select value={status} onChange={setStatus} options={statusOptions} ariaLabel="Lọc trạng thái ứng viên" />
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
-      {isHiringManager && (
-        <label className="checkbox-toggle-label" title="Hiện tất cả CV được các người gửi chuyển tiếp nếu có cùng JD gốc">
-          <input
-            type="checkbox"
-            checked={showAllMatchingJd}
-            onChange={e => setShowAllMatchingJd(e.target.checked)}
-          />
-          <span>Hiện tất cả CV trùng JD gốc</span>
-        </label>
-      )}
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>
-    <CandidateTable rows={rows} showJob={isHiringManager || showAllMatchingJd || job?.id === 'all'} onOpen={openCandidate} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onRescreen={isHiringManager ? null : row => rescreenCandidate(row).catch(err => setFeedbackError(`${row.candidate_name}: ${err.message}`))} rescreeningIds={rescreeningIds} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
+    <CandidateTable rows={rows} showJob={isHiringManager || job?.id === 'all'} onOpen={openCandidate} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onRescreen={isHiringManager ? null : row => rescreenCandidate(row).catch(err => setFeedbackError(`${row.candidate_name}: ${err.message}`))} rescreeningIds={rescreeningIds} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
     {selected && <CandidateDetail candidate={selected} onForward={isHiringManager ? null : setForwarding} onClose={() => setSelected(null)} />}
     {interview && <InterviewModal candidate={interview} readOnly={isHiringManager} onClose={() => setInterview(null)} />}
     {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}

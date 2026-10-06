@@ -6,6 +6,9 @@ import { useAuth } from './AuthContext.jsx';
 
 const WorkspaceContext = createContext(null);
 
+import { groupJobsByOriginalJd } from '../utils/jobGrouping.js';
+
+
 export function WorkspaceProvider({ children }) {
   const { user } = useAuth();
   const isHiringManager = user?.role === 'HIRING_MANAGER';
@@ -14,7 +17,6 @@ export function WorkspaceProvider({ children }) {
   const [liveCandidates, setLiveCandidates] = useState([]);
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(location.search).get('jd') || '');
   const [senderFilter, setSenderFilter] = useState('all');
-  const [showAllMatchingJd, setShowAllMatchingJd] = useState(false);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -22,9 +24,34 @@ export function WorkspaceProvider({ children }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   const jobs = liveJobs;
-  const job = selectedId === 'all'
-    ? { id: 'all', title: 'Tất cả đợt tuyển', status: 'ALL' }
-    : (jobs.find(item => item.id === selectedId) || jobs[0] || null);
+
+  const jobGroups = useMemo(() => {
+    if (!isHiringManager) return [];
+    return groupJobsByOriginalJd(liveJobs);
+  }, [isHiringManager, liveJobs]);
+
+  const job = useMemo(() => {
+    if (selectedId === 'all') {
+      return {
+        id: 'all',
+        title: 'Tất cả đợt tuyển',
+        label: 'Tất cả đợt tuyển',
+        status: 'ALL',
+        jobIds: liveJobs.map(j => j.id),
+      };
+    }
+    if (isHiringManager && jobGroups.length > 0) {
+      const found = jobGroups.find(g => g.id === selectedId || g.jobIds.includes(selectedId)) || jobGroups[0];
+      return {
+        ...found.primaryJob,
+        id: found.id,
+        title: found.title,
+        label: found.label,
+        jobIds: found.jobIds,
+      };
+    }
+    return liveJobs.find(item => item.id === selectedId) || liveJobs[0] || null;
+  }, [selectedId, isHiringManager, jobGroups, liveJobs]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -77,9 +104,22 @@ export function WorkspaceProvider({ children }) {
     return () => controller.abort();
   }, [connected, isHiringManager, job?.id, revision]);
 
-  const uniqueSenders = useMemo(() => {
+  // Candidates for the currently selected campaign/group (matching original JD across HRs)
+  const campaignCandidates = useMemo(() => {
+    if (!isHiringManager) {
+      return liveCandidates;
+    }
+    if (!job || job.id === 'all') {
+      return liveCandidates;
+    }
+    const targetJobIds = new Set(job.jobIds || [job.id]);
+    return liveCandidates.filter(c => targetJobIds.has(c.job_id));
+  }, [isHiringManager, liveCandidates, job]);
+
+  // Senders who forwarded candidates for this specific campaign
+  const senderOptions = useMemo(() => {
     const map = new Map();
-    for (const c of liveCandidates) {
+    for (const c of campaignCandidates) {
       const key = c.sender_email || c.sender_name || c.forwarded_by_user_id;
       if (key && !map.has(key)) {
         map.set(key, {
@@ -88,40 +128,33 @@ export function WorkspaceProvider({ children }) {
         });
       }
     }
-    return Array.from(map.values());
-  }, [liveCandidates]);
+    return [
+      { value: 'all', label: 'Tất cả người gửi' },
+      ...Array.from(map.values()),
+    ];
+  }, [campaignCandidates]);
 
-  const senderOptions = [
-    { value: 'all', label: 'Tất cả người gửi' },
-    ...uniqueSenders,
-  ];
+  // Auto-reset sender filter if the selected sender is not in the newly selected campaign
+  useEffect(() => {
+    if (senderFilter !== 'all' && !senderOptions.some(o => o.value === senderFilter)) {
+      setSenderFilter('all');
+    }
+  }, [senderOptions, senderFilter]);
 
+  // Final filtered candidate list based on campaign and selected sender
   const candidates = useMemo(() => {
     if (!isHiringManager) {
       return liveCandidates;
     }
-    let list = liveCandidates;
-    if (job?.id && job.id !== 'all') {
-      if (showAllMatchingJd) {
-        const normJobTitle = (job.title || '').trim().toLowerCase();
-        const normJobBody = (job.body || '').trim();
-        const matchingJobIds = new Set(
-          liveJobs
-            .filter(j => j.id === job.id
-              || (j.title && j.title.trim().toLowerCase() === normJobTitle)
-              || (normJobBody && j.body && j.body.trim() === normJobBody))
-            .map(j => j.id)
-        );
-        list = list.filter(c => matchingJobIds.has(c.job_id) || (c.job_title && c.job_title.trim().toLowerCase() === normJobTitle));
-      } else {
-        list = list.filter(c => c.job_id === job.id);
-      }
+    if (!senderFilter || senderFilter === 'all') {
+      return campaignCandidates;
     }
-    if (senderFilter && senderFilter !== 'all') {
-      list = list.filter(c => c.sender_email === senderFilter || c.sender_name === senderFilter || c.forwarded_by_user_id === senderFilter);
-    }
-    return list;
-  }, [isHiringManager, liveCandidates, liveJobs, job, showAllMatchingJd, senderFilter]);
+    return campaignCandidates.filter(c =>
+      c.sender_email === senderFilter ||
+      c.sender_name === senderFilter ||
+      c.forwarded_by_user_id === senderFilter
+    );
+  }, [isHiringManager, liveCandidates, campaignCandidates, senderFilter]);
 
   async function saveJob(payload, id) {
     const result = await api.saveJob(payload, id);
@@ -301,9 +334,10 @@ export function WorkspaceProvider({ children }) {
   }
 
   const value = {
-    connected, jobs, job, candidates, rawCandidates: liveCandidates, selectedId: job?.id || '', selectJob: setSelectedId,
+    connected, jobs, job, jobGroups, candidates, rawCandidates: liveCandidates, campaignCandidates,
+    selectedId: job?.id || '', selectJob: setSelectedId,
     readManagerFeedback,
-    senderFilter, setSenderFilter, senderOptions, showAllMatchingJd, setShowAllMatchingJd, isHiringManager,
+    senderFilter, setSenderFilter, senderOptions, isHiringManager,
     loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
     setSettingsOpen, saveJob, uploadJob, changeJobStatus, deleteJob,
     loadCriteria, analyze, confirmCriteria, decision, detail, review, uploadResume,

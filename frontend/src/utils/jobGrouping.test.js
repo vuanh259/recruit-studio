@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isSameOriginalJd, groupJobsByOriginalJd } from './jobGrouping.js';
+
+test('jobs with same title and identical JD content are detected as same original JD', () => {
+  const job1 = {
+    id: 'job-1',
+    title: 'Junior Software',
+    body: 'Tuyển lập trình viên Junior\nYêu cầu: Python, SQL\nKinh nghiệm 1 năm',
+  };
+  const job2 = {
+    id: 'job-2',
+    title: 'junior software',
+    body: 'Tuyển lập trình viên Junior\r\nYêu cầu: Python, SQL\nKinh nghiệm 1 năm  ',
+  };
+  assert.equal(isSameOriginalJd(job1, job2), true);
+});
+
+test('jobs with same title but different JD content are separated into different campaigns', () => {
+  const job1 = {
+    id: 'job-1',
+    title: 'Junior Software',
+    body: 'Tuyển lập trình viên Python\nYêu cầu: Django, Postgres',
+  };
+  const job2 = {
+    id: 'job-2',
+    title: 'Junior Software',
+    body: 'Tuyển lập trình viên Frontend\nYêu cầu: React, TypeScript, Redux',
+  };
+  assert.equal(isSameOriginalJd(job1, job2), false);
+});
+
+test('groupJobsByOriginalJd groups matching JDs and keeps conflicting titles separated with distinctive labels', () => {
+  const jobs = [
+    { id: '1', title: 'Junior Software', body: 'Yêu cầu: Python 3+, SQL', recruiter_name: 'HR Lan' },
+    { id: '2', title: 'Junior Software', body: 'Yêu cầu: Python 3+, SQL', recruiter_name: 'HR Minh' },
+    { id: '3', title: 'Junior Software', body: 'Yêu cầu: React, Node.js', recruiter_name: 'HR Hùng' },
+    { id: '4', title: 'AI Engineer', body: 'Yêu cầu: PyTorch, ML', recruiter_name: 'HR Lan' },
+  ];
+
+  const groups = groupJobsByOriginalJd(jobs);
+  assert.equal(groups.length, 3);
+
+  // Group 1: Junior Software from HR Lan and HR Minh (matching original JD)
+  const g1 = groups.find(g => g.jobIds.includes('1'));
+  assert.deepEqual(g1.jobIds, ['1', '2']);
+  assert.equal(g1.title, 'Junior Software');
+  assert.equal(g1.label, 'Junior Software (JD từ HR Lan, HR Minh)');
+
+  // Group 2: Junior Software from HR Hùng (different original JD)
+  const g2 = groups.find(g => g.jobIds.includes('3'));
+  assert.deepEqual(g2.jobIds, ['3']);
+  assert.equal(g2.title, 'Junior Software');
+  assert.equal(g2.label, 'Junior Software (JD từ HR Hùng)');
+
+  // Group 3: AI Engineer (unique title)
+  const g3 = groups.find(g => g.jobIds.includes('4'));
+  assert.deepEqual(g3.jobIds, ['4']);
+  assert.equal(g3.title, 'AI Engineer');
+  assert.equal(g3.label, 'AI Engineer');
+});
