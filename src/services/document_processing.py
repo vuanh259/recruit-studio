@@ -1,7 +1,5 @@
-import io
 import re
 import unicodedata
-import zipfile
 
 from fastapi import HTTPException
 from psycopg2.extras import Json
@@ -9,7 +7,7 @@ from psycopg2.extras import Json
 from src.services.candidate_identity import resolve_candidate_name
 from src.services.db_utils import execute, one, rows
 from src.services.document_engine import get_document_engine
-from src.services.docx_text import read_docx_text
+from src.services.evidence_validator import inspect_document_security
 from src.services.storage_service import storage_service as drive_service
 
 
@@ -21,26 +19,28 @@ def contains(text, phrase):
     return bool(re.search(r"(?<!\w)" + re.escape(normalize(phrase)) + r"(?!\w)", normalize(text)))
 
 
-def extract_text(content, mime):
+def extract_text(content, mime, *, security_out=None):
     try:
+        from src.services.document_extractor import (
+            MAX_FILE_SIZE,
+            _extract_docx,
+            _extract_pdf,
+            _validate_docx_signature,
+            _validate_pdf_signature,
+        )
+
+        if len(content) > MAX_FILE_SIZE:
+            raise HTTPException(422, "Document exceeds 10 MiB")
         if mime == "application/pdf":
-            import pymupdf
-
-            with pymupdf.open(stream=content, filetype="pdf") as document:
-                if document.needs_pass:
-                    raise HTTPException(422, "Password-protected PDF is unsupported")
-                if document.page_count > 100:
-                    raise HTTPException(422, "Document exceeds 100 pages")
-                text = "\n".join(page.get_text() for page in document)
+            _validate_pdf_signature(content)
+            extracted = _extract_pdf(content, "document.pdf")
         else:
-            from docx import Document
-
-            with zipfile.ZipFile(io.BytesIO(content)) as archive:
-                if sum(entry.file_size for entry in archive.infolist()) > 50 * 1024 * 1024:
-                    raise HTTPException(422, "Expanded DOCX exceeds 50 MiB")
-            document = Document(io.BytesIO(content))
-            text = read_docx_text(document)
-        if len(text.strip()) < 20:
+            _validate_docx_signature(content)
+            extracted = _extract_docx(content, "document.docx")
+        text = extracted.text
+        if security_out is not None:
+            security_out.append(extracted.security)
+        if len(text.strip()) < 20 and extracted.security.status != "INJECTION":
             raise HTTPException(422, "No usable text; upload a text PDF or DOCX (OCR is unsupported)")
         return text.strip()
     except ImportError as exc:
@@ -81,9 +81,11 @@ def process_resume(resume_id, conn):
         )
         return {"resume_id": str(resume_id), "status": "FAILED", "error": "DRIVE_DOWNLOAD_FAILED"}
     terms = rows(conn, "SELECT DISTINCT description FROM jd_criteria WHERE category='SKILL'")
-    data = engine.structure(text, [row["description"] for row in terms])
+    security = inspect_document_security(text, prior=getattr(engine, "security", None))
+    data = {} if security.status == "INJECTION" else engine.structure(text, [row["description"] for row in terms])
+    data["security"] = security.model_dump(mode="json")
     personal_info = data.get("personal_info") or {}
-    extracted_name = resolve_candidate_name(text, personal_info.get("full_name"))
+    extracted_name = None if security.status == "INJECTION" else resolve_candidate_name(text, personal_info.get("full_name"))
     data["personal_info"] = {**personal_info, "full_name": extracted_name}
     if extracted_name:
         execute(

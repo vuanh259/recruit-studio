@@ -17,7 +17,7 @@ from src.core.auth import get_authenticated_user
 from src.core.database import get_db
 from src.models.classification import DocumentCategory
 from src.models.schemas import DriveResumeImport
-from src.services.candidate_identity import UNKNOWN_NAME, resolve_candidate_name
+from src.services.candidate_identity import UNKNOWN_NAME, injection_candidate_name, resolve_candidate_name
 from src.services.db_utils import rows
 from src.services.document_cache import cached_extract, remember_upload
 from src.services.document_classifier import classify_document
@@ -73,6 +73,9 @@ def preflight_cv(file: UploadFile = File(...)):
         extracted = cached_extract(content, name)
     except DocumentExtractionError as exc:
         raise HTTPException(422, exc.message) from exc
+    if extracted.security.status == "INJECTION":
+        return {"valid": True, "file_name": name, "security": extracted.security.model_dump(mode="json"),
+                "warning": "INJECTION: CV sẽ nhận 0 điểm và không được gửi đến LLM."}
     classification = classify_document(extracted.text)
     if classification.category != DocumentCategory.CV:
         message = "Tệp này là JD, hãy chọn CV ứng viên." if classification.category == DocumentCategory.JD else "Không nhận diện được nội dung CV trong tệp này."
@@ -89,7 +92,11 @@ def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tup
     try:
         # Reuse the text read during preflight for these exact bytes.
         try:
-            text = cached_extract(content, file_name).text
+            extracted = cached_extract(content, file_name)
+            if extracted.security.status == "INJECTION":
+                # Display-only, unverified name; never use suspect email for identity matching.
+                return injection_candidate_name(extracted.text), ""
+            text = extracted.text
         except Exception:
             text = extract_text(content, mime)
         emails = re.findall(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", text)

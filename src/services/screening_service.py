@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.config import get_settings
+from src.services.candidate_identity import injection_candidate_name
 from src.services.db_utils import execute, one, rows
 from src.services.document_engine import get_document_engine
 from src.services.document_processing_pipeline import PARSER_VERSION
@@ -120,7 +121,11 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
                a.manager_decision,a.manager_notes,a.manager_reviewed_at,
                feedback.id AS manager_feedback_notification_id,feedback.read_at AS manager_feedback_read_at,
                reviewer.full_name AS manager_reviewer_name,
-               s.id AS screening_result_id,s.fit_score,s.scoring_version,coalesce(rv.rejected_reviews,0) AS rejected_reviews,
+               s.id AS screening_result_id,s.fit_score,s.scoring_version,s.security_status,coalesce(rv.rejected_reviews,0) AS rejected_reviews,
+               latest_cv.security_status AS cv_security_status,
+               CASE WHEN r.error_code='INJECTION' OR s.security_status='INJECTION'
+                         OR latest_cv.security_status='INJECTION'
+                    THEN latest_cv.extracted_text END AS injection_cv_text,
                (s.id IS NOT NULL AND (
                     s.scoring_version IS DISTINCT FROM %s
                     OR s.structured_cv_id IS DISTINCT FROM latest_cv.id
@@ -139,10 +144,12 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         LEFT JOIN manager_feedback_notifications feedback ON feedback.application_id=a.id
             AND feedback.recipient_id=%s AND feedback.reviewed_at=a.manager_reviewed_at
         LEFT JOIN users reviewer ON reviewer.id=feedback.actor_id
-        LEFT JOIN LATERAL (SELECT id,fit_score,scoring_version,structured_cv_id,structured_jd_id,scoring_config
+        LEFT JOIN LATERAL (SELECT id,fit_score,scoring_version,structured_cv_id,structured_jd_id,scoring_config,
+                           coalesce(explanation->'security'->>'status','CLEAN') AS security_status
                            FROM screening_results WHERE application_id=a.id AND status='COMPLETED'
                            ORDER BY created_at DESC,id DESC LIMIT 1) s ON true
-        LEFT JOIN LATERAL (SELECT id FROM structured_cv WHERE resume_id=a.resume_id
+        LEFT JOIN LATERAL (SELECT id,extracted_text,data->'security'->>'status' AS security_status
+                           FROM structured_cv WHERE resume_id=a.resume_id
                            ORDER BY revision DESC LIMIT 1) latest_cv ON true
         LEFT JOIN LATERAL (SELECT sj.id FROM jds d JOIN structured_jd sj ON sj.jd_id=d.id WHERE d.job_id=a.job_id
                            ORDER BY d.version DESC,sj.revision DESC LIMIT 1) latest_jd ON true
@@ -178,10 +185,16 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
     )
     job_guidelines_cache = {}
     for item in data:
+        # Old blocked CVs bypass upload on retry. Recover only the response label,
+        # never change candidate identity, stored snapshots, or screening scores.
+        cv_security_status = item.pop("cv_security_status", None)
+        injection_text = item.pop("injection_cv_text", None)
+        if "INJECTION" in (item.get("security_status"), item.get("cv_error_code"), cv_security_status):
+            item["candidate_name"] = injection_candidate_name(injection_text or "", item.get("candidate_name"))
         score = float(item["fit_score"]) if item["fit_score"] is not None else None
         rejected = item.pop("rejected_reviews")
         item["adjusted_score"] = max(0, score - rejected * 6) if score is not None else None
-        item["match_tier"] = tier(item["adjusted_score"])
+        item["match_tier"] = "INJECTION" if item.get("security_status") == "INJECTION" else tier(item["adjusted_score"])
         if item["interview_status"] is None:
             item["interview_score"] = None
         jid = str(item["job_id"])
@@ -247,8 +260,19 @@ def run_screening(application_id, conn, run_key=None):
     total = sum(weights[key] for key in groups)
     if total <= 0:
         raise HTTPException(409, "Confirmed criteria must have positive weights")
-    engine = get_screening_engine()
-    assessments = engine.assess_all(cv, jd, criteria, weights)
+    from src.models.document import DocumentSecurity
+    from src.services.evidence_validator import inspect_document_security
+    from src.services.screening_engine import CriterionAssessment, TextEvidenceEngine
+
+    security = inspect_document_security(cv["extracted_text"], prior=DocumentSecurity.model_validate(
+        (cv.get("data") or {}).get("security") or {},
+    ))
+    if security.status == "INJECTION":
+        engine = TextEvidenceEngine()  # Never instantiate a provider-backed adapter for blocked CVs.
+        assessments = {str(c["id"]): CriterionAssessment(0, "MISSING", [], "INJECTION: CV bị chặn; không gọi LLM.") for c in criteria}
+    else:
+        engine = get_screening_engine()
+        assessments = engine.assess_all(cv, jd, criteria, weights)
     if set(assessments) != {str(c["id"]) for c in criteria}:
         raise HTTPException(502, "Matching engine returned an incomplete criterion set")
     for assessment in assessments.values():
@@ -287,18 +311,20 @@ def run_screening(application_id, conn, run_key=None):
         "UPDATE screening_results SET status='COMPLETED',fit_score=%s,completed_at=now(),explanation=%s WHERE id=%s",
         (
             round(fit, 2),
-            Json({"method": engine.version, "model": engine.model}),
+            Json({"method": engine.version, "model": engine.model, "security": security.model_dump(mode="json")}),
             run["id"],
         ),
     )
-    return {"screening_result_id": str(run["id"]), "status": "COMPLETED", "fit_score": round(fit, 2)}
+    return {"screening_result_id": str(run["id"]), "status": "COMPLETED", "fit_score": round(fit, 2),
+            "security": security.model_dump(mode="json")}
 
 
 def get_screening_detail(application_id, conn, current_user=None):
     app = one(
         conn,
-        "SELECT a.*,c.full_name,c.email,j.title FROM job_applications a JOIN candidates c ON c.id=a.candidate_id "
-        "JOIN jobs j ON j.id=a.job_id WHERE a.id=%s",
+        "SELECT a.*,c.full_name,c.email,j.title,r.error_code AS cv_error_code "
+        "FROM job_applications a JOIN candidates c ON c.id=a.candidate_id "
+        "JOIN jobs j ON j.id=a.job_id JOIN candidate_resumes r ON r.id=a.resume_id WHERE a.id=%s",
         (str(application_id),),
         "Application not found",
     )
@@ -365,18 +391,25 @@ def get_screening_detail(application_id, conn, current_user=None):
     hm_risk = evaluate_candidate_against_hm_history(job_info=hm_info, candidate_gaps=hm_gaps)
     if stale:
         hm_risk["hr_warning_message"] = "Kết quả sàng lọc đã cũ. Cần sàng lọc lại trước khi đối chiếu tiền lệ HM."
+    cv = one(conn, "SELECT extracted_text,data->'security'->>'status' AS security_status FROM structured_cv WHERE id=%s",
+             (run["structured_cv_id"],))
+    candidate_name = app["full_name"]
+    if "INJECTION" in ((analysis.get("security") or {}).get("status"), app.get("cv_error_code"), cv.get("security_status")):
+        candidate_name = injection_candidate_name(cv["extracted_text"] or "", candidate_name)
     return {
         "application_id": str(application_id),
         "screening_result_id": str(run["id"]),
         "scoring_version": run["scoring_version"],
         "scoring_config": run["scoring_config"],
         "screening_stale": stale,
-        "candidate_name": app["full_name"],
+        "candidate_name": candidate_name,
         "candidate_email": app["email"],
         "job_title": app["title"],
         "fit_score": run["fit_score"],
         "adjusted_score": adjusted,
-        "match_tier": tier(adjusted),
+        "match_tier": "INJECTION" if (analysis.get("security") or {}).get("status") == "INJECTION" else tier(adjusted),
+        "security": analysis.get("security") or {"status": "CLEAN", "reasons": []},
+        "security_status": (analysis.get("security") or {}).get("status", "CLEAN"),
         "recruiter_status": app["recruiter_status"],
         "decision_reason": (rows(
             conn,
@@ -388,9 +421,7 @@ def get_screening_detail(application_id, conn, current_user=None):
         "manager_notes": app.get("manager_notes"),
         "manager_reviewed_at": app.get("manager_reviewed_at"),
         "criteria": items,
-        "cv_text": one(conn, "SELECT extracted_text FROM structured_cv WHERE id=%s", (run["structured_cv_id"],))[
-            "extracted_text"
-        ],
+        "cv_text": cv["extracted_text"],
         "jd_body": one(conn, "SELECT content FROM jds WHERE id=%s", (run["jd_id"],))["content"],
         "gaps": analysis.get("gaps") or [i["label"] for i in items if i["state"] != "match"],
         "strengths": analysis.get("strengths") or [i["label"] for i in items if i["state"] == "match"],

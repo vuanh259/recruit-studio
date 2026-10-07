@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from src.models.document import DocumentSecurity
 from src.models.jd import BehavioralRequirement
 
 
@@ -103,6 +104,7 @@ class JDAnalysisResponse(BaseModel):
 
 # --- Candidate & Application Pipeline Models ---
 class ApplicationListItemResponse(BaseModel):
+    security_status: str | None = None
     application_id: UUID
     screening_result_id: UUID | None = None
     resume_id: UUID | None = None
@@ -256,6 +258,8 @@ class CriterionEvidence(BaseModel):
 
 
 class ScreeningDetailResponse(BaseModel):
+    security_status: str = "CLEAN"
+    security: DocumentSecurity = Field(default_factory=DocumentSecurity)
     application_id: UUID
     screening_result_id: UUID
     scoring_version: str

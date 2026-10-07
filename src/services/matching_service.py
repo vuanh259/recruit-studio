@@ -21,6 +21,7 @@ from src.models.matching import (
     SkillAssessment,
 )
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
+from src.services.evidence_validator import inspect_cv_security
 from src.services.skill_matching_policy import (
     canonical_term,
     compatible_skills,
@@ -30,7 +31,7 @@ from src.services.skill_matching_policy import (
     skill_identity,
 )
 
-SCORING_VERSION = "hybrid-fit-v9-reviewed-experience-education"
+SCORING_VERSION = "hybrid-fit-v10-injection-guard"
 
 
 class MatchingInputError(ValueError):
@@ -135,6 +136,15 @@ def analyze_match(
     Exact and alias matches are evaluated first. Optional embedding matches can
     be supplied through ``semantic_overrides`` by the async orchestration layer.
     """
+    security = inspect_cv_security(cv)
+    if security.status == "INJECTION":
+        return MatchAnalysisResponse(
+            security=security, scoring_version=SCORING_VERSION,
+            fit_score=0, match_tier="INJECTION", recommendation="INJECTION",
+            required_skills_coverage=0,
+            explanation="INJECTION: CV có dấu hiệu chỉ dẫn độc hại hoặc nội dung bị che giấu. Điểm tự động bằng 0; không gửi CV tới LLM/embedding. Cần kiểm tra thủ công và tải lại CV sạch.",
+            gaps=["INJECTION: " + ", ".join(security.reasons)],
+        )
     cv = recover_explicit_cv_skills(cv)
     weights = weights or MatchWeights()
     candidate_index = _index_candidate_skills(_collect_candidate_skills(cv))
@@ -253,7 +263,7 @@ def analyze_match(
 
 def apply_behavioral_assessments(result, jd, weights, judgments):
     """Keep level competencies as interview prompts, outside the CV Fit Score."""
-    if not jd.behavioral_requirements:
+    if result.security.status == "INJECTION" or not jd.behavioral_requirements:
         return result
     by_key = {item.key: item for item in judgments}
     criteria = list(result.criteria)

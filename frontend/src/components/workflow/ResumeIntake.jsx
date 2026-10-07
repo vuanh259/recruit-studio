@@ -3,6 +3,7 @@ import { Upload, FileText, X, Link as LinkIcon, Check, ArrowRight, ExternalLink 
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { Button, Alert, Badge } from '../ui/Primitives.jsx';
 import { validateFile } from '../../utils/format.js';
+import { resumeValidity } from '../../utils/candidateStatus.js';
 import { readDrafts, writeDrafts, screeningKey, clearScreeningKey } from '../../services/drafts.js';
 import { api, screeningOptions } from '../../services/api.js';
 import CandidateLibraryPicker from './CandidateLibraryPicker.jsx';
@@ -204,7 +205,10 @@ export default function ResumeIntake({ confirmed, onComplete }) {
       </article>)}</div>}
     </fieldset>
     {candidates.length > 0 && <div className="existing-resumes"><Check size={16} /><span>Đợt tuyển đã có {candidates.length} hồ sơ{unscored > 0 ? `, ${unscored} hồ sơ chưa được sàng lọc` : ''}.</span></div>}
-    {candidates.length > 0 && <section className="attached-resumes" aria-label="CV đã có trong đợt tuyển"><h3>CV đã có trong đợt tuyển</h3>{candidates.map(row => <div className="attached-resume" key={row.application_id}><FileText size={17} /><span><strong>{row.candidate_name}</strong><small>{row.file_name || `CV phiên bản ${row.cv_version}`} · {row.cv_processing_status === 'FAILED' ? 'Tệp cần kiểm tra lại' : row.fit_score == null ? 'Chưa sàng lọc' : 'Đã sàng lọc'}</small></span><Badge tone={row.cv_processing_status === 'FAILED' ? 'red' : row.fit_score == null ? 'amber' : 'green'}>{row.cv_processing_status === 'FAILED' ? 'Không hợp lệ' : row.fit_score == null ? 'Chờ quét' : 'Hợp lệ'}</Badge><Button type="button" variant="text" busy={removingId === row.application_id} onClick={() => removeExisting(row)}>Gỡ</Button></div>)}</section>}
+    {candidates.length > 0 && <section className="attached-resumes" aria-label="CV đã có trong đợt tuyển"><h3>CV đã có trong đợt tuyển</h3>{candidates.map(row => {
+      const validity = resumeValidity(row);
+      return <div className="attached-resume" key={row.application_id}><FileText size={17} /><span><strong>{row.candidate_name}</strong><small>{row.file_name || `CV phiên bản ${row.cv_version}`} · {row.cv_processing_status === 'FAILED' ? 'Tệp cần kiểm tra lại' : row.fit_score == null ? 'Chưa sàng lọc' : 'Đã sàng lọc'}</small></span><Badge tone={validity.tone}>{validity.label}</Badge><Button type="button" variant="text" busy={removingId === row.application_id} onClick={() => removeExisting(row)}>Gỡ</Button></div>;
+    })}</section>}
     <div className="step-footer"><Button type="button" variant="outline" disabled={busy || job.status !== 'OPEN'} onClick={() => setLibraryOpen(true)}>Chọn từ kho ứng viên</Button>{!busy && entries.some(row => ['done', 'duplicate'].includes(row.status)) && <Button type="button" onClick={() => setEntries(current => current.filter(row => !['done', 'duplicate'].includes(row.status)))}>Lượt mới</Button>}{busy && phase === 'uploading' && <Button type="button" onClick={stopUpload}>Dừng upload, sàng lọc CV đã nhận</Button>}<Button type="submit" variant="primary" busy={busy} disabled={!ready || checking || !confirmed || job.status !== 'OPEN' || (!remaining && !candidates.length)}>{busy ? phase === 'uploading' ? 'Đang tải CV…' : 'Đang sàng lọc…' : remaining ? 'Tải lên và sàng lọc' : unscreenedExisting.length ? `Sàng lọc ${unscreenedExisting.length} CV chưa chấm` : 'Xem kết quả'}<ArrowRight size={17} /></Button></div>
     {libraryOpen && <CandidateLibraryPicker job={job} candidates={candidates} onAttached={candidateAttached} onClose={() => setLibraryOpen(false)} />}
   </form>;

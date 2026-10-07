@@ -158,7 +158,7 @@ def _document_ready(conn, source_type: str, source_id, *, require_embedding: boo
                        JOIN chunk_embeddings ce ON ce.chunk_id=dc.id
                        JOIN embedding_models em ON em.id=ce.model_id
                        WHERE dc.{chunk_column}=s.id AND em.name=%s
-                   )
+                   ), coalesce(s.data->'security'->>'status', 'CLEAN')
             FROM {structured_table} s
             WHERE s.{source_column}=%s
             ORDER BY s.revision DESC LIMIT 1
@@ -172,6 +172,8 @@ def _document_ready(conn, source_type: str, source_id, *, require_embedding: boo
     if source_type == "jd" and row and row[1] == "hr-confirmed-v1":
         return not require_embedding or bool(row[3] and row[4])
     if source_type == "cv":
+        if row and row[1] == PARSER_VERSION and len(row) > 5 and row[5] == "INJECTION":
+            return True  # Quarantined CVs intentionally have no chunks/vectors.
         return bool(row and row[1] == PARSER_VERSION and row[3] and (not require_embedding or row[4]))
     return bool(
         row

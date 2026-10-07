@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from src.core.auth import get_authenticated_user
 from src.core.database import get_db
 from src.services.document_processing import contains
+from src.services.evidence_validator import inspect_cv_security
 from src.services.rediscovery import match_skills
 
 router = APIRouter(prefix="/jds", tags=["Talent rediscovery"])
@@ -78,11 +79,15 @@ def recommend_candidates(
         pool = cur.fetchall()
     items = []
     unscorable = 0
+    blocked = 0
     for candidate_id, name, email, resume_id, uploaded_at, parsed_cv_id, cv_data in pool:
         try:
+            if isinstance(cv_data, dict) and inspect_cv_security(cv_data).status == "INJECTION":
+                blocked += 1
+                continue
             if isinstance(cv_data, dict) and cv_data.get("extracted_text"):
                 terms = jd_data.get("required_skills", []) + jd_data.get("preferred_skills", [])
-                cv_data = {"skills": [term for term in terms if contains(cv_data["extracted_text"], term)]}
+                cv_data = {**cv_data, "skills": [term for term in terms if contains(cv_data["extracted_text"], term)]}
             match = match_skills(cv_data, jd_data)
         except ValueError:
             unscorable += 1
@@ -109,6 +114,7 @@ def recommend_candidates(
         "window": "1 calendar month UTC",
         "eligible_count": len(pool),
         "unscorable_count": unscorable,
+        "blocked_count": blocked,
         "total_matches": len(items),
         "items": items[:limit],
         "matching_scope": "skill coverage only; HR review required",

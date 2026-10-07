@@ -21,7 +21,7 @@ from src.models.jd import (
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights, PersistedMatchResponse
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.document_processing_pipeline import retrieve_screening_context
-from src.services.evidence_validator import evidence_exists_in_source
+from src.services.evidence_validator import evidence_exists_in_source, inspect_cv_security
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.matching_service import analyze_match
 
@@ -169,6 +169,7 @@ async def run_and_persist_application_match_ai(
                 raise ParsedDocumentNotReadyError("CV and JD must be parsed before matching")
 
             cv = StructuredCV.model_validate(_adapt_legacy_cv(cv_data))
+            cv.security = inspect_cv_security(cv, cv_text or "")
             cv = _ground_experience_evidence(cv, cv_text or "")
             cv = recover_explicit_cv_skills(cv, cv_text or "")
             jd = _apply_confirmed_jd_criteria(
@@ -177,7 +178,7 @@ async def run_and_persist_application_match_ai(
             )
             effective_weights = weights or MatchWeights.model_validate(job_weights or {})
             retrieved_passages = None
-            if document_embeddings and enhance_with_llm:
+            if document_embeddings and enhance_with_llm and cv.security.status != "INJECTION":
                 query = " ".join([
                     jd.job_title or "",
                     *(item.name for item in jd.required_skills),
@@ -217,7 +218,8 @@ async def run_and_persist_application_match_ai(
                         await retrieved_passages
             settings = get_settings()
             actual_run_key = run_key or uuid4()
-            analyzer_model = settings.active_model_name if enhance_with_llm else "hybrid-deterministic"
+            analyzer_model = ("security-guard" if result.security.status == "INJECTION" else
+                              settings.active_model_name if enhance_with_llm else "hybrid-deterministic")
             prompt_version = matching_prompt_version(
                 document_embeddings=document_embeddings,
                 use_embeddings=use_embeddings,
@@ -388,6 +390,7 @@ def run_and_persist_application_match(
                 raise ParsedDocumentNotReadyError("CV and JD must be parsed before matching")
 
             cv = StructuredCV.model_validate(_adapt_legacy_cv(cv_data))
+            cv.security = inspect_cv_security(cv, cv_text or "")
             cv = recover_explicit_cv_skills(cv, cv_text or "")
             jd = StructuredJD.model_validate(_adapt_legacy_jd(jd_data))
             effective_weights = weights or MatchWeights()

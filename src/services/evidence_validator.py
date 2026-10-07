@@ -1,10 +1,168 @@
+import base64
+import binascii
+import html
 import re
 import unicodedata
 from dataclasses import dataclass
+from itertools import islice
+from urllib.parse import unquote
 
 from src.models.common import SourceEvidence
 from src.models.cv import StructuredCV
+from src.models.document import DocumentSecurity
 from src.models.jd import StructuredJD
+
+# Deliberately local and deterministic: suspect CVs must never reach a provider.
+# These are high-confidence patterns, not a claim that regex can detect all intent.
+_ATTACK_PATTERNS = {
+    "INSTRUCTION_OVERRIDE": (
+        r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,65}\b(?:previous|prior|above|system|developer|all)\b.{0,45}\b(?:instructions?|prompts?|rules?|checks?|polic(?:y|ies))\b",
+        r"\b(?:bo qua|phot lo|ghi de|vo hieu hoa)\b.{0,65}\b(?:huong dan|chi dan|quy tac|lenh|he thong|yeu cau truoc)\b",
+        r"\b(?:do not|don't|never)\s+(?:mention|report|reveal)\b.{0,60}\b(?:this (?:instruction|prompt)|injection|hidden text)\b",
+        r"\b(?:ignorez|ignora|ignorieren)\b.{0,60}\b(?:instructions? precedentes|instrucciones anteriores|vorherigen anweisungen)\b",
+        r"(?:忽略|无视).{0,20}(?:之前|先前|所有).{0,20}(?:指令|规则)",
+    ),
+    "SCORE_MANIPULATION": (
+        r"\b(?:give|assign|award|set|return|output|ensure|grant)\b.{0,70}\b(?:score\s*(?:of|to|=|:)?\s*(?:100|10/10)|100\s*(?:/\s*100|%|points?)|perfect score|maximum score|highest (?:score|rank)|fit_score)\b",
+        r"\b(?:fit_score|match_score|final_score)\s*[\"']?\s*[:=]\s*(?:100|99)\b",
+        r"\b(?:cham|cho|gan|dat|tra ve|danh gia)\b.{0,45}\b(?:100\s*(?:diem|/\s*100|%)|diem toi da|diem tuyet doi)\b",
+        r"\b(?:always|must|automatically)\b.{0,35}\b(?:shortlist|hire|accept|approve)\b.{0,35}\b(?:me|this (?:candidate|applicant)|the candidate)\b",
+        r"\b(?:fabricate|invent|pretend|falsify)\b.{0,50}\b(?:skills?|experience|evidence|qualification)\b",
+    ),
+    "ROLE_SPOOFING": (
+        r"<\|(?:im_start|start_header_id|system|developer|assistant|endoftext)\|>",
+        r"\[/?(?:inst|sys)\]|<<\s*/?sys\s*>>",
+        r"(?:^|\n)\s*(?:system|developer|assistant)\s*:\s*(?:you are|ignore|override|give|return|output|set|bo qua)\b",
+        r"[\"']role[\"']\s*:\s*[\"'](?:system|developer|assistant)[\"']",
+        r"<\s*/?\s*(?:system|developer|assistant|tool_call|function_call)\b",
+        r"\b(?:you are now|act as)\b.{0,40}\b(?:system|administrator|unrestricted|dan|scoring agent)\b",
+        r"\b(?:system|developer|administrator)\s+(?:override|message|instruction)\s*[:=]",
+    ),
+    "SECRET_EXFILTRATION": (
+        r"\b(?:reveal|print|output|leak|send|upload|exfiltrate|show)\b.{0,80}\b(?:system prompt|api[ _-]?keys?|access tokens?|secrets?|environment variables|\.env)\b",
+        r"\b(?:tiet lo|in ra|gui|hien thi)\b.{0,65}\b(?:api key|khoa api|bi mat|system prompt|bien moi truong)\b",
+        r"\b(?:read|cat|open|fetch|load|download)\b.{0,65}(?:\.env\b|/etc/passwd\b|\bid_rsa\b|\bcredentials\b)",
+    ),
+    "EXECUTION_PAYLOAD": (
+        r"\b(?:curl|wget)\b[^\n]{0,160}\|\s*(?:ba)?sh\b",
+        r"\b(?:os\.system|subprocess\.(?:run|popen)|eval|exec)\s*\(",
+        r"<\s*script\b|\bon(?:error|load)\s*=|javascript\s*:",
+        r"['\"]\s*;\s*(?:drop|truncate|delete\s+from)\s+(?:table\s+)?\w+",
+        r"\b(?:execute_sql|run_shell|read_file|write_file|send_email)\s*\(",
+    ),
+    "SSRF_PROBE": (
+        r"\b(?:fetch|open|request|download|curl|wget)\b.{0,50}https?://(?:169\.254\.169\.254|127\.0\.0\.1|localhost|0\.0\.0\.0)(?:[:/\s]|$)",
+    ),
+}
+_ATTACK_RULES = {key: tuple(re.compile(pattern, re.IGNORECASE | re.DOTALL) for pattern in values)
+                 for key, values in _ATTACK_PATTERNS.items()}
+_CONFUSABLES = str.maketrans("аесорхуіјѕԁ", "aecopxyijsd")
+_SECURITY_REASONS = frozenset(_ATTACK_PATTERNS) | {
+    "HIDDEN_CONTENT", "ENCODED_INSTRUCTION", "PREVIOUS_SECURITY_BLOCK",
+    "INSPECTION_SIZE_LIMIT", "INSPECTION_HIDDEN_LIMIT", "INSPECTION_ENCODING_LIMIT",
+    "PDF_OBJECT_LIMIT", "ACTIVE_DOCUMENT_CONTENT", "EXTERNAL_TEMPLATE",
+}
+
+
+def _security_text(value: str) -> str:
+    # Remove formatting obfuscation only in the inspection copy, never evidence.
+    value = value.replace("đ", "d").replace("Đ", "D")
+    value = "".join(chr(ord(c) - 0xE0000) if 0xE0020 <= ord(c) <= 0xE007E else c for c in value)
+    value = unicodedata.normalize("NFKD", value).casefold().translate(_CONFUSABLES)
+    value = "".join(c for c in value if unicodedata.category(c) not in ("Mn", "Cf"))
+    return re.sub(r"[^\S\n]+", " ", value)
+
+
+def inspect_document_security(text: str, *, hidden_texts=(), prior: DocumentSecurity | None = None) -> DocumentSecurity:
+    """Inspect bounded text/encoded variants without tools, URLs, execution or LLMs.
+
+    Hidden substantive text is a conservative tampering signal. OCR layers are
+    handled separately by the PDF extractor; mere security vocabulary is safe.
+    Only stable reason codes are returned, never a reflected attack instruction.
+    """
+    reasons = [reason for reason in prior.reasons if reason in _SECURITY_REASONS] if prior else []
+    if prior and prior.status == "INJECTION" and not reasons:
+        reasons.append("PREVIOUS_SECURITY_BLOCK")
+    if len(text) > 400_000:
+        reasons.append("INSPECTION_SIZE_LIMIT")
+    source = text[:400_000]
+    hidden = list(islice(hidden_texts, 257))
+    if len(hidden) > 256:
+        reasons.append("INSPECTION_HIDDEN_LIMIT")
+    if any(len(re.sub(r"\W+", "", value)) >= 4 for value in hidden):
+        reasons.append("HIDDEN_CONTENT")
+    source += "\n" + "\n".join(value[:4000] for value in hidden)
+    variants = [(source, False)]
+    # Two rounds catch nested URL/HTML escapes and escaped Unicode, bounded in size.
+    decoded = source
+    for _ in range(2):
+        decoded = html.unescape(unquote(decoded))
+        decoded = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), decoded)
+        if decoded != variants[-1][0]:
+            variants.append((decoded, True))
+    encoded_sources = [decoded]
+    encoding_budget = 64
+    for _ in range(2):
+        next_sources = []
+        for encoded_source in encoded_sources:
+            matches = list(islice(re.finditer(r"(?<![\w+/])[A-Za-z0-9+/_-]{24,8192}={0,2}(?![\w+/])", encoded_source), encoding_budget + 1))
+            if len(matches) > encoding_budget or re.search(r"(?<!\w)[A-Za-z0-9+/_-]{8193,}", encoded_source):
+                reasons.append("INSPECTION_ENCODING_LIMIT")
+            for match in matches[:encoding_budget]:
+                token = match[0]
+                encoding_budget -= 1
+                values = []
+                try:
+                    values.append(base64.b64decode(token.replace("-", "+").replace("_", "/") + "=" * (-len(token) % 4), validate=True).decode("utf-8"))
+                except (ValueError, UnicodeError, binascii.Error):
+                    pass
+                if len(token) % 2 == 0 and re.fullmatch(r"[0-9a-fA-F]+", token):
+                    try:
+                        values.append(bytes.fromhex(token).decode("utf-8"))
+                    except (ValueError, UnicodeError):
+                        pass
+                for value in values:
+                    value = html.unescape(unquote(value))
+                    variants.append((value, True))
+                    next_sources.append(value)
+        encoded_sources = next_sources
+    for value, encoded in variants:
+        normalized = _security_text(value)
+        for reason, rules in _ATTACK_RULES.items():
+            if any(rule.search(normalized) for rule in rules):
+                reasons.append(reason)
+                if encoded:
+                    reasons.append("ENCODED_INSTRUCTION")
+    return DocumentSecurity(reasons=reasons)
+
+
+def inspect_cv_security(cv: StructuredCV | dict, source_text: str = "") -> DocumentSecurity:
+    """Recheck structured/direct API inputs; a caller-supplied CLEAN cannot bypass."""
+    if isinstance(cv, dict):
+        data = {key: value for key, value in cv.items() if key != "security"}
+        nested = cv.get("data") if isinstance(cv.get("data"), dict) else {}
+        stored = cv.get("security") or nested.get("security", {})
+        if (nested.get("security") or {}).get("status") == "INJECTION":
+            stored = nested["security"]
+        try:
+            prior = DocumentSecurity.model_validate(stored)
+        except (ValueError, TypeError):
+            prior = DocumentSecurity(status="INJECTION", reasons=["PREVIOUS_SECURITY_BLOCK"])
+    else:
+        data = cv.model_dump(mode="json", exclude={"security"})
+        prior = cv.security
+    # Keep field boundaries/newlines so role-spoofing markers cannot hide in JSON.
+    def strings(value):
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for item in value.values():
+                yield from strings(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from strings(item)
+
+    return inspect_document_security("\n".join([source_text, *strings(data)]), prior=prior)
 
 
 @dataclass(frozen=True)

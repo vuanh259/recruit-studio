@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 
 from src.models.common import AdditionalSection, LanguageSkill, SourceEvidence
+from src.models.document import DocumentSecurity
 
 
 class PersonalInfo(BaseModel):
@@ -87,6 +88,7 @@ class StructuredCV(BaseModel):
     """Dữ liệu CV chuẩn để matching mà vẫn giữ evidence và section mở rộng."""
 
     schema_version: str = "1.0"
+    security: DocumentSecurity = Field(default_factory=DocumentSecurity)
     personal_info: PersonalInfo = Field(default_factory=PersonalInfo)
     professional_summary: str | None = None
     total_experience_years: float | None = Field(default=None, ge=0.0)

@@ -2,6 +2,8 @@
 
 import unicodedata
 
+from src.services.evidence_validator import inspect_cv_security
+
 
 def skill_set(value):
     if not isinstance(value, list):
@@ -24,6 +26,13 @@ def match_skills(cv, jd):
     """80% required/20% preferred coverage; a single populated group gets 100%."""
     if not isinstance(cv, dict) or not isinstance(jd, dict):
         raise ValueError("Parsed CV and JD must be objects")
+    security = inspect_cv_security(cv)
+    if security.status == "INJECTION":
+        return {
+            "score": 0.0, "matched_skills": [], "missing_required_skills": [],
+            "missing_preferred_skills": [], "scoring_version": "rediscovery-skill-coverage-v2-security",
+            "security": security.model_dump(mode="json"), "match_tier": "INJECTION",
+        }
     skills = skill_set(cv.get("skills"))
     required = skill_set(jd.get("required_skills", []))
     preferred = skill_set(jd.get("preferred_skills", [])) - required
@@ -41,5 +50,5 @@ def match_skills(cv, jd):
         "matched_skills": sorted(skills & (required | preferred)),
         "missing_required_skills": sorted(required - skills),
         "missing_preferred_skills": sorted(preferred - skills),
-        "scoring_version": "rediscovery-skill-coverage-v1",
+        "scoring_version": "rediscovery-skill-coverage-v2-security",
     }
