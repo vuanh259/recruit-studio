@@ -1,0 +1,11 @@
+{
+  "label_status": "provisional",
+  "scope": "Synthetic structured-input scoring regression; no parser, live embeddings, DB or UI",
+  "cases": [
+    {"id": "same-technology-description", "cv_skills": ["Python"], "required": ["Python programming"], "preferred": [], "expected": {"Python programming": true}},
+    {"id": "tool-and-capability", "cv_skills": ["Airflow"], "required": ["Airflow", "Data orchestration"], "preferred": [], "expected": {"Airflow": true, "Data orchestration": true}},
+    {"id": "multiple-valid-tools", "cv_skills": ["Airflow", "Prefect"], "required": ["Data orchestration"], "preferred": [], "overrides": {"data orchestration": ["Airflow", 0.95]}, "expected": {"Data orchestration": true}},
+    {"id": "required-preferred-priority", "cv_skills": ["Airflow"], "required": ["Data orchestration"], "preferred": ["Workflow orchestration"], "overrides": {"data orchestration": ["Airflow", 0.97], "workflow orchestration": ["Airflow", 0.99]}, "expected": {"Data orchestration": true}},
+    {"id": "wrong-stack", "cv_skills": ["Java", "MySQL", "Docker"], "required": ["Python", "PostgreSQL", "Kubernetes"], "preferred": [], "overrides": {"python": ["Java", 0.99], "postgresql": ["MySQL", 0.99], "kubernetes": ["Docker", 0.99]}, "expected": {"Python": false, "PostgreSQL": false, "Kubernetes": false}}
+  ]
+}

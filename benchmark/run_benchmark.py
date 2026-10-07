@@ -329,7 +329,8 @@ def main():
     settings = get_settings()
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
     metadata = {"dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(), "dataset": dataset.name,
-                "commit": commit, "provider": settings.ai_provider, "model": settings.model_name,
+                "commit": commit, "provider": settings.ai_provider, "model": settings.active_model_name,
+                "configured_model": settings.model_name, "embedding_model": settings.active_embedding_model,
                 "temperature": settings.llm_temperature, "prompt_version": PROMPT_VERSION,
                 "metric_version": METRIC_VERSION,
                 "weights": dataset.weights.model_dump(), "repetitions": args.repetitions,

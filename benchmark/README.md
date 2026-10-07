@@ -242,6 +242,23 @@ phương pháp trên cùng bộ dữ liệu; không tối ưu riêng theo đáp 
 
 ## Kiểm thử offline
 
+So sánh hai run cùng dữ liệu/cấu hình (không gọi AI):
+
+```powershell
+python -m benchmark.compare benchmark/runs/<before> benchmark/runs/<after> --output benchmark/runs/comparison.json
+python -m benchmark.policy_regression benchmark/datasets/skill_policy_regression.json --output benchmark/runs/policy.json
+```
+
+Compare từ chối cấu hình thiếu/khác model, prompt, weights hoặc dữ liệu; commit
+có thể khác để kiểm tra thay đổi code. Metadata mới lưu model thực sự được dùng.
+Run cũ thiếu metadata cần chạy lại hoặc bổ sung từ căn cứ xác minh, không đoán.
+Policy regression dùng input có cấu trúc và override giả lập; không đo parser,
+embedding thật hoặc chất lượng tuyển dụng. Nhãn vẫn provisional.
+
+Mặc định benchmark chạy 3 lượt, tối đa 5. Chỉ tính độ lệch chuẩn/khoảng điểm khi
+có ít nhất 2 lượt thành công cho một case/phương pháp. Đây không phải yêu cầu
+chấm lặp mỗi hồ sơ trong production. Test upload, DB, phân quyền và UI là riêng.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pytest benchmark/tests -q
 ```
