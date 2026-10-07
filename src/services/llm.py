@@ -9,13 +9,16 @@ def get_llm():
             raise AIProviderConfigurationError("Set OPENAI_API_KEY in .env to use OpenAI.")
         from langchain_openai import ChatOpenAI
 
-        return ChatOpenAI(
-            model=settings.active_model_name,
-            api_key=settings.openai_api_key,
-            temperature=settings.llm_temperature,
-            timeout=settings.llm_timeout_seconds,
-            max_retries=settings.llm_max_retries,
-        )
+        kwargs = {
+            "model": settings.active_model_name,
+            "api_key": settings.openai_api_key,
+            "temperature": settings.llm_temperature,
+            "timeout": settings.llm_timeout_seconds,
+            "max_retries": settings.llm_max_retries,
+        }
+        if settings.openai_base_url:
+            kwargs["base_url"] = settings.openai_base_url
+        return ChatOpenAI(**kwargs)
 
     if not settings.google_api_key:
         raise AIProviderConfigurationError("Set GOOGLE_API_KEY in .env to use Gemini.")

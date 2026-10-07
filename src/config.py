@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     ai_mode: Literal["live"] = "live"
     ai_provider: Literal["openai", "google"] = "openai"
     openai_api_key: str = ""
+    openai_base_url: str = ""
     google_api_key: str = ""
     model_name: str = "gpt-4o-mini"
     embedding_model: str = "text-embedding-3-small"
