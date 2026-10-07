@@ -31,7 +31,7 @@ from src.services.skill_matching_policy import (
     skill_identity,
 )
 
-SCORING_VERSION = "hybrid-fit-v10-injection-guard"
+SCORING_VERSION = "hybrid-fit-v11-jd-provider-guard"
 
 
 class MatchingInputError(ValueError):
@@ -145,6 +145,9 @@ def analyze_match(
             explanation="INJECTION: CV có dấu hiệu chỉ dẫn độc hại hoặc nội dung bị che giấu. Điểm tự động bằng 0; không gửi CV tới LLM/embedding. Cần kiểm tra thủ công và tải lại CV sạch.",
             gaps=["INJECTION: " + ", ".join(security.reasons)],
         )
+    from src.services.evidence_validator import require_safe_jd
+
+    require_safe_jd(jd)
     cv = recover_explicit_cv_skills(cv)
     weights = weights or MatchWeights()
     candidate_index = _index_candidate_skills(_collect_candidate_skills(cv))

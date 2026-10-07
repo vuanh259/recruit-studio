@@ -1,6 +1,14 @@
 .git
 .gitignore
 .env
+.env.*
+**/service_account*.json
+**/*credentials*.json
+.ai-log/
+.codex/
+.agents/
+data/
+benchmark/runs/
 .venv
 __pycache__
 *.pyc

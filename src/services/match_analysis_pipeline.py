@@ -6,7 +6,7 @@ from typing import Any
 
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchMethod
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
-from src.services.evidence_validator import inspect_cv_security, inspect_document_security
+from src.services.evidence_validator import inspect_cv_security, inspect_document_security, require_safe_jd
 from src.services.llm_match_analyzer import LLMMatchAnalyzer
 from src.services.matching_service import analyze_match
 from src.services.semantic_matching import EmbeddingSkillMatcher
@@ -25,6 +25,7 @@ async def run_match_analysis(
     if security.status == "INJECTION":
         blocked = request.cv.model_copy(update={"security": security})
         return analyze_match(blocked, request.jd, weights=request.weights)
+    require_safe_jd(request.jd)
     request = request.model_copy(update={"cv": recover_explicit_cv_skills(request.cv)})
     result = analyze_match(
         request.cv,

@@ -1,8 +1,11 @@
+import re
 from typing import Any
 
+from fastapi import HTTPException
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
+from src.config import get_settings
 from src.models.cv import StructuredCV
 from src.services.candidate_identity import resolve_candidate_name
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
@@ -72,9 +75,15 @@ class CVParser:
                 "Nội dung CV vượt quá giới hạn xử lý 100.000 ký tự.",
             )
 
+        # Resolve identity locally. Contact fields are restored from source, not placeholders.
+        local_name = resolve_candidate_name(normalized_text)
+        provider_text = normalized_text
+        redact = get_settings().ai_redact_contacts
+        if redact and local_name:
+            provider_text = re.sub(re.escape(local_name), "[CANDIDATE]", provider_text, flags=re.I)
         messages = [
             SystemMessage(content=CV_PARSER_SYSTEM_PROMPT),
-            HumanMessage(content=f"Nội dung CV cần trích xuất:\n\n{normalized_text}"),
+            HumanMessage(content=f"Nội dung CV cần trích xuất:\n\n{provider_text}"),
         ]
 
         try:
@@ -95,7 +104,21 @@ class CVParser:
             validated.personal_info.full_name = resolve_candidate_name(
                 normalized_text, validated.personal_info.full_name
             )
+            if redact:
+                email = re.search(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", normalized_text)
+                phone = next((match for match in re.finditer(r"(?<!\w)\+?\d[\d ()-]{8,}\d(?!\w)", normalized_text)
+                              if sum(c.isdigit() for c in match[0]) >= 10), None)
+                if email:
+                    validated.personal_info.email = email.group()
+                elif validated.personal_info.email == "[EMAIL]":
+                    validated.personal_info.email = None
+                if phone:
+                    validated.personal_info.phone = phone.group()
+                elif validated.personal_info.phone == "[PHONE_OR_ID]":
+                    validated.personal_info.phone = None
             return recover_explicit_cv_skills(validated, normalized_text)
+        except HTTPException:
+            raise
         except (ValidationError, TypeError, ValueError) as exc:
             raise CVParsingError(
                 "INVALID_CV_STRUCTURE",

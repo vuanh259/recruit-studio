@@ -450,7 +450,7 @@ async def test_confirmed_jd_embedding_preserves_structured_snapshot(monkeypatch)
         def execute(self, statement, params=None):
             super().execute(statement, params)
             if "SELECT s.id, d.content, s.parser_version" in statement:
-                self._row = ("confirmed-id", JD_TEXT, "hr-confirmed-v1")
+                self._row = ("confirmed-id", JD_TEXT, "hr-confirmed-v1", {"required_skills": ["Python"]})
             elif "SELECT id FROM structured_jd WHERE id=" in statement:
                 self._row = ("confirmed-id",)
 

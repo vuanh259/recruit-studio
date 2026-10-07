@@ -2,7 +2,7 @@
 
 import unicodedata
 
-from src.services.evidence_validator import inspect_cv_security
+from src.services.evidence_validator import inspect_cv_security, require_safe_jd
 
 
 def skill_set(value):
@@ -33,6 +33,7 @@ def match_skills(cv, jd):
             "missing_preferred_skills": [], "scoring_version": "rediscovery-skill-coverage-v2-security",
             "security": security.model_dump(mode="json"), "match_tier": "INJECTION",
         }
+    require_safe_jd(jd)
     skills = skill_set(cv.get("skills"))
     required = skill_set(jd.get("required_skills", []))
     preferred = skill_set(jd.get("preferred_skills", [])) - required

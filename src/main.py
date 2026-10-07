@@ -3,12 +3,14 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.api.routes import router
 from src.api.routes.accounts import router as accounts_router
 from src.config import get_settings
+from src.services.evidence_validator import UnsafeDocumentError
+from src.services.security_controls import SecurityLimitsMiddleware
 
 
 @asynccontextmanager
@@ -33,6 +35,7 @@ for default_origin in ("http://localhost:8000", "http://127.0.0.1:8000", "http:/
         origins.append(default_origin)
 
 
+app.add_middleware(SecurityLimitsMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -42,6 +45,13 @@ app.add_middleware(
 )
 
 app.include_router(router, prefix="/api/v1")
+
+
+@app.exception_handler(UnsafeDocumentError)
+async def unsafe_document_handler(_request, _exc):
+    return JSONResponse(status_code=422, content={"detail": "INJECTION: JD/criteria rejected by security guard"})
+
+
 app.include_router(accounts_router, prefix="/api/v1")
 
 frontend_dir = Path(__file__).resolve().parent.parent / "frontend"

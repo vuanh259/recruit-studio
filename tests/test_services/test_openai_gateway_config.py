@@ -40,3 +40,13 @@ def test_independent_google_embeddings_preserve_chat_provider(monkeypatch):
     assert settings.active_embedding_provider == "google"
     assert settings.active_embedding_model == "models/gemini-embedding-001"
     assert embeddings.get_embeddings().model == "models/gemini-embedding-001"
+
+
+def test_google_embedding_budget_reaches_actual_request_config(monkeypatch):
+    settings = Settings(_env_file=None, ai_provider="google", google_api_key="test-google-key",
+                        llm_timeout_seconds=12, llm_max_retries=2)
+    monkeypatch.setattr(embeddings, "get_settings", lambda: settings)
+    config = embeddings.get_embeddings()._build_config(task_type="RETRIEVAL_QUERY")
+    assert config.http_options.timeout == 12000
+    assert config.http_options.retry_options.attempts == 3
+    assert config.task_type == "RETRIEVAL_QUERY"

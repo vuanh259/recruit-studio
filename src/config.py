@@ -41,6 +41,29 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=120.0, gt=0)
     llm_max_retries: int = Field(default=2, ge=1, le=10)
     rag_agent_enabled: bool = False
+
+    # Shared across workers on one host; mount data/ persistently in deployment.
+    security_state_path: str = "./data/security-controls.sqlite3"
+    api_requests_per_minute: int = Field(default=180, ge=1)
+    api_max_concurrent: int = Field(default=16, ge=1, le=128)
+    api_body_max_bytes: int = Field(default=12 * 1024 * 1024, ge=1024)
+    api_body_timeout_seconds: float = Field(default=30, gt=0)
+    ai_max_concurrent: int = Field(default=6, ge=1, le=64)
+    ai_calls_per_request: int = Field(default=60, ge=1)
+    ai_calls_per_hour: int = Field(default=300, ge=1)
+    ai_global_calls_per_hour: int = Field(default=1500, ge=1)
+    ai_chars_per_hour: int = Field(default=3_000_000, ge=1)
+    ai_input_max_chars: int = Field(default=120_000, ge=1000)
+    llm_max_output_tokens: int = Field(default=4096, ge=256, le=32768)
+    ai_redact_contacts: bool = True
+    ai_tracing_enabled: bool = False
+    parser_isolation_enabled: bool = True
+    parser_timeout_seconds: float = Field(default=20, gt=0, le=120)
+    parser_memory_mb: int = Field(default=512, ge=128, le=4096)
+    parser_cpu_seconds: int = Field(default=15, ge=1, le=120)
+    parser_max_concurrent: int = Field(default=2, ge=1, le=8)
+    malware_scan_enabled: bool = False
+    malware_scanner_command: str = "clamscan"
     @property
     def active_model_name(self) -> str:
         return self.model_name

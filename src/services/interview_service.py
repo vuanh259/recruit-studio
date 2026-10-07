@@ -64,6 +64,9 @@ def _topic(label):
 
 
 def _seed(detail, criterion, level, variant=0):
+    from src.services.evidence_validator import require_safe_jd
+
+    require_safe_jd(detail.get("jd_body") or "")
     label = _topic(criterion["label"])
     cv_text = detail.get("cv_text") or ""
     if (detail.get("security_status") == "INJECTION"
@@ -322,6 +325,8 @@ def _draft_questions(seeds, previous=None, others=None):
             ])
             parsed = response if isinstance(response, schema) else schema.model_validate(response)
             drafts = [item.question.strip() for item in (parsed.questions if len(seeds) == 3 else [parsed])]
+        except HTTPException:
+            raise
         except Exception:
             logger.warning("Interview question generation failed; using grounded local questions")
             drafts = None

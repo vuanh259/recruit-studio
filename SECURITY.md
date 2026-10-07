@@ -59,6 +59,107 @@ Regression test bao phủ các nhóm trên, negative cases cho CV bình thườn
 đồng **không gọi provider + 0 điểm + persistence + nhãn**. Live tests chỉ chạy khi
 bật opt-in; pass offline không phải bằng chứng mọi model chống được jailbreak.
 
+## JD, API/AI budgets và xử lý file (2026-10-08)
+
+JD và tiêu chí HR xác nhận là dữ liệu không đáng tin cậy, giống CV. Guard chạy
+trước create/update job, phân tích nhanh/LLM, xác nhận tiêu chí, embedding JD,
+matching trực tiếp/persistence và sinh câu hỏi phỏng vấn. JD bị phát hiện sẽ
+bị từ chối (`422 / INJECTION`), không biến JD độc hại thành một bộ tiêu chí hợp lệ.
+Upload JD giữ verdict từ file, gồm metadata/hidden text, trước khi lưu file.
+Matching kiểm tra cả raw JD và JSON/tiêu chí đã lưu trước khi tạo task retrieval.
+CV INJECTION vẫn ưu tiên quy tắc **0 điểm, không gửi CV tới provider**.
+
+`SCORING_VERSION=hybrid-fit-v11-jd-provider-guard` đánh dấu các kết quả cũ cần
+chấm lại trong workflow thông thường. Không sửa/xóa lịch sử đánh giá bất biến;
+retry cùng idempotency key vẫn trả kết quả lịch sử của key đó.
+
+Các cấu hình mới có default trong `src/config.py`, mẫu tại `.env.example`.
+Không cần sửa `.env` thật để bật các default, nhưng cần restart backend.
+
+| Lớp | Mặc định | Khi vượt giới hạn |
+| --- | --- | --- |
+| API theo IP và bearer-token hash | 180 request/phút, 16 request đồng thời | 429, Retry-After |
+| Request body (kể cả chunked/khai sai Content-Length) | 12 MiB, 30 giây đọc body | 413 hoặc 408 |
+| Provider chat/structured chat/embedding | 6 lời gọi đồng thời | 429, không gọi provider |
+| AI budget | 60 calls/request; 300 calls/user/giờ; 1.500 calls toàn host/giờ | 429 |
+| AI input/output | 120.000 ký tự/call; 3 triệu ký tự/user/giờ; chat output 4.096 tokens | Từ chối input hoặc giới hạn output SDK |
+| Parser PDF/DOCX | 2 worker; 20 giây; 512 MiB; 15 giây CPU mỗi worker | Dừng worker, lỗi an toàn, không fallback parser không giới hạn |
+| Văn bản / structured input | 100.000 ký tự/file; tối đa 512 skills CV và 128 skills mỗi nhóm JD | Lỗi validation/extraction |
+
+Quota tính **lời gọi ứng dụng**, gồm lời gọi thất bại. SDK có retry hữu hạn theo
+`LLM_MAX_RETRIES`; một call ứng dụng có thể gồm nhiều HTTP attempts. Đây là giới
+hạn số calls/ký tự/output, **không phải** ngân sách tiền hoặc bộ đếm tokens tính
+phí chính xác. Cần thêm hard budget tại provider. Batch nhiều CV dùng chung budget
+request; hồ sơ còn lại có thể cần retry sau khi hết quota. CLI/background dùng
+chung bucket `background`; cấu hình budget có chủ đích khi chạy benchmark lớn.
+
+State SQLite ở `SECURITY_STATE_PATH` chỉ lưu hash định danh, bộ đếm và lease;
+không lưu prompt, token gốc, CV hay response. Dùng cùng file local cho các workers
+trên **một host**, volume bền vững và ACL chỉ backend được ghi. Không đặt trên
+NFS, không xóa state định kỳ để né quota. Đây không phải limiter nhiều máy:
+deployment nhiều replicas cần shared Redis/DB limiter và API gateway/WAF.
+Không tin header X-Forwarded-For do client gửi; chỉ cấu hình trusted proxies ở
+ASGI/reverse proxy. NAT có thể khiến nhiều người chia sẻ quota IP.
+
+Parser chạy tiến trình con với môi trường không kế thừa API key/DB credentials.
+Linux dùng RLIMIT_AS/CPU/CORE; Windows dùng Job Object giới hạn RAM/CPU.
+Đường parser legacy cũng dùng giới hạn này; ngưỡng tối thiểu 20 ký tự của legacy
+được giữ, pipeline chính vẫn 50. Không đặt `PARSER_ISOLATION_ENABLED=false` ở
+production. **Subprocess/resource limits không phải sandbox RCE hoàn chỉnh**:
+child vẫn có quyền filesystem/network của tài khoản chạy backend. Production
+đối mặt file thù địch cần parser container/service riêng, không mount secrets,
+read-only filesystem, hạn chế egress và cập nhật thư viện parser. Compose có thêm
+giới hạn RAM/CPU/PID và bỏ capabilities; không thay thế lớp sandbox đó.
+
+`MALWARE_SCAN_ENABLED=true` bật ClamAV local qua argv, không qua shell, có timeout
+và giới hạn scan. Phải cài executable, cập nhật signatures và cấu hình
+`MALWARE_SCANNER_COMMAND` (đường dẫn tuyệt đối nếu cần). Phát hiện malware, scanner
+thiếu/hỏng/timeout đều từ chối file; không tiếp tục gửi LLM. Mặc định **chưa bật**,
+không tuyên bố máy hiện tại đã có antivirus hay đã chạy scan thật.
+
+Import Google Drive chỉ cho HTTPS/host tin cậy, cấm credentials/custom port;
+kiểm tra lại từng redirect trước khi gửi request. Download streaming dừng trên
+10 MiB (không phụ thuộc Content-Length), có timeout và không tự tin proxy từ env.
+Không trả exception gốc/service-account email trong lỗi import.
+
+## Giảm dữ liệu cá nhân gửi ra ngoài
+
+`AI_REDACT_CONTACTS=true` lọc email, số điện thoại/ID và dòng thông tin nhạy cảm
+có nhãn khỏi input chat/embedding. CVParser che tên xác định được tại máy trước
+khi gọi model và khôi phục tên/email/phone từ source tại máy. Source/evidence
+gốc trong DB không bị thay đổi. Đây là **minimization best effort, không phải
+anonymization**: tên không nhận diện được, địa chỉ không nhãn, công ty/trường học,
+link và thông tin nhận diện gián tiếp vẫn có thể sang provider. Trước production
+cần consent, DPA/retention/region phù hợp với provider và quy trình xóa CV/vectors/
+backup theo chính sách; code không tự bảo đảm các điều kiện hợp đồng này.
+
+Tracing provider bị tắt ở boundary mặc định (`AI_TRACING_ENABLED=false`), dù env
+LangSmith cũ còn bật. Chỉ opt-in sau khi kiểm tra dữ liệu và quyền truy cập trace.
+Lỗi storage/Drive không log response body hay exception URL chứa credentials.
+API thêm no-store/nosniff. Cache file/text có số lượng/kích thước hữu hạn, hết hạn
+sau 5 phút được loại ở lần truy cập cache tiếp theo hoặc khi restart; không có
+background job xóa RAM đúng tại phút thứ 5. Cache trả deep copy để tránh sửa verdict
+dùng chung. Source CV trong DB/storage vẫn theo retention riêng, không bị tự xóa.
+
+CI thêm audit known vulnerabilities cho Python/frontend production dependencies
+và giới hạn GitHub token ở contents:read. Audit cần mạng và có thể fail nếu phát
+hiện advisory; chưa phải bằng chứng dependencies sạch hoặc không có secret trong
+git history. Không đưa `.env*`, service-account credentials, AI logs và data vào
+Docker build context. Các quyền tenant/RBAC, chống gian lận hồ sơ, fairness,
+image/OCR injection và WAF không được coi là đã hoàn tất bởi lượt nâng cấp này.
+
+Kiểm thử regression (không gọi provider thật):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_services/test_security_controls.py tests/test_documents.py tests/test_services/test_document_processing_pipeline.py tests/test_services/test_matching_persistence.py -q
+.\.venv\Scripts\python.exe -m pytest tests/ -q
+.\.venv\Scripts\python.exe -m ruff check src/ tests/
+```
+
+Test dùng state tạm, fake provider/malware scanner; có smoke tests parser PDF/DOCX
+và RAM/CPU isolation thật. Live/provider/DB tests vẫn opt-in: skip không phải pass
+của hệ thống online, ClamAV thật hay cloud production.
+
 ## Báo cáo lỗ hổng
 
 Rediscovery/recommendations và legacy scorer dùng cùng guard với matching chính.

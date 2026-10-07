@@ -21,22 +21,16 @@ def contains(text, phrase):
 
 def extract_text(content, mime, *, security_out=None):
     try:
-        from src.services.document_extractor import (
-            MAX_FILE_SIZE,
-            _extract_docx,
-            _extract_pdf,
-            _validate_docx_signature,
-            _validate_pdf_signature,
-        )
+        from src.config import get_settings
+        from src.services.document_extractor import extract_document
+        from src.services.document_isolation import isolated_extract, scan_malware
 
-        if len(content) > MAX_FILE_SIZE:
-            raise HTTPException(422, "Document exceeds 10 MiB")
-        if mime == "application/pdf":
-            _validate_pdf_signature(content)
-            extracted = _extract_pdf(content, "document.pdf")
+        filename = "document.pdf" if mime == "application/pdf" else "document.docx"
+        if get_settings().parser_isolation_enabled:
+            extracted = isolated_extract(content, filename, minimum_characters=20)
         else:
-            _validate_docx_signature(content)
-            extracted = _extract_docx(content, "document.docx")
+            scan_malware(content)
+            extracted = extract_document(content, filename, minimum_characters=20)
         text = extracted.text
         if security_out is not None:
             security_out.append(extracted.security)
@@ -48,6 +42,8 @@ def extract_text(content, mime, *, security_out=None):
     except HTTPException:
         raise
     except Exception as exc:
+        if getattr(exc, "code", "") == "NO_EXTRACTABLE_TEXT":
+            raise HTTPException(422, "No usable text; upload a text PDF or DOCX (OCR is unsupported)") from exc
         raise HTTPException(422, "Invalid or unreadable document") from exc
 
 

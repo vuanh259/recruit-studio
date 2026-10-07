@@ -15,6 +15,7 @@ MAX_FILE_SIZE = 10 * 1024 * 1024
 # DOCX là ZIP nên kích thước sau giải nén có thể lớn hơn nhiều file upload.
 MAX_DOCX_UNCOMPRESSED_SIZE = 20 * 1024 * 1024
 MAX_DOCX_ENTRIES = 500
+MAX_EXTRACTED_CHARACTERS = 100_000
 # Văn bản quá ngắn thường là file rỗng hoặc PDF scan chỉ chứa hình ảnh.
 MIN_EXTRACTED_CHARACTERS = 50
 
@@ -28,7 +29,7 @@ class DocumentExtractionError(ValueError):
         self.message = message
 
 
-def extract_document(content: bytes, filename: str) -> ExtractedDocument:
+def extract_document(content: bytes, filename: str, *, minimum_characters: int = MIN_EXTRACTED_CHARACTERS) -> ExtractedDocument:
     """Đọc text từ nội dung PDF/DOCX và trả về một model thống nhất.
 
     Hàm nhận bytes thay vì đường dẫn để dùng được với FastAPI UploadFile,
@@ -63,8 +64,11 @@ def extract_document(content: bytes, filename: str) -> ExtractedDocument:
             "Chi ho tro tep PDF va DOCX.",
         )
 
+    if result.character_count > MAX_EXTRACTED_CHARACTERS:
+        raise DocumentExtractionError("TEXT_TOO_LARGE", "Van ban vuot qua 100.000 ky tu.")
+
     # Không chạy OCR trong MVP. PDF không có đủ text sẽ yêu cầu tải lại file.
-    if result.character_count < MIN_EXTRACTED_CHARACTERS and result.security.status != "INJECTION":
+    if result.character_count < minimum_characters and result.security.status != "INJECTION":
         raise DocumentExtractionError(
             "NO_EXTRACTABLE_TEXT",
             "Khong doc duoc noi dung. Vui long tai PDF hoac DOCX co the chon van ban.",
@@ -141,8 +145,12 @@ def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
                 raise DocumentExtractionError("TOO_MANY_PAGES", "Tai lieu vuot qua 100 trang.")
             page_texts = []
             hidden_texts = []
+            characters = 0
             for page in document:
                 page_texts.append(page.get_text("text").strip())
+                characters += len(page_texts[-1])
+                if characters > MAX_EXTRACTED_CHARACTERS:
+                    raise DocumentExtractionError("TEXT_TOO_LARGE", "Van ban vuot qua 100.000 ky tu.")
                 hidden_texts.extend(_hidden_pdf_text(page))
             text = "\n\n".join(value for value in page_texts if value)
             # Metadata is inspected but never promoted to candidate qualifications.

@@ -21,7 +21,7 @@ from src.models.jd import (
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights, PersistedMatchResponse
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.document_processing_pipeline import retrieve_screening_context
-from src.services.evidence_validator import evidence_exists_in_source, inspect_cv_security
+from src.services.evidence_validator import evidence_exists_in_source, inspect_cv_security, require_safe_jd
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.matching_service import analyze_match
 
@@ -124,7 +124,8 @@ async def run_and_persist_application_match_ai(
                 """
                 SELECT a.resume_id, a.job_id,
                        parsed_cv.id, parsed_cv.data, parsed_cv.extracted_text,
-                       current_jd.id, parsed_jd.id, parsed_jd.data,
+                       current_jd.id, parsed_jd.id,
+                       parsed_jd.data || jsonb_build_object('_security_raw_jd', current_jd.content),
                        confirmed_jd.data,
                        j.weights
                 FROM job_applications a
@@ -134,7 +135,7 @@ async def run_and_persist_application_match_ai(
                     WHERE resume_id = a.resume_id ORDER BY revision DESC LIMIT 1
                 ) parsed_cv ON true
                 LEFT JOIN LATERAL (
-                    SELECT id FROM jds
+                    SELECT id, content FROM jds
                     WHERE job_id = a.job_id ORDER BY version DESC LIMIT 1
                 ) current_jd ON true
                 LEFT JOIN LATERAL (
@@ -170,6 +171,9 @@ async def run_and_persist_application_match_ai(
 
             cv = StructuredCV.model_validate(_adapt_legacy_cv(cv_data))
             cv.security = inspect_cv_security(cv, cv_text or "")
+            if cv.security.status != "INJECTION":
+                require_safe_jd(jd_data)
+                require_safe_jd(confirmed_jd_data)
             cv = _ground_experience_evidence(cv, cv_text or "")
             cv = recover_explicit_cv_skills(cv, cv_text or "")
             jd = _apply_confirmed_jd_criteria(
@@ -364,14 +368,15 @@ def run_and_persist_application_match(
                 """
                 SELECT a.resume_id, a.job_id,
                        parsed_cv.id, parsed_cv.data, parsed_cv.extracted_text,
-                       current_jd.id, parsed_jd.id, parsed_jd.data
+                       current_jd.id, parsed_jd.id,
+                       parsed_jd.data || jsonb_build_object('_security_raw_jd', current_jd.content)
                 FROM job_applications a
                 LEFT JOIN LATERAL (
                     SELECT id, data, extracted_text FROM structured_cv
                     WHERE resume_id = a.resume_id ORDER BY revision DESC LIMIT 1
                 ) parsed_cv ON true
                 LEFT JOIN LATERAL (
-                    SELECT id FROM jds
+                    SELECT id, content FROM jds
                     WHERE job_id = a.job_id ORDER BY version DESC LIMIT 1
                 ) current_jd ON true
                 LEFT JOIN LATERAL (

@@ -11,6 +11,21 @@ from src.services import document_cache
 
 
 @pytest.fixture(autouse=True)
+def isolate_security_state(tmp_path, monkeypatch, request):
+    # Unit tests must not consume real quotas or invoke a real scanner.
+    from src.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "security_state_path", str(tmp_path / "security.sqlite3"))
+    if "live" not in request.path.parts:
+        monkeypatch.setattr(settings, "parser_isolation_enabled", False)
+        monkeypatch.setattr(settings, "malware_scan_enabled", False)
+    document_cache.clear()
+    yield
+    document_cache.clear()
+
+
+@pytest.fixture(autouse=True)
 def isolate_manager_export(monkeypatch):
     # API tests must not open the configured production DB in a background task.
     from src.services import manager_decision_insights_service

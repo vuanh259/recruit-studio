@@ -5,6 +5,8 @@ from collections import OrderedDict
 from threading import Lock
 from typing import Any
 
+from fastapi import HTTPException
+
 from src.config import get_settings
 from src.services.embeddings import get_embeddings
 from src.services.matching_service import SemanticOverride
@@ -49,6 +51,8 @@ class EmbeddingSkillMatcher:
         values = [*requirements, *candidate_skills]
         try:
             vectors = await self._embed_values(values)
+        except HTTPException:
+            raise
         except Exception as exc:
             raise EmbeddingConfigurationError("Embedding matching request failed") from exc
         if len(vectors) != len(values):

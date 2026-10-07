@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from fastapi import HTTPException
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, ValidationError
 
@@ -14,7 +15,12 @@ from src.models.matching import (
     MatchAnalysisResponse,
     MatchWeights,
 )
-from src.services.evidence_validator import evidence_exists_in_source, inspect_cv_security, inspect_document_security
+from src.services.evidence_validator import (
+    evidence_exists_in_source,
+    inspect_cv_security,
+    inspect_document_security,
+    require_safe_jd,
+)
 from src.services.llm import get_llm
 
 
@@ -73,6 +79,7 @@ class LLMMatchAnalyzer:
             from src.services.matching_service import analyze_match
 
             return analyze_match(cv.model_copy(update={"security": security}), jd, weights)
+        require_safe_jd(jd)
         if retrieved_passages is not None:
             retrieved_passages = [passage for passage in retrieved_passages
                                   if inspect_document_security(getattr(passage, "content", str(passage))).status == "CLEAN"]
@@ -140,6 +147,8 @@ class LLMMatchAnalyzer:
         try:
             response = await self._structured_llm.ainvoke(messages)
             narrative = response if isinstance(response, MatchNarrative) else MatchNarrative.model_validate(response)
+        except HTTPException:
+            raise
         except (ValidationError, TypeError, ValueError) as exc:
             raise LLMAnalysisError("LLM returned an invalid matching analysis") from exc
         except Exception as exc:

@@ -142,7 +142,8 @@ def inspect_cv_security(cv: StructuredCV | dict, source_text: str = "") -> Docum
         data = {key: value for key, value in cv.items() if key != "security"}
         nested = cv.get("data") if isinstance(cv.get("data"), dict) else {}
         stored = cv.get("security") or nested.get("security", {})
-        if (nested.get("security") or {}).get("status") == "INJECTION":
+        nested_security = nested.get("security")
+        if isinstance(nested_security, dict) and nested_security.get("status") == "INJECTION":
             stored = nested["security"]
         try:
             prior = DocumentSecurity.model_validate(stored)
@@ -163,6 +164,26 @@ def inspect_cv_security(cv: StructuredCV | dict, source_text: str = "") -> Docum
                 yield from strings(item)
 
     return inspect_document_security("\n".join([source_text, *strings(data)]), prior=prior)
+
+
+class UnsafeDocumentError(ValueError):
+    """Stable, non-reflecting error for an unsafe JD or confirmed criteria."""
+
+
+def require_safe_jd(value) -> None:
+    if hasattr(value, "model_dump"):
+        value = value.model_dump(mode="json")
+    def strings(item):
+        if isinstance(item, str):
+            yield item
+        elif isinstance(item, dict):
+            for child in item.values():
+                yield from strings(child)
+        elif isinstance(item, list):
+            for child in item:
+                yield from strings(child)
+    if inspect_document_security("\n".join(strings(value))).status == "INJECTION":
+        raise UnsafeDocumentError("INJECTION: JD/tiêu chí có dấu hiệu không an toàn; không gửi tới provider.")
 
 
 @dataclass(frozen=True)

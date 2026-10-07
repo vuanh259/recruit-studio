@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import psycopg2
+from fastapi import HTTPException
 from langchain_core.messages import HumanMessage, SystemMessage
 from psycopg2.extras import Json
 
@@ -28,7 +29,7 @@ from src.services.db_utils import rollback_quietly, set_transaction_workspace, t
 from src.services.document_cache import cached_extract
 from src.services.document_classifier import classify_document
 from src.services.document_extractor import DocumentExtractionError
-from src.services.evidence_validator import inspect_cv_security, inspect_document_security
+from src.services.evidence_validator import inspect_cv_security, inspect_document_security, require_safe_jd
 from src.services.jd_parser import JDParser, JDParsingError
 from src.services.llm import get_llm
 
@@ -352,7 +353,7 @@ async def embed_confirmed_jd_document(conn, jd_id: UUID | str, *, embedding_clie
     with conn.cursor() as cur:
         set_transaction_workspace(cur)
         cur.execute(
-            "SELECT s.id, d.content, s.parser_version FROM structured_jd s "
+            "SELECT s.id, d.content, s.parser_version, s.data FROM structured_jd s "
             "JOIN jds d ON d.id=s.jd_id WHERE s.jd_id=%s "
             "ORDER BY s.revision DESC LIMIT 1",
             (str(jd_id),),
@@ -360,7 +361,9 @@ async def embed_confirmed_jd_document(conn, jd_id: UUID | str, *, embedding_clie
         row = cur.fetchone()
         if row is None or row[2] != "hr-confirmed-v1":
             return False
-        structured_id, content, _ = row
+        structured_id, content, _, data = row
+        require_safe_jd(content)
+        require_safe_jd(data)
         cur.execute(
             "SELECT id, content FROM document_chunks WHERE structured_jd_id=%s ORDER BY chunk_index",
             (structured_id,),
@@ -369,6 +372,7 @@ async def embed_confirmed_jd_document(conn, jd_id: UUID | str, *, embedding_clie
 
     chunks = chunk_text(content) if not existing else []
     source_chunks = chunks or [TextChunk(i, item[1], 0, 0) for i, item in enumerate(existing)]
+    require_safe_jd([item.content for item in source_chunks])
     vectors = await _generate_embeddings(source_chunks, embedding_client)
     with transaction(conn) as cur:
         cur.execute("SELECT id FROM structured_jd WHERE id=%s FOR UPDATE", (structured_id,))
@@ -638,6 +642,8 @@ async def answer_document_question(
         answer = response.content if hasattr(response, "content") else str(response)
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("empty RAG answer")
+    except HTTPException:
+        raise
     except Exception as exc:
         raise DocumentProcessingError(
             "RAG_GENERATION_FAILED",
@@ -882,6 +888,9 @@ def _record_failure(
     rollback_quietly(conn)
     code = getattr(exc, "code", type(exc).__name__.upper())
     status = "NEEDS_TEXT" if code in {"NO_EXTRACTABLE_TEXT", "EMPTY_TEXT"} else "FAILED"
+    if isinstance(exc, HTTPException) and exc.status_code in {429, 503}:
+        # Capacity/quota exhaustion is retryable; the CV/JD itself is not invalid.
+        status, code = "PENDING", "RESOURCE_LIMIT"
     try:
         with transaction(conn) as cur:
             cur.execute(
@@ -893,6 +902,8 @@ def _record_failure(
 
 
 def _as_processing_error(exc: Exception) -> DocumentProcessingError:
+    if isinstance(exc, HTTPException):
+        return DocumentProcessingError("RESOURCE_LIMIT", str(exc.detail), status_code=exc.status_code)
     if isinstance(exc, DocumentProcessingError):
         return exc
     if isinstance(exc, DocumentExtractionError):
