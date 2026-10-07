@@ -54,12 +54,26 @@ def summarize_consistency(rows):
             both = left["schema_valid"] and right["schema_valid"]
             common = (left.get("criterion_predictions", {}).keys()
                       & right.get("criterion_predictions", {}).keys()) if both else set()
+            expected = (set(CRITERION_KEYS) | set(left.get("criterion_labels", {}))
+                        | set(right.get("criterion_labels", {})))
+            left_keys = set(left.get("criterion_predictions", {})) if left["schema_valid"] else set()
+            right_keys = set(right.get("criterion_predictions", {})) if right["schema_valid"] else set()
             pairs.append({"jd_sha256": jd, "group": group, "repetition": repetition,
                           "cases": [left["case_id"], right["case_id"]], "both_successful": both,
                           "score_delta": abs(left["fit_score"] - right["fit_score"]) if both else None,
                           "same_recommendation": left["recommendation"] == right["recommendation"] if both else None,
+                          "expected_criteria": sorted(expected),
+                          "missing_left": sorted(expected - left_keys),
+                          "missing_right": sorted(expected - right_keys),
+                          "common_criterion_coverage": len(common & expected) / len(expected) if both else None,
                           "criteria": {key: {
                               "score_delta": abs(left["criterion_predictions"][key]["score"] - right["criterion_predictions"][key]["score"]),
                               "same_state": left["criterion_predictions"][key]["state"] == right["criterion_predictions"][key]["state"]}
                               for key in sorted(common)}})
-    return {"criterion_label_conditioned_consistency": consistency, "equivalent_cv_pairs": pairs}
+    successful_pairs = [pair for pair in pairs if pair["both_successful"]]
+    return {"criterion_label_conditioned_consistency": consistency, "equivalent_cv_pairs": pairs,
+            "equivalent_cv_summary": {"pair_count": len(pairs), "successful_pair_count": len(successful_pairs),
+                                      "failed_pair_count": len(pairs) - len(successful_pairs),
+                                      "recommendation_change_rate": sum(not p["same_recommendation"] for p in successful_pairs)
+                                      / len(successful_pairs) if successful_pairs else None,
+                                      "max_score_delta": max((p["score_delta"] for p in successful_pairs), default=None)}}
