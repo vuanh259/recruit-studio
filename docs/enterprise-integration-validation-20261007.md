@@ -33,8 +33,32 @@
 
 ## Giới hạn và việc cần xử lý tiếp
 
-- Nhãn provisional, chưa có HR duyệt. Chưa chạy lại benchmark AI live cùng provider/model,
-  chưa đo token/chi phí và chưa có kiểm thử giao diện bằng trình duyệt.
+- Nhãn provisional, chưa có HR duyệt; chưa đo đủ token/chi phí và chưa có kiểm thử
+  giao diện bằng trình duyệt.
+- Đã thử baseline live trên hai CV giả lập tương đương, 3 lượt/case, bật embedding
+  và explanation, cố định model cấu hình `gemini-2.5-flash` (bỏ cơ chế thay model
+  ngầm của baseline chỉ trong thí nghiệm để giữ model không đổi).
+  Rule-based thành công 6/6, LLM-only 2/6, Recruit Studio 1/6. Các lỗi gồm
+  GoogleRateLimitError và JDParsingError; request chẩn đoán nhỏ xác nhận quota
+  ngày đã hết. Không chạy run sau với quota hết, không so chất lượng live từ kết quả này.
+  Báo cáo local: `benchmark/runs/enterprise-live-before/run_20261007T050019_645032Z`.
+  Tracing LangSmith cũng trả 403; đây là lỗi logging riêng. Cần quota phục hồi,
+  cấu hình tracing hợp lệ và chạy lại cả hai bản cùng cấu hình để so sánh live.
+- Provider correction: the key belongs to modelapi.vn, not the official OpenAI API.
+  The earlier official endpoint 401 does not invalidate the gateway key. Gateway
+  gpt-4o-mini returns model_not_found. The user selected gpt-6-luna temporarily;
+  small requests and structured output succeeded using Responses API/reasoning low.
+  Temperature is omitted for reasoning; project timeout/retries/scoring are preserved.
+  The local .env and keys are never committed.
+- Gateway text-embedding-3-small returned HTTP 503 during the probe. The paired live
+  smoke disables embeddings on BOTH versions; it does not validate full semantic matching.
+  Both versions use the same transport adapter, model and synthetic data, 3 repetitions;
+  historical baseline parsing/matching remain intact.
+- Additional validation: 349 services/benchmark tests passed, 11 skipped. Seven
+  gateway/compare tests passed after metadata changes. Ruff src/tests/benchmark passed.
+  New metadata records gateway, Responses/reasoning, effective temperature, timeout/retries;
+  comparison rejects mismatched transport settings.
+
 - Bộ test toàn repo còn các lỗi baseline ngoài phạm vi matching: test auth dùng endpoint
   signup/dev/legacy đã thay đổi, kỳ vọng pending/active không đồng nhất với account flow,
   fixture role/session cũ, analytics funnel, xóa khỏi candidate library, direct collaboration,
@@ -55,3 +79,48 @@
    run key mới. Không tự động reject ứng viên dựa vào `needs_verification`.
 5. Mở rộng sau khi HR duyệt kết quả pilot. Nếu rollback code, giữ các run v8 để audit;
    scoring version hiện tại quyết định kết quả nào stale, không xóa lịch sử.
+
+## Provider configuration follow-up
+
+The existing Gemini credential successfully produced a 3072-dimensional vector
+with models/gemini-embedding-001. Local configuration now uses gpt-6-luna through
+modelapi.vn for LLM calls and Google for embeddings. Provider selection is independent,
+with an empty EMBEDDING_PROVIDER preserving previous behavior. The semantic vector
+cache uses the effective embedding provider/model. Existing database vectors and
+screening history were not rewritten. A provider change requires fresh embeddings;
+never compare vectors across models/dimensions.
+
+Latest scoped validation after provider separation: 351 passed, 11 skipped;
+Ruff src/tests/benchmark passed. These results do not supersede the documented
+14 baseline full-suite failures or constitute production deployment approval.
+
+## Completed live gateway evidence
+
+- Paired smoke: two synthetic equivalent CVs, 3 repetitions, embeddings OFF and
+  LLM enhancement OFF in both runs. All three methods validated schema 6/6 before
+  and after; no new failures or missing outputs. Recruit Studio recommendations
+  remained unchanged in all six paired attempts. Four scores were unchanged;
+  two decreased by 6.15 and 2.70. These results do not prove improved live accuracy.
+- Pipeline mean latency: baseline 54.70 seconds, v8 55.58 seconds. Concurrent
+  execution and a tiny dataset prevent a meaningful performance ranking.
+  V8 original-case score range was 15 points (62.5 to 77.5), so stability is unresolved.
+- Full-provider smoke: one synthetic case, one repetition with embeddings and
+  LLM enhancement ON. All methods validated schema. The pipeline completed in
+  88.52 seconds and produced explanation plus all three question levels; stability
+  is N/A with one repetition. This validates API wiring, not recruiting quality.
+- Important existing quality gap: full smoke scored relevant experience 0 despite
+  four explicit years as Backend developer, while JD parser produced backend
+  development as the domain. The lexical experience matcher does not reconcile
+  those expressions. Overall score 66.62/REVIEW disagreed with the provisional
+  relevance label. Education parsing and role/domain normalization need a separate
+  guarded fix and regression review before production rollout.
+- Pipeline token totals and gateway prices remain unknown; cost is N/A, not zero.
+  No model-cost optimum or production-readiness claim is made.
+- Local reports (ignored by git):
+  enterprise-gateway-before-no-embeddings/run_20261007T053139_541969Z,
+  enterprise-gateway-after-no-embeddings/run_20261007T053048_135663Z,
+  enterprise-gateway-full-provider-smoke/run_20261007T053054_396223Z,
+  enterprise-gateway-comparison.json and .md under benchmark/runs.
+  Paired run transport metadata was backfilled from verified launch settings and
+  marked explicitly. Matching source commits remain historical; gateway transport
+  adaptation was identical in both versions.

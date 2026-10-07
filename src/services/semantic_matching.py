@@ -25,7 +25,7 @@ class EmbeddingSkillMatcher:
 
     def __init__(self, embeddings: Any | None = None) -> None:
         settings = get_settings()
-        self._cache_model = f"{settings.ai_provider}:{settings.active_embedding_model}" if embeddings is None else None
+        self._cache_model = f"{settings.active_embedding_provider}:{settings.active_embedding_model}" if embeddings is None else None
         if embeddings is not None:
             self._embeddings = embeddings
             return
