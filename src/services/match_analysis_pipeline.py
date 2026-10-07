@@ -9,7 +9,7 @@ from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.llm_match_analyzer import LLMMatchAnalyzer
 from src.services.matching_service import analyze_match
 from src.services.semantic_matching import EmbeddingSkillMatcher
-from src.services.skill_matching_policy import canonical_term, skill_identity
+from src.services.skill_matching_policy import canonical_term, reviewed_tool_support, skill_identity
 
 
 async def run_match_analysis(
@@ -38,7 +38,9 @@ async def run_match_analysis(
             skill_identity(item.candidate_skill) for item in result.skill_assessments
             if item.candidate_skill and item.method in (MatchMethod.EXACT, MatchMethod.ALIAS)
         }
-        candidate_skills = [name for name in _candidate_skill_names(request) if skill_identity(name) not in reserved]
+        candidate_skills = [name for name in _candidate_skill_names(request)
+                            if skill_identity(name) not in reserved
+                            or any(reviewed_tool_support(requirement, name) for requirement in requirements)]
         if requirements and candidate_skills:
             matcher = embedding_matcher or EmbeddingSkillMatcher()
             stage_started = perf_counter()

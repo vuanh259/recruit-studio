@@ -24,11 +24,12 @@ from src.services.skill_matching_policy import (
     canonical_term,
     compatible_skills,
     normalize_term,
+    reviewed_tool_support,
     select_skill_pairs,
     skill_identity,
 )
 
-SCORING_VERSION = "hybrid-fit-v7-explicit-cv-skills"
+SCORING_VERSION = "hybrid-fit-v8-reviewed-capability-support"
 
 
 class MatchingInputError(ValueError):
@@ -421,24 +422,37 @@ def _assess_skills(
             reserved.add(candidate.canonical)
 
     unresolved = [i for i in range(len(entries)) if i not in assessments]
-    available = [candidate for candidate in candidates.items if candidate.canonical not in reserved]
+    available = list(candidates.items)
     matrix = []
     for i in unresolved:
         requirement, _, term = entries[i]
         override = overrides.get(term.normalized) or overrides.get(normalize_term(requirement.name))
         scores = []
         for candidate in available:
+            if candidate.canonical in reserved and not reviewed_tool_support(term.normalized, candidate.name):
+                scores.append(0.0)
+                continue
             score = _lexical_similarity(term, candidate.term)
+            if reviewed_tool_support(term.normalized, candidate.name):
+                score = max(score, 0.86)
             if (override and canonical_term(override.candidate_skill) == candidate.canonical
                     and compatible_skills(term.normalized, candidate.name)
                     and math.isfinite(override.similarity) and 0 <= override.similarity <= 1):
                 score = max(score, override.similarity)
             scores.append(score)
         matrix.append(scores)
-    selected = select_skill_pairs(
-        [entries[i][2].normalized for i in unresolved],
-        [candidate.name for candidate in available], matrix, semantic_threshold,
-    )
+    selected = {}
+    used_required = set()
+    for is_required in (True, False):
+        positions = [row for row, i in enumerate(unresolved) if entries[i][1] == is_required]
+        group_matrix = [[score if is_required or j not in used_required else 0.0
+                         for j, score in enumerate(matrix[row])] for row in positions]
+        group_pairs = select_skill_pairs([entries[unresolved[row]][2].normalized for row in positions],
+                                        [candidate.name for candidate in available], group_matrix, semantic_threshold)
+        for group_row, pair in group_pairs.items():
+            selected[positions[group_row]] = pair
+            if is_required:
+                used_required.add(pair.candidate_index)
     for row, i in enumerate(unresolved):
         requirement, required, _ = entries[i]
         pair = selected.get(row)
@@ -451,6 +465,7 @@ def _assess_skills(
             assessment = SkillAssessment(
                 requirement=requirement.name, required=required,
                 similarity=round(max(0.0, max(matrix[row], default=0.0)), 3),
+                evidence=requirement.evidence[:2],
                 match_reason="Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.",
             )
         assessments[i] = assessment
@@ -668,7 +683,7 @@ def _overall_explanation(
     leading = max(criteria, key=lambda item: item.score)
     weakest = min(criteria, key=lambda item: item.score)
     missing = [item.requirement for item in required if not item.matched]
-    missing_text = f" Thiếu kỹ năng bắt buộc: {', '.join(missing)}." if missing else " Đã phủ toàn bộ kỹ năng bắt buộc."
+    missing_text = f" Chưa đủ bằng chứng cho kỹ năng bắt buộc: {', '.join(missing)}; cần HR xác minh." if missing else " Đã phủ toàn bộ kỹ năng bắt buộc."
     return (
         f"Fit Score {fit_score:.2f}/100. Điểm mạnh nhất là {leading.label} ({leading.score:.1f}); "
         f"phần cần xác minh nhất là {weakest.label} ({weakest.score:.1f}).{missing_text}"

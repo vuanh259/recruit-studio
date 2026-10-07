@@ -3,13 +3,11 @@
 import hashlib
 import io
 from unittest.mock import MagicMock
-from uuid import uuid4
 
 from fastapi import UploadFile
 from starlette.datastructures import Headers
 
 from src.api.routes import resumes
-
 
 CONTENT = b"%PDF-1.7\nCV test content"
 

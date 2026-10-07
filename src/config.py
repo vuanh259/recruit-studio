@@ -34,14 +34,6 @@ class Settings(BaseSettings):
     rag_agent_enabled: bool = False
     @property
     def active_model_name(self) -> str:
-        if self.ai_provider == "google":
-            if (
-                not self.model_name
-                or self.model_name in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gpt-4o-mini")
-                or self.model_name.startswith("gemini-2.")
-                or self.model_name.startswith("gemini-1.")
-            ):
-                return "gemini-3.5-flash-lite"
         return self.model_name
 
     @property

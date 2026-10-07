@@ -59,10 +59,38 @@ Không suy ra MLOps từ Terraform/Kubernetes hay một công cụ MLOps đơn l
 không tìm từ trong JD để thêm vào CV. Danh sách phủ định không được phục hồi.
 Parser mới cũng được hướng dẫn giữ năng lực nhóm và từng công cụ riêng.
 
-Scoring version mới: `hybrid-fit-v7-explicit-cv-skills`. Kết quả đã lưu ở
+Scoring version mới: `hybrid-fit-v8-reviewed-capability-support`. Kết quả đã lưu ở
 version cũ được đánh dấu stale bởi hệ thống hiện có; batch fingerprint cũng thay
 đổi. Khởi động lại backend và chạy lại sàng lọc hồ sơ cũ để xem điểm mới.
 Không cần migration database riêng cho thay đổi này.
+
+### Điều chỉnh theo luồng HR (v8)
+
+Các quy tắc one-to-one/mutual-best ở trên áp dụng cho cặp semantic không có
+quan hệ công cụ/năng lực được khai báo. Với quan hệ `CAPABILITY_TOOLS`, một
+công cụ có thể hỗ trợ cả tên công nghệ và năng lực tổng quát; nhiều công cụ
+hợp lệ không tạo ra sự mơ hồ. Quan hệ này nhận điểm hỗ trợ cố định 0.86 khi
+không có vector, không phải xác suất hoặc chứng nhận trình độ; vẫn phải đạt
+ngưỡng hiệu lực. Các nhóm/ngưỡng khác không được nới lỏng. Tie được chọn theo
+identity ổn định. Required được xét trước preferred, công cụ đã cấp cho required
+không cộng tiếp cho preferred. Điểm trung bình tiêu chí vẫn giới hạn 0–100;
+HR cần loại các yêu cầu trùng nghĩa khi xác nhận JD.
+
+Suffix đã duyệt như Python programming/development được chuẩn hóa khi phần
+còn lại là công nghệ đã biết; không bỏ qualifier trình độ như Advanced Python.
+Assessment chưa khớp giữ evidence JD và có `assessment_status=needs_verification`;
+đã khớp có `supported`. Không tự biến thiếu bằng chứng thành quyết định reject.
+Giao diện hiển thị “Cần xác minh”, HR vẫn quyết định shortlist/reject.
+
+`MODEL_NAME` được tôn trọng nguyên giá trị, không tự thay model Google cũ bằng
+model khác. Khi dùng Google phải đặt MODEL_NAME tương thích provider và quota.
+Benchmark ghi model hiệu lực; không so latency/chất lượng khi model khác nhau.
+
+Triển khai: ghi nhận scoring version cũ, cập nhật backend/frontend, chạy lại
+screening trên nhóm thử nghiệm bằng run key mới, kiểm tra evidence và đề xuất
+trước khi mở rộng. Giữ các run/feedback/quyết định HR lịch sử; không tự sửa hoặc
+xóa quyết định đã đưa ra. Rollback code về version trước nếu phát hiện hồi quy;
+các run v8 vẫn giữ để audit và được đánh dấu stale theo version đang chạy.
 
 ## Kiểm tra
 

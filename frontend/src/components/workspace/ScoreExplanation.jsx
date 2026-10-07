@@ -51,6 +51,7 @@ function CriterionRow({ item, onSelectEvidence }) {
     {open && <div className="xp-details">
       {item.skills?.length > 0 && <div className="xp-chips">{item.skills.map((skill, index) => <span key={`${skill.requirement}-${index}`} className={`skill-chip ${skill.matched ? 'is-matched' : 'is-missing'}`} title={skill.match_reason || (skill.matched ? `Khớp với: ${skill.candidate_skill || skill.requirement}` : 'Chưa xác minh được kỹ năng trong dữ liệu CV')}>
         {skill.matched ? <Check size={11} /> : <X size={11} />}<strong>{skill.requirement}</strong>
+        {!skill.matched && <small>Cần xác minh</small>}
         {skill.matched && skill.candidate_skill && skill.candidate_skill.toLowerCase() !== skill.requirement.toLowerCase() && <small>({skill.candidate_skill})</small>}
       </span>)}</div>}
       {item.evidence.map((evidence, index) => <button type="button" className="xp-quote" key={`${evidence.quote}-${index}`} onClick={() => onSelectEvidence(criterion, index)}>

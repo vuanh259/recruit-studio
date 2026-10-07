@@ -57,19 +57,19 @@ def test_directional_capability_support_is_reviewed():
 
 
 def test_forward_runner_up_margin_rejects_ambiguous_match():
-    assert select_skill_pairs(["Data orchestration"], ["Airflow", "Prefect"], [[0.95, 0.93]], 0.76) == {}
+    assert select_skill_pairs(["unreviewed alpha"], ["unreviewed beta", "unreviewed gamma"], [[0.99, 0.97]], 0.76) == {}
 
 
 def test_reverse_runner_up_margin_rejects_shared_ambiguous_candidate():
     assert select_skill_pairs(
-        ["Data orchestration", "Workflow orchestration"], ["Airflow"], [[0.95], [0.93]], 0.76,
+        ["unreviewed alpha", "unreviewed beta"], ["unreviewed gamma"], [[0.99], [0.97]], 0.76,
     ) == {}
 
 
 def test_mutual_best_pair_is_required():
     matches = select_skill_pairs(
-        ["Data orchestration", "Workflow orchestration"], ["Airflow", "Prefect"],
-        [[0.95, 0.80], [0.99, 0.70]], 0.76,
+        ["unreviewed alpha", "unreviewed beta"], ["unreviewed gamma", "unreviewed delta"],
+        [[0.90, 0.80], [0.99, 0.70]], 0.76,
     )
     assert 0 not in matches
     assert matches[1].candidate_index == 0
@@ -89,8 +89,8 @@ def test_threshold_floor_differs_by_group_and_cannot_be_lowered_by_request():
 
 
 def test_ties_are_rejected_independently_of_input_order():
-    for candidates in (["Airflow", "Prefect"], ["Prefect", "Airflow"]):
-        assert not select_skill_pairs(["Data orchestration"], candidates, [[0.99, 0.99]], 0.76)
+    for candidates in (["unreviewed beta", "unreviewed gamma"], ["unreviewed gamma", "unreviewed beta"]):
+        assert not select_skill_pairs(["unreviewed alpha"], candidates, [[0.99, 0.99]], 0.76)
 
 
 @pytest.mark.asyncio
@@ -106,7 +106,7 @@ async def test_valid_semantic_match_retains_candidate_evidence_and_reason():
     assert assessment.matched
     assert assessment.method == MatchMethod.SEMANTIC
     assert assessment.evidence == [evidence]
-    assert "Khớp hai chiều" in assessment.match_reason
+    assert "quan hệ đã khai báo" in assessment.match_reason
 
 
 @pytest.mark.asyncio
@@ -114,8 +114,8 @@ async def test_pipeline_reserves_exact_matches_before_embedding_assignment():
     class Matcher:
         async def best_matches(self, requirements, candidates, threshold):
             assert requirements == ["Data orchestration"]
-            assert candidates == ["Prefect"]
-            # An injected provider cannot borrow a skill already used by an exact match.
+            assert candidates == ["Airflow", "Prefect"]
+            # Approved tool/capability support can retain the exact tool's evidence.
             return {"data orchestration": SemanticOverride("Airflow", 0.99)}
 
     result = await run_match_analysis(MatchAnalysisRequest(
@@ -124,7 +124,7 @@ async def test_pipeline_reserves_exact_matches_before_embedding_assignment():
         use_embeddings=True,
     ), embedding_matcher=Matcher())
     assert result.skill_assessments[0].matched
-    assert not result.skill_assessments[1].matched
+    assert result.skill_assessments[1].matched
 
 
 def test_duplicate_aliases_do_not_inflate_coverage_or_allow_skill_reuse():

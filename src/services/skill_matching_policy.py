@@ -22,7 +22,11 @@ def normalize_term(value: str) -> str:
 
 
 def canonical_term(value: str) -> str:
-    return normalize_term(normalize_skill_name(value))
+    term = normalize_term(normalize_skill_name(value))
+    # Reviewed descriptive suffixes, not arbitrary competence/level qualifiers.
+    short = re.sub(r" (?:programming|programming language|development|framework|database)$", "", term)
+    known = {normalize_term(normalize_skill_name(name)) for names in TECHNOLOGIES.values() for name in names}
+    return normalize_term(normalize_skill_name(short)) if short in known else term
 
 
 # Extend these registries with reviewed skills, not with embedding suggestions.
@@ -165,6 +169,13 @@ def compatible_skills(left: str, right: str) -> bool:
     return True
 
 
+def reviewed_tool_support(requirement: str, candidate: str) -> bool:
+    a, b = skill_profile(requirement), skill_profile(candidate)
+    return (not a.technologies and bool(b.technologies) and compatible_skills(requirement, candidate)
+            and any(_contains_term(a.canonical, phrase) and b.technologies <= tools
+                    for phrase, tools in CAPABILITY_TOOLS.items()))
+
+
 def skill_identity(value: str) -> str:
     """A named technology is one skill even when its description changes."""
     profile = skill_profile(value)
@@ -201,7 +212,7 @@ below the acceptance threshold. Ties are ambiguity, not a licence to pick first.
     ]
     columns: list[list[int]] = [[] for _ in candidates]
     for i, indices in enumerate(eligible):
-        indices.sort(key=lambda j: -scores[i][j])
+        indices.sort(key=lambda j: (-scores[i][j], skill_identity(candidates[j]), normalize_term(candidates[j])))
         for j in indices:
             columns[j].append(i)
     for j, indices in enumerate(columns):
@@ -218,6 +229,12 @@ below the acceptance threshold. Ties are ambiguity, not a licence to pick first.
         minimum = max(threshold, policy.threshold)
         score = scores[i][j]
         if score < minimum:
+            continue
+        # Several explicitly supported tools are corroborating evidence, not ambiguity.
+        # A named tool may substantiate both its identity and an approved capability.
+        if reviewed_tool_support(requirement, candidates[j]):
+            selected[i] = SelectedSkillPair(j, score,
+                f"Công cụ hỗ trợ năng lực theo quan hệ đã khai báo; similarity {score:.3f} ≥ {minimum:.2f}.")
             continue
         row_margin = score - scores[i][ranked[1]] if len(ranked) > 1 else float("inf")
         column = columns[j]
