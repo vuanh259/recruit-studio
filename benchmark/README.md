@@ -72,6 +72,77 @@ khỏi phép đo độ chính xác phân loại phù hợp, không loại khỏi
 Nhãn không được gửi đến LLM. Các biến thể của cùng ứng viên phải ở cùng tập dữ liệu
 để tránh rò rỉ giữa tập phát triển và tập kiểm thử.
 
+### Bộ MVP 8 JD x 5 CV
+
+`benchmark/datasets/mvp40_8jd_40cv.json` là bộ chính theo hướng dẫn chuẩn bị:
+8 JD (4 tiếng Việt, 4 tiếng Anh), mỗi JD đi kèm 5 CV; tổng 40 case, cân bằng
+20 phù hợp và 20 không phù hợp. Bốn JD tiếng Việt lấy từ Tinix (row ID 1, 19,
+7096, 34); bốn JD tiếng Anh và các CV ghép tiếng Anh lấy từ Candidate-Job
+Matching Synthetic (job ID `J_000003`, `J_000025`, `J_000029`, `J_000033`).
+
+CV là dữ liệu synthetic, không chứa tên hoặc thông tin liên hệ: 15 CV đầu vào
+dựa trên các trường đã cấu trúc của [Resume Parsing (Vision, Synthetic)](https://huggingface.co/datasets/sukhrobnurali/resume-parsing-vision)
+(CC-BY-4.0), 25 CV dựa trên [Candidate-Job Matching Synthetic](https://huggingface.co/datasets/michaelozon/candidate-matching-synthetic)
+(MIT, revision `178ab864dcad9910c5670d43e4bdbbb901a11f18`). Ba cặp equivalent
+giữ nguyên dữ kiện CV và chỉ đổi thứ tự trình bày; do đó 40 văn bản tương ứng
+với 37 hồ sơ synthetic nguồn. CV trong các case tiếng Việt vẫn có phần mô tả
+kinh nghiệm bằng tiếng Anh, nên đây là benchmark đa ngôn ngữ/mixed-language,
+không phải phép đo CV tiếng Việt thuần. JD Tinix sử dụng theo CC-BY-NC-4.0,
+chỉ cho mục đích phi thương mại. Yêu cầu độ tuổi và thông tin liên hệ nếu có
+được loại bỏ khỏi JD.
+
+`expected_skill_matches` ghi nhận 4–6 kỹ năng theo case. Với bốn JD tiếng Anh,
+CV phù hợp phải có trong danh sách matching nguồn và đạt tối thiểu 60% kỹ năng
+bắt buộc đã chọn; với JD tiếng Việt, nhãn provisional dựa trên tỷ lệ kỹ năng
+CV/JD tối thiểu 60%. CV không phù hợp có tỷ lệ dưới 60%; mỗi JD có một hard
+negative được chọn theo kỹ năng gần ngưỡng và vai trò liên quan hoặc ngành/cấp
+bậc tương đồng khi nguồn có các trường đó. Ba nhóm `equivalent_group` dùng để
+đo tính nhất quán khi thay đổi cách trình bày cùng một CV. Các nhãn là
+**provisional**, chưa được HR gán nhãn độc lập hoặc xác nhận chuyên gia; tiêu
+chí chưa đủ bằng chứng được ghi `unknown`, không tự đoán.
+
+Kiểm tra schema và số case mà không gọi AI:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_benchmark benchmark/datasets/mvp40_8jd_40cv.json
+.\.venv\Scripts\python.exe -m pytest benchmark/tests -q
+```
+
+Để đánh giá theo ba phương pháp của benchmark, trước hết chạy smoke trên 2–3
+case trong một bản sao nhỏ của JSON (đọc hướng dẫn phần D trong file hướng dẫn
+chuẩn bị), sau đó mới chạy ba lần lặp trên toàn bộ 40 case. Lệnh live gửi dữ liệu
+tới provider và có thể phát sinh phí; với cấu hình mặc định ước lượng khoảng
+480 lượt gọi mô hình và ít nhất 48 phút điều tiết request. Chỉ bắt đầu khi smoke
+đạt và thời gian/quota cho phép:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_benchmark benchmark/datasets/mvp40_8jd_40cv.json --live --repetitions 3
+```
+
+Bộ 10 JD x 2 CV bên dưới được giữ lại làm smoke/regression rút gọn:
+
+`benchmark/datasets/candidate_matching_synthetic_10x2.json` gồm 10 JD và 20 CV
+synthetic bằng tiếng Anh từ revision MIT nói trên. Mỗi JD ghép với một CV trong
+danh sách phù hợp của nguồn và một CV không phù hợp theo matching nguồn/tỷ lệ kỹ
+năng. Nhãn vẫn provisional; không dùng kết quả trên bộ nhỏ này để tuyên bố độ
+chính xác sản phẩm. Lệnh kiểm tra dữ liệu, không gọi AI:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_benchmark benchmark/datasets/candidate_matching_synthetic_10x2.json
+```
+
+### Đánh giá các nguồn dataset được đề xuất
+
+| Nguồn | Đánh giá sử dụng |
+| --- | --- |
+| [resume-parsing-vision](https://huggingface.co/datasets/sukhrobnurali/resume-parsing-vision) | Dùng được cho kiểm thử parse CV: 1.000 CV hoàn toàn synthetic, CC-BY-4.0; tiếng Anh, không có JD hay nhãn ghép CV-JD. |
+| [resume-data-pdf trên Kaggle](https://www.kaggle.com/datasets/hadikp/resume-data-pdf/data) | Chưa đưa vào: trang công khai chưa xác nhận được giấy phép tái sử dụng/phân phối và nguồn CV có thể chứa PII. Cần kiểm tra điều khoản và ẩn danh trước khi dùng. |
+| [Vietnamese Job Descriptions](https://huggingface.co/datasets/tinixai/vietnamese-job-descriptions) | Có thể dùng riêng cho JD tiếng Việt; giấy phép CC-BY-NC-4.0 (chỉ phi thương mại), không kèm CV. |
+| [resume-skill-extractor-dataset](https://huggingface.co/datasets/keerthanshetty/resume-skill-extractor-dataset) | Dùng được cho trích xuất JD/kỹ năng tiếng Anh (3.050 JD, MIT); tên có chữ resume nhưng nội dung là JD, không phải CV. |
+| [candidate-matching-synthetic](https://huggingface.co/datasets/michaelozon/candidate-matching-synthetic) | Được chọn cho file 10x2: CV, JD và danh sách resume phù hợp đều synthetic, tiếng Anh, MIT; cùng URL người dùng gửi hai lần chỉ tính một nguồn. |
+| [VietJobs](https://github.com/VinNLP/VietJobs) | Có 48.092 tin tuyển dụng tiếng Việt. README repo ghi MIT nhưng Hugging Face dataset không khai báo license riêng; chưa đưa dữ liệu vào cho tới khi giấy phép của chính dataset được xác nhận. Không có CV. |
+| [datasetmaster/resumes](https://huggingface.co/datasets/datasetmaster/resumes) | Có JSON đã chuẩn hóa, tiếng Anh, MIT theo dataset card, nhưng trộn CV thật và synthetic; chưa dùng vì chưa xác minh độc lập nguồn gốc, quyền sử dụng CV thật và mức ẩn danh. |
+
 ## File kết quả
 
 Mỗi lần chạy tạo thư mục riêng `benchmark/runs/run_*`:

@@ -1,0 +1,243 @@
+{
+  "name": "synthetic-candidate-matching-en-10jd-20cv",
+  "label_status": "provisional",
+  "threshold": 70,
+  "cases": [
+    {
+      "id": "J_000000-R_009156-match",
+      "jd_text": "Job title: Project Manager\nSeniority: Senior\nIndustry: Retail\nDescription: We are hiring a Project Manager to support teams in Retail.\nMust-have skills: Timeline Management, Process Improvement, Stakeholder Communication\nNice-to-have skills: Asana\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Program Coordinator\nSeniority: Mid\nYears of experience: 6\nIndustry: Healthcare\nEducation: MSc\nSummary: Program Coordinator with 6 years of experience in Healthcare.\nSkills: Project Planning, Timeline Management, Process Improvement, Cross-functional Coordination, Stakeholder Communication, KPIs, Reporting, Jira\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Timeline Management": true,
+        "Process Improvement": true,
+        "Stakeholder Communication": true
+      }
+    },
+    {
+      "id": "J_000000-R_009145-mismatch",
+      "jd_text": "Job title: Project Manager\nSeniority: Senior\nIndustry: Retail\nDescription: We are hiring a Project Manager to support teams in Retail.\nMust-have skills: Timeline Management, Process Improvement, Stakeholder Communication\nNice-to-have skills: Asana\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Project Manager\nSeniority: Senior\nYears of experience: 6\nIndustry: Retail\nEducation: BSc\nSummary: Project Manager with 6 years of experience in Retail.\nSkills: Reporting, Project Planning, KPIs, Cross-functional Coordination, Stakeholder Communication\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Timeline Management": false,
+        "Process Improvement": false,
+        "Stakeholder Communication": true
+      }
+    },
+    {
+      "id": "J_000001-R_007936-match",
+      "jd_text": "Job title: Customer Success Associate\nSeniority: Senior\nIndustry: EdTech\nDescription: We are hiring a Customer Success Associate to support teams in EdTech.\nMust-have skills: Troubleshooting, Customer Satisfaction, Intercom\nNice-to-have skills: Root Cause Analysis\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Customer Support Specialist\nSeniority: Senior\nYears of experience: 7\nIndustry: Healthcare\nEducation: MBA\nSummary: Customer Support Specialist with 7 years of experience in Healthcare.\nSkills: Intercom, Documentation, Ticketing, Troubleshooting, Zendesk, Root Cause Analysis, Customer Satisfaction, Communication\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Troubleshooting": true,
+        "Customer Satisfaction": true,
+        "Intercom": true
+      }
+    },
+    {
+      "id": "J_000001-R_008358-mismatch",
+      "jd_text": "Job title: Customer Success Associate\nSeniority: Senior\nIndustry: EdTech\nDescription: We are hiring a Customer Success Associate to support teams in EdTech.\nMust-have skills: Troubleshooting, Customer Satisfaction, Intercom\nNice-to-have skills: Root Cause Analysis\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Customer Success Associate\nSeniority: Senior\nYears of experience: 9\nIndustry: EdTech\nEducation: MBA\nSummary: Customer Success Associate with 9 years of experience in EdTech.\nSkills: Root Cause Analysis, Zendesk, SLA, Documentation, Ticketing, Communication, Escalations, Intercom\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Troubleshooting": false,
+        "Customer Satisfaction": false,
+        "Intercom": true
+      }
+    },
+    {
+      "id": "J_000002-R_009313-match",
+      "jd_text": "Job title: FP&A Analyst\nSeniority: Junior\nIndustry: Travel\nDescription: We are hiring a FP&A Analyst to support teams in Travel.\nMust-have skills: Variance Analysis, Excel, KPIs\nNice-to-have skills: Valuation\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Junior Accountant\nSeniority: Junior\nYears of experience: 1\nIndustry: SaaS\nEducation: MBA\nSummary: Junior Accountant with 1 years of experience in SaaS.\nSkills: Accounting, Budgeting, Forecasting, Valuation, Excel, KPIs, Financial Modeling, Variance Analysis\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Variance Analysis": true,
+        "Excel": true,
+        "KPIs": true
+      }
+    },
+    {
+      "id": "J_000002-R_009798-mismatch",
+      "jd_text": "Job title: FP&A Analyst\nSeniority: Junior\nIndustry: Travel\nDescription: We are hiring a FP&A Analyst to support teams in Travel.\nMust-have skills: Variance Analysis, Excel, KPIs\nNice-to-have skills: Valuation\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Business Analyst\nSeniority: Junior\nYears of experience: 1\nIndustry: Travel\nEducation: High School\nSummary: Business Analyst with 1 years of experience in Travel.\nSkills: Statistics, Pandas, Data Visualization, Excel, Tableau\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Variance Analysis": false,
+        "Excel": true,
+        "KPIs": false
+      }
+    },
+    {
+      "id": "J_000003-R_009044-match",
+      "jd_text": "Job title: Full Stack Engineer\nSeniority: Junior\nIndustry: Cybersecurity\nDescription: We are hiring a Full Stack Engineer to support teams in Cybersecurity.\nMust-have skills: Git, OOP, CI/CD, Java\nNice-to-have skills: Docker\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Backend Engineer\nSeniority: Senior\nYears of experience: 12\nIndustry: Logistics\nEducation: BA\nSummary: Backend Engineer with 12 years of experience in Logistics.\nSkills: Java, OOP, Unit Testing, CI/CD, Docker, Git, Python, JavaScript\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Git": true,
+        "OOP": true,
+        "CI/CD": true,
+        "Java": true
+      }
+    },
+    {
+      "id": "J_000003-R_009309-mismatch",
+      "jd_text": "Job title: Full Stack Engineer\nSeniority: Junior\nIndustry: Cybersecurity\nDescription: We are hiring a Full Stack Engineer to support teams in Cybersecurity.\nMust-have skills: Git, OOP, CI/CD, Java\nNice-to-have skills: Docker\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Backend Engineer\nSeniority: Junior\nYears of experience: 1\nIndustry: Cybersecurity\nEducation: MSc\nSummary: Backend Engineer with 1 years of experience in Cybersecurity.\nSkills: Databases, Python, Docker, OOP, CI/CD, Unit Testing\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Git": false,
+        "OOP": true,
+        "CI/CD": true,
+        "Java": false
+      }
+    },
+    {
+      "id": "J_000004-R_007781-match",
+      "jd_text": "Job title: Associate Product Manager\nSeniority: Senior\nIndustry: SaaS\nDescription: We are hiring a Associate Product Manager to support teams in SaaS.\nMust-have skills: A/B Testing, PRD, Product Strategy, Agile, Prioritization\nNice-to-have skills: User Research\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Technical Product Manager\nSeniority: Junior\nYears of experience: 0\nIndustry: SaaS\nEducation: BSc\nSummary: Technical Product Manager with 0 years of experience in SaaS.\nSkills: User Research, Scrum, Agile, Product Strategy, Roadmap, Prioritization, A/B Testing, PRD\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "A/B Testing": true,
+        "PRD": true,
+        "Product Strategy": true,
+        "Agile": true,
+        "Prioritization": true
+      }
+    },
+    {
+      "id": "J_000004-R_009882-mismatch",
+      "jd_text": "Job title: Associate Product Manager\nSeniority: Senior\nIndustry: SaaS\nDescription: We are hiring a Associate Product Manager to support teams in SaaS.\nMust-have skills: A/B Testing, PRD, Product Strategy, Agile, Prioritization\nNice-to-have skills: User Research\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Associate Product Manager\nSeniority: Senior\nYears of experience: 11\nIndustry: SaaS\nEducation: BA\nSummary: Associate Product Manager with 11 years of experience in SaaS.\nSkills: Roadmap, Scrum, Analytics, Stakeholder Management, Agile, A/B Testing\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "A/B Testing": true,
+        "PRD": false,
+        "Product Strategy": false,
+        "Agile": true,
+        "Prioritization": false
+      }
+    },
+    {
+      "id": "J_000005-R_008703-match",
+      "jd_text": "Job title: Sales Representative\nSeniority: Senior\nIndustry: Healthcare\nDescription: We are hiring a Sales Representative to support teams in Healthcare.\nMust-have skills: Account Management, Outbound Outreach, CRM, Discovery Calls\nNice-to-have skills: Negotiation\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Business Development Manager\nSeniority: Mid\nYears of experience: 3\nIndustry: Gaming\nEducation: MBA\nSummary: Business Development Manager with 3 years of experience in Gaming.\nSkills: Outbound Outreach, Forecasting, Account Management, Negotiation, CRM, Discovery Calls, Pipeline Management, Prospecting\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Account Management": true,
+        "Outbound Outreach": true,
+        "CRM": true,
+        "Discovery Calls": true
+      }
+    },
+    {
+      "id": "J_000005-R_009248-mismatch",
+      "jd_text": "Job title: Sales Representative\nSeniority: Senior\nIndustry: Healthcare\nDescription: We are hiring a Sales Representative to support teams in Healthcare.\nMust-have skills: Account Management, Outbound Outreach, CRM, Discovery Calls\nNice-to-have skills: Negotiation\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Business Development Manager\nSeniority: Senior\nYears of experience: 11\nIndustry: Healthcare\nEducation: MSc\nSummary: Business Development Manager with 11 years of experience in Healthcare.\nSkills: Account Management, CRM, Closing, Pipeline Management, Prospecting, Forecasting\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Account Management": true,
+        "Outbound Outreach": false,
+        "CRM": true,
+        "Discovery Calls": false
+      }
+    },
+    {
+      "id": "J_000007-R_009569-match",
+      "jd_text": "Job title: BI Analyst\nSeniority: Senior\nIndustry: FinTech\nDescription: We are hiring a BI Analyst to support teams in FinTech.\nMust-have skills: A/B Testing, Power BI, Excel, SQL, Data Visualization\nNice-to-have skills: Pandas\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Business Analyst\nSeniority: Senior\nYears of experience: 10\nIndustry: Retail\nEducation: MBA\nSummary: Business Analyst with 10 years of experience in Retail.\nSkills: Python, Data Visualization, SQL, Tableau, Excel, Statistics, Power BI\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "A/B Testing": false,
+        "Power BI": true,
+        "Excel": true,
+        "SQL": true,
+        "Data Visualization": true
+      }
+    },
+    {
+      "id": "J_000007-R_006511-mismatch",
+      "jd_text": "Job title: BI Analyst\nSeniority: Senior\nIndustry: FinTech\nDescription: We are hiring a BI Analyst to support teams in FinTech.\nMust-have skills: A/B Testing, Power BI, Excel, SQL, Data Visualization\nNice-to-have skills: Pandas\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: BI Analyst\nSeniority: Senior\nYears of experience: 6\nIndustry: FinTech\nEducation: BA\nSummary: BI Analyst with 6 years of experience in FinTech.\nSkills: SQL, Python, A/B Testing, Statistics, Tableau\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "A/B Testing": true,
+        "Power BI": false,
+        "Excel": false,
+        "SQL": true,
+        "Data Visualization": false
+      }
+    },
+    {
+      "id": "J_000008-R_007519-match",
+      "jd_text": "Job title: Content Marketer\nSeniority: Senior\nIndustry: Logistics\nDescription: We are hiring a Content Marketer to support teams in Logistics.\nMust-have skills: SEO, Google Ads, Landing Pages, Content Marketing\nNice-to-have skills: Copywriting\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Marketing Manager\nSeniority: Junior\nYears of experience: 2\nIndustry: EdTech\nEducation: MSc\nSummary: Marketing Manager with 2 years of experience in EdTech.\nSkills: Content Marketing, SEO, Conversion Optimization, Landing Pages, Email Marketing, Google Ads\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "SEO": true,
+        "Google Ads": true,
+        "Landing Pages": true,
+        "Content Marketing": true
+      }
+    },
+    {
+      "id": "J_000008-R_009191-mismatch",
+      "jd_text": "Job title: Content Marketer\nSeniority: Senior\nIndustry: Logistics\nDescription: We are hiring a Content Marketer to support teams in Logistics.\nMust-have skills: SEO, Google Ads, Landing Pages, Content Marketing\nNice-to-have skills: Copywriting\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Content Marketer\nSeniority: Senior\nYears of experience: 12\nIndustry: Logistics\nEducation: High School\nSummary: Content Marketer with 12 years of experience in Logistics.\nSkills: Landing Pages, A/B Testing, Copywriting, Content Marketing, Email Marketing\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "SEO": false,
+        "Google Ads": false,
+        "Landing Pages": true,
+        "Content Marketing": true
+      }
+    },
+    {
+      "id": "J_000010-R_009069-match",
+      "jd_text": "Job title: Program Coordinator\nSeniority: Senior\nIndustry: Healthcare\nDescription: We are hiring a Program Coordinator to support teams in Healthcare.\nMust-have skills: Jira, Asana, Reporting, Project Planning\nNice-to-have skills: Process Improvement\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Program Coordinator\nSeniority: Senior\nYears of experience: 10\nIndustry: SaaS\nEducation: BSc\nSummary: Program Coordinator with 10 years of experience in SaaS.\nSkills: Asana, KPIs, Process Improvement, Jira, Reporting, Stakeholder Communication, Project Planning\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Jira": true,
+        "Asana": true,
+        "Reporting": true,
+        "Project Planning": true
+      }
+    },
+    {
+      "id": "J_000010-R_008776-mismatch",
+      "jd_text": "Job title: Program Coordinator\nSeniority: Senior\nIndustry: Healthcare\nDescription: We are hiring a Program Coordinator to support teams in Healthcare.\nMust-have skills: Jira, Asana, Reporting, Project Planning\nNice-to-have skills: Process Improvement\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Project Manager\nSeniority: Senior\nYears of experience: 10\nIndustry: Healthcare\nEducation: MBA\nSummary: Project Manager with 10 years of experience in Healthcare.\nSkills: KPIs, Project Planning, Timeline Management, Cross-functional Coordination, Reporting, Process Improvement\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Jira": false,
+        "Asana": false,
+        "Reporting": true,
+        "Project Planning": true
+      }
+    },
+    {
+      "id": "J_000011-R_009742-match",
+      "jd_text": "Job title: Junior Accountant\nSeniority: Junior\nIndustry: Healthcare\nDescription: We are hiring a Junior Accountant to support teams in Healthcare.\nMust-have skills: Excel, Valuation, KPIs\nNice-to-have skills: Variance Analysis\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Financial Analyst\nSeniority: Senior\nYears of experience: 7\nIndustry: Retail\nEducation: MBA\nSummary: Financial Analyst with 7 years of experience in Retail.\nSkills: Excel, Variance Analysis, Reporting, Cash Flow, Forecasting, Valuation, KPIs, Budgeting\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Excel": true,
+        "Valuation": true,
+        "KPIs": true
+      }
+    },
+    {
+      "id": "J_000011-R_009960-mismatch",
+      "jd_text": "Job title: Junior Accountant\nSeniority: Junior\nIndustry: Healthcare\nDescription: We are hiring a Junior Accountant to support teams in Healthcare.\nMust-have skills: Excel, Valuation, KPIs\nNice-to-have skills: Variance Analysis\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Project Manager\nSeniority: Junior\nYears of experience: 0\nIndustry: Healthcare\nEducation: MSc\nSummary: Project Manager with 0 years of experience in Healthcare.\nSkills: Timeline Management, Project Planning, Asana, Reporting, KPIs, Stakeholder Communication, Process Improvement\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Excel": false,
+        "Valuation": false,
+        "KPIs": true
+      }
+    }
+  ]
+}
