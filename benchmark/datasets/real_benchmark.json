@@ -1,0 +1,72 @@
+{
+  "name": "recruit-studio-real-world-benchmark",
+  "label_status": "provisional",
+  "threshold": 70,
+  "cases": [
+    {
+      "id": "real-ai-engineer-match",
+      "jd_text": "Senior AI Engineer\nDepartment: AI & Engineering | Location: Hanoi / Hybrid\nJob Overview\nWe are looking for a Senior AI Engineer to design and deploy agentic AI pipelines and RAG systems.\nRequired Skills\n- Python, PyTorch, LangChain, LangGraph, LLM integration\n- Vector databases (Chroma, pgvector), Embedding models\n- PostgreSQL, Docker, FastAPI REST APIs\nExperience & Qualifications\n- At least 3 years of hands-on software development experience with Python.\n- Bachelor degree in Computer Science, IT, or related technical field.\nPreferred Skills\n- Experience with Google GenAI / Gemini, OpenAI API, prompt engineering.\n- Experience deploying AI applications on Cloud (AWS / GCP / Cloudflare).",
+      "cv_text": "Nguyen Van An\nEmail: nguyenvanan.ai@gmail.com | Phone: 0912345678 | Hanoi, Vietnam\nLinkedIn: linkedin.com/in/nguyenvanan-ai\nProfessional Summary\nExperienced AI Engineer with 4 years building production machine learning systems, LangChain RAG pipelines, and scalab\nTechnical Skills\n- Programming: Python, SQL, C++, Bash\n- Frameworks & Tools: PyTorch, LangChain, LangGraph, FastAPI, Docker, Git\n- Databases: PostgreSQL, pgvector, ChromaDB, Redis\nWork Experience\nSenior AI Engineer · TechCorp Vietnam (2023 - Present)\n- Architected enterprise LLM retrieval pipeline serving 50k daily queries.\n- Implemented vector search and hybrid semantic ranking using pgvector.\nAI Developer · DataSolutions (2021 - 2023)\n- Developed FastAPI services and PyTorch sentiment analysis models.\nEducation\nBachelor of Science in Computer Science · Hanoi University of Science & Technology (2017 - 2021)",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Python": true,
+        "PyTorch": true,
+        "LangChain": true,
+        "FastAPI": true,
+        "Docker": true,
+        "PostgreSQL": true
+      },
+      "equivalent_group": "ai-group"
+    },
+    {
+      "id": "real-frontend-react-match",
+      "jd_text": "Frontend React Developer\nDepartment: Product Experience | Location: Remote / Hanoi\nJob Overview\nJoin our team to build high-performance, modern recruitment and AI analytics web dashboards.\nRequired Skills\n- React, TypeScript, Next.js, HTML5, CSS3, Tailwind CSS\n- State management (Redux / Zustand), RESTful API integration\n- Responsive web design, cross-browser compatibility\nExperience & Qualifications\n- Minimum 2 years of professional frontend web development experience.\n- Bachelor degree in Computer Science or relevant experience.\nPreferred Skills\n- Experience with UI/UX design tools (Figma), Vite, Docker.",
+      "cv_text": "Tran Thi Bich\nEmail: bich.tranthi@gmail.com | Phone: 0987654321 | Da Nang, Vietnam\nPortfolio: github.com/tranthibich-dev\nProfessional Summary\nCreative Frontend Developer with 3 years experience building responsive, user-friendly SPA with React and TypeScript.\nTechnical Skills\n- Languages: TypeScript, JavaScript (ES6+), HTML5, CSS3\n- Frameworks: React, Next.js, Tailwind CSS, Redux Toolkit\n- Tools: Webpack, Vite, Git, Jest, Figma\nWork Experience\nFrontend Developer · InnovateWeb (2023 - Present)\n- Built React TypeScript dashboards with 99.9% uptime and sub-second load times.\n- Integrated REST APIs and WebSockets for real-time notifications.\nJunior Web Developer · DigitalHub (2021 - 2023)\n- Developed responsive landing pages and UI components using Tailwind CSS.\nEducation\nBachelor in Information Technology · Da Nang University of Technology (2017 - 2021)",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "React": true,
+        "TypeScript": true,
+        "Next.js": true,
+        "Tailwind CSS": true
+      },
+      "equivalent_group": "fe-group"
+    },
+    {
+      "id": "real-frontend-vs-ai-mismatch",
+      "jd_text": "Senior AI Engineer\nDepartment: AI & Engineering | Location: Hanoi / Hybrid\nJob Overview\nWe are looking for a Senior AI Engineer to design and deploy agentic AI pipelines and RAG systems.\nRequired Skills\n- Python, PyTorch, LangChain, LangGraph, LLM integration\n- Vector databases (Chroma, pgvector), Embedding models\n- PostgreSQL, Docker, FastAPI REST APIs\nExperience & Qualifications\n- At least 3 years of hands-on software development experience with Python.\n- Bachelor degree in Computer Science, IT, or related technical field.\nPreferred Skills\n- Experience with Google GenAI / Gemini, OpenAI API, prompt engineering.\n- Experience deploying AI applications on Cloud (AWS / GCP / Cloudflare).",
+      "cv_text": "Tran Thi Bich\nEmail: bich.tranthi@gmail.com | Phone: 0987654321 | Da Nang, Vietnam\nPortfolio: github.com/tranthibich-dev\nProfessional Summary\nCreative Frontend Developer with 3 years experience building responsive, user-friendly SPA with React and TypeScript.\nTechnical Skills\n- Languages: TypeScript, JavaScript (ES6+), HTML5, CSS3\n- Frameworks: React, Next.js, Tailwind CSS, Redux Toolkit\n- Tools: Webpack, Vite, Git, Jest, Figma\nWork Experience\nFrontend Developer · InnovateWeb (2023 - Present)\n- Built React TypeScript dashboards with 99.9% uptime and sub-second load times.\n- Integrated REST APIs and WebSockets for real-time notifications.\nJunior Web Developer · DigitalHub (2021 - 2023)\n- Developed responsive landing pages and UI components using Tailwind CSS.\nEducation\nBachelor in Information Technology · Da Nang University of Technology (2017 - 2021)",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Python": false,
+        "PyTorch": false,
+        "LangChain": false
+      },
+      "equivalent_group": "ai-group"
+    },
+    {
+      "id": "real-data-analyst-vs-ai-mismatch",
+      "jd_text": "Senior AI Engineer\nDepartment: AI & Engineering | Location: Hanoi / Hybrid\nJob Overview\nWe are looking for a Senior AI Engineer to design and deploy agentic AI pipelines and RAG systems.\nRequired Skills\n- Python, PyTorch, LangChain, LangGraph, LLM integration\n- Vector databases (Chroma, pgvector), Embedding models\n- PostgreSQL, Docker, FastAPI REST APIs\nExperience & Qualifications\n- At least 3 years of hands-on software development experience with Python.\n- Bachelor degree in Computer Science, IT, or related technical field.\nPreferred Skills\n- Experience with Google GenAI / Gemini, OpenAI API, prompt engineering.\n- Experience deploying AI applications on Cloud (AWS / GCP / Cloudflare).",
+      "cv_text": "Pham Duc Minh\nEmail: minh.phamduc@gmail.com | Phone: 0934567890 | Hanoi\nProfessional Summary\nData Analyst with 2 years of experience analyzing business metrics and building predictive models.\nTechnical Skills\nPython, SQL, Tableau, Power BI, Pandas, Scikit-learn\nExcel, PostgreSQL, Data Visualization\nWork Experience\nData Analyst — FinTech Hub (2023 - Present)\nBuilt automated dashboards reducing reporting time by 40%.\nAnalyzed customer retention data using SQL and Pandas.\nEducation\nBachelor in Economics & Data Analysis — National Economics University",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Python": true,
+        "PyTorch": false,
+        "LangChain": false,
+        "Docker": false
+      },
+      "equivalent_group": "ai-group"
+    },
+    {
+      "id": "tinixai-vietnam-jd-vs-fullstack-partial",
+      "jd_text": "Tiêu đề: Java Software Engineer - MSCV 233-2\nMô tả công việc:\nCông ty vốn Nhật chuyên cung cấp dịch vụ điện toán đám mây (SaaS) Nội dung công việc:Phát triển hệ thống quản lý chi phí và công tác phí dành cho các doanh nghiệp đang được sử dụng tại Nhật Bản - Nâng cao và cải thiện chất lượng sản phẩm - Nâng cao kỹ năng chuyên môn để có cơ hội thử thách trở thành Team Leader trong tương lai - Phối hợp với Team Leader và các thành viên trong nhóm để hoàn thànhdự án được giao đúng thời hạn. - Lập báo cáo hằng ngày để theo dõi và quản lý tiến độ - Chủ động sử dụng các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,...trong công việc Thời gian làm việc: 80~ 170 (Thứ 2~ thứ 6) - Ngày nghỉ: Thứ 7, Chủ nhật và các ngày lễ Địa điểm làm việc: Phường Trung Mỹ Tây(Quận 12), TP. HCM\nYêu cầu ứng viên:\nYêu cầu: - Từ 25 ~ 39 tuổi - Trên 3 năm kinh nghiệm về kiến thức và đam mê lập trình ứng dụng web với: + JavaScript, jQuery. + Các Frameworks như Spring hay Struts, Seasar2, Hibernate,.. + Ngôn ngữ: Java + PostgreSQL, MySQL... - Có khả năng research để giải quyết các vấn đề về kĩ thuật. - Có kinh nghiệm DevOps: Git, GitHub, Jenkins,Docker - Có khả năng tạo/trình bày tài liệu kỹ thuật dễ hiểu và chia sẻ kiến thức với đồng nghiệp - Có kinh nghiệm Automation test: Jmeter, JUnit, Selenium Ưu tiên: - Hiểu quy trình và phong cách làm việc tại công ty Nhật - Sử dụng hiệu quả các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,... - Đọc hiểu tài liệu bằng tiếng Anh tốt - Có khả năng giao tiếp tốt - Có khả năng đọc, hiểu và phân tích yêu cầu nghiệp vụ từ phía khách hàng - Có khả năng phát hiện và giải quyết vấn đề tốt",
+      "cv_text": "Le Hoang Nam\nEmail: nam.lehoang@gmail.com | Phone: 0905123456 | Ho Chi Minh City\nProfessional Summary\nSoftware Engineer with 2.5 years experience in Python, FastAPI, and React web applications.\nTechnical Skills\n- Languages: Python, JavaScript, SQL\n- Backend: FastAPI, Flask, PostgreSQL, Docker\n- Frontend: React, HTML, CSS, Bootstrap\nWork Experience\nSoftware Engineer · CloudByte Solutions (2022 - Present)\n- Developed microservices using FastAPI and PostgreSQL.\n- Containerized applications using Docker and deployed with CI/CD.\nEducation\nBachelor in Software Engineering · University of Information Technology (2018 - 2022)",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Java": false,
+        "PostgreSQL": true,
+        "JavaScript": true
+      },
+      "equivalent_group": "backend-group"
+    }
+  ]
+}
