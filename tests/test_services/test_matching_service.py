@@ -445,3 +445,23 @@ async def test_llm_criterion_reasons_attach_to_criteria_without_changing_scores(
     assert by_key["required_skills"].ai_reason == "CV có bằng chứng xây dựng API bằng Python."
     assert [item.score for item in enhanced.criteria] == [item.score for item in baseline.criteria]
     assert enhanced.fit_score == baseline.fit_score
+
+
+@pytest.mark.parametrize("position,expected", [("Backend developer", 100), ("Backend Engineer", 100), ("Frontend developer", 0), ("Sales Executive", 0)])
+def test_reviewed_backend_role_domain_equivalence(position, expected):
+    source = SourceEvidence(text=position + " January 2022 to January 2026")
+    cv = make_cv(years=4)
+    cv.work_experience = [WorkExperience(position=position, evidence=[source])]
+    jd = StructuredJD(experience_requirements=[ExperienceRequirement(minimum_years_relevant=3, relevant_domains=["backend development"])])
+    criterion = next(c for c in analyze_match(cv, jd).criteria if c.key == "relevant_experience")
+    assert criterion.score == expected
+    assert criterion.evidence == [source]
+
+
+@pytest.mark.parametrize("degree,expected", [("Bachelor of Computer Science", 100), ("Bachelor of Accounting", 82), ("Bachelor", 82)])
+def test_explicit_field_in_degree_without_separate_field(degree, expected):
+    cv = make_cv()
+    cv.education = [Education(degree=degree)]
+    jd = StructuredJD(education_requirements=[EducationRequirement(minimum_level="Bachelor", fields_of_study=["Computer Science"])])
+    criterion = next(c for c in analyze_match(cv, jd).criteria if c.key == "education")
+    assert criterion.score == expected

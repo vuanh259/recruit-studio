@@ -2,12 +2,13 @@ import secrets
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.core.auth import get_current_user, get_manager, require_token
 from src.core.database import get_db
+from src.models.schemas import OrgMemberResponse
 from src.services.account_security import hash_password, token_hash, verify_password
 from src.services.db_utils import rows
 
@@ -157,3 +158,55 @@ def update_user(user_id: UUID, body: AccountUpdate, manager=Depends(get_manager)
         cur.execute("INSERT INTO account_audit(actor_id,target_id,action) VALUES (%s,%s,%s)",
                     (manager["id"], str(user_id), f"role={body.role};status={body.account_status}"))
     return {"message": "Đã cập nhật tài khoản và thu hồi các phiên đăng nhập cũ."}
+
+
+@router.get("/auth/members", response_model=list[OrgMemberResponse])
+def get_org_members(current_user: dict = Depends(get_current_user), conn=Depends(get_db, scope="function")):
+    """List the current account and explicit collaborators, never a company directory."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT u.id, u.full_name, u.email, u.role FROM users u "
+            "WHERE u.account_status = 'ACTIVE' AND (u.id = %s OR EXISTS ("
+            "SELECT 1 FROM jobs j WHERE j.deleted_at IS NULL AND "
+            "((j.recruiter_id = %s AND j.hiring_manager_id = u.id) OR "
+            "(j.hiring_manager_id = %s AND j.recruiter_id = u.id))) OR EXISTS ("
+            "SELECT 1 FROM job_applications a JOIN jobs j ON j.id = a.job_id "
+            "WHERE j.deleted_at IS NULL AND a.forwarded_to_manager = true AND "
+            "((a.forwarded_by_user_id = %s AND a.forwarded_to_user_id = u.id) OR "
+            "(a.forwarded_to_user_id = %s AND a.forwarded_by_user_id = u.id)))) "
+            "ORDER BY u.role, u.full_name, u.id",
+            (current_user["id"],) * 5,
+        )
+        rows_data = cur.fetchall()
+    return [OrgMemberResponse(id=r[0], full_name=r[1] or "Thành viên", email=r[2] or "", role=r[3]) for r in rows_data]
+
+
+
+@router.get("/auth/users/search", response_model=list[OrgMemberResponse])
+def search_users(
+    q: str = Query(..., min_length=1),
+    current_user: dict = Depends(get_current_user),
+    conn=Depends(get_db, scope="function"),
+):
+    """Resolve an active hiring manager by exact email address or account UUID."""
+    clean_q = q.strip()
+    if not clean_q:
+        return []
+    try:
+        user_id = str(UUID(clean_q))
+    except ValueError:
+        user_id = None
+    with conn.cursor() as cur:
+        if user_id:
+            cur.execute(
+                "SELECT id, full_name, email, role FROM users WHERE id=%s AND account_status='ACTIVE' AND role IN ('RECRUITER','HIRING_MANAGER')",
+                (user_id,),
+            )
+        else:
+            cur.execute(
+                "SELECT id, full_name, email, role FROM users "
+                "WHERE lower(email)=lower(%s) AND account_status='ACTIVE' AND role IN ('RECRUITER','HIRING_MANAGER')",
+                (clean_q,),
+            )
+        rows_data = cur.fetchall()
+    return [OrgMemberResponse(id=r[0], full_name=r[1] or "Thành viên", email=r[2] or "", role=r[3]) for r in rows_data]

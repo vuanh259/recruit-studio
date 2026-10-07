@@ -1,10 +1,19 @@
+import secrets
 from unittest.mock import MagicMock
 from uuid import uuid4
 
-from src.api.routes.auth import search_users
+from src.api.routes.accounts import search_users
 from src.core.auth import get_hr
 from src.main import app
-from src.services.auth_service import create_session
+from src.services.account_security import token_hash
+
+
+def create_session(conn, user_id):
+    token = "rs_" + secrets.token_urlsafe(32)
+    with conn, conn.cursor() as cur:
+        cur.execute("INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES (%s,%s,now()+interval '1 hour')",
+                    (token_hash(token), user_id))
+    return token
 
 
 def test_recipient_search_requires_exact_identity_and_collaborator_role():
@@ -26,7 +35,7 @@ def test_recipient_search_requires_exact_identity_and_collaborator_role():
     assert params == (manager_id,)
 
 
-def test_role_switch_and_direct_delivery_between_independent_accounts(api, pg_db):
+def test_direct_delivery_and_fixed_roles_between_independent_accounts(api, pg_db):
     # Use real session authentication, not the legacy ADMIN test override.
     original = app.dependency_overrides.pop(get_hr)
     try:
@@ -82,14 +91,17 @@ def test_role_switch_and_direct_delivery_between_independent_accounts(api, pg_db
             # An unforwarded application must not leak into the manager's counters.
             with pg_db, pg_db.cursor() as cur:
                 extra_resume = str(uuid4())
+                extra_candidate = str(uuid4())
+                cur.execute("INSERT INTO candidates(id,full_name,email) VALUES (%s,'Unforwarded',%s)",
+                            (extra_candidate, extra_candidate + "@test.invalid"))
                 cur.execute(
                     "INSERT INTO candidate_resumes(id,candidate_id,drive_file_id,file_name,mime_type,size_bytes,content_sha256,cv_version) "
                     "VALUES (%s,%s,%s,'cv2.pdf','application/pdf',100,%s,2)",
-                    (extra_resume, candidate, str(uuid4()), "b" * 64),
+                    (extra_resume, extra_candidate, str(uuid4()), "b" * 64),
                 )
                 cur.execute(
                     "INSERT INTO job_applications(id,candidate_id,resume_id,job_id) VALUES (%s,%s,%s,%s)",
-                    (str(uuid4()), candidate, extra_resume, job),
+                    (str(uuid4()), extra_candidate, extra_resume, job),
                 )
             assert api.get(f"/api/v1/jobs/{job}", headers=mh).json()["total_applications"] == 1
             assert api.get(f"/api/v1/jobs/{job}", headers=headers).json()["total_applications"] == 2
@@ -111,24 +123,12 @@ def test_role_switch_and_direct_delivery_between_independent_accounts(api, pg_db
             json={"decision": "ACCEPTED", "notes": "Good profile"},
         )
         assert decision.status_code == 200, decision.text
-        for role, count in [("RECRUITER", 0), ("HIRING_MANAGER", 2)]:
-            switched = api.patch("/api/v1/auth/role", headers=mh, json={"role": role})
-            assert switched.status_code == 200, switched.text
-            assert switched.json()["id"] == m
-            assert len(api.get("/api/v1/jobs", headers=mh).json()) == count
-            if role == "RECRUITER":
-                saved = api.put(f"/api/v1/jobs/{jobs[0]}", headers=users["HR A"][1], json={
-                    "title": "Updated while recipient is HR", "body": "Python backend experience",
-                    "hiring_manager_id": m,
-                })
-                assert saved.status_code == 200, saved.text
-                assert saved.json()["hiring_manager_id"] == m
+        # Roles are administered centrally; a member cannot self-escalate.
+        assert api.patch("/api/v1/auth/role", headers=mh, json={"role": "RECRUITER"}).status_code == 404
         ah = users["HR A"][1]
-        for role in ["HIRING_MANAGER", "RECRUITER"]:
-            assert api.patch("/api/v1/auth/role", headers=ah, json={"role": role}).status_code == 200
         assert len(api.get("/api/v1/jobs", headers=ah).json()) == 1
         assert api.delete(f"/api/v1/jobs/{jobs[0]}", headers=users["HR B"][1]).status_code == 404
-        assert api.patch("/api/v1/auth/role", headers=ah, json={"role": "ADMIN"}).status_code == 422
+        assert api.patch("/api/v1/auth/role", headers=ah, json={"role": "ADMIN"}).status_code == 404
         updated = api.put(
             f"/api/v1/jobs/{jobs[0]}",
             headers=ah,
@@ -145,7 +145,7 @@ def test_role_switch_and_direct_delivery_between_independent_accounts(api, pg_db
             assert cur.fetchone()[0] == 3
         assert (
             api.post("/api/v1/auth/google", json={"is_dev_mode": True, "email": "other@test.invalid"}).status_code
-            == 403
+            == 404
         )
     finally:
         app.dependency_overrides[get_hr] = original
@@ -220,5 +220,8 @@ def test_search_users_and_assign_by_email(api, pg_db):
             },
         )
         assert non_existent_res.status_code == 404
+        with pg_db, pg_db.cursor() as cur:
+            cur.execute("UPDATE users SET account_status='DISABLED' WHERE id=%s", (manager_id,))
+        assert api.get("/api/v1/auth/users/search", params={"q": manager_email}, headers=recruiter_headers).json() == []
     finally:
         app.dependency_overrides[get_hr] = original

@@ -16,7 +16,12 @@ def get_campaign_analytics(job_id, conn, current_user=None):
                count(DISTINCT a.id) FILTER (WHERE a.recruiter_status = 'SHORTLIST')::int AS approved_count,
                count(DISTINCT a.id) FILTER (WHERE e.score IS NOT NULL)::int AS interviewed_count,
                count(DISTINCT a.id) FILTER (
-                   WHERE sc.average_score >= 4.0 AND sc.answered_questions > 0
+                   WHERE a.recruiter_status = 'SHORTLIST'
+                     AND sc.average_score >= 4.0 AND sc.answered_questions > 0
+                     AND sc.answered_questions = (
+                         SELECT count(*) FROM interview_evaluations completed
+                         WHERE completed.application_id = a.id
+                     )
                )::int AS offer_ready_count
         FROM jobs j
         LEFT JOIN job_applications a ON a.job_id=j.id{application_scope}
