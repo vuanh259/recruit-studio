@@ -6,6 +6,14 @@ from httpx import ASGITransport, AsyncClient
 
 from src.core.auth import get_hr
 from src.main import app
+from src.services import document_cache
+
+
+@pytest.fixture(autouse=True)
+def isolate_manager_export(monkeypatch):
+    # API tests must not open the configured production DB in a background task.
+    from src.services import manager_decision_insights_service
+    monkeypatch.setattr(manager_decision_insights_service, "refresh_summary_after_commit", lambda: None)
 
 
 @pytest_asyncio.fixture
@@ -28,7 +36,7 @@ def pg_db():
     import psycopg2
     from psycopg2 import sql
 
-    from scripts.migrate import MIGRATIONS, migration_sql
+    from scripts.migrate import migrate
 
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
@@ -36,11 +44,9 @@ def pg_db():
     conn = psycopg2.connect(dsn)
     schema = "test_workflow_" + uuid4().hex
     try:
+        migrate(dsn, schema)
         with conn.cursor() as cur:
-            cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
             cur.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema)))
-            for path in sorted(MIGRATIONS.glob("*.sql")):
-                cur.execute(migration_sql(path, path.read_text(encoding="utf-8"), cur))
         conn.commit()
         yield conn
     finally:
@@ -144,3 +150,11 @@ def mock_llm():
     mock = AsyncMock()
     mock.ainvoke.return_value = AsyncMock(content="Mocked LLM response")
     return mock
+
+
+@pytest.fixture(autouse=True)
+def _isolate_document_cache():
+    """Uploads cache bytes in-process; keep tests independent of run order."""
+    document_cache.clear()
+    yield
+    document_cache.clear()

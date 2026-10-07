@@ -114,7 +114,7 @@ def update_job(job_id, payload, conn):
     current = get_job(job_id, conn)
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
-    if "hiring_manager_id" in payload.model_fields_set and payload.hiring_manager_id:
+    if "hiring_manager_id" in payload.model_fields_set:
         hm_id = resolve_hiring_manager_id(conn, payload.hiring_manager_id)
     elif payload.hiring_manager and "@" in payload.hiring_manager:
         hm_id = resolve_hiring_manager_id(conn, payload.hiring_manager) or (str(current.hiring_manager_id) if current.hiring_manager_id else None)

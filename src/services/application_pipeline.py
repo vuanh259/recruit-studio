@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.config import get_settings
 from src.services.db_utils import set_transaction_workspace
+from src.services.document_cache import take_upload
 from src.services.document_processing_pipeline import (
     PARSER_VERSION,
     embed_confirmed_jd_document,
@@ -91,11 +92,16 @@ async def run_application_pipeline(
     stage_started = perf_counter()
     if force or not _document_ready(conn, "cv", resume_id, require_embedding=embed):
         if force or not (embed and await embed_parsed_cv_document(conn, resume_id)):
-            stream = await run_in_threadpool(storage_service.download_bytes_stream, drive_file_id)
+            # A CV uploaded moments ago by this worker is reused without a
+            # round-trip to storage; otherwise download it as before.
+            content = take_upload(drive_file_id)
+            if content is None:
+                stream = await run_in_threadpool(storage_service.download_bytes_stream, drive_file_id)
+                content = stream.read()
             cv_result = await process_resume_document(
                 conn,
                 resume_id,
-                stream.read(),
+                content,
                 embed=embed,
                 force=force,
             )

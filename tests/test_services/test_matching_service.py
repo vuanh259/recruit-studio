@@ -418,3 +418,30 @@ def test_senior_behavioral_signal_does_not_change_cv_score():
     assert assessed.criteria[-1].weight == 0
     assert assessed.criteria[-1].state == "unknown"
     assert "cần xác minh" in assessed.gaps[-1]
+
+
+@pytest.mark.asyncio
+async def test_llm_criterion_reasons_attach_to_criteria_without_changing_scores():
+    class StructuredLLM:
+        async def ainvoke(self, messages):
+            return {
+                "explanation": "Ứng viên mạnh về Python.",
+                "criterion_reasons": [
+                    {"key": "required_skills", "reason": "CV có bằng chứng xây dựng API bằng Python."},
+                    {"key": "unknown_key", "reason": "Bị bỏ qua."},
+                ],
+            }
+
+    class FakeLLM:
+        def with_structured_output(self, _schema):
+            return StructuredLLM()
+
+    cv = make_cv(skills=[CVSkill(name="Python", evidence=[SourceEvidence(text="Built Python APIs")])])
+    jd = StructuredJD(required_skills=[SkillRequirement(name="Python")])
+    baseline = analyze_match(cv, jd)
+    enhanced = await LLMMatchAnalyzer(FakeLLM()).enhance(baseline, cv, jd)
+
+    by_key = {item.key: item for item in enhanced.criteria}
+    assert by_key["required_skills"].ai_reason == "CV có bằng chứng xây dựng API bằng Python."
+    assert [item.score for item in enhanced.criteria] == [item.score for item in baseline.criteria]
+    assert enhanced.fit_score == baseline.fit_score

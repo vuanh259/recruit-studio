@@ -75,3 +75,87 @@ def test_refresh_keeps_scored_questions(monkeypatch):
     assert len(updated) == 1
     assert updated[0][-1] == "open"
     assert "Thiếu kinh nghiệm" not in updated[0][0]
+
+
+def _mlops_detail():
+    evidence = [{"text": "Thiết kế và triển khai Kubeflow, vLLM trên cụm AWS EKS."}]
+    return {
+        "cv_text": "Senior MLOps Engineer.\nThiết kế và triển khai Kubeflow, vLLM trên cụm AWS EKS.\nGiám sát bằng Prometheus và Grafana.",
+        "jd_body": "Cần MLOps Engineer vận hành LLM serving, tối ưu GPU và CI/CD.",
+        "skill_assessments": [
+            {"requirement": "Kubeflow", "required": True, "matched": True, "similarity": 1.0, "evidence": evidence},
+            {"requirement": "Prometheus", "required": True, "matched": True, "similarity": 1.0,
+             "evidence": [{"text": "Giám sát bằng Prometheus và Grafana."}]},
+            {"requirement": "GPU", "required": True, "matched": False},
+            {"requirement": "CUDA", "required": True, "matched": False},
+        ],
+        "criteria": [
+            {"label": "Kỹ năng bắt buộc", "state": "warn", "category": "SKILL", "score": 70, "quote": evidence[0]["text"]},
+            {"label": "Tư duy hệ thống", "state": "unknown", "category": "OTHER", "explanation": "Tự thiết kế hệ thống có đánh đổi rõ."},
+        ],
+    }
+
+
+def test_plan_uses_distinct_specific_topics_per_level():
+    seeds = interview_service._plan_seeds(_mlops_detail())
+
+    assert [seed["level"] for seed in seeds] == [1, 2, 3]
+    assert [seed["criterion"] for seed in seeds] == ["Kubeflow", "GPU, CUDA", "Tư duy hệ thống"]
+    assert [seed.get("focus") for seed in seeds] == ["verify", "gap", None]
+    assert seeds[1]["cv_excerpt"] == ""
+    assert interview_service._reason(seeds[1]).startswith("Làm rõ khoảng trống")
+
+
+def test_offline_questions_are_all_different(monkeypatch):
+    monkeypatch.setattr(interview_service, "_llm_enabled", lambda: False)
+    questions = interview_service._draft_questions(interview_service._plan_seeds(_mlops_detail()))
+
+    assert len(set(questions)) == 3
+    assert not any(interview_service._similar(a, b) for i, a in enumerate(questions) for b in questions[i + 1:])
+    assert "GPU" in questions[1] and "Thiếu kinh nghiệm" not in questions[1]
+
+
+class _FakeLLM:
+    def __init__(self, answers):
+        self.answers, self.payloads = list(answers), []
+
+    def with_structured_output(self, schema):
+        llm = self
+
+        class Runner:
+            def invoke(self, messages):
+                import json
+                llm.payloads.append(json.loads(messages[1].content))
+                return schema.model_validate({"questions": [{"question": q} for q in llm.answers.pop(0)]})
+        return Runner()
+
+
+def test_llm_duplicates_are_retried_with_feedback(monkeypatch):
+    seeds = interview_service._plan_seeds(_mlops_detail())
+    same = "Anh/chị đã triển khai Kubeflow trên AWS EKS như thế nào, vai trò của anh/chị là gì?"
+    good = [
+        same,
+        "Hệ thống cần tối ưu GPU và CUDA cho LLM serving; anh/chị đã làm việc với GPU ở dự án nào gần nhất?",
+        "Kể một lần anh/chị phải chọn giữa hai kiến trúc serving, anh/chị cân nhắc gì và kết quả ra sao?",
+    ]
+    fake = _FakeLLM([[same, same, same], good])
+    monkeypatch.setattr(interview_service, "_llm_enabled", lambda: True)
+    monkeypatch.setattr(interview_service, "get_llm", lambda: fake)
+
+    questions = interview_service._draft_questions(seeds)
+
+    assert questions == good
+    assert fake.payloads[1]["feedback_from_previous_attempt"]
+
+
+def test_llm_still_duplicate_falls_back_to_distinct_questions(monkeypatch):
+    seeds = interview_service._plan_seeds(_mlops_detail())
+    same = "Anh/chị đã triển khai Kubeflow trên AWS EKS như thế nào, vai trò của anh/chị là gì?"
+    monkeypatch.setattr(interview_service, "_llm_enabled", lambda: True)
+    monkeypatch.setattr(interview_service, "get_llm", lambda: _FakeLLM([[same] * 3, [same] * 3]))
+
+    questions = interview_service._draft_questions(seeds)
+
+    assert questions[0] == same
+    assert len(set(questions)) == 3
+    assert "GPU" in questions[1]

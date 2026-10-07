@@ -1,0 +1,9 @@
+.task-progress{margin:16px 0;padding:16px 18px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}
+.task-progress-heading{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.task-progress-heading span{font-weight:700;font-variant-numeric:tabular-nums}
+.task-progress-track{position:relative;height:9px;margin-top:11px;overflow:hidden;border-radius:999px;background:#dededb}
+.task-progress-track span{display:block;height:100%;border-radius:inherit;background:var(--yellow);transition:width .25s ease}
+.task-progress-track.is-active::after{content:'';position:absolute;inset:0 auto 0 0;width:28%;background:linear-gradient(90deg,transparent,#ffffffe0,transparent);animation:task-progress-sweep 1.4s linear infinite}
+.task-progress p{margin:9px 0 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+@keyframes task-progress-sweep{from{transform:translateX(-100%)}to{transform:translateX(460%)}}
+@media(prefers-reduced-motion:reduce){.task-progress-track.is-active::after{animation:none}}

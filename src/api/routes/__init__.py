@@ -8,6 +8,7 @@ from src.api.routes import (
     documents,
     interviews,
     jobs,
+    manager_insights,
     matching,
     recommendations,
     resumes,
@@ -37,6 +38,7 @@ router.include_router(documents.router)
 # Resume & Talent Rediscovery Routes
 router.include_router(resumes.router)
 router.include_router(recommendations.router)
+router.include_router(manager_insights.router)
 
 
 @router.post("/chat", response_model=ChatResponse)

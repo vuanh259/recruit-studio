@@ -18,12 +18,18 @@ from src.services.evidence_validator import evidence_exists_in_source
 from src.services.llm import get_llm
 
 
+class CriterionReason(BaseModel):
+    key: str
+    reason: str = Field(default="")
+
+
 class MatchNarrative(BaseModel):
-    strengths: list[str] = Field(default_factory=list, max_length=8)
-    gaps: list[str] = Field(default_factory=list, max_length=8)
-    explanation: str = Field(min_length=1, max_length=2000)
-    interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list, max_length=9)
-    behavioral_assessments: list[BehavioralRubricAssessment] = Field(default_factory=list, max_length=10)
+    strengths: list[str] = Field(default_factory=list)
+    gaps: list[str] = Field(default_factory=list)
+    explanation: str = Field(default="")
+    interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list)
+    behavioral_assessments: list[BehavioralRubricAssessment] = Field(default_factory=list)
+    criterion_reasons: list[CriterionReason] = Field(default_factory=list)
 
 
 class LLMAnalysisError(RuntimeError):
@@ -41,6 +47,8 @@ Quy tắc:
 - Với rubric hành vi theo cấp bậc, chỉ đánh giá hành vi công việc có ví dụ cụ thể trong CV; không suy luận tính cách, tuổi, giới tính, trường học hay cấp bậc từ chức danh/số năm.
 - Với behavioral_assessments, chỉ trích nguyên văn câu thể hiện hành động hoặc kết quả liên quan trong CV; để score=0 và giải thích ngắn gọn. Không có câu phù hợp thì để evidence rỗng. Không kết luận ứng viên đạt level từ CV.
 - Phần explanation chỉ giải thích điểm chuyên môn và các nội dung cần xác minh; không cộng/trừ điểm theo rubric hành vi.
+- Với criterion_reasons: viết cho MỖI tiêu chí trong "criteria" (giữ nguyên "key") 1–2 câu tiếng Việt dễ hiểu cho HR, trả lời "vì sao tiêu chí này được điểm như vậy": nêu cụ thể yêu cầu/kỹ năng/kinh nghiệm nào đã khớp và có bằng chứng gì trong CV, cái gì còn thiếu hoặc cần xác minh. Không lặp lại công thức hay số trọng số, không bịa thông tin ngoài dữ liệu được cung cấp.
+- Phần explanation là nhận định tổng quan 2–4 câu: ứng viên mạnh ở đâu, rủi ro lớn nhất là gì, nên ưu tiên xác minh điều gì.
 - Không đưa ra quyết định tuyển dụng cuối cùng; đây là công cụ hỗ trợ HR.
 """.strip()
 
@@ -127,8 +135,13 @@ class LLMMatchAnalyzer:
             raise LLMAnalysisError("LLM returned an invalid matching analysis") from exc
         except Exception as exc:
             raise LLMAnalysisError("LLM matching analysis failed") from exc
+        reasons = {item.key: item.reason.strip() for item in narrative.criterion_reasons if item.reason.strip()}
         enhanced = result.model_copy(
             update={
+                "criteria": [
+                    item.model_copy(update={"ai_reason": reasons[item.key]}) if item.key in reasons else item
+                    for item in result.criteria
+                ],
                 "strengths": narrative.strengths or result.strengths,
                 "gaps": narrative.gaps or result.gaps,
                 "explanation": narrative.explanation,

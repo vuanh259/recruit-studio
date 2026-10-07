@@ -22,7 +22,25 @@ def check_account_schema(cur):
     existing = sorted(row[0] for row in cur.fetchall())
     cur.execute("SELECT DISTINCT role FROM users WHERE role NOT IN ('ADMIN','HR_MANAGER','RECRUITER','CANDIDATE')")
     other_roles = sorted(row[0] for row in cur.fetchall())
-    if existing or other_roles:
+    compatible_accounts = False
+    if existing == ['email', 'full_name', 'password_hash'] and not other_roles:
+        # Only reuse columns introduced by our checksummed 008 migration.
+        # An unrelated account schema must still fail closed.
+        cur.execute("SELECT to_regclass('schema_migrations')")
+        if cur.fetchone()[0] is not None:
+            cur.execute("SELECT checksum FROM schema_migrations WHERE name='008_user_accounts.sql'")
+            recorded = cur.fetchone()
+            expected = hashlib.sha256((MIGRATIONS / '008_user_accounts.sql').read_text(encoding='utf-8').encode()).hexdigest()
+            if recorded and recorded[0] == expected:
+                cur.execute(
+                    "SELECT column_name, data_type, is_nullable FROM information_schema.columns "
+                    "WHERE table_schema=current_schema() AND table_name='users' "
+                    "AND column_name IN ('email','full_name','password_hash') ORDER BY column_name"
+                )
+                compatible_accounts = cur.fetchall() == [
+                    ('email', 'text', 'YES'), ('full_name', 'text', 'YES'), ('password_hash', 'text', 'YES')
+                ]
+    if (existing and not compatible_accounts) or other_roles:
         raise ValueError(
             "009_account_auth.sql cannot be applied to this existing account schema. "
             f"Existing account columns: {', '.join(existing) or 'none'}; "
@@ -30,6 +48,7 @@ def check_account_schema(cur):
             "Set DATABASE_SCHEMA to a new workspace schema (for example recruit_studio), or integrate the existing "
             "authentication and organization model first. No changes from this migration run were committed."
         )
+    return compatible_accounts
 
 
 def migration_sql(path, content, cur):
@@ -40,7 +59,15 @@ def migration_sql(path, content, cur):
         content = content.replace("embedding vector NOT NULL", "embedding public.vector NOT NULL")
         content = content.replace("CHECK (vector_dims(embedding)", "CHECK (public.vector_dims(embedding)")
     if path.name == "009_account_auth.sql":
-        check_account_schema(cur)
+        if check_account_schema(cur):
+            # Keep historical files/checksums intact; 008 already created these
+            # columns and a stronger case-insensitive unique email index.
+            for declaration in (
+                "ALTER TABLE users ADD COLUMN email text UNIQUE;",
+                "ALTER TABLE users ADD COLUMN full_name text;",
+                "ALTER TABLE users ADD COLUMN password_hash text;",
+            ):
+                content = content.replace(declaration, "", 1)
     if path.name == "005_document_processing_pipeline.sql":
         cur.execute("SELECT data_type, is_nullable FROM information_schema.columns "
                     "WHERE table_schema=current_schema() AND table_name='jobs' AND column_name='updated_at'")

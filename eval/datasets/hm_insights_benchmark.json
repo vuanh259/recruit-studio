@@ -1,0 +1,292 @@
+{
+  "description": "Synthetic regression cases; not a real-world hiring or LLM hallucination benchmark",
+  "version": "2.0",
+  "guidelines_fixtures": [
+    {
+      "job_id": "job-benchmark-01",
+      "job_title": "Senior Backend Engineer",
+      "confirmed_reasons": [
+        {
+          "category": "SKILL_GAP",
+          "subject": "Kubernetes",
+          "evidence": "Chưa từng vận hành hoặc thiết lập cụm K8s production"
+        },
+        {
+          "category": "SKILL_GAP",
+          "subject": "Golang",
+          "evidence": "Chỉ có kinh nghiệm Python, chưa làm việc thực tế với Go"
+        },
+        {
+          "category": "SKILL_GAP",
+          "subject": "PostgreSQL",
+          "evidence": "Thiếu kỹ năng tối ưu truy vấn SQL phức tạp và indexing"
+        },
+        {
+          "category": "SKILL_GAP",
+          "subject": "React",
+          "evidence": "Thiếu kinh nghiệm frontend React theo yêu cầu fullstack"
+        },
+        {
+          "category": "EXPERIENCE_GAP",
+          "subject": "Kinh nghiệm quản lý nhóm",
+          "evidence": "Chưa có kinh nghiệm lead đội ngũ kỹ thuật > 3 người"
+        },
+        {
+          "category": "SKILL_GAP",
+          "subject": "JavaScript",
+          "evidence": "Confirmed JavaScript requirement"
+        },
+        {
+          "category": "SKILL_GAP",
+          "subject": "RAG",
+          "evidence": "Confirmed RAG requirement"
+        }
+      ],
+      "rejected_count": 3
+    }
+  ],
+  "candidate_test_cases": [
+    {
+      "id": "TC-01",
+      "candidate_name": "Applicant 1 (Exact Match K8s)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "Thiếu hoặc chưa đủ bằng chứng: Kubernetes"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "Kubernetes"
+      ],
+      "description": "Exact match with standard gap prefix"
+    },
+    {
+      "id": "TC-02",
+      "candidate_name": "Applicant 2 (Alias K8s)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "Khoảng trống: k8s"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "Kubernetes"
+      ],
+      "description": "Alias matching for k8s -> kubernetes"
+    },
+    {
+      "id": "TC-03",
+      "candidate_name": "Applicant 3 (Alias Go/Golang)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "Thiếu: Go: cần xác minh trong phỏng vấn"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "Golang"
+      ],
+      "description": "Alias matching for Go -> Golang"
+    },
+    {
+      "id": "TC-04",
+      "candidate_name": "Applicant 4 (Alias Postgres)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "Thiếu: postgres"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "PostgreSQL"
+      ],
+      "description": "Alias matching for Postgres -> PostgreSQL"
+    },
+    {
+      "id": "TC-05",
+      "candidate_name": "Applicant 5 (Alias ReactJS)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "Thiếu: reactjs"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "React"
+      ],
+      "description": "Alias matching for ReactJS -> React"
+    },
+    {
+      "id": "TC-06",
+      "candidate_name": "Applicant 6 (Multiple Gaps)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "k8s",
+        "postgres",
+        "Docker"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "Kubernetes",
+        "PostgreSQL"
+      ],
+      "description": "Multiple simultaneous matching precedent gaps"
+    },
+    {
+      "id": "TC-07",
+      "candidate_name": "Applicant 7 (Clean Candidate)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "Thành thạo Python",
+        "AWS Certified"
+      ],
+      "expected_alert": false,
+      "expected_factors": [],
+      "description": "No gaps overlapping with HM rejection precedent"
+    },
+    {
+      "id": "TC-08",
+      "candidate_name": "Applicant 8 (Near-miss Java vs JavaScript)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "Java"
+      ],
+      "expected_alert": false,
+      "expected_factors": [],
+      "description": "Strict boundary check - Java must not match JavaScript or unrelated"
+    },
+    {
+      "id": "TC-09",
+      "candidate_name": "Applicant 9 (Near-miss R vs RAG)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "R"
+      ],
+      "expected_alert": false,
+      "expected_factors": [],
+      "description": "Strict boundary check - single letter R must not match RAG"
+    },
+    {
+      "id": "TC-10",
+      "candidate_name": "Applicant 10 (Empty or punctuation only)",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "",
+        "Thiếu:",
+        "  ",
+        "---"
+      ],
+      "expected_alert": false,
+      "expected_factors": [],
+      "description": "Noise and malformed gap strings must never trigger precedent alert"
+    },
+    {
+      "id": "TC-11",
+      "candidate_name": "Applicant 11 (Unrelated Job ID)",
+      "job_id": "job-benchmark-unrelated",
+      "gaps": [
+        "Kubernetes",
+        "Golang"
+      ],
+      "expected_alert": false,
+      "expected_factors": [],
+      "description": "Scope isolation - guidelines from other jobs must never leak"
+    },
+    {
+      "id": "TC-12",
+      "candidate_name": "TC-12",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "js"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "JavaScript"
+      ],
+      "description": "Positive alias control for JavaScript"
+    },
+    {
+      "id": "TC-13",
+      "candidate_name": "TC-13",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "RAG"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "RAG"
+      ],
+      "description": "Positive exact control for RAG"
+    },
+    {
+      "id": "TC-14",
+      "candidate_name": "TC-14",
+      "job_id": "job-benchmark-01",
+      "gaps": [
+        "Kinh nghiệm quản lý nhóm"
+      ],
+      "expected_alert": true,
+      "expected_factors": [
+        "Kinh nghiệm quản lý nhóm"
+      ],
+      "description": "Experience criterion exact match"
+    }
+  ],
+  "grounding_test_cases": [
+    {
+      "id": "GR-01",
+      "source_text": "Kinh nghiệm làm việc:\nBackend Engineer tại TechCorp (2021 - 2024)\n- Thiết kế kiến trúc Microservices sử dụng Python FastAPI và Docker.\n- Quản trị cơ sở dữ liệu PostgreSQL với dung lượng trên 500GB.\n- Triển khai CI/CD pipeline tự động hóa bằng GitHub Actions.",
+      "evidence_candidate": "Thiết kế kiến trúc Microservices sử dụng Python FastAPI và Docker.",
+      "is_real_quote": true,
+      "expected_grounded": true,
+      "description": "Verbatim quote directly matching CV source text"
+    },
+    {
+      "id": "GR-02",
+      "source_text": "Kinh nghiệm làm việc:\nBackend Engineer tại TechCorp (2021 - 2024)\n- Thiết kế kiến trúc Microservices sử dụng Python FastAPI và Docker.\n- Quản trị cơ sở dữ liệu PostgreSQL với dung lượng trên 500GB.\n- Triển khai CI/CD pipeline tự động hóa bằng GitHub Actions.",
+      "evidence_candidate": "Quản trị cơ sở dữ liệu PostgreSQL",
+      "is_real_quote": true,
+      "expected_grounded": true,
+      "description": "Subphrase accurately extracted from CV sentence"
+    },
+    {
+      "id": "GR-03",
+      "source_text": "Kinh nghiệm làm việc:\nBackend Engineer tại TechCorp (2021 - 2024)\n- Thiết kế kiến trúc Microservices sử dụng Python FastAPI và Docker.\n- Quản trị cơ sở dữ liệu PostgreSQL với dung lượng trên 500GB.\n- Triển khai CI/CD pipeline tự động hóa bằng GitHub Actions.",
+      "evidence_candidate": "Quản lý đội ngũ 50 kỹ sư phát triển hệ thống Blockchain",
+      "is_real_quote": false,
+      "expected_grounded": false,
+      "description": "Hallucinated claim with no backing in the CV text"
+    },
+    {
+      "id": "GR-04",
+      "source_text": "Học vấn:\nĐại học Bách Khoa Hà Nội\nChuyên ngành Công nghệ thông tin (2017 - 2021)\nGPA: 3.4/4.0",
+      "evidence_candidate": "Tốt nghiệp Thạc sĩ tại Đại học Stanford",
+      "is_real_quote": false,
+      "expected_grounded": false,
+      "description": "Fabricated education claim"
+    },
+    {
+      "id": "GR-05",
+      "source_text": "ban",
+      "evidence_candidate": "bạn",
+      "expected_grounded": false,
+      "description": "Changed Vietnamese diacritics must not be accepted"
+    },
+    {
+      "id": "GR-06",
+      "source_text": "Deploy\n  Docker",
+      "evidence_candidate": "Deploy Docker",
+      "expected_grounded": true,
+      "description": "Presentation whitespace normalization"
+    },
+    {
+      "id": "GR-07",
+      "source_text": "No Kubernetes experience",
+      "evidence_candidate": "Kubernetes experience",
+      "expected_grounded": true,
+      "description": "Quote presence alone does not establish meaning"
+    },
+    {
+      "id": "GR-08",
+      "source_text": "No Kubernetes experience",
+      "evidence_candidate": "Has Kubernetes experience",
+      "expected_grounded": false,
+      "description": "Altered meaning must not be accepted as a quote"
+    }
+  ]
+}

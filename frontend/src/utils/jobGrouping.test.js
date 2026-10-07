@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getCampaignLabel, isSameOriginalJd, groupJobsByOriginalJd } from './jobGrouping.js';
+
+test('HR labels use permanent numbers and distinguish records without a migrated number', () => {
+  assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software', campaign_number: 2 }), 'Junior Software 2');
+  assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software' }), 'Junior Software · abcdefgh');
+});
+
+test('jobs with same title and identical JD content are detected as same original JD', () => {
+  const job1 = {
+    id: 'job-1',
+    title: 'Junior Software',
+    body: 'Tuyển lập trình viên Junior\nYêu cầu: Python, SQL\nKinh nghiệm 1 năm',
+  };
+  const job2 = {
+    id: 'job-2',
+    title: 'junior software',
+    body: 'Tuyển lập trình viên Junior\r\nYêu cầu: Python, SQL\nKinh nghiệm 1 năm  ',
+  };
+  assert.equal(isSameOriginalJd(job1, job2), true);
+});
+
+test('jobs with same title but different JD content are separated into different campaigns', () => {
+  const job1 = {
+    id: 'job-1',
+    title: 'Junior Software',
+    body: 'Tuyển lập trình viên Python\nYêu cầu: Django, Postgres',
+  };
+  const job2 = {
+    id: 'job-2',
+    title: 'Junior Software',
+    body: 'Tuyển lập trình viên Frontend\nYêu cầu: React, TypeScript, Redux',
+  };
+  assert.equal(isSameOriginalJd(job1, job2), false);
+});
+
+test('groupJobsByOriginalJd groups matching JDs and keeps conflicting titles separated with distinctive labels', () => {
+  const jobs = [
+    { id: '1', title: 'Junior Software', body: 'Yêu cầu: Python 3+, SQL', recruiter_name: 'HR Lan', campaign_number: 1 },
+    { id: '2', title: 'Junior Software', body: 'Yêu cầu: Python 3+, SQL', recruiter_name: 'HR Minh', campaign_number: 1 },
+    { id: '3', title: 'Junior Software', body: 'Yêu cầu: React, Node.js', recruiter_name: 'HR Hùng', campaign_number: 2 },
+    { id: '4', title: 'AI Engineer', body: 'Yêu cầu: PyTorch, ML', recruiter_name: 'HR Lan', campaign_number: 1 },
+  ];
+
+  const groups = groupJobsByOriginalJd(jobs);
+  assert.equal(groups.length, 3);
+
+  // Group 1: Junior Software from HR Lan and HR Minh (matching original JD)
+  const g1 = groups.find(g => g.jobIds.includes('1'));
+  assert.deepEqual(g1.jobIds, ['1', '2']);
+  assert.equal(g1.title, 'Junior Software');
+  assert.equal(g1.label, 'Junior Software 1');
+
+  // Group 2: Junior Software from HR Hùng (different original JD)
+  const g2 = groups.find(g => g.jobIds.includes('3'));
+  assert.deepEqual(g2.jobIds, ['3']);
+  assert.equal(g2.title, 'Junior Software');
+  assert.equal(g2.label, 'Junior Software 2');
+
+  // Group 3: AI Engineer (unique title)
+  const g3 = groups.find(g => g.jobIds.includes('4'));
+  assert.deepEqual(g3.jobIds, ['4']);
+  assert.equal(g3.title, 'AI Engineer');
+  assert.equal(g3.label, 'AI Engineer 1');
+});
+
+test('conflicting JDs from the same HR have numbered labels stable across response order', () => {
+  const jobs = [
+    { id: 'b', title: 'Junior Software', body: 'React', recruiter_name: 'HR Lan', created_at: '2026-10-02', campaign_number: 2 },
+    { id: 'a', title: 'Junior Software', body: 'Python', recruiter_name: 'HR Lan', created_at: '2026-10-01', campaign_number: 1 },
+  ];
+  const groups = groupJobsByOriginalJd(jobs);
+  assert.deepEqual(groups.map(g => g.label), ['Junior Software 1', 'Junior Software 2']);
+  assert.deepEqual(groupJobsByOriginalJd([...jobs].reverse()), groups);
+  const expanded = groupJobsByOriginalJd([...jobs, { id: 'c', title: 'Junior Software', body: 'Python', created_at: '2026-10-03', campaign_number: 1 }]);
+  assert.equal(expanded[0].id, 'a');
+  assert.equal(expanded[0].label, 'Junior Software 1');
+  assert.deepEqual(expanded[0].jobIds, ['a', 'c']);
+  assert.equal(groupJobsByOriginalJd([jobs[0]])[0].label, 'Junior Software 2');
+});
+
+test('matching titles without JD content cannot prove a shared original JD', () => {
+  assert.equal(isSameOriginalJd({ id: 'a', title: 'Developer' }, { id: 'b', title: 'Developer' }), false);
+});

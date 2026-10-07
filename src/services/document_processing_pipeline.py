@@ -25,8 +25,9 @@ from src.models.processing import (
 )
 from src.services.cv_parser import CVParser, CVParsingError
 from src.services.db_utils import rollback_quietly, set_transaction_workspace, transaction
+from src.services.document_cache import cached_extract
 from src.services.document_classifier import classify_document
-from src.services.document_extractor import DocumentExtractionError, extract_document
+from src.services.document_extractor import DocumentExtractionError
 from src.services.jd_parser import JDParser, JDParsingError
 from src.services.llm import get_llm
 
@@ -145,7 +146,7 @@ async def prepare_cv_document(
     *,
     parser: CVParser | None = None,
 ) -> PreparedCV:
-    extracted = extract_document(content, filename)
+    extracted = cached_extract(content, filename)
     classification = classify_document(extracted.text)
     _require_category(classification, DocumentCategory.CV)
     try:
