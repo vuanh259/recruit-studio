@@ -124,3 +124,9 @@ Ruff src/tests/benchmark passed. These results do not supersede the documented
   Paired run transport metadata was backfilled from verified launch settings and
   marked explicitly. Matching source commits remain historical; gateway transport
   adaptation was identical in both versions.
+
+## Follow-up resolution
+
+The failures and experience/education gaps above describe the pre-fix snapshot.
+See enterprise-runtime-fixes-20261007.md for the subsequent v9 changes and final
+validation. No historical run outputs or recruiting decisions were rewritten.

@@ -34,9 +34,10 @@ Nếu đã có Manager, setup chỉ kiểm tra migration và không hỏi tạo 
 Có thể tạo thêm Manager bằng `python -m scripts.create_manager` trên máy chủ.
 Không có tài khoản/mật khẩu quản trị mặc định và không tự nâng người đăng ký đầu tiên.
 
-Mở `/login` để đăng nhập Manager. Thành viên đăng ký tại `/register`, được tạo
-với vai trò `RECRUITER`, trạng thái `PENDING`. Manager chọn **Duyệt** để cho phép
-đăng nhập. Có thể cấp `HR_MANAGER` hoặc khóa thành viên trong cùng màn hình.
+Mở `/login` để đăng nhập Manager. Thành viên đăng ký tại `/register`, chọn vai trò
+`RECRUITER` hoặc `HIRING_MANAGER`, được tạo với trạng thái `ACTIVE` và đăng nhập ngay.
+Manager có thể cấp quyền quản trị hoặc khóa thành viên trong màn hình đội ngũ.
+Đăng ký không cấp quyền quản trị; thành viên không tự đổi vai trò qua API.
 Việc sửa vai trò/trạng thái được ghi trong `account_audit` và thu hồi phiên của người đó.
 
 ## Dữ liệu cũ và cấu trúc template

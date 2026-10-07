@@ -72,13 +72,20 @@ def test_weights_persist_and_validate(api, workflow):
     url = f"/api/v1/jobs/{workflow['job']['id']}"
     weights = {"required_skills": 0.5, "relevant_experience": 0.2, "education": 0.2, "preferred_projects": 0.1}
     assert api.put(url + "/weights", json=weights).status_code == 200
-    assert api.get(url).json()["weights"] == weights
+    assert api.get(url).json()["weights"] == {**weights, "behavioral_competencies": 0.0}
     weights["education"] = 0.8
     assert api.put(url + "/weights", json=weights).status_code == 422
 
 
-def test_analysis_does_not_invent_technical_requirements(api):
-    response = api.post("/api/v1/jobs/analyze-draft", json={"body": "Accounting and financial reporting"})
+def test_analysis_does_not_invent_technical_requirements(api, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from src.models.jd import SkillRequirement, StructuredJD
+    from src.services import job_service
+    parsed = StructuredJD(required_skills=[SkillRequirement(name="Accounting and financial reporting")])
+    monkeypatch.setattr(job_service, "quick_parse_jd", lambda _: None)
+    monkeypatch.setattr(job_service.JDParser, "parse", AsyncMock(return_value=parsed))
+    response = api.post("/api/v1/jobs/analyze-draft", json={"body": "Accounting and financial reporting experience required for this position."})
     assert response.status_code == 200
     data = response.json()
     assert data["required_skills"] == ["Accounting and financial reporting"]

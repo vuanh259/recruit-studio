@@ -20,4 +20,5 @@ def test_funnel_does_not_multiply_by_questions_and_reasons_are_scoped(api, workf
         json={"status": "REJECT", "reason": "Gap", "reason_category": "SKILL_GAP"},
     )
     assert api.get(f"/api/v1/analytics/campaign/{job_id}").json()["rejection_reasons"][0]["count"] == 1
+    assert api.get(f"/api/v1/analytics/campaign/{job_id}").json()["funnel"]["offer_ready_count"] == 0
     assert api.get(f"/api/v1/analytics/campaign/{other['id']}").json()["rejection_reasons"] == []

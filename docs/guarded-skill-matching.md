@@ -128,3 +128,15 @@ không cần Qdrant/Chroma hoặc một container embedding riêng.
 
 Thay đổi này xử lý việc đối chiếu kỹ năng; không thêm OCR hay suy ra số năm
 kinh nghiệm khi parser để trống. Các hạn chế đó cần đánh giá riêng trên CV thật.
+
+## Scoring v9 follow-up
+
+Current version: hybrid-fit-v9-reviewed-experience-education. Reviewed backend and
+frontend developer/engineer/development wording is normalized within each
+specialization; frontend and backend remain different. An explicitly stated
+field in a recognized degree (Bachelor of Computer Science) can support the
+education criterion even when field_of_study is empty. Generic degrees do not
+supply missing fields. Total experience is still not a verified count of relevant
+years; HR must verify dates and scope as indicated in the explanation.
+Existing v8 screening history is retained; new screenings use v9 provenance and
+old runs become stale under the existing freshness mechanism.

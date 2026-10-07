@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -29,7 +30,7 @@ from src.services.skill_matching_policy import (
     skill_identity,
 )
 
-SCORING_VERSION = "hybrid-fit-v8-reviewed-capability-support"
+SCORING_VERSION = "hybrid-fit-v9-reviewed-experience-education"
 
 
 class MatchingInputError(ValueError):
@@ -520,6 +521,14 @@ def _assessment_evidence(assessments: list[SkillAssessment]) -> list[SourceEvide
     return evidence
 
 
+def _experience_text(value: str) -> str:
+    """Normalize reviewed role/domain wording without crossing specializations."""
+    text = normalize_term(value)
+    for area in ("backend", "frontend"):
+        text = re.sub(rf"\b{area}\s+(?:developer|engineer|development)\b", area + " development", text)
+    return text
+
+
 def _experience_score(
     cv: StructuredCV,
     jd: StructuredJD,
@@ -533,18 +542,18 @@ def _experience_score(
         if value is not None
     ]
     requested = {
-        normalize_term(value)
+        _experience_text(value)
         for requirement in jd.experience_requirements
         for value in [*requirement.relevant_roles, *requirement.relevant_domains]
         if normalize_term(value)
     }
     work = [
-        (normalize_term(" ".join(filter(None, [item.position, item.description, *item.responsibilities,
+        (_experience_text(" ".join(filter(None, [item.position, item.description, *item.responsibilities,
                                                    *item.achievements, *item.technologies]))), item.evidence)
         for item in cv.work_experience
     ]
     projects = [
-        (normalize_term(" ".join(filter(None, [item.name, item.role, item.description,
+        (_experience_text(" ".join(filter(None, [item.name, item.role, item.description,
                                                    *item.responsibilities, *item.outcomes,
                                                    *item.technologies]))), item.evidence)
         for item in cv.projects
@@ -599,6 +608,13 @@ def _education_score(
         if normalize_term(field)
     }
     candidate_fields = {normalize_term(item.field_of_study or "") for item in cv.education}
+    # A degree can explicitly contain the field even if the parser leaves the
+    # separate field empty (e.g. Bachelor of Computer Science).
+    for education in cv.education:
+        degree = normalize_term(education.degree or "")
+        if _degree_rank(education.degree):
+            candidate_fields.update(field for field in required_fields
+                                    if re.search(r"\b" + re.escape(field) + r"\b", degree))
     level_score = 100.0 if required_rank == 0 or candidate_rank >= required_rank else candidate_rank / required_rank * 100
     field_score = 100.0 if not required_fields else (100.0 if required_fields & candidate_fields else 40.0)
     score = level_score * 0.7 + field_score * 0.3
