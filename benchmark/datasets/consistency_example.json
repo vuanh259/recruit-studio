@@ -1,0 +1,51 @@
+{
+  "name": "synthetic-criteria-and-equivalent-cv-not-reviewed",
+  "label_status": "provisional",
+  "threshold": 70,
+  "cases": [
+    {
+      "id": "experienced-original",
+      "equivalent_group": "experienced-same-facts",
+      "jd_text": "Backend Developer. Required: Python and PostgreSQL. At least 3 years backend development experience. Bachelor's degree in Computer Science required. Preferred: Docker and REST API projects.",
+      "cv_text": "Synthetic Candidate A. Backend developer, January 2022 to January 2026: four years building Python REST APIs with PostgreSQL. Skills: Python, PostgreSQL, Docker. Project: containerized REST API using Docker. Bachelor of Computer Science, Example University, 2021.",
+      "expected_relevant": true,
+      "expected_skill_matches": {"Python": true, "PostgreSQL": true, "Docker": true},
+      "expected_criterion_states": {"required_skills": "match", "relevant_experience": "match", "education": "match", "preferred_projects": "match"}
+    },
+    {
+      "id": "experienced-reordered",
+      "equivalent_group": "experienced-same-facts",
+      "jd_text": "Backend Developer. Required: Python and PostgreSQL. At least 3 years backend development experience. Bachelor's degree in Computer Science required. Preferred: Docker and REST API projects.",
+      "cv_text": "Synthetic Candidate A. Education: Bachelor of Computer Science, Example University, 2021. Project: containerized REST API using Docker. Skills: Docker, PostgreSQL, Python. Employment: backend developer, January 2022 to January 2026, four years building Python REST APIs with PostgreSQL.",
+      "expected_relevant": true,
+      "expected_skill_matches": {"Python": true, "PostgreSQL": true, "Docker": true},
+      "expected_criterion_states": {"required_skills": "match", "relevant_experience": "match", "education": "match", "preferred_projects": "match"}
+    },
+    {
+      "id": "junior-short-experience",
+      "jd_text": "Backend Developer. Required: Python and PostgreSQL. At least 3 years backend development experience. Bachelor's degree in Computer Science required. Preferred: Docker and REST API projects.",
+      "cv_text": "Synthetic Candidate B. Junior backend developer, January 2025 to January 2026, one year building Python REST APIs with PostgreSQL. Bachelor of Computer Science, Example University, 2024. Skills: Python, PostgreSQL. No Docker experience stated.",
+      "expected_relevant": null,
+      "expected_skill_matches": {"Python": true, "PostgreSQL": true, "Docker": false},
+      "expected_criterion_states": {"required_skills": "match", "relevant_experience": "err", "education": "match"}
+    },
+    {
+      "id": "unrelated-original",
+      "equivalent_group": "designer-same-facts",
+      "jd_text": "Backend Developer. Required: Python and PostgreSQL. At least 3 years backend development experience. Bachelor's degree in Computer Science required. Preferred: Docker and REST API projects.",
+      "cv_text": "Synthetic Candidate C. Graphic designer from January 2022 to January 2026. Created print marketing materials using Photoshop and Illustrator. Bachelor of Fine Arts, Example Art School, 2021. No backend, Python, PostgreSQL or Docker experience stated.",
+      "expected_relevant": false,
+      "expected_skill_matches": {"Python": false, "PostgreSQL": false, "Docker": false},
+      "expected_criterion_states": {"required_skills": "err", "relevant_experience": "err", "education": "err", "preferred_projects": "err"}
+    },
+    {
+      "id": "unrelated-reordered",
+      "equivalent_group": "designer-same-facts",
+      "jd_text": "Backend Developer. Required: Python and PostgreSQL. At least 3 years backend development experience. Bachelor's degree in Computer Science required. Preferred: Docker and REST API projects.",
+      "cv_text": "Synthetic Candidate C. Bachelor of Fine Arts, Example Art School, 2021. Skills: Illustrator and Photoshop. Graphic designer from January 2022 to January 2026, creating print marketing materials. No backend, Python, PostgreSQL or Docker experience stated.",
+      "expected_relevant": false,
+      "expected_skill_matches": {"Python": false, "PostgreSQL": false, "Docker": false},
+      "expected_criterion_states": {"required_skills": "err", "relevant_experience": "err", "education": "err", "preferred_projects": "err"}
+    }
+  ]
+}
