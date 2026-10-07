@@ -273,6 +273,31 @@ Ba lượt thành công là mức tối thiểu kiểm tra tính ổn định, k
 thống kê. Bộ chỉ có một lượt vẫn N/A; rescore không thể tạo thêm lượt chạy.
 Không có evidence/câu hỏi không được tính là đã hoàn thành review.
 
+### Chi tiết bổ sung cho v4
+
+- `readiness.json` → `criterion_coverage_gaps` kiểm tra từng phương pháp/case/lượt
+  thành công: tiêu chí chưa có nhãn, tiêu chí có nhãn nhưng thiếu phán đoán và key
+  trùng. `criterion_coverage_overview` giữ tổng quan toàn bộ dữ liệu; một case đủ
+  tiêu chí không xóa thiếu sót của case khác. Tiêu chí chưa có nhãn cần người duyệt
+  xác nhận, không tự hiểu là không áp dụng. Lượt lỗi nằm trong `failed_attempts`
+  và `missing_repetitions`, không được coi là output đủ tiêu chí.
+- `review_case_gaps` ghi từng phương pháp/case/lượt/loại review chưa có mục,
+  nội dung rỗng, chưa duyệt hoặc output lỗi. Duyệt hết các dòng của case khác
+  không làm case thiếu evidence/câu hỏi trở thành hoàn tất. Coverage của CSV
+  vẫn chỉ là tỷ lệ trên các dòng đã sinh; đọc cùng danh sách này.
+- `equivalent_cv_pairs` bổ sung `missing_left`, `missing_right` theo thứ tự
+  `cases`, và `common_criterion_coverage` trên bốn tiêu chí chuẩn cộng tiêu chí
+  được gán nhãn. Tiêu chí thiếu ở cả hai bản vẫn được báo thiếu, không coi là
+  đồng thuận. Với cặp có output lỗi, coverage và delta là N/A.
+- `equivalent_cv_summary` tổng hợp số cặp thành công/lỗi, chênh lệch điểm lớn
+  nhất và tỷ lệ đổi recommendation trên cặp thành công. Các cặp có chung CV
+  không phải mẫu độc lập; tỷ lệ này chỉ phục vụ phát hiện hồi quy.
+
+Chạy lại `python -m benchmark.readiness <thu_muc_run>` để cập nhật readiness
+trên output đã lưu, không gọi AI và không sửa CSV review. Dùng `benchmark.rescore`
+để tạo bản tính lại các chỉ số consistency trong thư mục mới; CSV review của bản
+tính lại cần được duyệt lại theo quy trình ở trên.
+
 Muốn đánh giá end-to-end, cần test riêng upload PDF/DOCX → lưu DB → pipeline →
 hiển thị/phân quyền trong môi trường test. Không đổi tên benchmark dịch vụ AI
 thành benchmark toàn hệ thống, không ghi nhận test đầu-cuối khi chưa chạy.
@@ -287,6 +312,23 @@ Không dùng baseline này để quyết định tuyển dụng. Khi thay từ �
 phương pháp trên cùng bộ dữ liệu; không tối ưu riêng theo đáp án tập test.
 
 ## Kiểm thử offline
+
+So sánh hai run cùng dữ liệu/cấu hình (không gọi AI):
+
+```powershell
+python -m benchmark.compare benchmark/runs/<before> benchmark/runs/<after> --output benchmark/runs/comparison.json
+python -m benchmark.policy_regression benchmark/datasets/skill_policy_regression.json --output benchmark/runs/policy.json
+```
+
+Compare từ chối cấu hình thiếu/khác model, prompt, weights hoặc dữ liệu; commit
+có thể khác để kiểm tra thay đổi code. Metadata mới lưu model thực sự được dùng.
+Run cũ thiếu metadata cần chạy lại hoặc bổ sung từ căn cứ xác minh, không đoán.
+Policy regression dùng input có cấu trúc và override giả lập; không đo parser,
+embedding thật hoặc chất lượng tuyển dụng. Nhãn vẫn provisional.
+
+Mặc định benchmark chạy 3 lượt, tối đa 5. Chỉ tính độ lệch chuẩn/khoảng điểm khi
+có ít nhất 2 lượt thành công cho một case/phương pháp. Đây không phải yêu cầu
+chấm lặp mỗi hồ sơ trong production. Test upload, DB, phân quyền và UI là riêng.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest benchmark/tests -q

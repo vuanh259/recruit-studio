@@ -83,3 +83,58 @@ def test_five_repetitions_preserve_failures_and_stability():
     assert stability["successful_repetitions"] == 4
     assert stability["score_range"] == 4
     assert "fit_score" not in next(r for r in rows if not r["schema_valid"])
+
+
+def test_equivalent_pair_reports_missing_criteria_and_recommendation_changes():
+    first = {"case_id": "a", "repetition": 1, "schema_valid": True,
+             "jd_sha256": "jd", "equivalent_group": "same", "fit_score": 80,
+             "recommendation": "shortlist", **criterion_metrics(with_criterion(), {"education": "match"})}
+    second = {**first, "case_id": "b", "recommendation": "review", "criterion_predictions": {}}
+    report = summarize_consistency([first, second])
+    pair = report["equivalent_cv_pairs"][0]
+    assert "education" not in pair["missing_left"]
+    assert "education" in pair["missing_right"]
+    assert pair["common_criterion_coverage"] == 0
+    assert pair["criteria"] == {}
+    assert report["equivalent_cv_summary"]["recommendation_change_rate"] == 1
+    failed_report = summarize_consistency([first, {**second, "schema_valid": False}])
+    assert failed_report["equivalent_cv_summary"]["recommendation_change_rate"] is None
+    assert failed_report["equivalent_cv_pairs"][0]["common_criterion_coverage"] is None
+
+
+def test_readiness_other_case_cannot_hide_missing_output_or_review(tmp_path):
+    import csv
+
+    async def invoke(method, item):
+        response = with_criterion() if item.id == "a" else output()
+        return {"response": response.model_dump()}
+
+    first = case().model_copy(update={"expected_criterion_states": {"education": "match"}})
+    second = first.model_copy(update={"id": "b"})
+    dataset = Dataset(name="case-gaps", cases=[first, second])
+    records = asyncio.run(run(dataset, invoke, repetitions=3))
+    directory = tmp_path / "run"
+    write_reports(directory, dataset, records, {"enhance_with_llm": True})
+    # A fully reviewed evidence table for a must not hide b having no evidence.
+    path = directory / "evidence_review.csv"
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        fields = reader.fieldnames
+        entries = [row for row in reader if row["case_id"] == "a"]
+    if not entries:
+        entries = [{field: "" for field in fields} for _ in range(6)]
+        for entry, (method, repetition) in zip(entries, ((m, r) for m in ("llm_only", "recruit_studio") for r in (1, 2, 3))):
+            entry.update(case_id="a", method=method, repetition=str(repetition), quote="Degree")
+    for entry in entries:
+        entry["supports_claim"] = "true"
+    with path.open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(entries)
+    report = write_readiness(directory)
+    gaps = [gap for gap in report["criterion_coverage_gaps"] if gap["case_id"] == "b"]
+    assert all("education" in gap["missing_labeled_criteria"] for gap in gaps)
+    assert all("education" not in item["unobserved_core_criteria"] for item in report["criterion_coverage_overview"])
+    assert "llm_only/evidence/supports_claim" in report["pending_human_reviews"]
+    assert any(gap["case_id"] == "b" and gap["kind"] == "evidence" and gap["reason"] == "no_items"
+               for gap in report["review_case_gaps"])
