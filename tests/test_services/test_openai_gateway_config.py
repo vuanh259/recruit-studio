@@ -1,0 +1,42 @@
+from src.config import Settings
+from src.services import embeddings, llm
+
+
+def test_gateway_is_passed_to_both_clients_without_network(monkeypatch):
+    settings = Settings(_env_file=None, ai_provider="openai", openai_api_key="test-key",
+                        openai_base_url="https://gateway.example/v1")
+    monkeypatch.setattr(llm, "get_settings", lambda: settings)
+    monkeypatch.setattr(embeddings, "get_settings", lambda: settings)
+    chat = llm.get_llm()
+    vectors = embeddings.get_embeddings()
+    assert chat.openai_api_base == "https://gateway.example/v1"
+    assert vectors.openai_api_base == "https://gateway.example/v1"
+
+
+def test_separate_embedding_endpoint_and_official_default(monkeypatch):
+    settings = Settings(_env_file=None, ai_provider="openai", openai_api_key="test-key",
+                        openai_embedding_base_url="https://embedding.example/v1")
+    monkeypatch.setattr(llm, "get_settings", lambda: settings)
+    monkeypatch.setattr(embeddings, "get_settings", lambda: settings)
+    assert llm.get_llm().openai_api_base == "https://api.openai.com/v1"
+    assert embeddings.get_embeddings().openai_api_base == "https://embedding.example/v1"
+
+
+def test_reasoning_omits_temperature(monkeypatch):
+    settings = Settings(_env_file=None, ai_provider="openai", openai_api_key="test-key",
+                        openai_use_responses_api=True, openai_reasoning_effort="low")
+    monkeypatch.setattr(llm, "get_settings", lambda: settings)
+    chat = llm.get_llm()
+    assert chat.reasoning_effort == "low"
+    assert chat.temperature is None
+    assert chat.use_responses_api is True
+
+
+def test_independent_google_embeddings_preserve_chat_provider(monkeypatch):
+    settings = Settings(_env_file=None, ai_provider="openai", openai_api_key="test-key",
+                        google_api_key="test-google-key", embedding_provider="google")
+    monkeypatch.setattr(embeddings, "get_settings", lambda: settings)
+    assert settings.ai_provider == "openai"
+    assert settings.active_embedding_provider == "google"
+    assert settings.active_embedding_model == "models/gemini-embedding-001"
+    assert embeddings.get_embeddings().model == "models/gemini-embedding-001"

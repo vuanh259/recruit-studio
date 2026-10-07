@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, computed_field, model_validator
 
 from src.models.common import SourceEvidence
 from src.models.cv import StructuredCV
@@ -50,6 +50,12 @@ class SkillAssessment(BaseModel):
     required: bool = True
     matched: bool = False
     evidence: list[SourceEvidence] = Field(default_factory=list)
+    match_reason: str | None = None
+
+    @computed_field
+    @property
+    def assessment_status(self) -> Literal["supported", "needs_verification"]:
+        return "supported" if self.matched else "needs_verification"
 
 
 class CriterionAssessment(BaseModel):

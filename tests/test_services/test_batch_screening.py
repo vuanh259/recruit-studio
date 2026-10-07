@@ -1,6 +1,7 @@
 import asyncio
 import json
 from contextlib import contextmanager
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
@@ -129,3 +130,33 @@ def test_batch_allows_failed_cv_with_reusable_parsed_snapshot(monkeypatch):
     )
     assert ready == [application_id]
     assert skipped == []
+
+
+def test_scoring_upgrade_changes_batch_idempotency_key(monkeypatch):
+    application_id = UUID(int=1)
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, *_args):
+            pass
+
+        def fetchone(self):
+            return (application_id, "resume", "hash", 1, "job", "updated", {}, "jd", 1, "cv", "parsed-jd")
+
+    class Connection:
+        def cursor(self):
+            return Cursor()
+
+    monkeypatch.setattr(batch_screening, "get_settings", lambda: SimpleNamespace(
+        active_model_name="model", active_embedding_model="embedding",
+    ))
+    request = BatchScreeningRequest(application_ids=[application_id])
+    current = batch_screening.screening_run_key(Connection(), application_id, request)
+    monkeypatch.setattr(batch_screening, "SCORING_VERSION", "hybrid-fit-v5-project-experience")
+    old = batch_screening.screening_run_key(Connection(), application_id, request)
+    assert current != old

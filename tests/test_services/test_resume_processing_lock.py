@@ -9,10 +9,11 @@ import pytest
 from src.services import document_processing_pipeline as pipeline
 
 
-def test_processing_lock_blocks_concurrent_worker_and_releases_after_failure():
+def test_processing_lock_blocks_concurrent_worker_and_releases_after_failure(monkeypatch):
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
         pytest.skip("TEST_DATABASE_URL required for PostgreSQL lock verification")
+    monkeypatch.setattr(pipeline.database_settings, "DATABASE_URL", dsn)
     first, second = psycopg2.connect(dsn), psycopg2.connect(dsn)
     source_id = str(uuid4())
     try:

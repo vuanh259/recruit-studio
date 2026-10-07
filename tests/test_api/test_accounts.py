@@ -56,7 +56,7 @@ def test_full_registration_approval_roles_and_revocation(accounts):
     body = {"email": " Recruiter@Example.com ", "password": PASSWORD, "full_name": "New Recruiter"}
     assert client.post("/api/v1/auth/register", json={**body, "role": "HR_MANAGER"}).status_code == 422
     assert client.post("/api/v1/auth/register", json=body).status_code == 201
-    assert client.post("/api/v1/auth/register", json=body).status_code == 201
+    assert client.post("/api/v1/auth/register", json=body).status_code == 409
     assert client.post("/api/v1/auth/login", json={"email": "recruiter@example.com", "password": PASSWORD}).status_code == 403
     listing = client.get("/api/v1/admin/users", headers=manager)
     assert listing.status_code == 200

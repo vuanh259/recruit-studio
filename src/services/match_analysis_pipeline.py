@@ -5,9 +5,11 @@ from time import perf_counter
 from typing import Any
 
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchMethod
+from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.llm_match_analyzer import LLMMatchAnalyzer
 from src.services.matching_service import analyze_match
 from src.services.semantic_matching import EmbeddingSkillMatcher
+from src.services.skill_matching_policy import canonical_term, reviewed_tool_support, skill_identity
 
 
 async def run_match_analysis(
@@ -18,6 +20,7 @@ async def run_match_analysis(
     timings: dict[str, float] | None = None,
 ) -> MatchAnalysisResponse:
     """Orchestrate deterministic scoring with opt-in embedding/LLM enhancement."""
+    request = request.model_copy(update={"cv": recover_explicit_cv_skills(request.cv)})
     result = analyze_match(
         request.cv,
         request.jd,
@@ -31,7 +34,13 @@ async def run_match_analysis(
             item.requirement for item in result.skill_assessments
             if item.method not in (MatchMethod.EXACT, MatchMethod.ALIAS)
         ))
-        candidate_skills = _candidate_skill_names(request)
+        reserved = {
+            skill_identity(item.candidate_skill) for item in result.skill_assessments
+            if item.candidate_skill and item.method in (MatchMethod.EXACT, MatchMethod.ALIAS)
+        }
+        candidate_skills = [name for name in _candidate_skill_names(request)
+                            if skill_identity(name) not in reserved
+                            or any(reviewed_tool_support(requirement, name) for requirement in requirements)]
         if requirements and candidate_skills:
             matcher = embedding_matcher or EmbeddingSkillMatcher()
             stage_started = perf_counter()
@@ -83,4 +92,8 @@ def _candidate_skill_names(request: MatchAnalysisRequest) -> list[str]:
         for project in request.cv.projects
         for technology in project.technologies
     )
-    return list(dict.fromkeys(value for value in values if value.strip()))
+    unique = {}
+    for value in values:
+        if value.strip():
+            unique.setdefault(canonical_term(value), value)
+    return list(unique.values())

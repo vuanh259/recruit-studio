@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     PROJECT_NAME: str = "T-104 AI Recruitment Screening"
+    GOOGLE_CLIENT_ID: str = ""
     DATABASE_URL: str = ""
     DATABASE_SCHEMA: str = Field(default="recruit_studio", pattern=r"^[a-z][a-z0-9_]{0,62}$")
 

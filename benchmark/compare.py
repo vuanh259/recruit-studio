@@ -14,9 +14,16 @@ def compare_runs(before, after):
     old_meta, new_meta = read(before, "metadata.json"), read(after, "metadata.json")
     mismatches = [key for key in CONFIG_KEYS if key not in old_meta or key not in new_meta
                   or old_meta[key] != new_meta[key]]
+    # Preserve legacy-to-legacy comparisons, but reject differing transports.
+    for key in ("openai_base_url", "openai_use_responses_api", "openai_reasoning_effort",
+                "llm_timeout_seconds", "llm_max_retries"):
+        if old_meta.get(key) != new_meta.get(key):
+            mismatches.append(key)
     if read(before, "dataset_snapshot.json") != read(after, "dataset_snapshot.json"):
         mismatches.append("dataset_snapshot")
     if old_meta.get("embeddings"):
+        if old_meta.get("embedding_provider") != new_meta.get("embedding_provider"):
+            mismatches.append("embedding_provider")
         if (not old_meta.get("embedding_model") or
                 old_meta.get("embedding_model") != new_meta.get("embedding_model")):
             mismatches.append("embedding_model")

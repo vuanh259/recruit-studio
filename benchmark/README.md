@@ -262,3 +262,16 @@ chấm lặp mỗi hồ sơ trong production. Test upload, DB, phân quyền và
 ```powershell
 .\.venv\Scripts\python.exe -m pytest benchmark/tests -q
 ```
+
+### OpenAI-compatible gateway and independent embeddings
+
+Set `OPENAI_BASE_URL` to the endpoint delivered with your key. Keep `MODEL_NAME`
+as an exact model ID supported by that key; a gateway key is not necessarily valid
+at the official OpenAI endpoint. Responses/reasoning are opt-in through
+`OPENAI_USE_RESPONSES_API` and `OPENAI_REASONING_EFFORT`. When reasoning is set,
+no temperature parameter is sent. Gateway access does not imply embedding access.
+`EMBEDDING_PROVIDER` can independently select `google` or `openai`; blank follows
+`AI_PROVIDER`. Set `EMBEDDING_MODEL` for that provider. Switching embedding models
+requires new vectors; retain historical screening results and do not mix dimensions.
+Saved-run comparison checks provider/model and gateway/reasoning configuration.
+Do not compare runs with embeddings enabled to runs with them disabled.
