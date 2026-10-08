@@ -48,7 +48,7 @@ function EvidenceCard({
       <strong>{criterion.label}</strong>
       {criterion.is_hm_rejection_risk && review !== 'accepted' && (
         <span className="tag tag-red" title="Tiêu chí này từng bị Hiring Manager từ chối ở vị trí này. HR hãy kiểm tra kỹ." style={{ marginLeft: 'auto', marginRight: '6px' }}>
-          🚩 Tiền lệ HM từ chối
+          🚩 {criterion.hm_risk_labels?.join('; ') || 'Tiền lệ HM từ chối'}
         </span>
       )}
       <Badge tone={tone}>{stateLabel}</Badge>
@@ -56,7 +56,7 @@ function EvidenceCard({
     {criterion.is_hm_rejection_risk && review !== 'accepted' && (
       <div style={{ background: '#fff1ee', border: '1px solid #fed7d2', borderRadius: '6px', padding: '0.45rem 0.75rem', margin: '0.45rem 0', fontSize: '0.825rem', color: '#bd4c45', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
         <AlertTriangle size={14} style={{ flexShrink: 0 }} />
-        <span><strong>Cảnh báo tiền lệ HM:</strong> Tiêu chí này từng bị Hiring Manager từ chối ở vị trí này. HR lưu ý kiểm tra kỹ trước khi duyệt để tránh lặp lại lỗi cũ.</span>
+        <span><strong>Cảnh báo tiền lệ HM:</strong> {criterion.hm_risk_labels?.join('; ') || 'Tiêu chí này từng bị HM từ chối'}. HR kiểm tra kỹ trước khi duyệt hoặc chuyển tiếp.</span>
       </div>
     )}
     {criterionSkills?.length > 0 && (
@@ -527,6 +527,11 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink)' }}>
           <strong>Lý do từ {candidate.manager_reviewer_name || candidate.recipient_name || info?.recipient_name || 'Hiring Manager'}:</strong> {candidate.manager_notes || info?.manager_notes || 'Chưa đạt yêu cầu chuyên môn.'}
         </p>
+        {(info?.manager_rejection_reasons || candidate.manager_rejection_reasons || []).map((item, index) => (
+          <p key={`${item.subject}-${index}`} style={{ margin: '0.35rem 0 0', fontSize: '0.875rem' }}>
+            <strong>{item.subject}:</strong> {item.evidence}
+          </p>
+        ))}
       </div>
     )}
     {candidate.forwarded_to_manager && (!candidate.manager_decision || candidate.manager_decision === 'PENDING') && (!info?.manager_decision || info.manager_decision === 'PENDING') && (

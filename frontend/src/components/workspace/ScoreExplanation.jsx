@@ -37,7 +37,7 @@ function CriterionRow({ item, onSelectEvidence }) {
         <strong>{criterion.label}</strong>
         {criterion.is_hm_rejection_risk && (
           <span className="tag tag-red" style={{ fontSize: '11px', marginLeft: '6px' }} title="Hiring Manager đã từng từ chối ứng viên vì thiếu tiêu chí này">
-            🚩 Tiền lệ HM từ chối
+            🚩 {criterion.hm_risk_labels?.join('; ') || 'Tiền lệ HM từ chối'}
           </span>
         )}
         <span className="xp-weight">Trọng số {display(item.weight * 100, 0)}%</span>

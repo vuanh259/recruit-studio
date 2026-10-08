@@ -380,7 +380,8 @@ def test_hm_rejection_for_required_skill_flags_candidate():
     ("MISSING", "accepted", False, False),
     ("MISSING", None, True, False),
 ])
-def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, outcome, review, stale, expected):
+@pytest.mark.parametrize("grouped", [False, True])
+def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, outcome, review, stale, expected, grouped):
     import src.services.manager_decision_insights_service as insights_mod
     from src.services import screening_service
 
@@ -423,7 +424,10 @@ def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, 
         "scoring_version": "v2",
         "scoring_config": {},
         "fit_score": 85.0,
-        "explanation": {},
+        "explanation": {"skill_assessments": [
+            {"requirement": "React", "matched": False, "required": True},
+            {"requirement": "Python", "matched": True, "required": True},
+        ]} if grouped else {},
         "structured_cv_id": str(uuid4()),
         "jd_id": str(uuid4()),
     }
@@ -431,7 +435,7 @@ def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, 
     fake_criteria = [
         {
             "id": str(uuid4()),
-            "description": "Kỹ năng React",
+            "description": "Kỹ năng bắt buộc" if grouped else "Kỹ năng React",
             "category": "SKILL",
             "outcome": outcome,
             "weight": 0.5,
@@ -496,12 +500,13 @@ def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, 
 
     # Criteria flags: React is flagged, Python is not
     criteria_by_label = {c["label"]: c for c in detail["criteria"]}
-    assert criteria_by_label["Kỹ năng React"]["is_hm_rejection_risk"] is expected
+    assert criteria_by_label["Kỹ năng bắt buộc" if grouped else "Kỹ năng React"]["is_hm_rejection_risk"] is expected
     assert criteria_by_label["Kỹ năng Python"]["is_hm_rejection_risk"] is False
 
 
 @pytest.mark.parametrize("stale", [False, True])
-def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(monkeypatch, stale):
+@pytest.mark.parametrize("grouped", [False, True])
+def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(monkeypatch, stale, grouped):
     import src.services.manager_decision_insights_service as insights_mod
     from src.services import screening_service
 
@@ -518,7 +523,11 @@ def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(m
             "interview_status": None,
             "interview_score": None,
             "recruiter_status": "REVIEW",
-            "candidate_gaps": ["Thiếu Kỹ năng bắt buộc: React"],
+            "candidate_gaps": ["Kỹ năng bắt buộc" if grouped else "Thiếu Kỹ năng bắt buộc: React"],
+            "gap_criteria": [{"label": "Kỹ năng bắt buộc", "category": "SKILLS", "state": "warn"}] if grouped else [],
+            "screening_analysis": {"skill_assessments": [
+                {"requirement": "React", "matched": False, "required": True},
+            ]} if grouped else {},
             "screening_stale": stale,
         }
     ]
@@ -564,6 +573,30 @@ def test_related_skill_names_do_not_invent_hm_rejection_precedent(subject, gap):
         job_info={"guidelines": summary["guidelines_by_job"]["job-1"]}, candidate_gaps=[gap],
     )
     assert result["has_rejection_risk"] is False
+
+
+@pytest.mark.parametrize("matched,review,expected", [
+    (False, None, True), (True, None, False), (False, "accepted", False),
+])
+def test_java_hm_reason_matches_missing_skill_inside_group(matched, review, expected):
+    from src.services.screening_service import hm_gaps_for_criterion, hm_warning_labels
+
+    summary = service.aggregate_decisions([decision(rejection_reasons=[reason("Java")])])
+    gaps = hm_gaps_for_criterion(
+        {"label": "Kỹ năng bắt buộc", "category": "SKILLS", "state": "warn", "recruiter_review": review},
+        [{"requirement": "Java", "matched": matched, "required": True},
+         {"requirement": "JavaScript", "matched": False, "required": True}],
+    )
+    risk = service.evaluate_candidate_against_hm_history(
+        job_info={"guidelines": summary["guidelines_by_job"]["job-1"]}, candidate_gaps=gaps,
+    )
+    assert risk["has_rejection_risk"] is expected
+    assert risk["matched_risk_factors"] == (["Java"] if expected else [])
+    labels = hm_warning_labels(
+        [{"label": "Kỹ năng bắt buộc", "category": "SKILLS", "state": "warn", "recruiter_review": review}],
+        [{"requirement": "Java", "matched": matched, "required": True}], risk["matched_risk_factors"],
+    )
+    assert labels == (["Thiếu kỹ năng bắt buộc: Java"] if expected else [])
 
 
 @pytest.mark.parametrize("status", ["SHORTLIST", "REJECT", "PENDING"])
