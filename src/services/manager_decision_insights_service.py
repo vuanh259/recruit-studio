@@ -72,7 +72,21 @@ SKILL_ALIASES = {
 
 
 def _clean_gap_text(text):
-    text = re.sub(r"^(Thiếu hoặc chưa đủ bằng chứng:|Khoảng trống:|Thiếu:)\s*", "", text.strip(), flags=re.I)
+    if not isinstance(text, str):
+        return ""
+    text = text.strip()
+    prefix_pattern = (
+        r"^(?:Thiếu hoặc chưa đủ bằng chứng|Khoảng trống|"
+        r"Thiếu kỹ năng bắt buộc|Kỹ năng bắt buộc|Yêu cầu bắt buộc|"
+        r"Thiếu kinh nghiệm bắt buộc|Kinh nghiệm bắt buộc|"
+        r"Thiếu kỹ năng|Kỹ năng|Thiếu kinh nghiệm|Kinh nghiệm|"
+        r"Thiếu|Yêu cầu|Required skills?|Required|Missing skills?|Missing)"
+        r"(?:\s*[:\-\.]|\s+)\s*"
+    )
+    prev = None
+    while prev != text:
+        prev = text
+        text = re.sub(prefix_pattern, "", text, flags=re.I).strip()
     return re.sub(r":\s*cần xác minh trong phỏng vấn.*$", "", text, flags=re.I).strip()
 
 
@@ -266,14 +280,13 @@ def evaluate_candidate_against_hm_history(*, job_info, candidate_gaps=None):
     guidelines = job_info.get("guidelines") or {}
     raw_gaps = [_clean_gap_text(g) for g in (candidate_gaps or []) if isinstance(g, str) and _clean_gap_text(g)]
     canonical_gaps = {canonical_skill_name(g) for g in raw_gaps if canonical_skill_name(g)}
-    casefold_gaps = {g.casefold() for g in raw_gaps}
 
     matched = []
     for r in guidelines.get("confirmed_reasons", []):
         if r.get("category") in ("SKILL_GAP", "EXPERIENCE_GAP"):
             subject = r.get("subject", "").strip()
             c_subj = canonical_skill_name(subject)
-            if subject.casefold() in casefold_gaps or (c_subj and c_subj in canonical_gaps):
+            if c_subj and c_subj in canonical_gaps and subject not in matched:
                 matched.append(subject)
     rejected = guidelines.get("rejected_count", 0)
     message = (

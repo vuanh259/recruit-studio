@@ -131,7 +131,8 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
                )) AS screening_stale,
                sc.average_score AS interview_score,
                CASE WHEN sc.answered_questions=0 THEN NULL
-                    WHEN sc.answered_questions=sc.total_questions THEN 'completed' ELSE 'in_progress' END AS interview_status
+                    WHEN sc.answered_questions=sc.total_questions THEN 'completed' ELSE 'in_progress' END AS interview_status,
+               cg.candidate_gaps
         FROM job_applications a JOIN candidates c ON c.id=a.candidate_id
         JOIN jobs j ON j.id=a.job_id JOIN candidate_resumes r ON r.id=a.resume_id
         LEFT JOIN users sender ON sender.id=a.forwarded_by_user_id
@@ -156,6 +157,19 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
                 ORDER BY cr.criterion_result_id,cr.created_at DESC,cr.id DESC
             ) latest
         ) rv ON true
+        LEFT JOIN LATERAL (
+            SELECT array_agg(c.description) AS candidate_gaps
+            FROM criterion_results r
+            JOIN jd_criteria c ON c.id=r.criterion_id
+            LEFT JOIN (
+                SELECT DISTINCT ON (criterion_result_id) criterion_result_id, review
+                FROM criterion_reviews
+                ORDER BY criterion_result_id, created_at DESC, id DESC
+            ) cr_rev ON cr_rev.criterion_result_id = r.id
+            WHERE r.screening_result_id=s.id
+              AND ((r.outcome <> 'MATCHED' AND COALESCE(cr_rev.review, '') <> 'accepted')
+                   OR COALESCE(cr_rev.review, '') = 'rejected')
+        ) cg ON true
         LEFT JOIN interview_scorecards sc ON sc.application_id=a.id
         WHERE a.recruiter_status <> 'WITHDRAWN' AND j.deleted_at IS NULL
           AND (%s::uuid IS NULL OR a.job_id=%s::uuid) AND (%s IS NULL OR a.recruiter_status=%s)
@@ -189,10 +203,19 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
             from src.services.manager_decision_insights_service import get_guidelines_for_job
             job_guidelines_cache[jid] = get_guidelines_for_job(
                 job_id=jid, conn=conn, current_user=current_user,
-            ).get("guidelines") if current_user else None
-        jg = job_guidelines_cache[jid]
+            ) if current_user else {"matched_by": "none", "guidelines": None}
+        job_info = job_guidelines_cache[jid]
+        jg = job_info.get("guidelines") if job_info else None
         item["has_hm_rejection_history"] = bool(jg and jg.get("rejected_count", 0) > 0)
         item["hm_rejected_count"] = jg.get("rejected_count", 0) if jg else 0
+
+        raw_gaps = item.pop("candidate_gaps", None)
+        candidate_gaps = [g for g in (raw_gaps or []) if g] if not item.get("screening_stale") else []
+        from src.services.manager_decision_insights_service import evaluate_candidate_against_hm_history
+        hm_risk = evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=candidate_gaps)
+        item["has_hm_rejection_risk"] = bool(hm_risk.get("has_rejection_risk"))
+        item["hm_risk_factors"] = hm_risk.get("matched_risk_factors") or []
+        item["hm_risk_message"] = hm_risk.get("hr_warning_message") if hm_risk.get("has_rejection_risk") else None
     data.sort(
         key=lambda item: (item["adjusted_score"] is None, -(item["adjusted_score"] or 0), str(item["application_id"]))
     )
@@ -353,6 +376,7 @@ def get_screening_detail(application_id, conn, current_user=None):
         )
     adjusted = max(0, float(run["fit_score"]) - 6 * sum(row["review"] == "rejected" for row in reviews.values()))
     from src.services.manager_decision_insights_service import (
+        canonical_skill_name,
         evaluate_candidate_against_hm_history,
         get_guidelines_for_job,
     )
@@ -365,6 +389,17 @@ def get_screening_detail(application_id, conn, current_user=None):
     hm_risk = evaluate_candidate_against_hm_history(job_info=hm_info, candidate_gaps=hm_gaps)
     if stale:
         hm_risk["hr_warning_message"] = "Kết quả sàng lọc đã cũ. Cần sàng lọc lại trước khi đối chiếu tiền lệ HM."
+    risk_factors = set(hm_risk.get("matched_risk_factors") or [])
+    canonical_risk_factors = {canonical_skill_name(f) for f in risk_factors if canonical_skill_name(f)}
+    for item_crit in items:
+        lbl = item_crit.get("label") or ""
+        c_lbl = canonical_skill_name(lbl)
+        is_risk = (
+            (item_crit.get("state") != "match" or item_crit.get("recruiter_review") == "rejected")
+            and item_crit.get("recruiter_review") != "accepted"
+            and bool(c_lbl and c_lbl in canonical_risk_factors)
+        )
+        item_crit["is_hm_rejection_risk"] = is_risk
     return {
         "application_id": str(application_id),
         "screening_result_id": str(run["id"]),
@@ -451,8 +486,7 @@ def update_application_decision(application_id, payload, conn, actor_id):
     app = one(
         conn, "SELECT * FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found"
     )
-    if not payload.reason.strip():
-        raise HTTPException(422, "Reason cannot be blank")
+    reason = payload.reason.strip()
     execute(conn, "UPDATE job_applications SET recruiter_status=%s WHERE id=%s", (payload.status, str(application_id)))
     event = one(
         conn,
@@ -463,7 +497,7 @@ def update_application_decision(application_id, payload, conn, actor_id):
             actor_id,
             app["recruiter_status"],
             payload.status,
-            payload.reason,
+            reason,
             payload.reason_category,
         ),
     )
@@ -471,7 +505,7 @@ def update_application_decision(application_id, payload, conn, actor_id):
         "application_id": str(application_id),
         "old_status": app["recruiter_status"],
         "new_status": payload.status,
-        "reason": payload.reason,
+        "reason": reason,
         "reason_category": payload.reason_category,
         "updated_at": event["created_at"],
     }
