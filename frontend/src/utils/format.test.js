@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitCriteria, splitCriteriaLines, validateFile, weightsPayload, matches } from './format.js';
+import { candidateEmailLabel, splitCriteria, splitCriteriaLines, validateFile, weightsPayload, matches } from './format.js';
+
+test('technical candidate addresses are hidden but real email remains visible', () => {
+  assert.equal(candidateEmailLabel('cv-123@candidate.local'), 'Chưa có email');
+  assert.equal(candidateEmailLabel('applicant@example.com'), 'applicant@example.com');
+});
 
 test('criteria normalization preserves order while removing duplicates', () => {
   assert.deepEqual(splitCriteria('Python, SQL\nPython, RAG'), ['Python', 'SQL', 'RAG']);

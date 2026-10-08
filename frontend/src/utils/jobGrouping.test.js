@@ -2,6 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getCampaignLabel, isSameOriginalJd, groupJobsByOriginalJd } from './jobGrouping.js';
 
+test('role labels never inherit global numbers from a different role', () => {
+  const jobs = [{ id: 'a', title: 'Backend', campaign_number: 7 }, { id: 'b', title: 'Software', campaign_number: 8 },
+    { id: 'c', title: 'Backend', campaign_number: 12 }];
+  assert.equal(getCampaignLabel(jobs[1], jobs), 'Software');
+  assert.equal(getCampaignLabel(jobs[0], jobs), 'Backend 1');
+  assert.equal(getCampaignLabel(jobs[2], jobs), 'Backend 2');
+});
+
+test('unusual role titles do not collide with JavaScript object properties', () => {
+  for (const title of ['constructor', '__proto__', 'toString']) {
+    const groups = groupJobsByOriginalJd([{ id: 'a', title, body: 'Python' }, { id: 'b', title, body: 'Java' }]);
+    assert.equal(groups.length, 2);
+    assert.deepEqual(groups.map(g => g.label), [`${title} 1`, `${title} 2`]);
+  }
+});
+
+test('reordered role data produces identical labels and unknown job never gets number zero', () => {
+  const jobs = [{ id: 'b', title: 'Engineer', created_at: 'bad date' }, { id: 'a', title: 'Engineer' }];
+  assert.equal(getCampaignLabel(jobs[0], jobs), getCampaignLabel(jobs[0], [...jobs].reverse()));
+  assert.equal(getCampaignLabel({ id: 'unknown', title: 'Engineer' }, jobs), 'Engineer');
+});
+
 test('HR labels use permanent numbers and distinguish records without a migrated number', () => {
   assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software', campaign_number: 2 }), 'Junior Software 2');
   assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software' }), 'Junior Software');

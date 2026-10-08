@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import tempfile
+import unicodedata
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -74,7 +75,7 @@ SKILL_ALIASES = {
 def _clean_gap_text(text):
     if not isinstance(text, str):
         return ""
-    text = text.strip()
+    text = unicodedata.normalize("NFC", text).strip()
     prefix_with_colon = (
         r"^(?:Thiếu hoặc chưa đủ bằng chứng|Khoảng trống|"
         r"Thiếu kỹ năng bắt buộc|Kỹ năng bắt buộc|Yêu cầu bắt buộc|"
@@ -270,9 +271,15 @@ def refresh_summary_after_commit():
         logger.exception("HM decision saved; private JSON export failed and will retry on summary access")
 
 
-def get_guidelines_for_job(*, job_id, conn, current_user, exclude_application_id=None):
+def get_guidelines_for_job(*, job_id, conn, current_user, exclude_application_id=None, decision_cache=None):
     require_job(conn, job_id, current_user)
-    decisions = fetch_all_manager_decisions(conn, current_user, job_id=job_id)
+    cache_key = (str(job_id), str(current_user["id"]), current_user["role"])
+    if decision_cache is None:
+        decisions = fetch_all_manager_decisions(conn, current_user, job_id=job_id)
+    else:
+        if cache_key not in decision_cache:
+            decision_cache[cache_key] = fetch_all_manager_decisions(conn, current_user, job_id=job_id)
+        decisions = decision_cache[cache_key]
     if exclude_application_id:
         decisions = [d for d in decisions if d["application_id"] != str(exclude_application_id)]
     summary = aggregate_decisions(decisions)

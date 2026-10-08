@@ -19,9 +19,11 @@ tùy chọn; khi để trống, hệ thống không tự điền lý do. Ghi ch�
 checklist hoặc cảnh báo tiền lệ HM. Cảnh báo chỉ giúp HR xác minh các tiêu chí
 từng được HM xác nhận là lý do từ chối, không thay đổi điểm hoặc tự loại CV.
 
-Mỗi lý do có cấu trúc mới phải có `evidence_source` (CV, INTERVIEW hoặc HM_ASSESSMENT)
-và `confirmed=true` do HM xác nhận đã đối chiếu. Đổi tiêu chí sẽ xóa bằng chứng cũ;
-mọi thay đổi tiêu chí, nhóm lý do, bằng chứng hoặc nguồn sẽ bỏ đánh dấu xác nhận.
+HM có thể chọn tiêu chí từ chối mà không nhập bằng chứng. Thao tác **Từ chối**
+xác nhận lý do và lưu `confirmed=true`; giao diện không có checkbox xác nhận riêng.
+Nếu không nhập bằng chứng, nguồn là `HM_ASSESSMENT`, nội dung bằng chứng để trống.
+Đổi tiêu chí sẽ xóa bằng chứng cũ. Khi chỉ sửa nhận xét, các lý do đã lưu được giữ lại.
+Mỗi lý do có cấu trúc có `evidence_source` (CV, INTERVIEW hoặc HM_ASSESSMENT).
 Gợi ý AI chỉ điền tiêu chí, không tạo bằng chứng hoặc kết luận thiếu kinh nghiệm.
 Với nguồn CV, gửi nguyên văn câu trích dẫn: backend kiểm tra với CV của hồ sơ,
 tự ghi `evidence_verified` và `source_cv_id`. Nguồn khác được ghi nhận theo xác nhận

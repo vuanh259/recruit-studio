@@ -105,6 +105,16 @@ async def run_application_pipeline(
                 embed=embed,
                 force=force,
             )
+    else:
+        # A cancelled forced reparse can leave a valid snapshot marked failed.
+        # Readiness above verifies the current parser and requested embeddings.
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE candidate_resumes SET processing_status='READY', error_code=NULL "
+                "WHERE id=%s AND error_code IN ('CANCELLEDERROR', 'PROCESSING_CANCELLED') "
+                "AND processing_status IN ('FAILED', 'PENDING')",
+                (str(resume_id),),
+            )
 
     timings["cv_processing"] = round(perf_counter() - stage_started, 3)
     jd_result = None

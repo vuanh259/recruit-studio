@@ -123,6 +123,72 @@ def test_guidance_checks_job_access_and_excludes_self(monkeypatch):
         service.get_guidelines_for_job(job_id="job-2", conn=None, current_user=user)
 
 
+def test_cached_guidance_excludes_each_current_application(monkeypatch):
+    monkeypatch.setattr(service, "require_job", lambda *args: None)
+    fetch = MagicMock(return_value=[decision(rejection_reasons=[reason("Java")])])
+    monkeypatch.setattr(service, "fetch_all_manager_decisions", fetch)
+    user = {"id": "hr", "role": "RECRUITER"}
+    cache = {}
+    own = service.get_guidelines_for_job(job_id="job-1", conn=None, current_user=user,
+                                         exclude_application_id="app-1", decision_cache=cache)
+    other = service.get_guidelines_for_job(job_id="job-1", conn=None, current_user=user,
+                                           exclude_application_id="app-2", decision_cache=cache)
+    assert own["guidelines"] is None
+    assert other["guidelines"]["confirmed_reasons"][0]["subject"] == "Java"
+    fetch.assert_called_once()
+
+
+def test_hm_assessment_allows_optional_evidence_but_cv_requires_quote():
+    from src.models.schemas import ManagerRejectionReason
+
+    result = ManagerRejectionReason(category="SKILL_GAP", subject="Java", evidence_source="HM_ASSESSMENT", confirmed=True)
+    assert result.evidence == ""
+    with pytest.raises(ValidationError):
+        ManagerRejectionReason(category="SKILL_GAP", subject="Java", evidence_source="CV", confirmed=True)
+
+
+@pytest.mark.parametrize("review", [None, "accepted", "rejected"])
+@pytest.mark.parametrize("matched", [True, False, None])
+@pytest.mark.parametrize("preferred", [True, False])
+def test_grouped_skill_flags_respect_scope_review_and_unknown_match(review, matched, preferred):
+    from src.services.screening_service import hm_warning_labels
+
+    label = "Kỹ năng ưu tiên" if preferred else "Kỹ năng bắt buộc"
+    assessments = [None, {"requirement": "Docker", "matched": matched, "required": not preferred},
+                   {"requirement": "Java", "matched": False, "required": preferred}, {"matched": False}]
+    criterion = {"label": label, "state": "warn", "recruiter_review": review}
+    result = hm_warning_labels([criterion], assessments, ["Docker", "Java", "Docker"])
+    expected = [f"Thiếu {label.lower()}: Docker"] if matched is False and review != "accepted" else []
+    assert result == expected
+    assert assessments[1]["matched"] is matched
+
+
+@pytest.mark.parametrize("subject,gap", [("C++", "C"), ("C#", "C++"), ("SQL", "NoSQL"), ("Java", "JavaScript"), ("Go", "Google")])
+def test_near_skill_names_never_inherit_hm_rejection(subject, gap):
+    info = {"guidelines": {"confirmed_reasons": [{"subject": subject, "category": "SKILL_GAP"}], "rejected_count": 1}}
+    assert not service.evaluate_candidate_against_hm_history(job_info=info, candidate_gaps=[gap])["has_rejection_risk"]
+
+
+def test_unicode_normalization_does_not_change_skill_matching():
+    import unicodedata
+
+    subject = unicodedata.normalize("NFD", "Kỹ năng: Java")
+    info = {"guidelines": {"confirmed_reasons": [{"subject": subject, "category": "SKILL_GAP"}], "rejected_count": 1}}
+    assert service.evaluate_candidate_against_hm_history(job_info=info, candidate_gaps=["Java"])["has_rejection_risk"]
+
+
+def test_decision_cache_is_scoped_to_user_not_only_job(monkeypatch):
+    monkeypatch.setattr(service, "require_job", lambda *args: None)
+    fetch = MagicMock(side_effect=[[decision(rejection_reasons=[reason("Java")])], []])
+    monkeypatch.setattr(service, "fetch_all_manager_decisions", fetch)
+    cache = {}
+    first = service.get_guidelines_for_job(job_id="job-1", conn=None, current_user={"id": "hr-a", "role": "RECRUITER"}, decision_cache=cache)
+    second = service.get_guidelines_for_job(job_id="job-1", conn=None, current_user={"id": "hm-b", "role": "HIRING_MANAGER"}, decision_cache=cache)
+    assert first["guidelines"]["confirmed_reasons"][0]["subject"] == "Java"
+    assert second["guidelines"] is None
+    assert fetch.call_count == 2
+
+
 def test_json_replacement_failure_preserves_previous_file(tmp_path, monkeypatch):
     path = tmp_path / "summary.json"
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)

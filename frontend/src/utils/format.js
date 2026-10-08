@@ -1,4 +1,5 @@
 export const initials = (name = '') => name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('').toUpperCase() || 'CV';
+export const candidateEmailLabel = email => !email || /@candidate\.local$/i.test(email) ? 'Chưa có email' : email;
 export const dateLabel = value => value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value)) : '—';
 export const scoreLabel = value => value == null ? '—' : Math.round(Number(value));
 export const normalizeText = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();

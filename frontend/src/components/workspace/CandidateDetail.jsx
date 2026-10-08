@@ -1,3 +1,4 @@
+import { candidateEmailLabel } from '../../utils/format.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare, AlertTriangle, BookOpen, PanelRightClose } from 'lucide-react';
 import { api } from '../../services/api.js';
@@ -148,7 +149,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const status = candidateStatus(candidate.recruiter_status);
   const [decisionError, setDecisionError] = useState('');
   const [feedback, setFeedback] = useState(createRejectionFeedback);
-  const { category: rejectionCategory, subject: rejectionSubject, evidence: rejectionEvidence, source: evidenceSource, confirmed: evidenceConfirmed } = feedback;
+  const { category: rejectionCategory, subject: rejectionSubject, evidence: rejectionEvidence, source: evidenceSource } = feedback;
   const updateFeedback = changes => setFeedback(previous => updateRejectionFeedback(previous, changes));
   const setRejectionCategory = category => updateFeedback({ category });
   const setRejectionSubject = subject => updateFeedback({ subject });
@@ -300,6 +301,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           if (result.manager_notes) setReason(result.manager_notes);
           const confirmed = result.manager_rejection_reasons?.[0];
           if (confirmed) {
+            updateFeedback({ originalSubject: confirmed.subject });
             setRejectionCategory(confirmed.category);
             setRejectionSubject(confirmed.subject);
             setRejectionEvidence(confirmed.evidence);
@@ -367,7 +369,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     let rejectionReasons = [];
     try {
       if (isHiringManager && nextStatus === 'REJECT') {
-        rejectionReasons = buildRejectionReasons(feedback, Boolean((info?.manager_rejection_reasons || candidate.manager_rejection_reasons)?.length));
+        rejectionReasons = buildRejectionReasons(feedback, (info?.manager_rejection_reasons || candidate.manager_rejection_reasons || []));
       }
     } catch (err) {
       setDecisionError(err.message);
@@ -467,7 +469,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     <div ref={containerRef} style={{ '--hm-panel-width': `${hmPanelWidth}px` }} className={`candidate-split-container ${showHmPanel && isHiringManager ? 'is-split-active' : ''}`}>
       <div className="candidate-left-viewport">
         <div className="candidate-detail-head">
-          <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2>{candidate.candidate_name}</h2><p>{candidate.candidate_email}</p></div></div>
+          <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2>{candidate.candidate_name}</h2><p>{candidateEmailLabel(candidate.candidate_email)}</p></div></div>
           <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
         </div>
         <div className="detail-meta">
@@ -777,7 +779,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
               </label>
 
               <fieldset className="field hm-rejection-fieldset">
-                <legend>Lý do chính đã xác minh (Tùy chọn — điền nếu muốn lưu bằng chứng)</legend>
+                <legend>Tiêu chí HM từ chối (tùy chọn; bấm Từ chối để xác nhận)</legend>
 
                 {((info?.gaps && info.gaps.length > 0) || criteria.some(c => c.state === 'missing' || c.state === 'warn')) && (
                   <div className="hm-gap-suggestions">
@@ -825,14 +827,14 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                   </label>
                 </div>
                 <datalist id="hm-rejection-criteria">
-                  {[...new Set((info?.criteria || []).map(c => c.label))].map(label => (
+                  {[...new Set([...(info?.criteria || []).map(c => c.label), ...(info?.skill_assessments || []).map(skill => skill.requirement)])].map(label => (
                     <option key={label} value={label} />
                   ))}
                 </datalist>
 
                 <div className="hm-evidence-box">
                   <div className="hm-evidence-header">
-                    <span className="field-label-text" style={{ margin: 0 }}>Bằng chứng / kết quả xác minh:</span>
+                    <span className="field-label-text" style={{ margin: 0 }}>Bằng chứng / kết quả xác minh (tùy chọn):</span>
                     <div className="hm-evidence-tools">
                       {selected && (selectedEvidence?.quote || selected.quote) && (
                         <button
@@ -875,7 +877,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                     onChange={e => { setRejectionEvidence(e.target.value); setEvidenceConfirmed(false); }}
                     maxLength={1000}
                     rows={3}
-                    placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; trích dẫn trực tiếp từ CV để đảm bảo tính xác thực."
+                    placeholder="Có thể để trống. Bấm Từ chối để ghi nhận tiêu chí theo đánh giá của HM."
                   />
 
                   <label className="field" style={{ marginTop: '0.45rem' }}>
@@ -891,15 +893,6 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                       Nếu chọn trích dẫn CV, hệ thống sẽ đối chiếu với văn bản CV. Nếu lấy từ JD hoặc ghi nhận xét, hãy chọn Đánh giá độc lập của HM.
                     </p>
                   )}
-
-                  <label className="hm-confirm-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={evidenceConfirmed}
-                      onChange={e => setEvidenceConfirmed(e.target.checked)}
-                    />
-                    <span>Xác nhận tiêu chí / bằng chứng này là lý do từ chối (tùy chọn).</span>
-                  </label>
                 </div>
               </fieldset>
 

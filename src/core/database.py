@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Generator
 from contextlib import contextmanager
 
@@ -5,6 +6,8 @@ from fastapi import HTTPException
 from psycopg2 import Error, OperationalError, sql
 
 from src.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class WorkspaceNotReadyError(RuntimeError):
@@ -49,8 +52,10 @@ def get_db() -> Generator:
         with workspace_connection() as conn:
             yield conn
     except OperationalError as exc:
+        logger.exception("Database unavailable (sqlstate=%s)", exc.pgcode)
         raise HTTPException(503, "Database is unavailable") from exc
     except WorkspaceNotReadyError as exc:
         raise HTTPException(503, str(exc)) from exc
     except Error as exc:
-        raise HTTPException(503, "Database operation failed; check migrations and server logs") from exc
+        logger.exception("Database operation failed (sqlstate=%s)", exc.pgcode)
+        raise HTTPException(503, "Database operation failed; check server logs") from exc

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import math
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -309,8 +310,10 @@ async def process_jd_document(
         prepared = await prepare_jd_document(text, parser=parser)
         vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed else None
         structured_id, revision, embedded = _persist_jd(conn, source_id, prepared, vectors)
-    except Exception as exc:
+    except BaseException as exc:
         _record_failure(conn, ProcessingSourceType.JD, source_id, exc)
+        if not isinstance(exc, Exception):
+            raise
         if isinstance(exc, DocumentProcessingError):
             raise
         raise _as_processing_error(exc) from exc
@@ -848,11 +851,14 @@ def _record_failure(
     conn,
     source_type: ProcessingSourceType,
     source_id: str,
-    exc: Exception,
+    exc: BaseException,
 ) -> None:
     rollback_quietly(conn)
     code = getattr(exc, "code", type(exc).__name__.upper())
     status = "NEEDS_TEXT" if code in {"NO_EXTRACTABLE_TEXT", "EMPTY_TEXT"} else "FAILED"
+    if isinstance(exc, asyncio.CancelledError):
+        status = "PENDING"
+        code = "PROCESSING_CANCELLED"
     try:
         with transaction(conn) as cur:
             cur.execute(

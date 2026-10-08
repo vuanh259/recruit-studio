@@ -29,7 +29,7 @@ export function WorkspaceProvider({ children }) {
   const [notice, setNotice] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const refresh = useCallback(() => setRevision(value => value + 1), []);
-  const jobs = useMemo(() => liveJobs.map(item => ({ ...item, label: getCampaignLabel(item) })), [liveJobs]);
+  const jobs = useMemo(() => liveJobs.map(item => ({ ...item, label: getCampaignLabel(item, liveJobs) })), [liveJobs]);
 
   const jobGroups = useMemo(() => {
     if (!isHiringManager) return [];
@@ -57,7 +57,7 @@ export function WorkspaceProvider({ children }) {
       };
     }
     const selected = liveJobs.find(item => item.id === selectedId) || liveJobs[0];
-    return selected ? { ...selected, label: getCampaignLabel(selected) } : null;
+    return selected ? { ...selected, label: getCampaignLabel(selected, liveJobs) } : null;
   }, [selectedId, isHiringManager, jobGroups, liveJobs, routerLocation.pathname]);
 
   const selectJob = useCallback(id => {

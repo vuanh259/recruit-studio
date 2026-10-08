@@ -1,3 +1,4 @@
+import { candidateEmailLabel } from '../../utils/format.js';
 import { ArrowUpRight, ArrowDown, ArrowUp, MessagesSquare, Trash2, Send, RefreshCw } from 'lucide-react';
 import { Avatar, Badge, Score, EmptyState } from '../ui/Primitives.jsx';
 import { dateLabel } from '../../utils/format.js';
@@ -25,7 +26,7 @@ export default function CandidateTable({ rows, onOpen, onInterview, onForward, o
     <th>{results ? 'Phỏng vấn' : 'Trạng thái'}</th><th className="table-date">{results ? 'Trạng thái' : 'Ngày ứng tuyển'}</th><th><span className="sr-only">Thao tác</span></th>
   </tr></thead><tbody>{rows.map((row, index) => <tr key={row.application_id} className={row.manager_decision === 'ACCEPTED' ? 'row-accepted' : row.manager_decision === 'REJECTED' ? 'row-rejected' : ''}>
     {ranked && <td><span className={`rank rank-${index < 3 ? index + 1 : 'n'}`}>{index + 1}</span></td>}
-    <td><button className="candidate-cell" onClick={() => onOpen(row)}><Avatar name={row.candidate_name} /><span><strong>{row.candidate_name}</strong><small>{row.candidate_email || 'Chưa có email'}</small>{(row.manager_decision === 'ACCEPTED' || row.manager_decision === 'REJECTED' || row.forwarded_to_manager || (!results && row.interview_score != null) || row.has_hm_rejection_history || row.has_hm_rejection_risk || row.sender_name || row.sender_email) && <span className="cell-tags">
+    <td><button className="candidate-cell" onClick={() => onOpen(row)}><Avatar name={row.candidate_name} /><span><strong>{row.candidate_name}</strong><small>{candidateEmailLabel(row.candidate_email)}</small>{(row.manager_decision === 'ACCEPTED' || row.manager_decision === 'REJECTED' || row.forwarded_to_manager || (!results && row.interview_score != null) || row.has_hm_rejection_history || row.has_hm_rejection_risk || row.sender_name || row.sender_email) && <span className="cell-tags">
       {isHiringManager ? (
         row.manager_decision === 'ACCEPTED' ? <span className="tag tag-green">HM: Đã duyệt</span>
         : row.manager_decision === 'REJECTED' ? <span className="tag tag-red">HM: Đã từ chối</span>
