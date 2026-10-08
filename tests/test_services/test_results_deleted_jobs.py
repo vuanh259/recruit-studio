@@ -13,7 +13,7 @@ def test_results_ignore_deleted_jobs_and_keep_their_applications(pg_db):
     )
     with pg_db.cursor() as cur:
         cur.execute(
-            "INSERT INTO users(id,auth_subject,role) VALUES (%s,%s,'HR_MANAGER')",
+            "INSERT INTO users(id,auth_subject,role) VALUES (%s,%s,'ADMIN')",
             (user_id, user_id),
         )
         cur.execute(
@@ -36,7 +36,7 @@ def test_results_ignore_deleted_jobs_and_keep_their_applications(pg_db):
             )
         cur.execute("UPDATE jobs SET deleted_at=now(),status='CLOSED' WHERE id=%s", (deleted_job,))
 
-    user = {'id': user_id, 'role': 'HR_MANAGER'}
+    user = {'id': user_id, 'role': 'ADMIN'}
     results = get_all_candidate_results(conn=pg_db, current_user=user)
     assert [str(item['job_id']) for item in results] == [active_job]
 

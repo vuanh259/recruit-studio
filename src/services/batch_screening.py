@@ -15,8 +15,8 @@ from src.models.matching import BatchScreeningRequest
 from src.services.application_pipeline import prepare_job_jd, run_application_pipeline
 from src.services.db_utils import rows
 from src.services.document_processing_pipeline import PARSER_VERSION
-from src.services.matching_service import SCORING_VERSION
 from src.services.matching_persistence import matching_prompt_version
+from src.services.matching_service import SCORING_VERSION
 from src.services.screening_service import screening_is_stale
 
 ConnectionFactory = Callable[[], AbstractContextManager]

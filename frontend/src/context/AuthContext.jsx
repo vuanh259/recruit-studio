@@ -27,7 +27,7 @@ export function AuthProvider({ children }) {
     await request('/auth/logout', { method: 'POST' });
     setToken(''); setUser(null);
   }
-  const manager = ['ADMIN', 'HR_MANAGER'].includes(user?.role);
+  const manager = user?.role === 'ADMIN';
   return <AuthContext.Provider value={{ user, manager, loading, error, login, logout }}>{children}</AuthContext.Provider>;
 }
 export const useAuth = () => useContext(AuthContext);

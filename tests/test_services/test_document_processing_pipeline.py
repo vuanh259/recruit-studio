@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from io import BytesIO
 from contextlib import nullcontext
+from io import BytesIO
 from types import SimpleNamespace
 from uuid import uuid4
 

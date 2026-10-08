@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from psycopg2.extras import RealDictCursor
+
 from src.core.config import settings
 
 

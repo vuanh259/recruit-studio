@@ -1,10 +1,11 @@
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from src.core.auth import get_hr
+from src.core.auth import get_authenticated_user, get_hr
+from src.core.database import get_db
 from src.main import app
 from src.services import document_cache
 
@@ -21,11 +22,17 @@ async def client():
     """Async HTTP client for testing API endpoints."""
     transport = ASGITransport(app=app)
     app.dependency_overrides[get_hr] = lambda: "00000000-0000-0000-0000-000000000001"
+    app.dependency_overrides[get_authenticated_user] = lambda: {
+        "id": "00000000-0000-0000-0000-000000000001", "role": "ADMIN", "account_status": "ACTIVE",
+    }
+    app.dependency_overrides[get_db] = lambda: MagicMock()
     try:
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
     finally:
         app.dependency_overrides.pop(get_hr, None)
+        app.dependency_overrides.pop(get_authenticated_user, None)
+        app.dependency_overrides.pop(get_db, None)
 
 
 @pytest.fixture
@@ -91,12 +98,16 @@ def api(pg_db, monkeypatch):
 
     app.dependency_overrides[get_db] = connection
     app.dependency_overrides[get_hr] = lambda: actor
+    app.dependency_overrides[get_authenticated_user] = lambda: {
+        "id": actor, "role": "RECRUITER", "account_status": "ACTIVE",
+    }
     try:
         with TestClient(app) as session:
             yield session
     finally:
         app.dependency_overrides.pop(get_db, None)
         app.dependency_overrides.pop(get_hr, None)
+        app.dependency_overrides.pop(get_authenticated_user, None)
 
 
 @pytest.fixture

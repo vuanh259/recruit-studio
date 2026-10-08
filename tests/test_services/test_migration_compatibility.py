@@ -20,7 +20,7 @@ def test_fresh_workspace_migrates_and_rerun_preserves_accounts(pg_db):
         schema = cur.fetchone()[0]
         cur.execute(
             "INSERT INTO users(auth_subject,role,email,full_name,password_hash) "
-            "VALUES ('migration-test','HR_MANAGER','migration@example.com','Migration Test','saved-hash') "
+            "VALUES ('migration-test','ADMIN','migration@example.com','Migration Test','saved-hash') "
             "RETURNING id"
         )
         user_id = cur.fetchone()[0]
@@ -29,9 +29,42 @@ def test_fresh_workspace_migrates_and_rerun_preserves_accounts(pg_db):
     migrate(os.environ['TEST_DATABASE_URL'], schema)
     with pg_db, pg_db.cursor() as cur:
         cur.execute("SELECT email,full_name,password_hash,role FROM users WHERE id=%s", (user_id,))
-        assert cur.fetchone() == ('migration@example.com', 'Migration Test', 'saved-hash', 'HR_MANAGER')
+        assert cur.fetchone() == ('migration@example.com', 'Migration Test', 'saved-hash', 'ADMIN')
         cur.execute("SELECT name,checksum FROM schema_migrations ORDER BY name")
         assert cur.fetchall() == history
+
+
+def test_legacy_hr_manager_migrates_to_admin_and_preserves_session(pg_db):
+    import os
+
+    from src.core.auth import get_current_user
+    from src.services.account_security import token_hash
+
+    token = "rs_" + "a" * 43
+    with pg_db, pg_db.cursor() as cur:
+        cur.execute("SELECT current_schema()")
+        schema = cur.fetchone()[0]
+        cur.execute("ALTER TABLE users DROP CONSTRAINT users_role_check")
+        cur.execute(Path("migrations/012_hr_manager_role.sql").read_text(encoding="utf-8"))
+        cur.execute("DELETE FROM schema_migrations WHERE name='016_merge_hr_manager_to_admin.sql'")
+        cur.execute(
+            "INSERT INTO users(auth_subject,role,email,full_name,password_hash,account_status) "
+            "VALUES ('legacy-admin','HR_MANAGER','legacy@example.com','Legacy Admin','saved-hash','ACTIVE') RETURNING id"
+        )
+        user_id = cur.fetchone()[0]
+        cur.execute("INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES (%s,%s,now()+interval '1 hour')",
+                    (token_hash(token), user_id))
+
+    migrate(os.environ["TEST_DATABASE_URL"], schema)
+    user = get_current_user(token, pg_db)
+    assert user["id"] == str(user_id)
+    assert user["role"] == "ADMIN"
+    with pg_db, pg_db.cursor() as cur:
+        cur.execute("SELECT password_hash FROM users WHERE id=%s", (user_id,))
+        assert cur.fetchone() == ("saved-hash",)
+        cur.execute("SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                    "WHERE conrelid='users'::regclass AND conname='users_role_check'")
+        assert "HR_MANAGER" not in cur.fetchone()[0]
 
 
 @pytest.mark.parametrize('recorded,definition', [

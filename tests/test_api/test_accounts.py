@@ -32,7 +32,7 @@ def accounts(pg_db):
         app.dependency_overrides.pop(get_db, None)
 
 
-def seed(conn, email, role="HR_MANAGER"):
+def seed(conn, email, role="ADMIN"):
     with conn, conn.cursor() as cur:
         cur.execute("INSERT INTO users(auth_subject,email,full_name,password_hash,role) VALUES (%s,%s,'Test User',%s,%s) RETURNING id",
                     (str(uuid4()), email, hash_password(PASSWORD), role))
@@ -54,6 +54,7 @@ def test_full_registration_approval_roles_and_revocation(accounts):
     manager_id = seed(conn, "manager@example.com")
     manager = headers(login(client, "manager@example.com"))
     body = {"email": " Recruiter@Example.com ", "password": PASSWORD, "full_name": "New Recruiter"}
+    assert client.post("/api/v1/auth/register", json={**body, "role": "ADMIN"}).status_code == 422
     assert client.post("/api/v1/auth/register", json={**body, "role": "HR_MANAGER"}).status_code == 422
     assert client.post("/api/v1/auth/register", json=body).status_code == 201
     assert client.post("/api/v1/auth/register", json=body).status_code == 201
@@ -72,9 +73,10 @@ def test_full_registration_approval_roles_and_revocation(accounts):
     assert client.get("/api/v1/jobs", headers=manager).status_code == 200
     assert client.get("/api/v1/auth/me", headers=auth).json()["id"] == recruiter["id"]
     assert client.get("/api/v1/admin/users", headers=auth).status_code == 403
-    assert client.patch(target, headers=auth, json={**change, "role": "HR_MANAGER"}).status_code == 403
+    assert client.patch(target, headers=auth, json={**change, "role": "ADMIN"}).status_code == 403
     assert client.patch(f"/api/v1/admin/users/{manager_id}", headers=manager, json=change).status_code == 409
-    assert client.patch(target, headers=manager, json={**change, "role": "HR_MANAGER"}).status_code == 200
+    assert client.patch(target, headers=manager, json={**change, "role": "HR_MANAGER"}).status_code == 422
+    assert client.patch(target, headers=manager, json={**change, "role": "ADMIN"}).status_code == 200
     assert client.get("/api/v1/jobs", headers=auth).status_code == 401
     auth = headers(login(client, "recruiter@example.com"))
     assert client.get("/api/v1/admin/users", headers=auth).status_code == 200

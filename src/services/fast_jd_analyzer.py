@@ -7,7 +7,6 @@ from src.models.common import SourceEvidence
 from src.models.jd import EducationRequirement, ExperienceRequirement, SkillRequirement, StructuredJD
 from src.services.text_normalizer import normalize_skill_name
 
-
 SKILLS = (
     "Python", "Java", "JavaScript", "TypeScript", "C++", "C#", ".NET", "Go", "Rust",
     "SQL", "PostgreSQL", "MySQL", "MongoDB", "Redis", "Elasticsearch", "FastAPI",

@@ -102,7 +102,7 @@ def fetch_all_manager_decisions(conn, current_user=None, *, job_id=None, export=
         elif role == "RECRUITER":
             filters.append("j.recruiter_id=%s")
             params.append(str(current_user["id"]))
-        elif role not in ("ADMIN", "HR_MANAGER"):
+        elif role != "ADMIN":
             return []
     if job_id:
         filters.append("a.job_id=%s")

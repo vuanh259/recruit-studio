@@ -25,7 +25,7 @@ vẫn được giữ trong lịch sử nhưng cần HM cập nhật trước khi
 
 ## Phạm vi và độ tin cậy
 
-- Recruiter chỉ xem JD của mình; HM chỉ xem hồ sơ được chuyển trực tiếp cho mình. ADMIN/HR_MANAGER dùng quyền hiện có của hệ thống.
+- Recruiter chỉ xem JD của mình; HM chỉ xem hồ sơ được chuyển trực tiếp cho mình. ADMIN dùng quyền hiện có của hệ thống.
 - Gom và đối chiếu theo job_id, không theo chuỗi con tên vị trí; hai JD cùng tên không bị trộn. Đợt tuyển mới chưa có quyết định sẽ báo chưa có tiền lệ, không tự kế thừa tiêu chuẩn JD khác.
 - Không dùng hồ sơ đang xem làm tiền lệ cho chính nó. Tiêu chí HR đã xác nhận đạt được bỏ khỏi cảnh báo. Kết quả screening cũ cần chạy lại trước khi đối chiếu.
 - Chỉ so khớp nhãn tiêu chí chuẩn hóa chính xác cho kỹ năng/kinh nghiệm. Các lý do khác vẫn nằm trong checklist để HR xem xét thủ công.
