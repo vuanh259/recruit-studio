@@ -38,9 +38,10 @@ thành `ADMIN`, giữ nguyên mật khẩu và các phiên đăng nhập hiện 
 Có thể tạo thêm Admin bằng `python -m scripts.create_manager` trên máy chủ.
 Không có tài khoản/mật khẩu quản trị mặc định và không tự nâng người đăng ký đầu tiên.
 
-Mở `/login` để đăng nhập Admin. Thành viên đăng ký tại `/register`, được tạo
-với vai trò `RECRUITER` hoặc `HIRING_MANAGER`, trạng thái `PENDING`. Admin chọn **Duyệt** để cho phép
-đăng nhập. Có thể cấp `ADMIN` hoặc khóa thành viên trong cùng màn hình.
+Mở `/login` để đăng nhập Admin. Thành viên đăng ký tại `/register`, chọn vai trò
+`RECRUITER` hoặc `HIRING_MANAGER`, được tạo với trạng thái `ACTIVE` và đăng nhập ngay.
+Admin có thể cấp quyền quản trị hoặc khóa thành viên trong màn hình đội ngũ.
+Đăng ký không cấp quyền quản trị; thành viên không tự đổi vai trò qua API.
 Việc sửa vai trò/trạng thái được ghi trong `account_audit` và thu hồi phiên của người đó.
 
 ## Dữ liệu cũ và cấu trúc template

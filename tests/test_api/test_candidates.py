@@ -51,3 +51,24 @@ def test_detach_application_hides_it_without_deleting_cv_and_allows_reattach(api
     assert attached.status_code == 200, attached.text
     assert attached.json()["application_id"] != old_id
     assert len(api.get(f"/api/v1/jobs/{job_id}/candidates").json()) == 1
+
+
+
+def test_library_removal_cannot_delete_another_recruiters_candidate(api, workflow, pg_db):
+    import secrets
+    from uuid import uuid4
+
+    from src.services.account_security import token_hash
+
+    actor = str(uuid4())
+    token = "rs_" + secrets.token_urlsafe(32)
+    with pg_db, pg_db.cursor() as cur:
+        cur.execute("INSERT INTO users(id,auth_subject,role,account_status) VALUES (%s,%s,'RECRUITER','ACTIVE')", (actor, actor))
+        cur.execute("INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES (%s,%s,now()+interval '1 hour')", (token_hash(token), actor))
+        cur.execute("SELECT candidate_id FROM job_applications WHERE id=%s", (workflow["upload"]["application_id"],))
+        candidate = str(cur.fetchone()[0])
+    response = api.delete(f"/api/v1/resumes/library/{candidate}", headers={"Authorization": "Bearer " + token})
+    assert response.status_code == 404
+    with pg_db.cursor() as cur:
+        cur.execute("SELECT current_resume_id FROM candidates WHERE id=%s", (candidate,))
+        assert cur.fetchone()[0] is not None

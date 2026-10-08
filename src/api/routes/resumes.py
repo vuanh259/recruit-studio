@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from starlette.datastructures import Headers
 
 from src.core.access import require_job
-from src.core.auth import get_authenticated_user, get_hr
+from src.core.auth import get_authenticated_user
 from src.core.database import get_db
 from src.models.classification import DocumentCategory
 from src.models.schemas import DriveResumeImport
@@ -422,7 +422,7 @@ def list_current_cvs(
 def remove_candidate_from_library(
     candidate_id: UUID,
     conn=Depends(get_db, scope="function"),
-    _actor=Depends(get_hr, scope="function"),
+    _actor=Depends(get_authenticated_user, scope="function"),
 ):
     """Remove the current CV from the library while retaining recruitment history."""
     with conn.cursor() as cur:

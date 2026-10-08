@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import math
 import re
-import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -20,9 +20,17 @@ from src.models.matching import (
     RankingCandidate,
     SkillAssessment,
 )
-from src.services.text_normalizer import normalize_skill_name
+from src.services.cv_skill_recovery import recover_explicit_cv_skills
+from src.services.skill_matching_policy import (
+    canonical_term,
+    compatible_skills,
+    normalize_term,
+    reviewed_tool_support,
+    select_skill_pairs,
+    skill_identity,
+)
 
-SCORING_VERSION = "hybrid-fit-v5-project-experience"
+SCORING_VERSION = "hybrid-fit-v9-reviewed-experience-education"
 
 
 class MatchingInputError(ValueError):
@@ -81,16 +89,6 @@ _DEGREE_RANKS = {
 }
 
 
-def normalize_term(value: str) -> str:
-    normalized = unicodedata.normalize("NFKD", value.casefold())
-    without_marks = "".join(char for char in normalized if not unicodedata.combining(char))
-    return " ".join(re.sub(r"[^a-z0-9+#.]+", " ", without_marks).split())
-
-
-def canonical_term(value: str) -> str:
-    return normalize_term(normalize_skill_name(value))
-
-
 @lru_cache(maxsize=4096)
 def _prepare_lexical_term(value: str) -> _LexicalTerm:
     normalized = normalize_term(value)
@@ -112,13 +110,15 @@ def _lexical_similarity(left: _LexicalTerm, right: _LexicalTerm) -> float:
         return 1.0
     if left.canonical == right.canonical:
         return 0.96
+    if not compatible_skills(left.normalized, right.normalized):
+        return 0.0
     union = left.tokens | right.tokens
     jaccard = len(left.tokens & right.tokens) / len(union) if union else 0.0
     sequence = SequenceMatcher(None, left.normalized, right.normalized).ratio()
     containment = min(len(left.normalized), len(right.normalized)) / max(
         len(left.normalized), len(right.normalized)
     )
-    if left.normalized in right.normalized or right.normalized in left.normalized:
+    if f" {left.normalized} " in f" {right.normalized} " or f" {right.normalized} " in f" {left.normalized} ":
         return max(0.82, containment)
     return max(jaccard, sequence * 0.9)
 
@@ -135,18 +135,14 @@ def analyze_match(
     Exact and alias matches are evaluated first. Optional embedding matches can
     be supplied through ``semantic_overrides`` by the async orchestration layer.
     """
+    cv = recover_explicit_cv_skills(cv)
     weights = weights or MatchWeights()
     candidate_index = _index_candidate_skills(_collect_candidate_skills(cv))
     overrides = semantic_overrides or {}
 
-    required = [
-        _assess_skill(requirement, candidate_index, True, semantic_threshold, overrides)
-        for requirement in jd.required_skills
-    ]
-    preferred = [
-        _assess_skill(requirement, candidate_index, False, semantic_threshold, overrides)
-        for requirement in jd.preferred_skills
-    ]
+    required, preferred = _assess_skills(
+        jd.required_skills, jd.preferred_skills, candidate_index, semantic_threshold, overrides,
+    )
 
     criteria_inputs: list[tuple[str, str, str, float, float, str, list[SourceEvidence]]] = []
     if required:
@@ -193,7 +189,7 @@ def analyze_match(
             )
         )
 
-    preferred_score = _preferred_and_projects_score(cv, jd, preferred, candidate_index.items)
+    preferred_score = _preferred_and_projects_score(cv, jd, preferred, candidate_index, required, semantic_threshold)
     if preferred_score is not None:
         score, explanation, evidence = preferred_score
         criteria_inputs.append(
@@ -362,16 +358,17 @@ def _collect_candidate_skills(cv: StructuredCV) -> list[_CandidateSkill]:
         term = _prepare_lexical_term(name)
         if not term.normalized:
             return
-        existing = collected.get(term.normalized)
+        identity = skill_identity(name)
+        existing = collected.get(identity)
         combined = tuple(evidence or ())
         if existing and not combined:
             return
         if existing:
             unique = {item.model_dump_json(): item for item in [*existing.evidence, *combined]}
             combined = tuple(unique.values())
-        collected[term.normalized] = _CandidateSkill(
-            name=name,
-            term=term,
+        collected[identity] = _CandidateSkill(
+            name=existing.name if existing else name,
+            term=existing.term if existing else term,
             evidence=combined,
         )
 
@@ -395,62 +392,86 @@ def _index_candidate_skills(candidates: list[_CandidateSkill]) -> _CandidateSkil
     return _CandidateSkillIndex(tuple(candidates), by_normalized, by_canonical)
 
 
-def _assess_skill(
-    requirement: SkillRequirement,
+def _assess_skills(
+    required_skills: list[SkillRequirement],
+    preferred_skills: list[SkillRequirement],
     candidates: _CandidateSkillIndex,
-    required: bool,
     semantic_threshold: float,
     overrides: dict[str, SemanticOverride],
-) -> SkillAssessment:
-    requirement_name = requirement.normalized_name or requirement.name
-    requirement_term = _prepare_lexical_term(requirement_name)
+) -> tuple[list[SkillAssessment], list[SkillAssessment]]:
+    """Reserve direct matches before assigning any fuzzy/embedding match.
 
-    exact = candidates.by_normalized.get(requirement_term.normalized)
-    if exact:
-        return _skill_result(requirement, exact, required, MatchMethod.EXACT, 1.0)
-    alias = candidates.by_canonical.get(requirement_term.canonical)
-    if alias:
-        return _skill_result(requirement, alias, required, MatchMethod.ALIAS, 0.96)
+    Required criteria take precedence over identical preferred criteria. A
+    canonical skill appears once, even when the parser emits multiple aliases.
+    """
+    entries = []
+    seen_requirements = set()
+    for required, requirements in ((True, required_skills), (False, preferred_skills)):
+        for requirement in requirements:
+            term = _prepare_lexical_term(requirement.normalized_name or requirement.name)
+            if term.canonical and term.canonical not in seen_requirements:
+                entries.append((requirement, required, term))
+                seen_requirements.add(term.canonical)
+    assessments: dict[int, SkillAssessment] = {}
+    reserved = set()
+    for i, (requirement, required, term) in enumerate(entries):
+        exact = candidates.by_normalized.get(term.normalized)
+        candidate = exact or candidates.by_canonical.get(term.canonical)
+        if candidate:
+            method = MatchMethod.EXACT if exact else MatchMethod.ALIAS
+            assessments[i] = _skill_result(requirement, candidate, required, method, 1.0 if exact else 0.96)
+            reserved.add(candidate.canonical)
 
-    best, best_score = _best_lexical_candidate(requirement_term, candidates.items)
-    override = overrides.get(requirement_term.normalized)
-    if override and override.similarity > best_score:
-        override_term = _prepare_lexical_term(override.candidate_skill)
-        candidate = candidates.by_normalized.get(
-            override_term.normalized,
-            _CandidateSkill(
-                name=override.candidate_skill,
-                term=override_term,
-                evidence=(),
-            ),
-        )
-        best = candidate
-        best_score = override.similarity
-    if best and best_score >= semantic_threshold:
-        return _skill_result(requirement, best, required, MatchMethod.SEMANTIC, best_score)
-
-    return SkillAssessment(
-        requirement=requirement.name,
-        required=required,
-        matched=False,
-        method=MatchMethod.NONE,
-        similarity=round(best_score, 3),
-        evidence=requirement.evidence[:2],
-    )
-
-
-def _best_lexical_candidate(
-    requirement: _LexicalTerm,
-    candidates: tuple[_CandidateSkill, ...],
-) -> tuple[_CandidateSkill | None, float]:
-    best: _CandidateSkill | None = None
-    best_score = 0.0
-    for candidate in candidates:
-        score = _lexical_similarity(requirement, candidate.term)
-        if best is None or score > best_score:
-            best = candidate
-            best_score = score
-    return best, best_score
+    unresolved = [i for i in range(len(entries)) if i not in assessments]
+    available = list(candidates.items)
+    matrix = []
+    for i in unresolved:
+        requirement, _, term = entries[i]
+        override = overrides.get(term.normalized) or overrides.get(normalize_term(requirement.name))
+        scores = []
+        for candidate in available:
+            if candidate.canonical in reserved and not reviewed_tool_support(term.normalized, candidate.name):
+                scores.append(0.0)
+                continue
+            score = _lexical_similarity(term, candidate.term)
+            if reviewed_tool_support(term.normalized, candidate.name):
+                score = max(score, 0.86)
+            if (override and canonical_term(override.candidate_skill) == candidate.canonical
+                    and compatible_skills(term.normalized, candidate.name)
+                    and math.isfinite(override.similarity) and 0 <= override.similarity <= 1):
+                score = max(score, override.similarity)
+            scores.append(score)
+        matrix.append(scores)
+    selected = {}
+    used_required = set()
+    for is_required in (True, False):
+        positions = [row for row, i in enumerate(unresolved) if entries[i][1] == is_required]
+        group_matrix = [[score if is_required or j not in used_required else 0.0
+                         for j, score in enumerate(matrix[row])] for row in positions]
+        group_pairs = select_skill_pairs([entries[unresolved[row]][2].normalized for row in positions],
+                                        [candidate.name for candidate in available], group_matrix, semantic_threshold)
+        for group_row, pair in group_pairs.items():
+            selected[positions[group_row]] = pair
+            if is_required:
+                used_required.add(pair.candidate_index)
+    for row, i in enumerate(unresolved):
+        requirement, required, _ = entries[i]
+        pair = selected.get(row)
+        if pair:
+            assessment = _skill_result(
+                requirement, available[pair.candidate_index], required, MatchMethod.SEMANTIC, pair.similarity,
+            )
+            assessment.match_reason = pair.reason
+        else:
+            assessment = SkillAssessment(
+                requirement=requirement.name, required=required,
+                similarity=round(max(0.0, max(matrix[row], default=0.0)), 3),
+                evidence=requirement.evidence[:2],
+                match_reason="Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.",
+            )
+        assessments[i] = assessment
+    ordered = [assessments[i] for i in range(len(entries))]
+    return [item for item in ordered if item.required], [item for item in ordered if not item.required]
 
 
 def _skill_result(
@@ -468,6 +489,7 @@ def _skill_result(
         method=method,
         similarity=round(similarity, 3),
         evidence=list(candidate.evidence)[:3],
+        match_reason="Khớp chính xác tên kỹ năng." if method == MatchMethod.EXACT else "Khớp alias đã được khai báo.",
     )
 
 
@@ -499,6 +521,14 @@ def _assessment_evidence(assessments: list[SkillAssessment]) -> list[SourceEvide
     return evidence
 
 
+def _experience_text(value: str) -> str:
+    """Normalize reviewed role/domain wording without crossing specializations."""
+    text = normalize_term(value)
+    for area in ("backend", "frontend"):
+        text = re.sub(rf"\b{area}\s+(?:developer|engineer|development)\b", area + " development", text)
+    return text
+
+
 def _experience_score(
     cv: StructuredCV,
     jd: StructuredJD,
@@ -512,18 +542,18 @@ def _experience_score(
         if value is not None
     ]
     requested = {
-        normalize_term(value)
+        _experience_text(value)
         for requirement in jd.experience_requirements
         for value in [*requirement.relevant_roles, *requirement.relevant_domains]
         if normalize_term(value)
     }
     work = [
-        (normalize_term(" ".join(filter(None, [item.position, item.description, *item.responsibilities,
+        (_experience_text(" ".join(filter(None, [item.position, item.description, *item.responsibilities,
                                                    *item.achievements, *item.technologies]))), item.evidence)
         for item in cv.work_experience
     ]
     projects = [
-        (normalize_term(" ".join(filter(None, [item.name, item.role, item.description,
+        (_experience_text(" ".join(filter(None, [item.name, item.role, item.description,
                                                    *item.responsibilities, *item.outcomes,
                                                    *item.technologies]))), item.evidence)
         for item in cv.projects
@@ -578,6 +608,13 @@ def _education_score(
         if normalize_term(field)
     }
     candidate_fields = {normalize_term(item.field_of_study or "") for item in cv.education}
+    # A degree can explicitly contain the field even if the parser leaves the
+    # separate field empty (e.g. Bachelor of Computer Science).
+    for education in cv.education:
+        degree = normalize_term(education.degree or "")
+        if _degree_rank(education.degree):
+            candidate_fields.update(field for field in required_fields
+                                    if re.search(r"\b" + re.escape(field) + r"\b", degree))
     level_score = 100.0 if required_rank == 0 or candidate_rank >= required_rank else candidate_rank / required_rank * 100
     field_score = 100.0 if not required_fields else (100.0 if required_fields & candidate_fields else 40.0)
     score = level_score * 0.7 + field_score * 0.3
@@ -594,21 +631,26 @@ def _preferred_and_projects_score(
     cv: StructuredCV,
     jd: StructuredJD,
     preferred: list[SkillAssessment],
-    candidate_skills: tuple[_CandidateSkill, ...],
+    candidate_skills: _CandidateSkillIndex,
+    required: list[SkillAssessment],
+    semantic_threshold: float,
 ) -> tuple[float, str, list[SourceEvidence]] | None:
     if preferred:
         score = _average_similarity(preferred)
         evidence = _assessment_evidence(preferred)
         return score, _coverage_explanation(preferred, "kỹ năng ưu tiên"), evidence
-    keywords = [keyword for keyword in jd.keywords if normalize_term(keyword)]
+    required_names = {canonical_term(item.requirement) for item in required}
+    keywords = [keyword for keyword in jd.keywords
+                if normalize_term(keyword) and canonical_term(keyword) not in required_names]
     if not keywords:
         return None
-    matches = []
-    for keyword in keywords:
-        _, best_score = _best_lexical_candidate(_prepare_lexical_term(keyword), candidate_skills)
-        matches.append(best_score)
-    evidence = [item for project in cv.projects for item in project.evidence]
-    score = sum(matches) / len(matches) * 100
+    reserved = {canonical_term(item.candidate_skill) for item in required if item.matched and item.candidate_skill}
+    available = _index_candidate_skills([item for item in candidate_skills.items if item.canonical not in reserved])
+    matches, _ = _assess_skills(
+        [SkillRequirement(name=keyword) for keyword in keywords], [], available, semantic_threshold, {},
+    )
+    evidence = _assessment_evidence(matches)
+    score = _average_similarity(matches)
     return score, f"Đối chiếu {len(keywords)} keyword ưu tiên với kỹ năng và dự án trong CV.", evidence
 
 
@@ -657,7 +699,7 @@ def _overall_explanation(
     leading = max(criteria, key=lambda item: item.score)
     weakest = min(criteria, key=lambda item: item.score)
     missing = [item.requirement for item in required if not item.matched]
-    missing_text = f" Thiếu kỹ năng bắt buộc: {', '.join(missing)}." if missing else " Đã phủ toàn bộ kỹ năng bắt buộc."
+    missing_text = f" Chưa đủ bằng chứng cho kỹ năng bắt buộc: {', '.join(missing)}; cần HR xác minh." if missing else " Đã phủ toàn bộ kỹ năng bắt buộc."
     return (
         f"Fit Score {fit_score:.2f}/100. Điểm mạnh nhất là {leading.label} ({leading.score:.1f}); "
         f"phần cần xác minh nhất là {weakest.label} ({weakest.score:.1f}).{missing_text}"

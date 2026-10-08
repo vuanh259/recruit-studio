@@ -44,3 +44,12 @@ def test_score_changes_are_paired_by_repetition(tmp_path):
     assert report["changes"][0]["score_delta"] == -10
     assert report["changes"][0]["recommendation_changed"] is True
     assert report["changes"][0]["latency_seconds_delta"] == 2
+
+
+def test_gateway_settings_must_agree(tmp_path):
+    before, after = saved(tmp_path, "before", []), saved(tmp_path, "after", [])
+    metadata = json.loads((after / "metadata.json").read_text())
+    metadata["openai_base_url"] = "https://gateway.example/v1"
+    (after / "metadata.json").write_text(json.dumps(metadata))
+    with pytest.raises(ValueError, match="openai_base_url"):
+        compare_runs(before, after)

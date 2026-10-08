@@ -15,7 +15,7 @@ from fastapi import UploadFile
 from psycopg2 import sql
 from starlette.datastructures import Headers
 
-from scripts.migrate import MIGRATIONS, migration_sql
+from scripts.migrate import migrate
 from src.api.routes import resumes
 
 
@@ -27,13 +27,11 @@ def db():
     conn = psycopg2.connect(dsn)
     schema = "test_recruitment_" + uuid4().hex
     try:
+        migrate(dsn, schema)
         with conn.cursor() as cur:
             cur.execute("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
             assert cur.fetchone(), "Install vector in public on the test database first"
-            cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
             cur.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema)))
-            for migration in sorted(MIGRATIONS.glob("*.sql")):
-                cur.execute(migration_sql(migration, migration.read_text(encoding="utf-8"), cur))
         conn.commit()
         yield conn
     finally:
@@ -149,6 +147,11 @@ def test_hr_new_cv_replaces_library_entry_and_retains_old_submission(db, monkeyp
         )
 
     first = upload(b"%PDF-1.7 old skills", "PERSON@example.com")
+    # Replacement is an explicit withdrawal/new submission, never an implicit
+    # overwrite of the existing application or its screening history.
+    with db, db.cursor() as cur:
+        cur.execute("UPDATE job_applications SET recruiter_status='WITHDRAWN' WHERE id=%s",
+                    (first["application_id"],))
     second = upload(b"%PDF-1.7 new skills", " person@example.com ")
     retry = upload(b"%PDF-1.7 new skills", "person@example.com")
     assert first["candidate_id"] == second["candidate_id"]

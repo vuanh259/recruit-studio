@@ -330,8 +330,17 @@ def main():
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
     metadata = {"dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(), "dataset": dataset.name,
                 "commit": commit, "provider": settings.ai_provider, "model": settings.active_model_name,
-                "configured_model": settings.model_name, "embedding_model": settings.active_embedding_model,
-                "temperature": settings.llm_temperature, "prompt_version": PROMPT_VERSION,
+                "configured_model": settings.model_name, "embedding_provider": settings.active_embedding_provider, "embedding_model": settings.active_embedding_model,
+                "temperature": (None if settings.ai_provider == "openai" and settings.openai_reasoning_effort
+                                else settings.llm_temperature),
+                "openai_base_url": (settings.openai_base_url or "https://api.openai.com/v1")
+                                   if settings.ai_provider == "openai" else None,
+                "openai_use_responses_api": settings.openai_use_responses_api
+                                            if settings.ai_provider == "openai" else False,
+                "openai_reasoning_effort": settings.openai_reasoning_effort
+                                          if settings.ai_provider == "openai" else "",
+                "llm_timeout_seconds": settings.llm_timeout_seconds,
+                "llm_max_retries": settings.llm_max_retries, "prompt_version": PROMPT_VERSION,
                 "metric_version": METRIC_VERSION,
                 "weights": dataset.weights.model_dump(), "repetitions": args.repetitions,
                 "embeddings": args.embeddings, "enhance_with_llm": args.enhance_with_llm,

@@ -54,6 +54,21 @@ SKILL_ALIASES: dict[str, str] = {
     "c#": "c#",
     "c plus plus": "c++",
     "c++": "c++",
+    "golang": "go",
+    "apache airflow": "airflow",
+    "apache kafka": "kafka",
+    "apache spark": "spark",
+    "scikit-learn": "scikit learn",
+    "sklearn": "scikit learn",
+    "ml ops": "mlops",
+    "ml-ops": "mlops",
+    "machine learning operations": "mlops",
+    "mlops (machine learning operations)": "mlops",
+    "full mlops stack": "mlops",
+    "mlops stack": "mlops",
+    "weights & biases": "wandb",
+    "weights and biases": "wandb",
+    "w&b": "wandb",
 }
 
 

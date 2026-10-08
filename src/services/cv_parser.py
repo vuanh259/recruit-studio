@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from src.models.cv import StructuredCV
 from src.services.candidate_identity import resolve_candidate_name
+from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.evidence_validator import validate_cv_evidence
 from src.services.llm import get_llm
 from src.services.text_normalizer import normalize_structured_cv
@@ -25,6 +26,7 @@ Quy tắc bắt buộc:
 - Giữ nguyên nội dung ngày tháng nếu CV không cung cấp định dạng chuẩn.
 - Chỉ tính total_experience_years khi có đủ mốc thời gian để suy ra hợp lý.
 - Với dữ liệu quan trọng, thêm evidence là đoạn trích ngắn, nguyên văn từ CV.
+- Khi CV liệt kê một nhóm kỹ năng (ví dụ "Full MLOps Stack: Kubeflow, MLflow, Wandb, DVC, Terraform, K8s"), giữ cả năng lực MLOps và từng công cụ thành các skills riêng, kèm trích dẫn dòng gốc. Không suy ra MLOps nếu CV chỉ liệt kê công cụ mà không nói MLOps.
 - Không chấm điểm ứng viên và không so sánh với JD trong bước này.
 """.strip()
 
@@ -85,7 +87,7 @@ class CVParser:
             validated.personal_info.full_name = resolve_candidate_name(
                 normalized_text, validated.personal_info.full_name
             )
-            return validated
+            return recover_explicit_cv_skills(validated, normalized_text)
         except (ValidationError, TypeError, ValueError) as exc:
             raise CVParsingError(
                 "INVALID_CV_STRUCTURE",

@@ -4,7 +4,8 @@ import hashlib
 import io
 from unittest.mock import MagicMock
 
-from fastapi import UploadFile
+import pytest
+from fastapi import HTTPException, UploadFile
 from starlette.datastructures import Headers
 
 from src.api.routes import resumes
@@ -28,6 +29,8 @@ def test_saved_cv_reused_across_jobs_and_old_version_keeps_newest(pg_db, monkeyp
         first_job = cur.fetchone()[0]
         cur.execute("INSERT INTO jobs(title,status) VALUES ('ML Engineer','OPEN') RETURNING id")
         second_job = cur.fetchone()[0]
+        cur.execute("INSERT INTO jobs(title,status) VALUES ('Data Engineer','OPEN') RETURNING id")
+        third_job = cur.fetchone()[0]
         cur.execute(
             "INSERT INTO candidate_resumes(candidate_id,drive_file_id,file_name,mime_type,size_bytes,content_sha256,cv_version) "
             "VALUES (%s,'stored-v1','old.pdf','application/pdf',%s,%s,1) RETURNING id",
@@ -49,7 +52,7 @@ def test_saved_cv_reused_across_jobs_and_old_version_keeps_newest(pg_db, monkeyp
     pg_db.commit()
 
     drive = MagicMock()
-    drive.generate_file_id.side_effect = ["journal-retry", "journal-other-job", "journal-new-version"]
+    drive.generate_file_id.side_effect = ["journal-retry", "journal-other-job", "journal-conflict", "journal-new-version"]
     monkeypatch.setattr(resumes, "drive_service", drive)
     monkeypatch.setattr(resumes, "cleanup_upload", MagicMock())
 
@@ -76,7 +79,15 @@ def test_saved_cv_reused_across_jobs_and_old_version_keeps_newest(pg_db, monkeyp
         assert cur.fetchone()[0] == 1
 
     new_content = b"%PDF-1.7\nUpdated CV test content"
-    updated = resumes.upload_cv("Saved Person", "saved@company.vn", second_job, pdf("updated.pdf", new_content), pg_db)
+    # One active application per candidate/job: new bytes must not silently replace history.
+    with pytest.raises(HTTPException) as error:
+        resumes.upload_cv("Saved Person", "saved@company.vn", second_job, pdf("updated.pdf", new_content), pg_db)
+    assert error.value.status_code == 409
+    with pg_db.cursor() as cur:
+        cur.execute("SELECT current_resume_id FROM candidates WHERE id=%s", (candidate_id,))
+        assert cur.fetchone()[0] == newest_resume
+    drive.upload_document.reset_mock()
+    updated = resumes.upload_cv("Saved Person", "saved@company.vn", third_job, pdf("updated.pdf", new_content), pg_db)
     assert updated["reused"] is False
     assert updated["cv_version"] == 3
     drive.upload_document.assert_called_once()

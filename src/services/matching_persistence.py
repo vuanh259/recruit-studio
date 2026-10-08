@@ -19,6 +19,7 @@ from src.models.jd import (
     StructuredJD,
 )
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights, PersistedMatchResponse
+from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.document_processing_pipeline import retrieve_screening_context
 from src.services.evidence_validator import evidence_exists_in_source
 from src.services.match_analysis_pipeline import run_match_analysis
@@ -169,6 +170,7 @@ async def run_and_persist_application_match_ai(
 
             cv = StructuredCV.model_validate(_adapt_legacy_cv(cv_data))
             cv = _ground_experience_evidence(cv, cv_text or "")
+            cv = recover_explicit_cv_skills(cv, cv_text or "")
             jd = _apply_confirmed_jd_criteria(
                 StructuredJD.model_validate(_adapt_legacy_jd(jd_data)),
                 confirmed_jd_data,
@@ -359,11 +361,11 @@ def run_and_persist_application_match(
             cur.execute(
                 """
                 SELECT a.resume_id, a.job_id,
-                       parsed_cv.id, parsed_cv.data,
+                       parsed_cv.id, parsed_cv.data, parsed_cv.extracted_text,
                        current_jd.id, parsed_jd.id, parsed_jd.data
                 FROM job_applications a
                 LEFT JOIN LATERAL (
-                    SELECT id, data FROM structured_cv
+                    SELECT id, data, extracted_text FROM structured_cv
                     WHERE resume_id = a.resume_id ORDER BY revision DESC LIMIT 1
                 ) parsed_cv ON true
                 LEFT JOIN LATERAL (
@@ -381,11 +383,12 @@ def run_and_persist_application_match(
             row = cur.fetchone()
             if row is None:
                 raise ApplicationNotFoundError("Application does not exist")
-            resume_id, job_id, structured_cv_id, cv_data, jd_id, structured_jd_id, jd_data = row
+            resume_id, job_id, structured_cv_id, cv_data, cv_text, jd_id, structured_jd_id, jd_data = row
             if structured_cv_id is None or structured_jd_id is None:
                 raise ParsedDocumentNotReadyError("CV and JD must be parsed before matching")
 
             cv = StructuredCV.model_validate(_adapt_legacy_cv(cv_data))
+            cv = recover_explicit_cv_skills(cv, cv_text or "")
             jd = StructuredJD.model_validate(_adapt_legacy_jd(jd_data))
             effective_weights = weights or MatchWeights()
             result = analyze_match(

@@ -73,7 +73,7 @@ def recommend_candidates(
             "AND a.job_id = %s) "
             "AND NOT EXISTS (SELECT 1 FROM job_applications a WHERE a.candidate_id = p.candidate_id "
             "AND a.recruiter_status = 'HIRED')",
-            (job_id, *scope_params, job_id, job_id),
+            (job_id, *scope_params, job_id),
         )
         pool = cur.fetchall()
     items = []

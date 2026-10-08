@@ -49,21 +49,21 @@ def headers(token):
     return {"Authorization": "Bearer " + token}
 
 
-def test_full_registration_approval_roles_and_revocation(accounts):
+def test_immediate_registration_roles_and_revocation(accounts):
     client, conn = accounts
     manager_id = seed(conn, "manager@example.com")
     manager = headers(login(client, "manager@example.com"))
-    body = {"email": " Recruiter@Example.com ", "password": PASSWORD, "full_name": "New Recruiter"}
+    body = {"email": " Recruiter@Example.com ", "password": PASSWORD, "full_name": "New Recruiter", "role": "RECRUITER"}
     assert client.post("/api/v1/auth/register", json={**body, "role": "ADMIN"}).status_code == 422
     assert client.post("/api/v1/auth/register", json={**body, "role": "HR_MANAGER"}).status_code == 422
     assert client.post("/api/v1/auth/register", json=body).status_code == 201
-    assert client.post("/api/v1/auth/register", json=body).status_code == 201
-    assert client.post("/api/v1/auth/login", json={"email": "recruiter@example.com", "password": PASSWORD}).status_code == 403
+    assert client.post("/api/v1/auth/register", json=body).status_code == 409
+    assert client.post("/api/v1/auth/login", json={"email": "recruiter@example.com", "password": PASSWORD}).status_code == 200
     listing = client.get("/api/v1/admin/users", headers=manager)
     assert listing.status_code == 200
     assert "password_hash" not in listing.text
     recruiter = next(u for u in listing.json() if u["email"] == "recruiter@example.com")
-    assert recruiter["role"] == "RECRUITER" and recruiter["account_status"] == "PENDING"
+    assert recruiter["role"] == "RECRUITER" and recruiter["account_status"] == "ACTIVE"
     target = f"/api/v1/admin/users/{recruiter['id']}"
     change = {"role": "RECRUITER", "account_status": "ACTIVE"}
     assert client.patch(target, headers=manager, json=change).status_code == 200

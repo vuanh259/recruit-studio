@@ -1,10 +1,10 @@
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from src.core.auth import get_authenticated_user, get_hr
+from src.core.auth import get_current_user, get_hr
 from src.core.database import get_db
 from src.main import app
 from src.services import document_cache
@@ -22,16 +22,17 @@ async def client():
     """Async HTTP client for testing API endpoints."""
     transport = ASGITransport(app=app)
     app.dependency_overrides[get_hr] = lambda: "00000000-0000-0000-0000-000000000001"
-    app.dependency_overrides[get_authenticated_user] = lambda: {
-        "id": "00000000-0000-0000-0000-000000000001", "role": "ADMIN", "account_status": "ACTIVE",
-    }
-    app.dependency_overrides[get_db] = lambda: MagicMock()
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "00000000-0000-0000-0000-000000000001", "role": "ADMIN", "account_status": "ACTIVE"}
+    def unit_connection():
+        yield None
+    app.dependency_overrides[get_db] = unit_connection
     try:
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac
     finally:
         app.dependency_overrides.pop(get_hr, None)
-        app.dependency_overrides.pop(get_authenticated_user, None)
+        app.dependency_overrides.pop(get_current_user, None)
         app.dependency_overrides.pop(get_db, None)
 
 
@@ -73,11 +74,14 @@ def api(pg_db, monkeypatch):
 
     from src.api.routes import jobs as jobs_route
     from src.core.database import get_db
+    from src.services.account_security import hash_password
     from src.services.storage_service import storage_service as drive_service
 
     actor = str(uuid4())
     with pg_db, pg_db.cursor() as cur:
-        cur.execute("INSERT INTO users(id,auth_subject,role) VALUES (%s,'test-hr','RECRUITER')", (actor,))
+        cur.execute("INSERT INTO users(id,auth_subject,role,email,password_hash,account_status) "
+                    "VALUES (%s,'test-hr','RECRUITER','fixture@example.com',%s,'ACTIVE')",
+                    (actor, hash_password('fixture-password-long-123')))
     files = {}
     monkeypatch.setattr(drive_service, "generate_file_id", lambda: str(uuid4()))
     async def prepared_jd(_conn, _jd_id):
@@ -98,16 +102,16 @@ def api(pg_db, monkeypatch):
 
     app.dependency_overrides[get_db] = connection
     app.dependency_overrides[get_hr] = lambda: actor
-    app.dependency_overrides[get_authenticated_user] = lambda: {
-        "id": actor, "role": "RECRUITER", "account_status": "ACTIVE",
-    }
     try:
         with TestClient(app) as session:
+            login = session.post('/api/v1/auth/login', json={
+                'email': 'fixture@example.com', 'password': 'fixture-password-long-123'})
+            assert login.status_code == 200, login.text
+            session.headers['Authorization'] = 'Bearer ' + login.json()['token']
             yield session
     finally:
         app.dependency_overrides.pop(get_db, None)
         app.dependency_overrides.pop(get_hr, None)
-        app.dependency_overrides.pop(get_authenticated_user, None)
 
 
 @pytest.fixture
