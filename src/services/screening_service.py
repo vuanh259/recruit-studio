@@ -210,7 +210,7 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         item["hm_rejected_count"] = jg.get("rejected_count", 0) if jg else 0
 
         raw_gaps = item.pop("candidate_gaps", None)
-        candidate_gaps = [g for g in (raw_gaps or []) if g]
+        candidate_gaps = [g for g in (raw_gaps or []) if g] if not item.get("screening_stale") else []
         from src.services.manager_decision_insights_service import evaluate_candidate_against_hm_history
         hm_risk = evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=candidate_gaps)
         item["has_hm_rejection_risk"] = bool(hm_risk.get("has_rejection_risk"))
@@ -376,7 +376,6 @@ def get_screening_detail(application_id, conn, current_user=None):
         )
     adjusted = max(0, float(run["fit_score"]) - 6 * sum(row["review"] == "rejected" for row in reviews.values()))
     from src.services.manager_decision_insights_service import (
-        _clean_gap_text,
         canonical_skill_name,
         evaluate_candidate_against_hm_history,
         get_guidelines_for_job,
@@ -392,22 +391,13 @@ def get_screening_detail(application_id, conn, current_user=None):
         hm_risk["hr_warning_message"] = "Kết quả sàng lọc đã cũ. Cần sàng lọc lại trước khi đối chiếu tiền lệ HM."
     risk_factors = set(hm_risk.get("matched_risk_factors") or [])
     canonical_risk_factors = {canonical_skill_name(f) for f in risk_factors if canonical_skill_name(f)}
-    casefold_risk_factors = {_clean_gap_text(f).casefold() for f in risk_factors}
     for item_crit in items:
         lbl = item_crit.get("label") or ""
         c_lbl = canonical_skill_name(lbl)
-        cleaned_lbl = _clean_gap_text(lbl).casefold()
         is_risk = (
-            item_crit.get("state") != "match"
+            (item_crit.get("state") != "match" or item_crit.get("recruiter_review") == "rejected")
             and item_crit.get("recruiter_review") != "accepted"
-            and bool(
-                risk_factors
-                and (
-                    cleaned_lbl in casefold_risk_factors
-                    or (c_lbl and c_lbl in canonical_risk_factors)
-                    or any(f in cleaned_lbl or cleaned_lbl in f for f in casefold_risk_factors if len(f) >= 3 and len(cleaned_lbl) >= 3)
-                )
-            )
+            and bool(c_lbl and c_lbl in canonical_risk_factors)
         )
         item_crit["is_hm_rejection_risk"] = is_risk
     return {
@@ -496,8 +486,7 @@ def update_application_decision(application_id, payload, conn, actor_id):
     app = one(
         conn, "SELECT * FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found"
     )
-    if not payload.reason.strip():
-        raise HTTPException(422, "Reason cannot be blank")
+    reason = payload.reason.strip()
     execute(conn, "UPDATE job_applications SET recruiter_status=%s WHERE id=%s", (payload.status, str(application_id)))
     event = one(
         conn,
@@ -508,7 +497,7 @@ def update_application_decision(application_id, payload, conn, actor_id):
             actor_id,
             app["recruiter_status"],
             payload.status,
-            payload.reason,
+            reason,
             payload.reason_category,
         ),
     )
@@ -516,7 +505,7 @@ def update_application_decision(application_id, payload, conn, actor_id):
         "application_id": str(application_id),
         "old_status": app["recruiter_status"],
         "new_status": payload.status,
-        "reason": payload.reason,
+        "reason": reason,
         "reason_category": payload.reason_category,
         "updated_at": event["created_at"],
     }

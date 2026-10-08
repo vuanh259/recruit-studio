@@ -154,7 +154,7 @@ class RecruiterDecisionRequest(BaseModel):
     """Quyết định trạng thái ứng viên từ Recruiter."""
 
     status: Literal["PENDING", "SHORTLIST", "REJECT"]
-    reason: str = Field(..., min_length=1, description="Lý do đưa ra quyết định")
+    reason: str = Field(default="", max_length=1000, description="Ghi chú quyết định của HR (tùy chọn)")
     reason_category: (
         Literal[
             "SKILL_GAP",

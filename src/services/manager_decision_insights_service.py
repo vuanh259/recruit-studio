@@ -280,28 +280,13 @@ def evaluate_candidate_against_hm_history(*, job_info, candidate_gaps=None):
     guidelines = job_info.get("guidelines") or {}
     raw_gaps = [_clean_gap_text(g) for g in (candidate_gaps or []) if isinstance(g, str) and _clean_gap_text(g)]
     canonical_gaps = {canonical_skill_name(g) for g in raw_gaps if canonical_skill_name(g)}
-    casefold_gaps = {g.casefold() for g in raw_gaps}
 
     matched = []
     for r in guidelines.get("confirmed_reasons", []):
         if r.get("category") in ("SKILL_GAP", "EXPERIENCE_GAP"):
             subject = r.get("subject", "").strip()
             c_subj = canonical_skill_name(subject)
-            cleaned_subj = _clean_gap_text(subject).casefold()
-
-            is_match = False
-            if subject.casefold() in casefold_gaps or (c_subj and c_subj in canonical_gaps):
-                is_match = True
-            elif cleaned_subj and any(cleaned_subj == g for g in casefold_gaps):
-                is_match = True
-            elif c_subj and len(c_subj) >= 3 and any(
-                re.search(r'(?:\b|^)' + re.escape(c_subj) + r'(?:\b|$)', g)
-                or (len(g) >= 3 and re.search(r'(?:\b|^)' + re.escape(g) + r'(?:\b|$)', c_subj))
-                for g in canonical_gaps
-            ):
-                is_match = True
-
-            if is_match and subject not in matched:
+            if c_subj and c_subj in canonical_gaps and subject not in matched:
                 matched.append(subject)
     rejected = guidelines.get("rejected_count", 0)
     message = (

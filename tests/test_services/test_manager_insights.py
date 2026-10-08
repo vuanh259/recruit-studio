@@ -374,7 +374,13 @@ def test_hm_rejection_for_required_skill_flags_candidate():
     assert result_clean["matched_risk_factors"] == []
 
 
-def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch):
+@pytest.mark.parametrize("outcome,review,stale,expected", [
+    ("MISSING", None, False, True),
+    ("MATCHED", "rejected", False, True),
+    ("MISSING", "accepted", False, False),
+    ("MISSING", None, True, False),
+])
+def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, outcome, review, stale, expected):
     import src.services.manager_decision_insights_service as insights_mod
     from src.services import screening_service
 
@@ -427,7 +433,7 @@ def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch):
             "id": str(uuid4()),
             "description": "Kỹ năng React",
             "category": "SKILL",
-            "outcome": "MISSING",
+            "outcome": outcome,
             "weight": 0.5,
             "score": 0.0,
             "evidence": [],
@@ -446,8 +452,10 @@ def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch):
     ]
 
     monkeypatch.setattr(screening_service, "latest_run", lambda app_id, conn: fake_run)
-    monkeypatch.setattr(screening_service, "screening_is_stale", lambda run, conn: False)
-    monkeypatch.setattr(screening_service, "adjustments", lambda run_id, conn: [])
+    monkeypatch.setattr(screening_service, "screening_is_stale", lambda run, conn: stale)
+    monkeypatch.setattr(screening_service, "adjustments", lambda run_id, conn: [
+        {"criterion_result_id": fake_criteria[0]["id"], "review": review, "note": "Test review"},
+    ] if review else [])
 
     def mock_rows(conn, query, params):
         if "FROM criterion_results" in query:
@@ -477,22 +485,23 @@ def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch):
         lambda **kwargs: hm_guidelines,
     )
 
-    current_user = {"id": user_id, "role": "HR"}
+    current_user = {"id": user_id, "role": "RECRUITER"}
     detail = screening_service.get_screening_detail(app_id, object(), current_user=current_user)
 
     # Candidate has risk flag
-    assert detail["hm_rejection_risk"]["has_rejection_risk"] is True
+    assert detail["hm_rejection_risk"]["has_rejection_risk"] is expected
     # Fit score is NOT reduced or auto-rejected
     assert detail["fit_score"] == 85.0
-    assert detail["adjusted_score"] == 85.0
+    assert detail["adjusted_score"] == (79.0 if review == "rejected" else 85.0)
 
     # Criteria flags: React is flagged, Python is not
     criteria_by_label = {c["label"]: c for c in detail["criteria"]}
-    assert criteria_by_label["Kỹ năng React"]["is_hm_rejection_risk"] is True
+    assert criteria_by_label["Kỹ năng React"]["is_hm_rejection_risk"] is expected
     assert criteria_by_label["Kỹ năng Python"]["is_hm_rejection_risk"] is False
 
 
-def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(monkeypatch):
+@pytest.mark.parametrize("stale", [False, True])
+def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(monkeypatch, stale):
     import src.services.manager_decision_insights_service as insights_mod
     from src.services import screening_service
 
@@ -510,6 +519,7 @@ def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(m
             "interview_score": None,
             "recruiter_status": "REVIEW",
             "candidate_gaps": ["Thiếu Kỹ năng bắt buộc: React"],
+            "screening_stale": stale,
         }
     ]
 
@@ -533,20 +543,44 @@ def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(m
         lambda **kwargs: hm_guidelines,
     )
 
-    current_user = {"id": user_id, "role": "HR"}
-    results = screening_service.list_applications_for_job(job_id, object(), current_user=current_user)
+    current_user = {"id": user_id, "role": "RECRUITER"}
+    results = screening_service.list_applications_for_job(job_id, conn=object(), current_user=current_user)
 
     assert len(results) == 1
     res = results[0]
     # Check warning flags
-    assert res["has_hm_rejection_risk"] is True
-    assert "Kỹ năng bắt buộc: React" in res["hm_risk_factors"]
-    assert res["hm_risk_message"] is not None
+    assert res["has_hm_rejection_risk"] is (not stale)
+    assert res["hm_risk_factors"] == ([] if stale else ["Kỹ năng bắt buộc: React"])
+    assert (res["hm_risk_message"] is not None) is (not stale)
 
     # CRITICAL: Verify candidate is NOT auto-rejected and fit score is preserved
     assert res["recruiter_status"] == "REVIEW"
     assert res["fit_score"] == 92.0
     assert res["adjusted_score"] == 92.0
+@pytest.mark.parametrize("subject,gap", [("React", "React Native"), ("React Native", "React"), ("Java", "JavaScript")])
+def test_related_skill_names_do_not_invent_hm_rejection_precedent(subject, gap):
+    summary = service.aggregate_decisions([decision(rejection_reasons=[reason(subject)])])
+    result = service.evaluate_candidate_against_hm_history(
+        job_info={"guidelines": summary["guidelines_by_job"]["job-1"]}, candidate_gaps=[gap],
+    )
+    assert result["has_rejection_risk"] is False
 
 
+@pytest.mark.parametrize("status", ["SHORTLIST", "REJECT", "PENDING"])
+@pytest.mark.parametrize("note", [None, "", "   ", "HR note"])
+def test_hr_decisions_allow_optional_notes_without_fabricating_reasons(monkeypatch, status, note):
+    from src.models.schemas import RecruiterDecisionRequest
+    from src.services import screening_service
 
+    payload = RecruiterDecisionRequest(status=status, **({"reason": note} if note is not None else {}))
+    calls = []
+
+    def one(conn, query, params, *args):
+        calls.append((query, params))
+        return {"recruiter_status": "REVIEW"} if query.startswith("SELECT") else {"created_at": datetime.now(UTC)}
+
+    monkeypatch.setattr(screening_service, "one", one)
+    monkeypatch.setattr(screening_service, "execute", lambda *args: None)
+    result = screening_service.update_application_decision("app-1", payload, object(), "hr-1")
+    assert result["reason"] == (note or "").strip()
+    assert calls[-1][1][4] == (note or "").strip()

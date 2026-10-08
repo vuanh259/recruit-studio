@@ -262,6 +262,7 @@ export function WorkspaceProvider({ children }) {
     setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
       ? { ...row, adjusted_score: result.adjusted_score } : row));
     setNotice('Đã lưu kiểm định bằng chứng.');
+    refresh();
     return result;
   }
 

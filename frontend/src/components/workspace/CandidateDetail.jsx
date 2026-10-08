@@ -46,14 +46,14 @@ function EvidenceCard({
     <button className="compare-criterion-select" aria-pressed={selected} aria-label={`Đối chiếu ${criterion.label} trên JD và CV`}>
       <span className={`criterion-icon is-${visualState}`}>{visualState === 'matched' ? <Check size={15} /> : visualState === 'rejected' ? <X size={15} /> : <FileText size={15} />}</span>
       <strong>{criterion.label}</strong>
-      {criterion.is_hm_rejection_risk && (
+      {criterion.is_hm_rejection_risk && review !== 'accepted' && (
         <span className="tag tag-red" title="Tiêu chí này từng bị Hiring Manager từ chối ở vị trí này. HR hãy kiểm tra kỹ." style={{ marginLeft: 'auto', marginRight: '6px' }}>
           🚩 Tiền lệ HM từ chối
         </span>
       )}
       <Badge tone={tone}>{stateLabel}</Badge>
     </button>
-    {criterion.is_hm_rejection_risk && (
+    {criterion.is_hm_rejection_risk && review !== 'accepted' && (
       <div style={{ background: '#fff1ee', border: '1px solid #fed7d2', borderRadius: '6px', padding: '0.45rem 0.75rem', margin: '0.45rem 0', fontSize: '0.825rem', color: '#bd4c45', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
         <AlertTriangle size={14} style={{ flexShrink: 0 }} />
         <span><strong>Cảnh báo tiền lệ HM:</strong> Tiêu chí này từng bị Hiring Manager từ chối ở vị trí này. HR lưu ý kiểm tra kỹ trước khi duyệt để tránh lặp lại lỗi cũ.</span>
@@ -336,13 +336,9 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   function reviewCriterion(criterion, value) {
     showEvidence(criterion);
     run(async () => {
-      const saved = await workspace.review(candidate, criterion, value,
+      await workspace.review(candidate, criterion, value,
         value === 'accepted' ? 'Recruiter xác nhận bằng chứng.' : 'Recruiter bác bỏ bằng chứng.');
-      setInfo(current => current && ({
-        ...current,
-        adjusted_score: saved.adjusted_score,
-        criteria: current.criteria.map(item => item.key === criterion.key ? { ...item, recruiter_review: saved.review } : item),
-      }));
+      setInfo(await workspace.detail(candidate));
     });
   }
 
@@ -361,18 +357,10 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
 
   async function persistDecision(nextStatus) {
     let finalReason = reason.trim();
-    if (!finalReason) {
-      if (isHiringManager) {
-        finalReason = nextStatus === 'SHORTLIST'
-          ? 'Hiring Manager chấp thuận hồ sơ.'
-          : 'Chưa phù hợp với yêu cầu vị trí.';
-      } else {
-        finalReason = nextStatus === 'SHORTLIST'
-          ? 'Hồ sơ phù hợp với tiêu chí tuyển dụng.'
-          : nextStatus === 'REJECT'
-          ? 'Hồ sơ chưa đạt yêu cầu tuyển dụng.'
-          : 'Chờ xem xét thêm.';
-      }
+    if (!finalReason && isHiringManager) {
+      finalReason = nextStatus === 'SHORTLIST'
+        ? 'Hiring Manager chấp thuận hồ sơ.'
+        : 'Chưa phù hợp với yêu cầu vị trí.';
     }
 
     setDecisionError('');
@@ -446,12 +434,12 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   ) : (
     <div className="candidate-decision-footer recruiter-decision-footer">
       <label className="field">
-        Lý do quyết định
+        Ghi chú quyết định (tùy chọn)
         <input
           ref={reasonRef}
           value={reason}
           onChange={event => { setReason(event.target.value); setDecisionError(''); }}
-          placeholder="Ghi lý do dựa trên CV và tiêu chí tuyển dụng"
+          placeholder="Có thể để trống khi duyệt hoặc loại CV"
           maxLength={1000}
         />
       </label>
@@ -496,7 +484,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           )}
           {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
           {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
-          {info?.hm_rejection_risk?.has_rejection_risk ? (
+          {info?.hm_rejection_risk?.has_rejection_risk && candidate.manager_decision !== 'ACCEPTED' && info?.manager_decision !== 'ACCEPTED' ? (
             <Badge tone="red">🚩 Cảnh báo tiền lệ HM</Badge>
           ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
             <Badge tone="amber">Có tiền lệ HM để tham khảo</Badge>
@@ -558,13 +546,13 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         )}
       </div>
     )}
-    {info?.hm_rejection_risk?.has_rejection_risk && (
+    {info?.hm_rejection_risk?.has_rejection_risk && candidate.manager_decision !== 'ACCEPTED' && info?.manager_decision !== 'ACCEPTED' && (
       <div className="note-panel" style={{ borderLeft: '4px solid var(--red, #bd4c45)', background: '#fff4f2', padding: '0.85rem 1.15rem', margin: '0.85rem 0' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
           <AlertTriangle size={20} style={{ color: 'var(--red, #bd4c45)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ width: '100%' }}>
             <div style={{ color: 'var(--red, #bd4c45)', fontWeight: 700, fontSize: '0.95rem' }}>
-              🚩 Cảnh báo tiền lệ HM: Hồ sơ thiếu tiêu chí từng bị Hiring Manager từ chối
+              🚩 Tiêu chí cần xác minh theo tiền lệ Hiring Manager từ chối
             </div>
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink)', lineHeight: 1.5 }}>
               {info.hm_rejection_risk.hr_warning_message}
