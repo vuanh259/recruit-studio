@@ -46,8 +46,19 @@ function EvidenceCard({
     <button className="compare-criterion-select" aria-pressed={selected} aria-label={`Đối chiếu ${criterion.label} trên JD và CV`}>
       <span className={`criterion-icon is-${visualState}`}>{visualState === 'matched' ? <Check size={15} /> : visualState === 'rejected' ? <X size={15} /> : <FileText size={15} />}</span>
       <strong>{criterion.label}</strong>
+      {criterion.is_hm_rejection_risk && (
+        <span className="tag tag-red" title="Tiêu chí này từng bị Hiring Manager từ chối ở vị trí này. HR hãy kiểm tra kỹ." style={{ marginLeft: 'auto', marginRight: '6px' }}>
+          🚩 Tiền lệ HM từ chối
+        </span>
+      )}
       <Badge tone={tone}>{stateLabel}</Badge>
     </button>
+    {criterion.is_hm_rejection_risk && (
+      <div style={{ background: '#fff1ee', border: '1px solid #fed7d2', borderRadius: '6px', padding: '0.45rem 0.75rem', margin: '0.45rem 0', fontSize: '0.825rem', color: '#bd4c45', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+        <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+        <span><strong>Cảnh báo tiền lệ HM:</strong> Tiêu chí này từng bị Hiring Manager từ chối ở vị trí này. HR lưu ý kiểm tra kỹ trước khi duyệt để tránh lặp lại lỗi cũ.</span>
+      </div>
+    )}
     {criterionSkills?.length > 0 && (
       <div className="compare-skills-box">
         <div className="compare-skills-header">
@@ -486,7 +497,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
           {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
           {info?.hm_rejection_risk?.has_rejection_risk ? (
-            <Badge tone="amber">Cần xác minh theo tiền lệ HM</Badge>
+            <Badge tone="red">🚩 Cảnh báo tiền lệ HM</Badge>
           ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
             <Badge tone="amber">Có tiền lệ HM để tham khảo</Badge>
           ) : null}
@@ -505,7 +516,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           )}
         </div>
     {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && (
-      <div className="note-panel" style={{ borderLeft: '4px solid var(--green, #258742)', background: 'var(--green-bg, #ddf5df)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
+      <div className="note-panel" style={{ borderLeft: '4px solid var(--green, #258742)', background: 'var(--green-bg, #ddf5df)', padding: '0.85rem 1.15rem', margin: '0.85rem 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--green, #258742)', fontWeight: 700, fontSize: '0.95rem' }}>
@@ -520,7 +531,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       </div>
     )}
     {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && (
-      <div className="note-panel" style={{ borderLeft: '4px solid var(--red, #bd4c45)', background: 'var(--red-bg, #fff0ec)', padding: '0.85rem 1.1rem', margin: '0.85rem 0' }}>
+      <div className="note-panel" style={{ borderLeft: '4px solid var(--red, #bd4c45)', background: 'var(--red-bg, #fff0ec)', padding: '0.85rem 1.15rem', margin: '0.85rem 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--red, #bd4c45)', fontWeight: 700, fontSize: '0.95rem' }}>
           <XCircle size={18} />
           <span>Phản hồi của Hiring Manager: Từ chối</span>
@@ -553,14 +564,14 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           <AlertTriangle size={20} style={{ color: 'var(--red, #bd4c45)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ width: '100%' }}>
             <div style={{ color: 'var(--red, #bd4c45)', fontWeight: 700, fontSize: '0.95rem' }}>
-              Tiêu chí cần xác minh theo phản hồi HM
+              🚩 Cảnh báo tiền lệ HM: Hồ sơ thiếu tiêu chí từng bị Hiring Manager từ chối
             </div>
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink)', lineHeight: 1.5 }}>
               {info.hm_rejection_risk.hr_warning_message}
             </p>
             {info.hm_rejection_risk.matched_risk_factors?.length > 0 && (
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.45rem' }}>
-                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--muted)' }}>Tiêu chí HM đã xác nhận:</span>
+                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--muted)' }}>Tiêu chí/kỹ năng HM từng từ chối:</span>
                 {info.hm_rejection_risk.matched_risk_factors.map(factor => (
                   <span key={factor} style={{ background: '#fde2dd', color: '#bd4c45', padding: '1px 7px', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
                     {factor}
@@ -569,7 +580,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
               </div>
             )}
             <p style={{ margin: '0.45rem 0 0', fontSize: '0.825rem', color: 'var(--ink)', fontStyle: 'italic', background: '#ffeae5', padding: '0.4rem 0.65rem', borderRadius: '4px' }}>
-              💡 <strong>Gợi ý cho HR:</strong> {info.hm_rejection_risk.advice_summary || 'Kiểm tra kỹ các khoảng trống này trước khi duyệt hoặc chuyển tiếp để không lặp lại lỗi.'}
+              💡 <strong>Lưu ý cho HR:</strong> {info.hm_rejection_risk.advice_summary || 'Hệ thống chỉ gắn cờ cảnh báo để HR chú ý hơn, không tự động loại ứng viên. Vui lòng kiểm tra kỹ tiêu chí này trước khi duyệt hoặc chuyển tiếp cho HM.'}
             </p>
           </div>
         </div>

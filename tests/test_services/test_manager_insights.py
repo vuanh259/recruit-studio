@@ -346,3 +346,207 @@ def test_non_cv_evidence_cannot_spoof_verified_status(monkeypatch):
     saved = writer.call_args.args[2][-2].adapted[0]
     assert saved["evidence_verified"] is False
     assert saved["source_cv_id"] is None
+
+
+def test_hm_rejection_for_required_skill_flags_candidate():
+    """Khi HM điền lý do từ chối là thiếu Kỹ năng bắt buộc, quét CV thiếu tiêu chí đó sẽ gắn cờ."""
+    summary = service.aggregate_decisions([
+        decision(rejection_reasons=[
+            reason("Kỹ năng bắt buộc: React", "SKILL_GAP"),
+            reason("Docker", "SKILL_GAP"),
+        ])
+    ])
+    job_info = {"guidelines": summary["guidelines_by_job"]["job-1"]}
+    # CV thiếu React (dù có tiền tố hay không) đều được gắn cờ cảnh báo
+    result_react = service.evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=["React"])
+    assert result_react["has_rejection_risk"] is True
+    assert "Kỹ năng bắt buộc: React" in result_react["matched_risk_factors"]
+    assert result_react["score_risk"] is False  # Không tự động trừ điểm hay loại luôn
+
+    # CV thiếu Docker với prefix 'Kỹ năng bắt buộc: Docker'
+    result_docker = service.evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=["Thiếu kỹ năng bắt buộc: Docker"])
+    assert result_docker["has_rejection_risk"] is True
+    assert "Docker" in result_docker["matched_risk_factors"]
+
+    # CV không thiếu tiêu chí bị từ chối thì không gắn cờ
+    result_clean = service.evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=["Python", "Vue"])
+    assert result_clean["has_rejection_risk"] is False
+    assert result_clean["matched_risk_factors"] == []
+
+
+def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch):
+    import src.services.manager_decision_insights_service as insights_mod
+    from src.services import screening_service
+
+    app_id = str(uuid4())
+    run_id = str(uuid4())
+    job_id = str(uuid4())
+    user_id = str(uuid4())
+
+    def mock_one(conn, query, params, err=None):
+        if "FROM job_applications" in query:
+            return {
+                "id": app_id,
+                "job_id": job_id,
+                "full_name": "Test Candidate",
+                "email": "cand@test.com",
+                "title": "Software Engineer",
+                "recruiter_status": "REVIEW",
+                "manager_decision": None,
+                "manager_notes": None,
+                "manager_reviewed_at": None,
+                "manager_reviewer_name": None,
+                "forwarded_to_manager": False,
+                "forwarded_to_user_id": None,
+                "forwarded_at": None,
+                "forwarding_notes": None,
+                "recipient_name": None,
+                "sender_name": None,
+                "sender_email": None,
+            }
+        if "FROM structured_cv" in query:
+            return {"extracted_text": "Sample CV"}
+        if "FROM jds" in query:
+            return {"content": "Sample JD"}
+        return {}
+
+    monkeypatch.setattr(screening_service, "one", mock_one)
+
+    fake_run = {
+        "id": run_id,
+        "scoring_version": "v2",
+        "scoring_config": {},
+        "fit_score": 85.0,
+        "explanation": {},
+        "structured_cv_id": str(uuid4()),
+        "jd_id": str(uuid4()),
+    }
+
+    fake_criteria = [
+        {
+            "id": str(uuid4()),
+            "description": "Kỹ năng React",
+            "category": "SKILL",
+            "outcome": "MISSING",
+            "weight": 0.5,
+            "score": 0.0,
+            "evidence": [],
+            "explanation": "Ứng viên không có kinh nghiệm React",
+        },
+        {
+            "id": str(uuid4()),
+            "description": "Kỹ năng Python",
+            "category": "SKILL",
+            "outcome": "MATCHED",
+            "weight": 0.5,
+            "score": 100.0,
+            "evidence": [{"quote": "5 years Python"}],
+            "explanation": "Có kinh nghiệm",
+        },
+    ]
+
+    monkeypatch.setattr(screening_service, "latest_run", lambda app_id, conn: fake_run)
+    monkeypatch.setattr(screening_service, "screening_is_stale", lambda run, conn: False)
+    monkeypatch.setattr(screening_service, "adjustments", lambda run_id, conn: [])
+
+    def mock_rows(conn, query, params):
+        if "FROM criterion_results" in query:
+            return fake_criteria
+        if "FROM application_interviews" in query:
+            return []
+        if "FROM skill_assessments" in query:
+            return []
+        return []
+
+    monkeypatch.setattr(screening_service, "rows", mock_rows)
+
+    hm_guidelines = {
+        "matched_by": "job",
+        "guidelines": {
+            "rejected_count": 2,
+            "confirmed_reasons": [
+                {"subject": "Kỹ năng bắt buộc: React", "category": "SKILL_GAP", "count": 2}
+            ],
+            "risk_factors": ["Kỹ năng bắt buộc: React"],
+            "top_rejection_reasons": ["Kỹ năng bắt buộc: React"],
+        },
+    }
+    monkeypatch.setattr(
+        insights_mod,
+        "get_guidelines_for_job",
+        lambda **kwargs: hm_guidelines,
+    )
+
+    current_user = {"id": user_id, "role": "HR"}
+    detail = screening_service.get_screening_detail(app_id, object(), current_user=current_user)
+
+    # Candidate has risk flag
+    assert detail["hm_rejection_risk"]["has_rejection_risk"] is True
+    # Fit score is NOT reduced or auto-rejected
+    assert detail["fit_score"] == 85.0
+    assert detail["adjusted_score"] == 85.0
+
+    # Criteria flags: React is flagged, Python is not
+    criteria_by_label = {c["label"]: c for c in detail["criteria"]}
+    assert criteria_by_label["Kỹ năng React"]["is_hm_rejection_risk"] is True
+    assert criteria_by_label["Kỹ năng Python"]["is_hm_rejection_risk"] is False
+
+
+def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(monkeypatch):
+    import src.services.manager_decision_insights_service as insights_mod
+    from src.services import screening_service
+
+    app_id = str(uuid4())
+    job_id = str(uuid4())
+    user_id = str(uuid4())
+
+    fake_items = [
+        {
+            "application_id": app_id,
+            "job_id": job_id,
+            "fit_score": 92.0,
+            "rejected_reviews": 0,
+            "interview_status": None,
+            "interview_score": None,
+            "recruiter_status": "REVIEW",
+            "candidate_gaps": ["Thiếu Kỹ năng bắt buộc: React"],
+        }
+    ]
+
+    monkeypatch.setattr(screening_service, "one", lambda *args, **kwargs: {"id": job_id})
+    monkeypatch.setattr(screening_service, "rows", lambda conn, query, params: list(fake_items))
+
+    hm_guidelines = {
+        "matched_by": "job",
+        "guidelines": {
+            "rejected_count": 3,
+            "confirmed_reasons": [
+                {"subject": "Kỹ năng bắt buộc: React", "category": "SKILL_GAP", "count": 3}
+            ],
+            "risk_factors": ["Kỹ năng bắt buộc: React"],
+            "top_rejection_reasons": ["Kỹ năng bắt buộc: React"],
+        },
+    }
+    monkeypatch.setattr(
+        insights_mod,
+        "get_guidelines_for_job",
+        lambda **kwargs: hm_guidelines,
+    )
+
+    current_user = {"id": user_id, "role": "HR"}
+    results = screening_service.list_applications_for_job(job_id, object(), current_user=current_user)
+
+    assert len(results) == 1
+    res = results[0]
+    # Check warning flags
+    assert res["has_hm_rejection_risk"] is True
+    assert "Kỹ năng bắt buộc: React" in res["hm_risk_factors"]
+    assert res["hm_risk_message"] is not None
+
+    # CRITICAL: Verify candidate is NOT auto-rejected and fit score is preserved
+    assert res["recruiter_status"] == "REVIEW"
+    assert res["fit_score"] == 92.0
+    assert res["adjusted_score"] == 92.0
+
+
+

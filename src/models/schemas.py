@@ -145,6 +145,9 @@ class ApplicationListItemResponse(BaseModel):
     decision_reason: str | None = None
     has_hm_rejection_history: bool = False
     hm_rejected_count: int = 0
+    has_hm_rejection_risk: bool = False
+    hm_risk_factors: list[str] = Field(default_factory=list)
+    hm_risk_message: str | None = None
 
 
 class RecruiterDecisionRequest(BaseModel):
@@ -253,6 +256,7 @@ class CriterionEvidence(BaseModel):
     requirement: str | None = None
     candidate_skill: str | None = None
     evidence: list[dict] = Field(default_factory=list)
+    is_hm_rejection_risk: bool = False
 
 
 class ScreeningDetailResponse(BaseModel):
