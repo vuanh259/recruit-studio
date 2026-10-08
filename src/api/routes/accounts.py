@@ -46,7 +46,7 @@ class Registration(Credentials):
 
 class AccountCreate(Credentials):
     full_name: str = Field(min_length=2, max_length=100)
-    role: Literal["RECRUITER", "ADMIN", "HR_MANAGER", "HIRING_MANAGER"] = "HIRING_MANAGER"
+    role: Literal["RECRUITER", "ADMIN", "HIRING_MANAGER"] = "HIRING_MANAGER"
     account_status: Literal["PENDING", "ACTIVE", "DISABLED"] = "ACTIVE"
 
     @field_validator("full_name")
@@ -60,7 +60,7 @@ class AccountCreate(Credentials):
 
 class AccountUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    role: Literal["RECRUITER", "ADMIN", "HR_MANAGER", "HIRING_MANAGER"]
+    role: Literal["RECRUITER", "ADMIN", "HIRING_MANAGER"]
     account_status: Literal["PENDING", "ACTIVE", "DISABLED"]
 
 
@@ -93,7 +93,7 @@ def login(body: Credentials, conn=Depends(get_db, scope="function")):
     valid = verify_password(body.password, (user or {}).get("password_hash") or DUMMY_HASH)
     if not valid or not user:
         return JSONResponse({"detail": "Email hoặc mật khẩu không đúng."}, status_code=401)
-    if user["account_status"] != "ACTIVE" or user["role"] not in ("ADMIN", "HR_MANAGER", "RECRUITER", "HIRING_MANAGER"):
+    if user["account_status"] != "ACTIVE" or user["role"] not in ("ADMIN", "RECRUITER", "HIRING_MANAGER"):
         return JSONResponse({"detail": "Tài khoản đang chờ duyệt hoặc đã bị khóa."}, status_code=403)
     token = "rs_" + secrets.token_urlsafe(32)
     with conn.cursor() as cur:
@@ -128,11 +128,10 @@ def create_user_by_admin(body: AccountCreate, manager=Depends(get_manager), conn
         if cur.fetchone():
             raise HTTPException(409, "Email này đã tồn tại trong hệ thống.")
         new_id = str(uuid4())
-        db_role = "ADMIN" if body.role in ("ADMIN", "HR_MANAGER") else body.role
         cur.execute(
             "INSERT INTO users(id,auth_subject,email,full_name,password_hash,role,account_status,is_active) "
             "VALUES (%s,%s,%s,%s,%s,%s,%s,true) RETURNING id",
-            (new_id, str(uuid4()), body.email, body.full_name, hash_password(body.password), db_role, body.account_status),
+            (new_id, str(uuid4()), body.email, body.full_name, hash_password(body.password), body.role, body.account_status),
         )
         cur.execute("INSERT INTO account_audit(actor_id,target_id,action) VALUES (%s,%s,%s)",
                     (manager["id"], new_id, f"create;role={body.role};status={body.account_status}"))
@@ -145,15 +144,14 @@ def update_user(user_id: UUID, body: AccountUpdate, manager=Depends(get_manager)
         # Serialize every role mutation, including rechecking the actor's current role.
         cur.execute("SELECT pg_advisory_xact_lock(104, 9009)")
         current = rows(conn, "SELECT role,account_status FROM users WHERE id=%s", (manager["id"],))
-        if not current or current[0]["account_status"] != "ACTIVE" or current[0]["role"] not in ("ADMIN", "HR_MANAGER"):
+        if not current or current[0]["account_status"] != "ACTIVE" or current[0]["role"] != "ADMIN":
             raise HTTPException(403, "Quyền quản lý đã thay đổi. Vui lòng đăng nhập lại.")
         if str(user_id) == manager["id"]:
             raise HTTPException(409, "Không thể tự đổi quyền hoặc khóa tài khoản của mình.")
         target = rows(conn, "SELECT id FROM users WHERE id=%s AND email IS NOT NULL", (str(user_id),))
         if not target:
             raise HTTPException(404, "Không tìm thấy tài khoản.")
-        db_role = "ADMIN" if body.role in ("ADMIN", "HR_MANAGER") else body.role
-        cur.execute("UPDATE users SET role=%s,account_status=%s WHERE id=%s", (db_role, body.account_status, str(user_id)))
+        cur.execute("UPDATE users SET role=%s,account_status=%s WHERE id=%s", (body.role, body.account_status, str(user_id)))
         cur.execute("DELETE FROM auth_sessions WHERE user_id=%s", (str(user_id),))
         cur.execute("INSERT INTO account_audit(actor_id,target_id,action) VALUES (%s,%s,%s)",
                     (manager["id"], str(user_id), f"role={body.role};status={body.account_status}"))

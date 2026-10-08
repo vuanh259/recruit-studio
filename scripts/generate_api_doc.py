@@ -250,7 +250,7 @@ def build_api_document(output_path: str):
         "• Nhóm A: Candidate Portal (Dành riêng cho Ứng viên tự do):\n"
         "   - Sơ đồ góc trên bên phải có nhánh 'Ứng viên (Candidate)'. Hiện tại hệ thống đang thiết kế để HR nộp/upload thay ứng viên (B2B Recruitment Studio). Nếu muốn mở rộng thành cổng việc làm đại chúng, có thể bổ sung: GET /portal/jobs (tìm kiếm việc làm công khai), POST /portal/apply (ứng viên tự nộp hồ sơ), và GET /portal/my-status (ứng viên tự tra cứu tiến độ hồ sơ qua mã bảo mật/email).\n"
         "• Nhóm B: Dynamic Auth Login (OAuth / JWT Endpoint):\n"
-        "   - Hệ thống đã có đăng ký chờ duyệt và đăng nhập email/mật khẩu. POST /auth/login trả về session token có hạn dùng; HR Manager duyệt thành viên và quản lý quyền. Xem docs/accounts.md.\n"
+        "   - Hệ thống đã có đăng ký chờ duyệt và đăng nhập email/mật khẩu. POST /auth/login trả về session token có hạn dùng; Admin duyệt thành viên và quản lý quyền. Xem docs/accounts.md.\n"
         "• Nhóm C: RAG Knowledge Base Manager:\n"
         "   - Sơ đồ có khối 'domain_knowledge (RAG)' trong PostgreSQL pgvector. Hiện tại hệ thống đã tích hợp LangGraph Agent (/chat) và vector matching. Nếu muốn HR có thể tự tải lên tài liệu sổ tay quy chuẩn tuyển dụng riêng của công ty, có thể thêm API POST /knowledge-base/upload."
     )

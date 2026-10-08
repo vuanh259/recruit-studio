@@ -20,6 +20,7 @@ class Settings(BaseSettings):
         return value
     GDRIVE_KEY_PATH: str = "service_account.json"
     GDRIVE_FOLDER_ID: str = ""
+    GOOGLE_CLIENT_ID: str = ""
     STORAGE_PROVIDER: Literal["auto", "gdrive", "supabase"] = "auto"
     SUPABASE_URL: str = ""
     SUPABASE_KEY: str = ""

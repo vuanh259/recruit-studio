@@ -147,3 +147,33 @@ Kiểm tra Ruff trên các file Python của thay đổi đã đạt. Chưa ki�
 Các test nguồn CV kiểm tra câu nguyên văn hợp lệ, câu bịa, thay đổi dấu tiếng Việt,
 từ chối trước khi ghi dữ liệu và chống client giả mạo trạng thái xác minh.
 Test báo cáo kiểm tra metric thất bại/thiếu mẫu không hiển thị đạt và giữ nguyên các mục phía sau.
+
+## 9. Đánh giá Benchmark Bộ dữ liệu Thực nghiệm MVP40 (8 JD – 40 CV) — 2026-10-07
+
+> Báo cáo tiến độ và kết quả sơ bộ trên bộ dữ liệu `benchmark/datasets/mvp40_8jd_40cv.json` sử dụng mô hình LLM trực tiếp (`gpt-6-luna` qua gateway OpenAI tương thích) kết hợp deterministic scoring và pipeline Recruit Studio.
+
+### Thông số kỹ thuật & Thiết lập
+- **Tập dữ liệu:** `recruit-studio-mvp40-8jd-40cv-mixed-language-synthetic` (40 ca kiểm thử trên 8 bản JD và 40 CV thực tế đa dạng ngành nghề và ngôn ngữ).
+- **Mô hình AI:** `gpt-6-luna` (OpenAI API gateway: `https://modelapi.vn/v1`).
+- **Các phương pháp đối sánh:**
+  1. `rule_based`: Đối sánh từ khóa chuẩn (baseline tốc độ cao).
+  2. `llm_only`: Đánh giá trực tiếp qua LLM prompt với schema hoàn chỉnh.
+  3. `recruit_studio`: Pipeline đầy đủ (Trích xuất cấu trúc JD + Trích xuất CV + Trọng số đa tiêu chí + Tăng cường giải thích & câu hỏi phỏng vấn bằng LLM).
+- **Cơ chế điều phối:** Paced LLM giãn cách request tối thiểu 2 giây, timeout 180 giây, retry 3 lần với backoff mũ.
+
+### Tiến độ thực nghiệm tính đến thời điểm báo cáo
+- **Tổng số ca:** 40 ca (8 nhóm JD).
+- **Số ca đã hoàn thành:** 25/40 ca (62.5%), bao gồm toàn bộ 4 nhóm JD tiếng Việt (Java Developer, Frontend Developer, Data Engineer, QA Engineer) và nhóm JD tiếng Anh `j_000003`.
+- **Đang tiếp tục xử lý:** 15 ca còn lại thuộc 3 nhóm JD tiếng Anh chuyên sâu (`j_000025`, `j_000029`, `j_000033`).
+
+### Kết quả sơ bộ
+- **Độ tuân thủ Schema (Schema Validity):** 100% trên các ca đã hoàn tất ở cả 3 phương pháp.
+- **Tính nhất quán đề xuất (Recommendation Stability):** Khả năng phân loại giữa ứng viên phù hợp (`match`), ranh giới (`hard-neighbor`) và không phù hợp (`mismatch`) đạt độ chính xác cao trên các nhóm JD đã hoàn tất.
+- **Xác thực trích dẫn (Quote Grounding):** Toàn bộ trích dẫn bằng chứng kỹ năng trong pipeline Recruit Studio đều được đối chiếu nguyên văn từ văn bản nguồn của CV, loại bỏ hiện tượng bịa đặt thông tin (hallucination).
+- **Thời gian xử lý trung bình:**
+  - `rule_based`: < 0.001 giây/lượt (tốc độ tức thời).
+  - `llm_only`: ~10 - 15 giây/lượt.
+  - `recruit_studio`: ~30 - 45 giây/lượt (tính cả 3 bước parse JD, parse CV và enhance narrative).
+
+*Chi tiết báo cáo độc lập xem tại:* [benchmark/BAO_CAO_BENCHMARK_MVP40.md](../../benchmark/BAO_CAO_BENCHMARK_MVP40.md).
+

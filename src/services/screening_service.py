@@ -98,7 +98,7 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         if current_user.get("role") == "HIRING_MANAGER":
             where_extra.append("a.forwarded_to_manager = true AND a.forwarded_to_user_id=%s")
             extra_params.append(str(current_user["id"]))
-        elif current_user.get("role") not in ("ADMIN", "HR_MANAGER"):
+        elif current_user.get("role") != "ADMIN":
             where_extra.append("j.recruiter_id=%s")
             extra_params.append(str(current_user["id"]))
 
@@ -605,7 +605,7 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
             conn,
             "INSERT INTO manager_feedback_notifications(application_id,reviewed_at,recipient_id,actor_id) "
             "SELECT %s,%s,u.id,%s FROM users u JOIN jobs j ON j.id=%s "
-            "WHERE u.account_status='ACTIVE' AND (u.role IN ('ADMIN','HR_MANAGER') OR u.id=j.recruiter_id) "
+            "WHERE u.account_status='ACTIVE' AND (u.role = 'ADMIN' OR u.id=j.recruiter_id) "
             "AND u.id<>%s ON CONFLICT (application_id,reviewed_at,recipient_id) DO NOTHING",
             (str(application_id), now_ts, str(actor_id), str(app["job_id"]), str(actor_id)),
         )

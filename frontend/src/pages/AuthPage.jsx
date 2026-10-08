@@ -12,7 +12,7 @@ export default function AuthPage({ register = false }) {
   if (loading) return <Loading />;
   if (user) {
     const from = location.state?.from;
-    return <Navigate to={from?.startsWith('/') && !from.startsWith('//') ? from : ['ADMIN', 'HR_MANAGER'].includes(user.role) ? '/admin/users' : '/dashboard'} replace />;
+    return <Navigate to={from?.startsWith('/') && !from.startsWith('//') ? from : user.role === 'ADMIN' ? '/admin/users' : '/dashboard'} replace />;
   }
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('');
@@ -26,7 +26,7 @@ export default function AuthPage({ register = false }) {
       } else {
         const account = await login(body);
         const from = location.state?.from;
-        navigate(from?.startsWith('/') && !from.startsWith('//') ? from : ['ADMIN', 'HR_MANAGER'].includes(account.role) ? '/admin/users' : '/dashboard', { replace: true });
+        navigate(from?.startsWith('/') && !from.startsWith('//') ? from : account.role === 'ADMIN' ? '/admin/users' : '/dashboard', { replace: true });
       }
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }

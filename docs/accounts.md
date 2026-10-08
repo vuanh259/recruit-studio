@@ -1,10 +1,10 @@
 # Đăng ký, đăng nhập và phân quyền
 
-Ứng dụng dùng một workspace chung cho một tổ chức. HR Manager có đầy đủ quyền
+Ứng dụng dùng một workspace chung cho một tổ chức. Admin có đầy đủ quyền
 Recruiter và thêm màn **Đội ngũ & phân quyền** tại `/admin/users`. Backend kiểm tra
 quyền cho từng request; việc ẩn menu không thay thế kiểm tra quyền.
 
-| Chức năng | Recruiter | HR Manager |
+| Chức năng | Recruiter | Admin |
 |---|---|---|
 | JD, CV, sàng lọc, phỏng vấn, quyết định tuyển dụng, thống kê | Có | Có |
 | Xem danh sách tài khoản | Không | Có |
@@ -18,7 +18,7 @@ Tại thư mục `P-104`, điền `DATABASE_URL` trong `.env`. Giữ
 `DATABASE_SCHEMA=recruit_studio`: bản này dùng vùng dữ liệu riêng trong cùng database.
 Không cần `HR_API_TOKEN`, `HR_AUTH_SUBJECT` hay `ALLOW_LEGACY_HR_TOKEN`.
 
-Lần đầu chỉ cần thiết lập workspace và tạo Manager:
+Lần đầu chỉ cần thiết lập workspace và tạo Admin:
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.setup_workspace
@@ -28,15 +28,19 @@ cd ..
 .\.venv\Scripts\python.exe -m uvicorn src.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Lệnh tạo Manager hỏi email, họ tên và mật khẩu (6–128 ký tự, nhập ẩn).
+Lệnh tạo Admin hỏi email, họ tên và mật khẩu (6–128 ký tự, nhập ẩn).
 Dùng email chưa đăng ký trong workspace mới; lệnh không ghi đè tài khoản đang tồn tại.
-Nếu đã có Manager, setup chỉ kiểm tra migration và không hỏi tạo lại.
-Có thể tạo thêm Manager bằng `python -m scripts.create_manager` trên máy chủ.
+Nếu đã có Admin, setup chỉ kiểm tra migration và không hỏi tạo lại.
+Khi cập nhật workspace đang dùng phiên bản cũ, chạy
+`.\.venv\Scripts\python.exe -m scripts.migrate` trước khi khởi động backend.
+Migration `016_merge_hr_manager_to_admin.sql` chuyển tài khoản `HR_MANAGER`
+thành `ADMIN`, giữ nguyên mật khẩu và các phiên đăng nhập hiện có.
+Có thể tạo thêm Admin bằng `python -m scripts.create_manager` trên máy chủ.
 Không có tài khoản/mật khẩu quản trị mặc định và không tự nâng người đăng ký đầu tiên.
 
-Mở `/login` để đăng nhập Manager. Thành viên đăng ký tại `/register`, chọn vai trò
+Mở `/login` để đăng nhập Admin. Thành viên đăng ký tại `/register`, chọn vai trò
 `RECRUITER` hoặc `HIRING_MANAGER`, được tạo với trạng thái `ACTIVE` và đăng nhập ngay.
-Manager có thể cấp quyền quản trị hoặc khóa thành viên trong màn hình đội ngũ.
+Admin có thể cấp quyền quản trị hoặc khóa thành viên trong màn hình đội ngũ.
 Đăng ký không cấp quyền quản trị; thành viên không tự đổi vai trò qua API.
 Việc sửa vai trò/trạng thái được ghi trong `account_audit` và thu hồi phiên của người đó.
 
