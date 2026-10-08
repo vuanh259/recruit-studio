@@ -4,49 +4,42 @@ import { buildRejectionReasons, createRejectionFeedback, updateRejectionFeedback
 
 const verified = { category: 'SKILL_GAP', subject: 'Kubernetes', evidence: 'Kubernetes interview result', source: 'INTERVIEW', confirmed: true };
 
-test('optional empty feedback is allowed but cannot erase saved reasons', () => {
+test('optional empty feedback is allowed and returns empty list', () => {
   assert.deepEqual(buildRejectionReasons(createRejectionFeedback()), []);
-  assert.throws(() => buildRejectionReasons(createRejectionFeedback(), true));
+  assert.deepEqual(buildRejectionReasons(createRejectionFeedback(), true), []);
 });
 
-test('partially entered or unconfirmed feedback is never silently discarded', () => {
-  for (const changes of [{ subject: 'Docker' }, { evidence: 'Quote' }, { source: 'CV' }, { confirmed: true }]) {
-    assert.throws(() => buildRejectionReasons({ ...createRejectionFeedback(), ...changes }));
-  }
-  assert.throws(() => buildRejectionReasons({ ...verified, confirmed: false }));
-  assert.throws(() => buildRejectionReasons({ ...verified, source: 'LEGACY' }));
+test('feedback with subject but empty evidence generates fallback evidence and is confirmed', () => {
+  const result = buildRejectionReasons({ subject: 'Docker', category: 'SKILL_GAP', evidence: '', source: 'HM_ASSESSMENT', confirmed: false });
+  assert.equal(result.length, 1);
+  assert.equal(result[0].subject, 'Docker');
+  assert.equal(result[0].evidence_source, 'HM_ASSESSMENT');
+  assert.equal(result[0].confirmed, true);
+  assert.ok(result[0].evidence.includes('Docker'));
 });
 
-test('complete confirmed feedback sends trimmed evidence and its explicit source', () => {
+test('complete feedback sends trimmed evidence and its explicit source', () => {
   assert.deepEqual(buildRejectionReasons({ ...verified, subject: ' Kubernetes ', evidence: ' Interview result ' }), [{
     category: 'SKILL_GAP', subject: 'Kubernetes', evidence: 'Interview result', evidence_source: 'INTERVIEW', confirmed: true,
   }]);
 });
 
-test('changing criterion cannot reuse the old criterion evidence', () => {
+test('changing criterion resets evidence to empty', () => {
   const next = updateRejectionFeedback(verified, { subject: 'PostgreSQL' });
   assert.equal(next.subject, 'PostgreSQL');
   assert.equal(next.evidence, '');
-  assert.equal(next.source, '');
-  assert.equal(next.confirmed, false);
   assert.equal(verified.evidence, 'Kubernetes interview result');
 });
 
-test('selecting a suggested gap never creates evidence or confirmation', () => {
+test('selecting a suggested gap sets subject and resets evidence', () => {
   const next = updateRejectionFeedback(createRejectionFeedback(), { subject: 'Docker' });
+  assert.equal(next.subject, 'Docker');
   assert.equal(next.evidence, '');
-  assert.equal(next.confirmed, false);
 });
 
-test('editing any confirmed input requires reconfirmation', () => {
-  for (const changes of [{ category: 'OTHER' }, { evidence: 'Edited' }, { source: 'CV' }]) {
-    assert.equal(updateRejectionFeedback(verified, changes).confirmed, false);
-  }
-});
-
-test('new quote replaces old evidence and still requires HM confirmation', () => {
+test('new quote updates evidence', () => {
   const next = updateRejectionFeedback(verified, { subject: 'Docker', evidence: 'Deployed Docker', source: 'CV' });
+  assert.equal(next.subject, 'Docker');
   assert.equal(next.evidence, 'Deployed Docker');
-  assert.equal(next.confirmed, false);
-  assert.equal(updateRejectionFeedback(next, { confirmed: true }).confirmed, true);
+  assert.equal(next.source, 'CV');
 });

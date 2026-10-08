@@ -1,7 +1,9 @@
 export function getCampaignLabel(job) {
-  return Number.isInteger(job.campaign_number) && job.campaign_number > 0
-    ? `${job.title} ${job.campaign_number}`
-    : `${job.title} · ${job.id.slice(0, 8)}`;
+  if (Number.isInteger(job.campaign_number) && job.campaign_number > 0) {
+    return `${job.title} ${job.campaign_number}`;
+  }
+  // Never show raw UUID or slice hash on the UI
+  return job.title || '';
 }
 
 export function normalizeJdBody(text) {
@@ -55,11 +57,29 @@ export function groupJobsByOriginalJd(jobs) {
     }
   }
 
+  // Count groups per normalized title so distinct roles are numbered independently
+  const groupsByTitle = {};
+  for (const g of groups) {
+    const t = normalizeTitle(g.title);
+    if (!groupsByTitle[t]) groupsByTitle[t] = [];
+    groupsByTitle[t].push(g);
+  }
+
   return groups.map(g => {
-    const numbers = g.jobs.map(job => job.campaign_number).filter(number => Number.isInteger(number) && number > 0);
-    const campaignNumber = numbers.length ? Math.min(...numbers) : null;
-    // A permanent number comes from the DB; never recreate it from visible rows.
-    const label = getCampaignLabel({ title: g.title, id: g.id, campaign_number: campaignNumber });
+    const t = normalizeTitle(g.title);
+    const siblings = groupsByTitle[t] || [];
+    const hasMultipleForTitle = siblings.length > 1;
+
+    let campaignNumber = null;
+    if (hasMultipleForTitle) {
+      const numbers = g.jobs.map(job => job.campaign_number).filter(number => Number.isInteger(number) && number > 0);
+      campaignNumber = numbers.length ? Math.min(...numbers) : siblings.indexOf(g) + 1;
+    }
+
+    const label = hasMultipleForTitle && campaignNumber
+      ? `${g.title} ${campaignNumber}`
+      : g.title;
+
     return { ...g, campaignNumber, label };
   });
 }

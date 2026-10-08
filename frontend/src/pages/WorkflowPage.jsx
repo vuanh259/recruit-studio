@@ -102,7 +102,7 @@ export default function WorkflowPage() {
               <div className="step-footer"><Button onClick={() => goStep(3)}>Thêm CV</Button><span className="muted">AI gợi ý. Bạn quyết định.</span></div>
             </>}
     </section>
-    {editor && <JobEditor job={editor.id ? editor : null} onClose={() => setEditor(null)} />}
+    {editor && <JobEditor job={editor.id ? editor : null} onClose={() => setEditor(null)} onSaved={saved => { selectJob(saved.id); setEditor(null); goStep(2); }} />}
     {candidate && <CandidateDetail candidate={candidate} onClose={() => setCandidate(null)} />}
     {interview && <InterviewModal candidate={interview} onClose={() => setInterview(null)} />}
   </>;

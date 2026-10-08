@@ -617,3 +617,14 @@ def test_hr_decisions_allow_optional_notes_without_fabricating_reasons(monkeypat
     result = screening_service.update_application_decision("app-1", payload, object(), "hr-1")
     assert result["reason"] == (note or "").strip()
     assert calls[-1][1][4] == (note or "").strip()
+
+
+def test_hm_rejection_for_required_skill_group_matches_missing_required_skill():
+    summary = service.aggregate_decisions([decision(rejection_reasons=[reason("Kỹ năng bắt buộc")])])
+    risk = service.evaluate_candidate_against_hm_history(
+        job_info={"guidelines": summary["guidelines_by_job"]["job-1"]},
+        candidate_gaps=["Kỹ năng bắt buộc", "Java"],
+    )
+    assert risk["has_rejection_risk"] is True
+    assert "Kỹ năng bắt buộc" in risk["matched_risk_factors"]
+    assert "Kỹ năng bắt buộc" in risk["hr_warning_message"]

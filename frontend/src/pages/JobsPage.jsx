@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Plus, FileText, ArrowUpRight, Pencil, Trash2, Users } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { useAsync } from '../hooks/useAsync.js';
@@ -10,6 +10,7 @@ import JobEditor from '../components/workspace/JobEditor.jsx';
 import { matches, dateLabel } from '../utils/format.js';
 
 export default function JobsPage() {
+  const navigate = useNavigate();
   const { jobs, selectJob, changeJobStatus, deleteJob } = useWorkspace();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -52,7 +53,7 @@ export default function JobsPage() {
       </footer>
     </article>)}</div>
     {!rows.length && <EmptyState title="Chưa tìm thấy vị trí" action={<Button onClick={() => setEditor({})}>Tạo JD mới</Button>}>Thử từ khóa khác hoặc bắt đầu một đợt tuyển mới.</EmptyState>}
-    {editor && <JobEditor job={editor.id ? editor : null} onClose={() => setEditor(null)} />}
+    {editor && <JobEditor job={editor.id ? editor : null} onClose={() => setEditor(null)} onSaved={saved => { selectJob(saved.id); setEditor(null); navigate(`/workflow?jd=${saved.id}&step=2`); }} />}
     {deleting && <Modal title="Xóa yêu cầu công việc?" onClose={() => setDeleting(null)}>
       <p className="form-intro">Bạn đang xóa “{deleting.title}”. Hãy kiểm tra các hồ sơ và kết quả của đợt tuyển trước khi tiếp tục.</p>
       <Alert>{error}</Alert>

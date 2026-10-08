@@ -50,13 +50,13 @@ export default function HMInsightsModal({ jobId, onClose }) {
       <label className="field">Đợt tuyển / JD
         <select value={selected} onChange={e => setSelectedJob(e.target.value)}>
           <option value="ALL">Tất cả JD trong phạm vi quyền xem</option>
-          {Object.entries(jobs).map(([id, g]) => <option key={id} value={id}>{g.job_title} · {g.department || 'Chưa có phòng ban'} · {id.slice(0, 8)}</option>)}
+          {Object.entries(jobs).map(([id, g]) => <option key={id} value={id}>{g.job_title}{g.department ? ` · ${g.department}` : ''}</option>)}
         </select>
       </label>
       {!guidelines.length && <p>Chưa có quyết định HM trong phạm vi này.</p>}
       {guidelines.map(g => <section key={g.job_id} className="note-panel" style={{ margin: '1rem 0', padding: '1rem', border: '1px solid var(--border)' }}>
         <h3><BookOpen size={17} /> {g.job_title}</h3>
-        <p>{g.department || 'Chưa có phòng ban'} · JD {g.job_id.slice(0, 8)} · {g.rejected_count}/{g.total_reviews} hồ sơ bị từ chối</p>
+        <p>{g.department ? `${g.department} · ` : ''}{g.rejected_count}/{g.total_reviews} hồ sơ bị từ chối</p>
         <h4>Lý do HM đã xác nhận và bằng chứng</h4>
         {!g.confirmed_reasons?.length && <p>Chưa có lý do được ghi theo tiêu chí và bằng chứng. Ghi chú cũ chỉ dùng để tham khảo.</p>}
         {g.confirmed_reasons?.map(r => <div key={`${r.category}:${r.subject}`} style={{ marginBottom: '0.8rem' }}>

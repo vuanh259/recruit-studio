@@ -75,18 +75,23 @@ def _clean_gap_text(text):
     if not isinstance(text, str):
         return ""
     text = text.strip()
-    prefix_pattern = (
+    prefix_with_colon = (
         r"^(?:Thiếu hoặc chưa đủ bằng chứng|Khoảng trống|"
         r"Thiếu kỹ năng bắt buộc|Kỹ năng bắt buộc|Yêu cầu bắt buộc|"
         r"Thiếu kinh nghiệm bắt buộc|Kinh nghiệm bắt buộc|"
         r"Thiếu kỹ năng|Kỹ năng|Thiếu kinh nghiệm|Kinh nghiệm|"
         r"Thiếu|Yêu cầu|Required skills?|Required|Missing skills?|Missing)"
-        r"(?:\s*[:\-\.]|\s+)\s*"
+        r"\s*[:\-\.]\s*"
     )
+    prefix_deficiency = r"^(?:Thiếu hoặc chưa đủ bằng chứng|Khoảng trống|Thiếu|Missing)\s+"
+    prefix_skill_name = r"^(?:Kỹ năng|Kinh nghiệm)\s+(?!bắt buộc\b|yêu cầu\b|ưu tiên\b)"
+
     prev = None
     while prev != text:
         prev = text
-        text = re.sub(prefix_pattern, "", text, flags=re.I).strip()
+        text = re.sub(prefix_with_colon, "", text, flags=re.I).strip()
+        text = re.sub(prefix_deficiency, "", text, flags=re.I).strip()
+        text = re.sub(prefix_skill_name, "", text, flags=re.I).strip()
     return re.sub(r":\s*cần xác minh trong phỏng vấn.*$", "", text, flags=re.I).strip()
 
 
@@ -165,9 +170,9 @@ def aggregate_decisions(decisions):
                 if reason.get("evidence_source") == "CV" and not reason.get("evidence_verified"):
                     continue
                 subject = reason.get("subject", "").strip()
-                evidence = reason.get("evidence", "").strip()
+                evidence = reason.get("evidence", "").strip() or f"HM xác nhận lý do: {subject}"
                 category = reason.get("category")
-                if not subject or not evidence or category not in ("SKILL_GAP", "EXPERIENCE_GAP", "OTHER"):
+                if not subject or category not in ("SKILL_GAP", "EXPERIENCE_GAP", "OTHER"):
                     continue
                 key = (category, subject.casefold())
                 if key in seen:
