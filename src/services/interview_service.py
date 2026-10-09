@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from src.config import get_settings
 from src.services.db_utils import execute, one, rows
+from src.services.evidence_validator import inspect_document_security
 from src.services.llm import get_llm
 from src.services.screening_service import get_screening_detail
 
@@ -63,8 +64,15 @@ def _topic(label):
 
 
 def _seed(detail, criterion, level, variant=0):
+    from src.services.evidence_validator import require_safe_jd
+
+    require_safe_jd(detail.get("jd_body") or "")
     label = _topic(criterion["label"])
     cv_text = detail.get("cv_text") or ""
+    if (detail.get("security_status") == "INJECTION"
+            or (detail.get("security") or {}).get("status") == "INJECTION"
+            or inspect_document_security(cv_text).status == "INJECTION"):
+        raise HTTPException(422, "INJECTION: CV bị cách ly; cần CV sạch trước khi tạo câu hỏi phỏng vấn.")
     quote = (criterion.get("quote") or "").strip()
     behavioral = criterion.get("category") == "OTHER"
     cv_excerpt = quote[:180] if quote and quote.casefold() in cv_text.casefold() else "" if behavioral else _excerpt(cv_text, label, variant)
@@ -281,6 +289,8 @@ def _distinct_fallback(seed, accepted, previous):
 
 def _draft_questions(seeds, previous=None, others=None):
     """Write one question per seed; questions in a set must ask different things."""
+    if inspect_document_security(json.dumps(seeds, ensure_ascii=False)).status == "INJECTION":
+        raise HTTPException(422, "INJECTION: Ngữ cảnh phỏng vấn chứa chỉ dẫn không an toàn.")
     fixed = [item for item in (others or []) if item]
     if not _llm_enabled():
         drafted = []
@@ -315,6 +325,8 @@ def _draft_questions(seeds, previous=None, others=None):
             ])
             parsed = response if isinstance(response, schema) else schema.model_validate(response)
             drafts = [item.question.strip() for item in (parsed.questions if len(seeds) == 3 else [parsed])]
+        except HTTPException:
+            raise
         except Exception:
             logger.warning("Interview question generation failed; using grounded local questions")
             drafts = None

@@ -4,6 +4,24 @@
 
 ---
 
+## 2026-10-08
+
+| Member | Task | Status | Output | Time |
+|--------|------|--------|--------|------|
+| QuangDat + Codex | Phủ CV injection quarantine trên các đường chấm điểm | ✅ Done | Commit `59be064`: matching/persistence, legacy evidence engine, rediscovery/recommendations và response/UI giữ nhãn INJECTION | — |
+| QuangDat + Codex | Bảo vệ JD/tiêu chí trước xử lý, giới hạn API/AI và harden file/privacy | ✅ Done | Guard các đường JD; budget shared SQLite theo host; parser subprocess có RAM/CPU/timeout; optional ClamAV fail-closed; Drive redirect/stream limits; contact minimization, tracing opt-in, cache TTL/deep copy, Docker/CI hardening | — |
+
+Xác minh: **563 Python tests passed, 75 skipped**; Ruff pass; **37 frontend tests
+passed**, production build pass. Có test parser PDF/DOCX, hidden-text verdict và
+RAM/CPU limits chạy thật trên Windows; có test quota liên tiến trình. Provider,
+malware scanner trong regression được giả lập. Không gọi LLM/embedding/ClamAV
+thật, không chạy live DB tests thiếu opt-in/test DSN; chưa chạy dependency audit
+qua mạng. Không sửa `.env` thật, không push, không áp dụng migration production.
+Các thay đổi riêng ở hooks/logging của người dùng không đưa vào commit.
+Hướng dẫn và giới hạn còn lại được ghi ở `SECURITY.md`, cấu hình mẫu `.env.example`.
+
+---
+
 ## 2026-09-29
 
 | Member | Task | Status | Output | Time |

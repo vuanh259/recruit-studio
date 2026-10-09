@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from src.services.document_processing import contains
+from src.services.evidence_validator import inspect_cv_security, inspect_document_security
 
 
 @dataclass(frozen=True)
@@ -40,9 +41,13 @@ class TextEvidenceEngine:
     prompt_version = "none"
 
     def assess_all(self, cv, jd, criteria, weights):
+        if inspect_cv_security(cv).status == "INJECTION":
+            return {str(c["id"]): CriterionAssessment(0, "MISSING", [], "INJECTION: CV bị chặn.") for c in criteria}
         return {str(c["id"]): self.assess(cv["extracted_text"], c, str(cv["id"])) for c in criteria}
 
     def assess(self, text, criterion, source_id):
+        if inspect_document_security(text).status == "INJECTION":
+            return CriterionAssessment(0, "MISSING", [], "INJECTION: CV bị chặn.")
         matched = contains(text, criterion["description"])
         evidence = []
         if matched:

@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from src.models.document import DocumentSecurity
 from src.models.jd import BehavioralRequirement
 
 
@@ -47,7 +48,7 @@ class JobCreate(BaseModel):
     department: str | None = Field(None, max_length=100, description="Phòng ban tuyển dụng")
     hiring_manager: str | None = Field(None, max_length=100, description="Hiring Manager phụ trách")
     hiring_manager_id: UUID | str | None = None
-    body: str = Field(..., min_length=10, description="Mô tả công việc và yêu cầu tuyển dụng")
+    body: str = Field(..., min_length=10, max_length=100_000, description="Mô tả công việc và yêu cầu tuyển dụng")
     status: Literal["DRAFT", "OPEN", "PAUSED", "CLOSED"] = "OPEN"
 
 
@@ -83,7 +84,7 @@ class JobResponse(BaseModel):
 
 
 class JDAnalysisRequest(BaseModel):
-    body: str | None = Field(None, description="Văn bản JD cần phân tích nếu chưa lưu Job")
+    body: str | None = Field(None, max_length=100_000, description="Văn bản JD cần phân tích nếu chưa lưu Job")
 
 
 class JDAnalysisResponse(BaseModel):
@@ -103,6 +104,7 @@ class JDAnalysisResponse(BaseModel):
 
 # --- Candidate & Application Pipeline Models ---
 class ApplicationListItemResponse(BaseModel):
+    security_status: str | None = None
     application_id: UUID
     screening_result_id: UUID | None = None
     resume_id: UUID | None = None
@@ -262,6 +264,8 @@ class CriterionEvidence(BaseModel):
 
 
 class ScreeningDetailResponse(BaseModel):
+    security_status: str = "CLEAN"
+    security: DocumentSecurity = Field(default_factory=DocumentSecurity)
     application_id: UUID
     screening_result_id: UUID
     scoring_version: str

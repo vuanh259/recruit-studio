@@ -139,6 +139,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const isHiringManager = user?.role === 'HIRING_MANAGER';
   const { run, busy, error, setError } = useAsync();
   const [info, setInfo] = useState(null);
+  const injectionBlocked = info?.security_status === 'INJECTION' || candidate.security_status === 'INJECTION';
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(initialTab);
   const [selectedKey, setSelectedKey] = useState(null);
@@ -251,7 +252,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   }, [candidate.application_id, candidate.manager_feedback_notification_id, isHiringManager, readOnly]);
 
   useEffect(() => {
-    if (tab !== 'original' || !candidate.drive_file_id) return undefined;
+    if (tab !== 'original' || !candidate.drive_file_id || injectionBlocked) return undefined;
     let active = true;
     let url;
     setOriginal(null);
@@ -262,7 +263,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       setOriginal({ url, mime: blob.type, blob });
     }).catch(err => { if (active) setOriginalError(err.message); });
     return () => { active = false; if (url) URL.revokeObjectURL(url); };
-  }, [tab, candidate.drive_file_id]);
+  }, [tab, candidate.drive_file_id, injectionBlocked]);
 
   const [interviews, setInterviews] = useState(null);
   const [loadingInterviews, setLoadingInterviews] = useState(false);
@@ -467,10 +468,12 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     <div ref={containerRef} style={{ '--hm-panel-width': `${hmPanelWidth}px` }} className={`candidate-split-container ${showHmPanel && isHiringManager ? 'is-split-active' : ''}`}>
       <div className="candidate-left-viewport">
         <div className="candidate-detail-head">
-          <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2>{candidate.candidate_name}</h2><p>{candidate.candidate_email}</p></div></div>
+          <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2 style={candidate.candidate_name?.endsWith(' (INJECTION)') ? { color: 'var(--red)' } : undefined}>{candidate.candidate_name}</h2><p>{candidate.candidate_email}</p></div></div>
           <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
         </div>
+        {info?.security_status === 'INJECTION' && <p className="text-error" role="alert">{info.explanation || 'INJECTION: CV có dấu hiệu nội dung độc hại/ẩn. Điểm 0; không gửi tới LLM.'} Mã cảnh báo: {info.security?.reasons?.join(', ')}</p>}
         <div className="detail-meta">
+          {(info?.security_status === 'INJECTION' || candidate.security_status === 'INJECTION') && <Badge tone="red">INJECTION</Badge>}
           <span>{candidate.job_title}</span>
           {info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}
           <Badge status={status} />
@@ -671,7 +674,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           </>
         )}
       </div>
-    ) : tab === 'original' ? <div className="original-cv-tab"><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
+    ) : tab === 'original' ? <div className="original-cv-tab">{injectionBlocked ? <Alert>INJECTION: Tạm khóa xem trước file gốc để tránh nội dung chủ động. Có thể đối chiếu văn bản ở tab Bằng chứng và yêu cầu ứng viên tải lại CV sạch.</Alert> : <><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</>}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
       {info?.screening_stale && <div className="stale-notice" role="status"><span>Điểm này đã cũ: JD, tiêu chí, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi sau lần chấm.</span>{canRescreen && <Button type="button" variant="dark" busy={rescreening} disabled={rescreening} onClick={rescreenThis}><RefreshCw size={15} />Chấm lại ngay</Button>}</div>}
       <p className="compare-instruction">Chọn một tiêu chí hoặc đoạn trích để xem phần tương ứng trong JD và CV. Nội dung gốc luôn được giữ nguyên.</p>
       <div className="comparison-grid">

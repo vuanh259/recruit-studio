@@ -70,3 +70,9 @@ def resolve_candidate_name(text: str, proposed: str | None = None) -> str | None
             candidates.append(name)
     unique = list(dict.fromkeys(candidates))
     return unique[0] if len(unique) == 1 else None
+
+
+def injection_candidate_name(text: str, fallback: str | None = None) -> str:
+    """Unverified display label only; never use it for identity matching."""
+    name = resolve_candidate_name(text) or clean_name((fallback or "").removesuffix(" (INJECTION)"))
+    return f"{name or UNKNOWN_NAME} (INJECTION)"

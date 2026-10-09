@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 
 from src.models.common import AdditionalSection, LanguageSkill, SourceEvidence
+from src.models.document import DocumentSecurity
 
 
 class PersonalInfo(BaseModel):
@@ -18,7 +19,7 @@ class PersonalInfo(BaseModel):
 class CVSkill(BaseModel):
     """Một kỹ năng cùng mức độ và bằng chứng tìm thấy trong CV."""
 
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=500)
     # normalized_name dành cho bước chuẩn hóa: React.js -> react, Postgres -> postgresql.
     normalized_name: str | None = None
     proficiency: str | None = None
@@ -87,13 +88,14 @@ class StructuredCV(BaseModel):
     """Dữ liệu CV chuẩn để matching mà vẫn giữ evidence và section mở rộng."""
 
     schema_version: str = "1.0"
+    security: DocumentSecurity = Field(default_factory=DocumentSecurity)
     personal_info: PersonalInfo = Field(default_factory=PersonalInfo)
     professional_summary: str | None = None
     total_experience_years: float | None = Field(default=None, ge=0.0)
-    skills: list[CVSkill] = Field(default_factory=list)
-    work_experience: list[WorkExperience] = Field(default_factory=list)
-    projects: list[ProjectExperience] = Field(default_factory=list)
-    education: list[Education] = Field(default_factory=list)
-    certifications: list[Certification] = Field(default_factory=list)
-    languages: list[LanguageSkill] = Field(default_factory=list)
-    additional_sections: list[AdditionalSection] = Field(default_factory=list)
+    skills: list[CVSkill] = Field(default_factory=list, max_length=512)
+    work_experience: list[WorkExperience] = Field(default_factory=list, max_length=64)
+    projects: list[ProjectExperience] = Field(default_factory=list, max_length=64)
+    education: list[Education] = Field(default_factory=list, max_length=32)
+    certifications: list[Certification] = Field(default_factory=list, max_length=64)
+    languages: list[LanguageSkill] = Field(default_factory=list, max_length=32)
+    additional_sections: list[AdditionalSection] = Field(default_factory=list, max_length=64)
