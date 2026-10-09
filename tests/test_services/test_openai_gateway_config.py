@@ -1,5 +1,21 @@
+import pytest
+
 from src.config import Settings
 from src.services import embeddings, llm
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):
+    for key in (
+        "OPENAI_BASE_URL",
+        "OPENAI_EMBEDDING_BASE_URL",
+        "EMBEDDING_PROVIDER",
+        "AI_PROVIDER",
+        "MODEL_NAME",
+        "EMBEDDING_MODEL",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
 
 
 def test_gateway_is_passed_to_both_clients_without_network(monkeypatch):
