@@ -31,6 +31,7 @@ Thumbs.db
 # Data (never commit large data)
 /data/*
 !frontend/src/data/
+/eval/datasets/external/
 *.db
 *.sqlite3
 service_account.json
