@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from src.config import get_settings
+from src.core.tracing import trace_backend
 from src.services.db_utils import execute, one, rows
 from src.services.llm import get_llm
 from src.services.screening_service import get_screening_detail
@@ -279,6 +280,7 @@ def _distinct_fallback(seed, accepted, previous):
     return _fallback_question({**seed, "variant": seed["variant"] + 1})
 
 
+@trace_backend("llm.interview_question_draft", run_type="llm")
 def _draft_questions(seeds, previous=None, others=None):
     """Write one question per seed; questions in a set must ask different things."""
     fixed = [item for item in (others or []) if item]
@@ -338,6 +340,7 @@ def _draft_questions(seeds, previous=None, others=None):
     return questions
 
 
+@trace_backend("interview.generate_questions")
 def generate_interview_questions(application_id, conn):
     application = one(conn, "SELECT id,recruiter_status FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found")
     if application["recruiter_status"] not in {"SHORTLIST", "HIRED"}:
@@ -421,6 +424,7 @@ def refresh_unscored_questions(application_id, conn):
     return get_interview_questions(application_id, conn)
 
 
+@trace_backend("interview.regenerate_question")
 def regenerate_question_variant(evaluation_id, conn):
     question = one(
         conn, "SELECT * FROM interview_evaluations WHERE id=%s FOR UPDATE", (str(evaluation_id),), "Question not found"

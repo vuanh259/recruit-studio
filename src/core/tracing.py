@@ -1,0 +1,145 @@
+"""Privacy-safe backend tracing for Recruit Studio.
+
+LangSmith traces are intentionally developer-only. Raw CV/JD text, prompts,
+model responses, database connections, and file bytes are never serialized by
+the custom spans in this module.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Mapping
+from functools import wraps
+from typing import Any, TypeVar
+
+from dotenv import load_dotenv
+
+load_dotenv(override=False)
+
+F = TypeVar("F", bound=Callable[..., Any])
+
+_SAFE_SCALARS = {
+    "application_id",
+    "resume_id",
+    "jd_id",
+    "job_id",
+    "run_key",
+    "embed",
+    "force",
+    "use_embeddings",
+    "enhance_with_llm",
+    "semantic_threshold",
+    "source_type",
+}
+_PLACEHOLDERS = ("your-", "replace-", "<get-", "...")
+
+
+def _valid_api_key(value: str) -> bool:
+    value = value.strip()
+    return bool(value) and not any(marker in value.lower() for marker in _PLACEHOLDERS)
+
+
+def _promote_legacy_environment() -> None:
+    """Support the repository's old LANGCHAIN_* names during migration."""
+    aliases = {
+        "LANGSMITH_API_KEY": "LANGCHAIN_API_KEY",
+        "LANGSMITH_PROJECT": "LANGCHAIN_PROJECT",
+        "LANGSMITH_TRACING": "LANGCHAIN_TRACING_V2",
+        "LANGSMITH_TRACING_V2": "LANGCHAIN_TRACING_V2",
+    }
+    for current, legacy in aliases.items():
+        if not os.getenv(current) and os.getenv(legacy):
+            os.environ[current] = os.environ[legacy]
+
+    # LangChain model calls become child spans automatically. Keep their prompt
+    # and response bodies hidden unless the team explicitly opts in.
+    if os.getenv("TRACE_CAPTURE_CONTENT", "false").strip().lower() != "true":
+        os.environ["LANGSMITH_HIDE_INPUTS"] = "true"
+        os.environ["LANGSMITH_HIDE_OUTPUTS"] = "true"
+
+    # A checked-in placeholder must never trigger background upload attempts.
+    if not _valid_api_key(os.getenv("LANGSMITH_API_KEY", "")):
+        os.environ["LANGSMITH_TRACING"] = "false"
+        os.environ["LANGSMITH_TRACING_V2"] = "false"
+
+
+_promote_legacy_environment()
+
+
+def tracing_enabled() -> bool:
+    flag = os.getenv("LANGSMITH_TRACING", os.getenv("LANGSMITH_TRACING_V2", "false"))
+    key = os.getenv("LANGSMITH_API_KEY", "").strip()
+    return flag.strip().lower() in {"1", "true", "yes", "on"} and _valid_api_key(key)
+
+
+def _safe_value(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    return str(value)[:100]
+
+
+def sanitize_inputs(inputs: Mapping[str, Any]) -> dict[str, Any]:
+    """Return useful operational metadata without document or prompt content."""
+    safe: dict[str, Any] = {}
+    for key, value in inputs.items():
+        if key in _SAFE_SCALARS:
+            safe[key] = _safe_value(value)
+        elif key == "content" and isinstance(value, (bytes, bytearray)):
+            safe["content_bytes"] = len(value)
+        elif key in {"chunks", "seeds", "retrieved_passages"} and value is not None:
+            try:
+                safe[f"{key}_count"] = len(value)
+            except TypeError:
+                pass
+        elif key == "request":
+            for field in ("use_embeddings", "enhance_with_llm", "semantic_threshold"):
+                if hasattr(value, field):
+                    safe[field] = _safe_value(getattr(value, field))
+    return safe
+
+
+def sanitize_outputs(output: Any) -> dict[str, Any]:
+    """Summarize a result without uploading model-generated or document text."""
+    if output is None:
+        return {"result_type": "None"}
+    summary: dict[str, Any] = {"result_type": type(output).__name__}
+    if isinstance(output, Mapping):
+        for key in ("status", "reused"):
+            if key in output:
+                summary[key] = _safe_value(output[key])
+        summary["field_count"] = len(output)
+    elif isinstance(output, (list, tuple, set)):
+        summary["item_count"] = len(output)
+    else:
+        for field in ("status", "chunk_count", "embedded_chunk_count", "fit_score"):
+            if hasattr(output, field):
+                summary[field] = _safe_value(getattr(output, field))
+    return summary
+
+
+def trace_backend(name: str, *, run_type: str = "chain") -> Callable[[F], F]:
+    """Decorate a backend operation; degrade to a no-op without credentials."""
+    if not tracing_enabled():
+        def passthrough(function: F) -> F:
+            return function
+        return passthrough
+
+    try:
+        from langsmith import traceable
+    except ImportError:
+        def passthrough(function: F) -> F:
+            return function
+        return passthrough
+
+    def decorate(function: F) -> F:
+        traced = traceable(
+            name=name,
+            run_type=run_type,
+            process_inputs=sanitize_inputs,
+            process_outputs=sanitize_outputs,
+            tags=["recruit-studio", "backend"],
+            enabled=True,
+        )(function)
+        return wraps(function)(traced)
+
+    return decorate

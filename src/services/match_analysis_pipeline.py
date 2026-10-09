@@ -4,6 +4,7 @@ from inspect import isawaitable
 from time import perf_counter
 from typing import Any
 
+from src.core.tracing import trace_backend
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchMethod
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.llm_match_analyzer import LLMMatchAnalyzer
@@ -12,6 +13,7 @@ from src.services.semantic_matching import EmbeddingSkillMatcher
 from src.services.skill_matching_policy import canonical_term, reviewed_tool_support, skill_identity
 
 
+@trace_backend("screening.match_analysis")
 async def run_match_analysis(
     request: MatchAnalysisRequest,
     embedding_matcher: Any | None = None,

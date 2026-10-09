@@ -6,6 +6,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, ValidationError
 
+from src.core.tracing import trace_backend
 from src.models.cv import StructuredCV
 from src.models.jd import StructuredJD
 from src.models.matching import (
@@ -58,6 +59,7 @@ class LLMMatchAnalyzer:
         self._llm = llm or get_llm()
         self._structured_llm = self._llm.with_structured_output(MatchNarrative)
 
+    @trace_backend("llm.match_explanation", run_type="llm")
     async def enhance(
         self,
         result: MatchAnalysisResponse,

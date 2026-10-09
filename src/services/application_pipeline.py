@@ -7,6 +7,7 @@ from uuid import UUID
 from starlette.concurrency import run_in_threadpool
 
 from src.config import get_settings
+from src.core.tracing import trace_backend
 from src.services.db_utils import set_transaction_workspace
 from src.services.document_cache import take_upload
 from src.services.document_processing_pipeline import (
@@ -26,6 +27,7 @@ from src.services.storage_service import storage_service
 logger = logging.getLogger(__name__)
 
 
+@trace_backend("screening.prepare_job_jd")
 async def prepare_job_jd(conn, job_id: UUID, *, embed: bool) -> str:
     """Prepare the current JD once before a bounded application batch."""
     with conn.cursor() as cur:
@@ -46,6 +48,7 @@ async def prepare_job_jd(conn, job_id: UUID, *, embed: bool) -> str:
     return str(jd_id)
 
 
+@trace_backend("screening.application_pipeline")
 async def run_application_pipeline(
     conn,
     application_id: UUID,
