@@ -1,9 +1,9 @@
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 
 from src.api.routes import jobs as jobs_route
-from fastapi import HTTPException
 from src.services.jd_parser import JDParsingError
 
 

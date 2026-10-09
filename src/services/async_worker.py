@@ -10,7 +10,12 @@ async def run_async_workflow(function, *args, **kwargs):
     def execute():
         return asyncio.run(function(*args, **kwargs))
 
-    task = asyncio.create_task(run_in_threadpool(execute))
+    return await run_sync_workflow(execute)
+
+
+async def run_sync_workflow(function, *args, cancellation_cleanup=None, **kwargs):
+    """Drain a cancelled worker before returning; clean up acquired resources."""
+    task = asyncio.create_task(run_in_threadpool(function, *args, **kwargs))
     try:
         return await asyncio.shield(task)
     except asyncio.CancelledError:
@@ -24,5 +29,7 @@ async def run_async_workflow(function, *args, **kwargs):
             except Exception:
                 break
         if not task.cancelled():
-            task.exception()
+            error = task.exception()
+            if error is None and cancellation_cleanup is not None:
+                await run_sync_workflow(cancellation_cleanup, task.result())
         raise

@@ -20,6 +20,7 @@ from langsmith import tracing_context
 from starlette.responses import JSONResponse
 
 from src.config import get_settings
+from src.services.async_worker import run_sync_workflow
 
 
 @dataclass
@@ -101,6 +102,18 @@ def release_lease(lease: str) -> None:
         conn.execute("DELETE FROM leases WHERE id=?", (lease,))
 
 
+def _admit_api(ip: str, token: str) -> str:
+    settings = get_settings()
+    with _state() as conn:
+        window = int(time.time()) // 60 * 60
+        _consume(conn, "api-ip:" + ip, window, 1, settings.api_requests_per_minute)
+        if token:
+            _consume(conn, "api-token:" + token, window, 1, settings.api_requests_per_minute)
+    return acquire_lease("api", settings.api_max_concurrent,
+                         settings.api_body_timeout_seconds +
+                         settings.llm_timeout_seconds * (settings.llm_max_retries + 1) + 300)
+
+
 def redact_contacts(text: str) -> str:
     """Best effort contact minimization, NOT anonymization of a whole CV."""
     text = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[EMAIL]", text)
@@ -175,7 +188,9 @@ class GuardedProvider:
             release_lease(lease)
 
     async def _async(self, method, value, *args, **kwargs):
-        value, lease = self._begin(value)
+        value, lease = await run_sync_workflow(
+            self._begin, value, cancellation_cleanup=lambda result: release_lease(result[1]),
+        )
         try:
             settings = get_settings()
             with tracing_context(enabled=settings.ai_tracing_enabled):
@@ -184,7 +199,7 @@ class GuardedProvider:
                     timeout=settings.llm_timeout_seconds * (settings.llm_max_retries + 1),
                 )
         finally:
-            release_lease(lease)
+            await run_sync_workflow(release_lease, lease)
 
     def invoke(self, value, *args, **kwargs):
         return self._sync("invoke", value, *args, **kwargs)
@@ -222,14 +237,7 @@ class SecurityLimitsMiddleware:
         lease = None
         response_started = False
         try:
-            with _state() as conn:
-                window = int(time.time()) // 60 * 60
-                _consume(conn, "api-ip:" + ip, window, 1, settings.api_requests_per_minute)
-                if token:
-                    _consume(conn, "api-token:" + token, window, 1, settings.api_requests_per_minute)
-            lease = acquire_lease("api", settings.api_max_concurrent,
-                                  settings.api_body_timeout_seconds +
-                                  settings.llm_timeout_seconds * (settings.llm_max_retries + 1) + 300)
+            lease = await run_sync_workflow(_admit_api, ip, token, cancellation_cleanup=release_lease)
             raw_length = headers.get(b"content-length")
             if raw_length is not None:
                 if not raw_length.isdigit():
@@ -277,6 +285,6 @@ class SecurityLimitsMiddleware:
         finally:
             try:
                 if lease is not None:
-                    release_lease(lease)
+                    await run_sync_workflow(release_lease, lease)
             finally:
                 request_budget.reset(context)

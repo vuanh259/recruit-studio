@@ -9,11 +9,12 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractContextManager
 from uuid import NAMESPACE_URL, UUID, uuid5
 
+from starlette.concurrency import run_in_threadpool
+
 from src.config import get_settings
 from src.core.database import workspace_connection
 from src.models.matching import BatchScreeningRequest
 from src.services.application_pipeline import prepare_job_jd, run_application_pipeline
-from starlette.concurrency import run_in_threadpool
 from src.services.db_utils import rows
 from src.services.document_processing_pipeline import PARSER_VERSION
 from src.services.matching_persistence import matching_prompt_version

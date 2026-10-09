@@ -1,5 +1,6 @@
 from src.config import get_settings
 from src.services.ai_provider import AIProviderConfigurationError
+from src.services.google_structured_output import GeminiProvider
 from src.services.security_controls import GuardedProvider
 
 
@@ -38,5 +39,5 @@ def get_llm():
     if "thinking" in settings.active_model_name or "3.7" in settings.active_model_name:
         kwargs["thinking_level"] = settings.llm_thinking_level
 
-    return GuardedProvider(ChatGoogleGenerativeAI(**kwargs))
+    return GeminiProvider(ChatGoogleGenerativeAI(**kwargs))
 

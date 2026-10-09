@@ -16,8 +16,8 @@ from src.models.schemas import (
     WeightsConfig,
 )
 from src.services import job_service
-from src.services.async_worker import run_async_workflow
 from src.services.ai_provider import AIProviderConfigurationError
+from src.services.async_worker import run_async_workflow
 from src.services.competency_rubric import LEVEL_RUBRIC
 from src.services.document_processing import extract_text
 from src.services.document_processing_pipeline import embed_confirmed_jd_document

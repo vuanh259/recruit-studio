@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 
 from src.models.jd import StructuredJD
-from src.services.jd_parser import JDParser, JDParsingError
 from src.services import jd_parser
+from src.services.jd_parser import JDParser, JDParsingError
 
 
 @pytest.mark.asyncio

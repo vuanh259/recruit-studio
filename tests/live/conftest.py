@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 from collections.abc import Generator
-from pathlib import Path
 from uuid import uuid4
 
 import httpx
@@ -10,7 +9,7 @@ import psycopg2
 import pytest
 from psycopg2 import sql
 
-from scripts.migrate import MIGRATIONS
+from scripts.migrate import migrate
 from src.config import Settings, get_settings
 
 _TRUE_VALUES = {"1", "true", "yes", "on"}
@@ -67,7 +66,7 @@ def staging_client(live_enabled: None) -> Generator[httpx.Client, None, None]:
 
 
 @pytest.fixture
-def live_db(live_enabled: None) -> Generator:
+def live_db(live_enabled: None, monkeypatch) -> Generator:
     database_url = _required_env("TEST_DATABASE_URL")
     schema = f"test_live_matching_{uuid4().hex}"
 
@@ -85,12 +84,11 @@ def live_db(live_enabled: None) -> Generator:
             cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
             cur.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema)))
 
+        migrate(database_url, schema=schema)
         conn.autocommit = False
-        with conn.cursor() as cur:
-            for migration_path in sorted(MIGRATIONS.glob("*.sql")):
-                migration_sql = Path(migration_path).read_text(encoding="utf-8")
-                cur.execute(migration_sql)
-        conn.commit()
+        from src.core.config import settings as database_settings
+        monkeypatch.setattr(database_settings, "DATABASE_SCHEMA", schema)
+        monkeypatch.setattr(database_settings, "DATABASE_URL", database_url)
 
         yield conn
     finally:

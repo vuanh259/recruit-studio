@@ -6,8 +6,8 @@ from fastapi import HTTPException
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
-from src.models.jd import StructuredJD
 from src.config import get_settings
+from src.models.jd import StructuredJD
 from src.services.evidence_validator import require_safe_jd, validate_jd_evidence
 from src.services.llm import get_llm
 from src.services.text_normalizer import normalize_structured_jd
