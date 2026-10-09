@@ -3,6 +3,7 @@ import { Upload, FileText, X, Link as LinkIcon, Check, ArrowRight, ExternalLink 
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { Button, Alert, Badge } from '../ui/Primitives.jsx';
 import { validateFile } from '../../utils/format.js';
+import { resumeValidity } from '../../utils/candidateStatus.js';
 import { readDrafts, writeDrafts, screeningKey, clearScreeningKey } from '../../services/drafts.js';
 import { api, screeningOptions } from '../../services/api.js';
 import CandidateLibraryPicker from './CandidateLibraryPicker.jsx';
@@ -266,21 +267,22 @@ export default function ResumeIntake({ confirmed, onComplete }) {
 
         {showExisting && (
           <div className="attached-resumes-list" style={{ marginTop: '10px', maxHeight: '240px', overflowY: 'auto' }}>
-            {candidates.map(row => (
-              <div className="attached-resume" key={row.application_id} style={{ padding: '6px 4px' }}>
-                <FileText size={15} />
-                <span>
-                  <strong>{row.candidate_name}</strong>
-                  <small>{row.file_name || `CV phiên bản ${row.cv_version}`} · {row.cv_processing_status === 'FAILED' ? 'Tệp cần kiểm tra lại' : row.fit_score == null ? 'Chưa sàng lọc' : 'Đã sàng lọc'}</small>
-                </span>
-                <Badge tone={row.cv_processing_status === 'FAILED' ? 'red' : row.fit_score == null ? 'amber' : 'green'}>
-                  {row.cv_processing_status === 'FAILED' ? 'Không hợp lệ' : row.fit_score == null ? 'Chờ quét' : 'Hợp lệ'}
-                </Badge>
-                <Button type="button" variant="text" busy={removingId === row.application_id} onClick={() => removeExisting(row)}>
-                  Gỡ
-                </Button>
-              </div>
-            ))}
+            {candidates.map(row => {
+              const validity = resumeValidity(row);
+              return (
+                <div className="attached-resume" key={row.application_id} style={{ padding: '6px 4px' }}>
+                  <FileText size={15} />
+                  <span>
+                    <strong>{row.candidate_name}</strong>
+                    <small>{row.file_name || `CV phiên bản ${row.cv_version}`} · {row.cv_processing_status === 'FAILED' ? 'Tệp cần kiểm tra lại' : row.fit_score == null ? 'Chưa sàng lọc' : 'Đã sàng lọc'}</small>
+                  </span>
+                  <Badge tone={validity.tone}>{validity.label}</Badge>
+                  <Button type="button" variant="text" busy={removingId === row.application_id} onClick={() => removeExisting(row)}>
+                    Gỡ
+                  </Button>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

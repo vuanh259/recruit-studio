@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator
 
 from src.models.common import SourceEvidence
 from src.models.cv import StructuredCV
+from src.models.document import DocumentSecurity
 from src.models.jd import StructuredJD
 
 
@@ -87,6 +88,7 @@ class InterviewQuestionSuggestion(BaseModel):
 
 
 class MatchAnalysisResponse(BaseModel):
+    security: DocumentSecurity = Field(default_factory=DocumentSecurity)
     scoring_version: str = "hybrid-fit-v3-cv-evidence"
     fit_score: float = Field(ge=0.0, le=100.0)
     match_tier: str

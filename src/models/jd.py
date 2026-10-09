@@ -6,7 +6,7 @@ from src.models.common import AdditionalSection, SourceEvidence
 class SkillRequirement(BaseModel):
     """Một kỹ năng JD yêu cầu, kèm mức độ và số năm tối thiểu nếu có."""
 
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=500)
     normalized_name: str | None = None
     minimum_years: float | None = Field(default=None, ge=0.0)
     proficiency: str | None = None
@@ -69,13 +69,13 @@ class StructuredJD(BaseModel):
     location: str | None = None
     summary: str | None = None
     responsibilities: list[str] = Field(default_factory=list)
-    required_skills: list[SkillRequirement] = Field(default_factory=list)
-    preferred_skills: list[SkillRequirement] = Field(default_factory=list)
-    experience_requirements: list[ExperienceRequirement] = Field(default_factory=list)
-    education_requirements: list[EducationRequirement] = Field(default_factory=list)
+    required_skills: list[SkillRequirement] = Field(default_factory=list, max_length=128)
+    preferred_skills: list[SkillRequirement] = Field(default_factory=list, max_length=128)
+    experience_requirements: list[ExperienceRequirement] = Field(default_factory=list, max_length=100)
+    education_requirements: list[EducationRequirement] = Field(default_factory=list, max_length=100)
     certification_requirements: list[CertificationRequirement] = Field(
-        default_factory=list,
+        default_factory=list, max_length=100,
     )
-    language_requirements: list[LanguageRequirement] = Field(default_factory=list)
+    language_requirements: list[LanguageRequirement] = Field(default_factory=list, max_length=32)
     keywords: list[str] = Field(default_factory=list)
     additional_sections: list[AdditionalSection] = Field(default_factory=list)

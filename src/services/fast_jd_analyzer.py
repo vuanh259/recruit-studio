@@ -5,6 +5,7 @@ import unicodedata
 
 from src.models.common import SourceEvidence
 from src.models.jd import EducationRequirement, ExperienceRequirement, SkillRequirement, StructuredJD
+from src.services.evidence_validator import require_safe_jd
 from src.services.text_normalizer import normalize_skill_name
 
 SKILLS = (
@@ -35,6 +36,7 @@ def _has(text: str, phrase: str) -> bool:
 
 def quick_parse_jd(text: str) -> StructuredJD | None:
     """Extract explicit criteria; return None when a JD needs the full parser."""
+    require_safe_jd(text)
     lines = [line.strip(" \t-•") for line in text.splitlines() if line.strip(" \t-•")]
     required: dict[str, SkillRequirement] = {}
     preferred: dict[str, SkillRequirement] = {}

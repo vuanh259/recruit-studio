@@ -8,6 +8,29 @@ from src.services import application_pipeline
 APPLICATION_ID = UUID("00000000-0000-0000-0000-000000000001")
 
 
+def test_quarantined_cv_is_ready_without_chunks_or_embeddings():
+    from src.services.document_processing_pipeline import PARSER_VERSION
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, *args):
+            pass
+
+        def fetchone(self):
+            return ("blocked-cv", PARSER_VERSION, "security-guard", False, False, "INJECTION")
+
+    class Connection:
+        def cursor(self):
+            return Cursor()
+
+    assert application_pipeline._document_ready(Connection(), "cv", "resume", require_embedding=True)
+
+
 class FakeCursor:
     def __init__(self):
         self.row = None

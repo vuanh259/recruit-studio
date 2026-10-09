@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from src.core.database import get_db
 from src.services.account_security import token_hash
 from src.services.db_utils import rows
+from src.services.security_controls import bind_ai_user
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -26,6 +27,7 @@ def get_current_user(token=Depends(require_token), conn=Depends(get_db, scope="f
     if user["account_status"] != "ACTIVE":
         raise HTTPException(403, "Tài khoản chưa được duyệt hoặc đã bị khóa.")
     user["id"] = str(user["id"])
+    bind_ai_user(user["id"])
     return user
 
 

@@ -7,6 +7,7 @@ from uuid import UUID
 from starlette.concurrency import run_in_threadpool
 
 from src.config import get_settings
+from src.core.tracing import trace_backend
 from src.services.db_utils import set_transaction_workspace
 from src.services.document_cache import take_upload
 from src.services.document_processing_pipeline import (
@@ -26,6 +27,7 @@ from src.services.storage_service import storage_service
 logger = logging.getLogger(__name__)
 
 
+@trace_backend("screening.prepare_job_jd")
 async def prepare_job_jd(conn, job_id: UUID, *, embed: bool) -> str:
     """Prepare the current JD once before a bounded application batch."""
     with conn.cursor() as cur:
@@ -46,6 +48,7 @@ async def prepare_job_jd(conn, job_id: UUID, *, embed: bool) -> str:
     return str(jd_id)
 
 
+@trace_backend("screening.application_pipeline")
 async def run_application_pipeline(
     conn,
     application_id: UUID,
@@ -168,7 +171,7 @@ def _document_ready(conn, source_type: str, source_id, *, require_embedding: boo
                        JOIN chunk_embeddings ce ON ce.chunk_id=dc.id
                        JOIN embedding_models em ON em.id=ce.model_id
                        WHERE dc.{chunk_column}=s.id AND em.name=%s
-                   )
+                   ), coalesce(s.data->'security'->>'status', 'CLEAN')
             FROM {structured_table} s
             WHERE s.{source_column}=%s
             ORDER BY s.revision DESC LIMIT 1
@@ -182,6 +185,8 @@ def _document_ready(conn, source_type: str, source_id, *, require_embedding: boo
     if source_type == "jd" and row and row[1] == "hr-confirmed-v1":
         return not require_embedding or bool(row[3] and row[4])
     if source_type == "cv":
+        if row and row[1] == PARSER_VERSION and len(row) > 5 and row[5] == "INJECTION":
+            return True  # Quarantined CVs intentionally have no chunks/vectors.
         return bool(row and row[1] == PARSER_VERSION and row[3] and (not require_embedding or row[4]))
     return bool(
         row

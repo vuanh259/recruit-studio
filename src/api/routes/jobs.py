@@ -22,6 +22,7 @@ from src.services.competency_rubric import LEVEL_RUBRIC
 from src.services.document_processing import extract_text
 from src.services.document_processing_pipeline import embed_confirmed_jd_document
 from src.services.document_upload import upload_with_record
+from src.services.evidence_validator import UnsafeDocumentError
 from src.services.jd_parser import JDParsingError
 
 router = APIRouter(prefix="/jobs", tags=["Jobs & JDs"])
@@ -58,7 +59,10 @@ def upload_jd(
     current_user=Depends(get_authenticated_user),
 ):
     content, name, mime = validate_document(file)
-    body = extract_text(content, mime)
+    security = []
+    body = extract_text(content, mime, security_out=security)
+    if security and security[0].status == "INJECTION":
+        raise UnsafeDocumentError("INJECTION: uploaded JD rejected")
     payload = JobCreate(title=title, body=body)
     org_id = current_user.get("org_id") if current_user else None
     return upload_with_record(
@@ -126,9 +130,9 @@ async def confirm_job_criteria(job_id: UUID, payload: ConfirmedCriteria, conn=De
     try:
         ready = await run_async_workflow(embed_confirmed_jd_document, conn, result["jd_id"])
         result["embedding_status"] = "ready" if ready else "pending"
-    except Exception:
+    except Exception as exc:
         await run_in_threadpool(conn.rollback)
-        logger.exception("Could not precompute confirmed JD embedding job=%s", job_id)
+        logger.warning("Could not precompute confirmed JD embedding job=%s error_type=%s", job_id, type(exc).__name__)
         result["embedding_status"] = "pending"
     return result
 

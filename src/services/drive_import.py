@@ -1,6 +1,7 @@
 import io
 import re
-from urllib.parse import parse_qs, urlparse
+from time import monotonic
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import httpx
 from fastapi import HTTPException
@@ -16,7 +17,8 @@ MIMES = {
 
 def extract_drive_id(url):
     parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname not in ("drive.google.com", "docs.google.com"):
+    if (parsed.scheme != "https" or parsed.hostname not in ("drive.google.com", "docs.google.com")
+            or parsed.username or parsed.password or parsed.netloc.endswith(":") or _invalid_port(parsed)):
         raise HTTPException(422, "Use an HTTPS Google Drive file link")
     match = re.search(r"/d/([a-zA-Z0-9_-]+)(?:/|$)", parsed.path)
     file_id = match.group(1) if match else parse_qs(parsed.query).get("id", [""])[0]
@@ -25,26 +27,69 @@ def extract_drive_id(url):
     return file_id
 
 
+def _invalid_port(parsed):
+    try:
+        return parsed.port not in (None, 443)
+    except ValueError:
+        return True
+
+
+def _safe_download_url(url: str) -> bool:
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    return (parsed.scheme == "https" and not parsed.username and not parsed.password
+            and not _invalid_port(parsed) and not parsed.netloc.endswith(":")
+            and (host in {"drive.google.com", "docs.google.com", "drive.usercontent.google.com"}
+                 or host.endswith(".googleusercontent.com")))
+
+
+def _stream_public_file(client, url):
+    deadline = monotonic() + 30
+    for _ in range(4):
+        if not _safe_download_url(url):
+            raise HTTPException(422, "Unsafe Drive download redirect")
+        with client.stream("GET", url, headers={"Accept-Encoding": "identity"}) as response:
+            if response.status_code in {301, 302, 303, 307, 308}:
+                location = response.headers.get("location")
+                if not location:
+                    return None
+                url = urljoin(url, location)
+                continue
+            if response.status_code != 200:
+                return None
+            if response.headers.get("content-encoding", "identity").lower() not in {"", "identity"}:
+                raise HTTPException(422, "Compressed Drive transport is not supported")
+            length = response.headers.get("content-length", "")
+            if length.isdigit() and int(length) > 10 * 1024 * 1024:
+                raise HTTPException(413, "Drive document exceeds 10 MiB")
+            data = bytearray()
+            for chunk in response.iter_bytes(chunk_size=64 * 1024):
+                if monotonic() > deadline:
+                    raise HTTPException(504, "Drive download timeout")
+                if len(data) + len(chunk) > 10 * 1024 * 1024:
+                    raise HTTPException(413, "Drive document exceeds 10 MiB")
+                data.extend(chunk)
+            return bytes(data), response.headers.get("content-disposition", "")
+    raise HTTPException(422, "Too many Drive redirects")
+
+
 def _download_public_drive_file(file_id: str):
     """Fallback attempt to download public Google Drive file without credentials."""
     url = f"https://drive.usercontent.google.com/download?id={file_id}&export=download"
     try:
-        with httpx.Client(timeout=15.0, follow_redirects=True) as client:
-            resp = client.get(url)
-            if resp.status_code != 200:
-                resp = client.get(f"https://drive.google.com/uc?export=download&id={file_id}")
-            if resp.status_code != 200 or not resp.content:
+        with httpx.Client(timeout=15.0, follow_redirects=False, trust_env=False) as client:
+            downloaded = _stream_public_file(client, url)
+            if downloaded is None:
+                downloaded = _stream_public_file(client, f"https://drive.google.com/uc?export=download&id={file_id}")
+            if not downloaded or not downloaded[0]:
                 return None
 
-            data = resp.content
-            if len(data) > 10 * 1024 * 1024:
-                raise HTTPException(413, "Drive document is empty or exceeds 10 MiB")
+            data, cd = downloaded
 
             name = f"CV_GoogleDrive_{file_id[:8]}.pdf"
-            cd = resp.headers.get("content-disposition", "")
             match = re.search(r'filename\*?=(?:UTF-8\'\')?"?([^";]+)"?', cd)
             if match:
-                name = match.group(1).strip()
+                name = re.sub(r"[\x00-\x1f\x7f]", "", match.group(1)).replace("\\", "/").rsplit("/", 1)[-1][:200]
 
             if data.startswith(b"%PDF-"):
                 mime = "application/pdf"
@@ -91,9 +136,7 @@ def fetch_drive_document(url):
         public_doc = _download_public_drive_file(file_id)
         if public_doc:
             return public_doc
-        account = getattr(drive_service, "client_email", "")
-        hint = f" hoặc chia sẻ với {account}" if account else ""
         raise HTTPException(
             502,
-            f"Không thể đọc tệp từ Google Drive ({str(exc)}). Vui lòng đảm bảo tệp được chia sẻ công khai ('Bất kỳ ai có đường liên kết đều có thể xem'){hint}."
+            "Không thể đọc tệp từ Google Drive. Kiểm tra quyền chia sẻ và cấu hình lưu trữ của máy chủ."
         ) from exc

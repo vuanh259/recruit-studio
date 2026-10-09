@@ -50,8 +50,10 @@ async def chat(request: ChatRequest) -> ChatResponse:
             response=result.get("response", ""),
             analysis=result.get("analysis", ""),
         )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Agent request failed") from None
 
 
 @router.get("/status")

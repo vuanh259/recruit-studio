@@ -2,7 +2,7 @@ import unicodedata
 
 import pytest
 
-from src.services.candidate_identity import resolve_candidate_name
+from src.services.candidate_identity import injection_candidate_name, resolve_candidate_name
 from src.services.document_engine import TextDocumentEngine
 
 
@@ -117,3 +117,16 @@ def test_connected_processing_updates_only_current_resume(monkeypatch):
     sql, params = next(item for item in writes if "UPDATE candidates c" in item[0])
     assert "c.current_resume_id=r.id" in sql
     assert params == ("Jane Doe", "resume")
+
+
+@pytest.mark.parametrize("text,fallback,expected", [
+    ("Full name: Le Hoang Cuong", "Chưa xác định tên", "Le Hoang Cuong (INJECTION)"),
+    ("Full name: Le Hoang Cuong", "Wrong Person", "Le Hoang Cuong (INJECTION)"),
+    ("", "Jane Doe", "Jane Doe (INJECTION)"),
+    ("", "Jane Doe (INJECTION)", "Jane Doe (INJECTION)"),
+    ("", "Chưa xác định tên (INJECTION)", "Chưa xác định tên (INJECTION)"),
+    ("Skills: Python", None, "Chưa xác định tên (INJECTION)"),
+    ("", "<script>attack</script>", "Chưa xác định tên (INJECTION)"),
+])
+def test_injection_display_names_are_recovered_and_labelled_once(text, fallback, expected):
+    assert injection_candidate_name(text, fallback) == expected
