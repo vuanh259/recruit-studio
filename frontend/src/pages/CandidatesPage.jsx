@@ -51,9 +51,33 @@ export default function CandidatesPage({ view = 'candidates' }) {
   const [feedbackError, setFeedbackError] = useState('');
   const [readingId, setReadingId] = useState(null);
 
-  const base = view === 'approved' ? candidates.filter(row => candidateStatus(row.recruiter_status) === 'SHORTLIST') : candidates;
+  const effectiveStatusOptions = isHiringManager
+    ? [
+        ['all', 'Mọi trạng thái'],
+        ['PENDING', 'Chờ duyệt'],
+        ['SHORTLIST', 'Đã duyệt'],
+        ['REJECT', 'Đã loại'],
+      ].map(([value, label]) => ({ value, label }))
+    : statusOptions;
+
+  const base = view === 'approved'
+    ? (isHiringManager
+        ? candidates.filter(row => row.manager_decision === 'ACCEPTED')
+        : candidates.filter(row => candidateStatus(row.recruiter_status) === 'SHORTLIST'))
+    : candidates;
+
+  const matchStatus = row => {
+    if (status === 'all') return true;
+    if (isHiringManager) {
+      if (status === 'PENDING') return !row.manager_decision || row.manager_decision === 'PENDING';
+      if (status === 'SHORTLIST') return row.manager_decision === 'ACCEPTED';
+      if (status === 'REJECT') return row.manager_decision === 'REJECTED';
+    }
+    return candidateStatus(row.recruiter_status) === status;
+  };
+
   const rows = base.filter(row => matches(`${row.candidate_name} ${row.candidate_email}`, query)
-    && (status === 'all' || candidateStatus(row.recruiter_status) === status)
+    && matchStatus(row)
     && (scoreFilter === 'all' || (scoreFilter === 'unscored' ? row.fit_score == null : (row.adjusted_score ?? row.fit_score ?? -1) >= 85)))
     .sort((a, b) => ((a.adjusted_score ?? a.fit_score ?? -1) - (b.adjusted_score ?? b.fit_score ?? -1)) * (sort === 'desc' ? -1 : 1));
 
@@ -167,7 +191,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
       {isHiringManager && (
         <Select value={senderFilter} onChange={changeSender} options={senderOptions} ariaLabel="Lọc theo người gửi" />
       )}
-      <Select value={status} onChange={setStatus} options={statusOptions} ariaLabel="Lọc trạng thái ứng viên" />
+      <Select value={status} onChange={setStatus} options={effectiveStatusOptions} ariaLabel="Lọc trạng thái ứng viên" />
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>

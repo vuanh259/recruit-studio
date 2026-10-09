@@ -24,8 +24,9 @@ export function AuthProvider({ children }) {
     return result.user;
   }
   async function logout() {
-    await request('/auth/logout', { method: 'POST' });
+    const revoke = request('/auth/logout', { method: 'POST' });
     setToken(''); setUser(null);
+    await revoke;
   }
   const manager = user?.role === 'ADMIN';
   return <AuthContext.Provider value={{ user, manager, loading, error, login, logout }}>{children}</AuthContext.Provider>;

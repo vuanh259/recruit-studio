@@ -250,12 +250,11 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         if item["interview_status"] is None:
             item["interview_score"] = None
         jid = str(item["job_id"])
-        if jid not in job_guidelines_cache:
-            from src.services.manager_decision_insights_service import get_guidelines_for_job
-            job_guidelines_cache[jid] = get_guidelines_for_job(
-                job_id=jid, conn=conn, current_user=current_user,
-            ) if current_user else {"matched_by": "none", "guidelines": None}
-        job_info = job_guidelines_cache[jid]
+        from src.services.manager_decision_insights_service import get_guidelines_for_job
+        job_info = get_guidelines_for_job(
+            job_id=jid, conn=conn, current_user=current_user,
+            exclude_application_id=item["application_id"], decision_cache=job_guidelines_cache,
+        ) if current_user else {"matched_by": "none", "guidelines": None}
         jg = job_info.get("guidelines") if job_info else None
         item["has_hm_rejection_history"] = bool(jg and jg.get("rejected_count", 0) > 0)
         item["hm_rejected_count"] = jg.get("rejected_count", 0) if jg else 0

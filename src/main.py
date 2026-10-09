@@ -1,14 +1,15 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from src.api.routes import router
 from src.api.routes.accounts import router as accounts_router
 from src.config import get_settings
+from src.core.database import close_connection_pool
 from src.core.tracing import tracing_enabled
 from src.services.evidence_validator import UnsafeDocumentError
 from src.services.security_controls import SecurityLimitsMiddleware
@@ -19,8 +20,11 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     print(f"Starting {settings.app_name} in {settings.app_env} mode")
     print(f"LangSmith backend tracing: {'enabled' if tracing_enabled() else 'disabled'}")
-    yield
-    print("Shutting down...")
+    try:
+        yield
+    finally:
+        close_connection_pool()
+        print("Shutting down...")
 
 
 app = FastAPI(
@@ -60,21 +64,17 @@ frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
 
 
-@app.get("/", include_in_schema=False)
-@app.get("/login", include_in_schema=False)
-@app.get("/register", include_in_schema=False)
-@app.get("/admin/users", include_in_schema=False)
-@app.get("/dashboard", include_in_schema=False)
-@app.get("/workflow", include_in_schema=False)
-@app.get("/jds", include_in_schema=False)
-@app.get("/candidates", include_in_schema=False)
-@app.get("/approved", include_in_schema=False)
-@app.get("/results", include_in_schema=False)
-@app.get("/analytics", include_in_schema=False)
-@app.get("/pool", include_in_schema=False)
-async def frontend():
-    # React is built with Vite into /static/dist; browser routes share its entry point.
-    return FileResponse(frontend_dir / "dist" / "index.html")
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    icon_path = frontend_dir / "src" / "assets" / "brand" / "hirebrief-light.png"
+    if icon_path.exists():
+        return FileResponse(icon_path, media_type="image/png")
+    return Response(status_code=204)
+
+
+@app.get("/.well-known/{rest_of_path:path}", include_in_schema=False)
+async def chrome_devtools_well_known(rest_of_path: str):
+    return Response(content="{}", media_type="application/json")
 
 
 @app.get("/health")
@@ -95,3 +95,20 @@ async def health():
         "screening_engine": engine.version,
         "screening_model": engine.model,
     }
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/login", include_in_schema=False)
+@app.get("/register", include_in_schema=False)
+@app.get("/admin/users", include_in_schema=False)
+@app.get("/dashboard", include_in_schema=False)
+@app.get("/workflow", include_in_schema=False)
+@app.get("/jds", include_in_schema=False)
+@app.get("/candidates", include_in_schema=False)
+@app.get("/approved", include_in_schema=False)
+@app.get("/results", include_in_schema=False)
+@app.get("/analytics", include_in_schema=False)
+@app.get("/pool", include_in_schema=False)
+async def frontend():
+    # React is built with Vite into /static/dist; browser routes share its entry point.
+    return FileResponse(frontend_dir / "dist" / "index.html")

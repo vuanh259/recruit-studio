@@ -19,9 +19,11 @@ export default function ResumeIntake({ confirmed, onComplete }) {
   const [phase, setPhase] = useState('idle');
   const [progress, setProgress] = useState(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [showExisting, setShowExisting] = useState(false);
   const stopRequested = useRef(false);
   const uploadAbort = useRef(null);
-  useEffect(() => { let active = true; setReady(false); readDrafts(job.id).then(rows => { if (active) setEntries(rows.filter(row => row.status !== 'error').map(row => ({ ...row, status: ['done', 'duplicate'].includes(row.status) ? row.status : row.upload ? 'uploaded' : 'ready' }))); }).catch(() => { if (active) setError('Trình duyệt không lưu được tệp nháp. Giữ trang mở đến khi hoàn tất upload.'); }).finally(() => { if (active) setReady(true); }); return () => { active = false; }; }, [job.id]);
+  const pipelineInFlight = useRef(false);
+  useEffect(() => { let active = true; setReady(false); readDrafts(job.id).then(rows => { if (active) setEntries(rows.filter(row => row.status !== 'error' && row.status !== 'done' && row.status !== 'duplicate').map(row => ({ ...row, status: row.upload ? 'uploaded' : 'ready' }))); }).catch(() => { if (active) setError('Trình duyệt không lưu được tệp nháp. Giữ trang mở đến khi hoàn tất upload.'); }).finally(() => { if (active) setReady(true); }); return () => { active = false; }; }, [job.id]);
   useEffect(() => { if (ready) writeDrafts(job.id, entries).catch(() => setError('Không thể lưu tệp nháp trong trình duyệt.')); }, [entries, ready, job.id]);
   const update = (id, patch) => setEntries(current => current.map(row => row.id === id ? { ...row, ...patch } : row));
   async function addFiles(files) {
@@ -108,79 +110,119 @@ export default function ResumeIntake({ confirmed, onComplete }) {
     } catch { setError('Nhập liên kết HTTPS đến một tệp trên Google Drive hoặc Google Docs, không dùng link thư mục.'); }
   }
   async function runPipeline(event) {
-    event.preventDefault(); if (busy || checking) return; setBusy(true); setPhase('uploading'); setProgress(null); setError(''); stopRequested.current = false; const failures = []; const uploadedRows = [];
+    event.preventDefault();
+    if (pipelineInFlight.current || busy || checking) return;
+    pipelineInFlight.current = true;
+    setBusy(true); setPhase('uploading'); setProgress(null); setError(''); stopRequested.current = false; const failures = []; const uploadedRows = [];
     const batchEntries = entries.map(row => ({ ...row }));
     const mark = (id, patch) => {
+      if (!id) return;
       const row = batchEntries.find(item => item.id === id);
       if (row) Object.assign(row, patch);
       update(id, patch);
     };
-    if (!confirmed) { setError('Xác nhận tiêu chí ở bước 2 trước khi sàng lọc.'); setPhase('idle'); setBusy(false); return; }
-    if (job.status !== 'OPEN') { setError('Đợt tuyển đang tạm dừng hoặc đã đóng. Mở lại đợt tuyển để tiếp tục.'); setPhase('idle'); setBusy(false); return; }
+    if (!confirmed) { setError('Xác nhận tiêu chí ở bước 2 trước khi sàng lọc.'); setPhase('idle'); setBusy(false); pipelineInFlight.current = false; return; }
+    if (job.status !== 'OPEN') { setError('Đợt tuyển đang tạm dừng hoặc đã đóng. Mở lại đợt tuyển để tiếp tục.'); setPhase('idle'); setBusy(false); pipelineInFlight.current = false; return; }
     let completed = 0; let duplicates = 0;
     const pendingEntries = entries.filter(row => !['done', 'duplicate'].includes(row.status));
     let uploadProcessed = 0; let uploadFailures = 0;
     setProgress({ label: 'Đang tải và gắn CV', completed: 0, total: pendingEntries.length, current: '', failed: 0 });
-    for (const entry of pendingEntries) {
-      if (stopRequested.current) break;
-      let countUpload = true;
-      setProgress(current => ({ ...current, current: entry.label }));
-      try {
-        mark(entry.id, { status: entry.upload ? 'uploaded' : 'uploading', error: '' });
-        let uploaded = entry.upload;
-        if (!uploaded && entry.known?.application_id) uploaded = { ...entry.known, reused: true, already_applied: true };
-        if (!uploaded && entry.known?.resume_id) {
-          try {
-            uploaded = { ...entry.known, ...await api.attach(job.id, entry.known.resume_id), reused: true };
-          } catch (attachErr) {
-            console.warn('Could not attach existing CV, falling back to direct upload:', attachErr);
-            uploaded = null;
+    try {
+      for (const entry of pendingEntries) {
+        if (stopRequested.current) break;
+        let countUpload = true;
+        setProgress(current => ({ ...current, current: entry.label }));
+        try {
+          mark(entry.id, { status: entry.upload ? 'uploaded' : 'uploading', error: '' });
+          let uploaded = entry.upload;
+          if (!uploaded && entry.known?.application_id) uploaded = { ...entry.known, reused: true, already_applied: true };
+          if (!uploaded && entry.known?.resume_id) {
+            try {
+              uploaded = { ...entry.known, ...await api.attach(job.id, entry.known.resume_id), reused: true };
+            } catch (attachErr) {
+              console.warn('Could not attach existing CV, falling back to direct upload:', attachErr);
+              uploaded = null;
+            }
           }
-        }
-        if (!uploaded) {
-          if (!entry.file && entry.source === 'file') {
-            throw new Error('Vui lòng chọn lại tệp CV từ máy để tải lên.');
+          if (!uploaded) {
+            if (!entry.file && entry.source === 'file') {
+              throw new Error('Vui lòng chọn lại tệp CV từ máy để tải lên.');
+            }
+            const controller = new AbortController();
+            uploadAbort.current = controller;
+            uploaded = await uploadResume(entry, controller.signal);
+            uploadAbort.current = null;
           }
-          const controller = new AbortController();
-          uploadAbort.current = controller;
-          uploaded = await uploadResume(entry, controller.signal);
+          if (uploaded.already_applied && candidates.some(row => row.application_id === uploaded.application_id && row.fit_score != null)) {
+            mark(entry.id, { upload: uploaded, status: 'duplicate' }); duplicates++; continue;
+          }
+          mark(entry.id, { upload: uploaded, status: 'uploaded' }); uploadedRows.push({ entry, uploaded });
+        } catch (err) {
           uploadAbort.current = null;
+          if (stopRequested.current && err.name === 'AbortError') { countUpload = false; mark(entry.id, { status: entry.known ? 'known' : 'ready' }); break; }
+          uploadFailures++; failures.push(`${entry.label}: ${err.message}`); mark(entry.id, { status: 'error', error: err.message });
+        } finally {
+          if (countUpload) uploadProcessed++;
+          setProgress(current => ({ ...current, completed: uploadProcessed, current: '', failed: uploadFailures }));
         }
-        if (uploaded.already_applied && candidates.some(row => row.application_id === uploaded.application_id && row.fit_score != null)) {
-          mark(entry.id, { upload: uploaded, status: 'duplicate' }); duplicates++; continue;
-        }
-        mark(entry.id, { upload: uploaded, status: 'uploaded' }); uploadedRows.push({ entry, uploaded });
-      } catch (err) {
-        uploadAbort.current = null;
-        if (stopRequested.current && err.name === 'AbortError') { countUpload = false; mark(entry.id, { status: entry.known ? 'known' : 'ready' }); break; }
-        uploadFailures++; failures.push(`${entry.label}: ${err.message}`); mark(entry.id, { status: 'error', error: err.message });
-      } finally {
-        if (countUpload) uploadProcessed++;
-        setProgress(current => ({ ...current, completed: uploadProcessed, current: '', failed: uploadFailures }));
       }
+      setPhase('screening');
+      // CVs attached earlier (e.g. from the talent pool) but never scored are screened in the same pass.
+      const queued = new Set(uploadedRows.map(row => String(row.uploaded?.application_id || '')));
+      if (!stopRequested.current) for (const row of unscreenedExisting) {
+        const appId = String(row.application_id || '');
+        if (appId && !queued.has(appId)) {
+          queued.add(appId);
+          uploadedRows.push({ entry: { id: null, label: row.candidate_name }, uploaded: { application_id: row.application_id } });
+        }
+      }
+      // Deduplicate uploadedRows by application_id so no application is screened twice in the same pass
+      const seenScreeningAppIds = new Set();
+      const rowsToScreen = uploadedRows.filter(row => {
+        const appId = String(row.uploaded?.application_id || '');
+        if (!appId || seenScreeningAppIds.has(appId)) return false;
+        seenScreeningAppIds.add(appId);
+        return true;
+      });
+      let screened = 0; let screeningFailures = 0;
+      setProgress({ label: 'Đang sàng lọc CV', completed: 0, total: rowsToScreen.length, current: '', failed: 0 });
+      for (const { entry, uploaded } of rowsToScreen) {
+        const markApplication = patch => uploadedRows.filter(row => String(row.uploaded.application_id) === String(uploaded.application_id)).forEach(row => mark(row.entry.id, patch));
+        setProgress(current => ({ ...current, current: entry.label }));
+        try {
+          markApplication({ status: 'screening' });
+          await screen({ application_id: uploaded.application_id }, screeningKey(job, uploaded.application_id, screeningOptions));
+          clearScreeningKey(uploaded.application_id);
+          markApplication({ status: 'done' });
+          completed++;
+        }
+        catch (err) {
+          screeningFailures++;
+          failures.push(`${entry.label}: ${err.message}`);
+          markApplication({ status: 'error', error: err.message });
+        }
+        finally {
+          screened++;
+          setProgress(current => ({ ...current, completed: screened, current: '', failed: screeningFailures }));
+        }
+      }
+      try { await writeDrafts(job.id, batchEntries); } catch { setError('Không thể lưu trạng thái lượt CV trong trình duyệt.'); }
+      setEntries(current => current.filter(row => row.status !== 'done' && row.status !== 'duplicate'));
+      refresh(); setPhase('idle'); setBusy(false); setProgress(current => current?.total ? { ...current, label: failures.length ? 'Đã xong lượt sàng lọc, có CV cần kiểm tra' : 'Đã sàng lọc xong', current: '' } : null); if (failures.length) setError(failures.join(' · ')); else if (completed) { notify(`Đã sàng lọc ${completed} CV${stopRequested.current ? ' sau khi dừng upload' : ''}.`); onComplete(); } else if (duplicates) { notify('Các CV này đã có trong JD và đã được sàng lọc.'); onComplete(); } else if (candidates.length) onComplete();
+    } catch (err) {
+      setError(err.message || 'Không thể hoàn tất lượt sàng lọc. Vui lòng thử lại.');
+    } finally {
+      pipelineInFlight.current = false;
+      uploadAbort.current = null;
+      setBusy(false);
+      setPhase('idle');
     }
-    setPhase('screening');
-    // CVs attached earlier (e.g. from the talent pool) but never scored are screened in the same pass.
-    const queued = new Set(uploadedRows.map(row => String(row.uploaded.application_id)));
-    if (!stopRequested.current) for (const row of unscreenedExisting) {
-      if (!queued.has(String(row.application_id))) uploadedRows.push({ entry: { id: null, label: row.candidate_name }, uploaded: { application_id: row.application_id } });
-    }
-    let screened = 0; let screeningFailures = 0;
-    setProgress({ label: 'Đang sàng lọc CV', completed: 0, total: uploadedRows.length, current: '', failed: 0 });
-    for (const { entry, uploaded } of uploadedRows) {
-      setProgress(current => ({ ...current, current: entry.label }));
-      try { mark(entry.id, { status: 'screening' }); await screen({ application_id: uploaded.application_id }, screeningKey(job, uploaded.application_id, screeningOptions)); clearScreeningKey(uploaded.application_id); mark(entry.id, { status: 'done' }); completed++; }
-      catch (err) { screeningFailures++; failures.push(`${entry.label}: ${err.message}`); mark(entry.id, { status: 'error', error: err.message }); }
-      finally { screened++; setProgress(current => ({ ...current, completed: screened, current: '', failed: screeningFailures })); }
-    }
-    try { await writeDrafts(job.id, batchEntries); } catch { setError('Không thể lưu trạng thái lượt CV trong trình duyệt.'); }
-    refresh(); setPhase('idle'); setBusy(false); setProgress(current => current?.total ? { ...current, label: failures.length ? 'Đã xong lượt sàng lọc, có CV cần kiểm tra' : 'Đã sàng lọc xong', current: '' } : null); if (failures.length) setError(failures.join(' · ')); else if (completed) { notify(`Đã sàng lọc ${completed} CV${stopRequested.current ? ' sau khi dừng upload' : ''}.`); onComplete(); } else if (duplicates) { notify('Các CV này đã có trong JD và đã được sàng lọc.'); onComplete(); } else if (candidates.length) onComplete();
   }
   function stopUpload() { stopRequested.current = true; uploadAbort.current?.abort(); }
   const statuses = { ready: 'Sẵn sàng', checking: 'Đang kiểm tra…', known: 'Đã lưu trong kho', uploading: 'Đang upload…', uploaded: 'Đã upload', screening: 'Đang phân tích…', done: 'Đã sàng lọc', duplicate: 'Đã có · không tải lại', error: 'Chưa hoàn tất' };
   const remaining = entries.filter(entry => !['done', 'duplicate'].includes(entry.status)).length;
   const unscored = candidates.filter(candidate => candidate.fit_score == null).length;
-  const unscreenedExisting = candidates.filter(candidate => candidate.fit_score == null && candidate.cv_processing_status !== 'FAILED');
+  const unscreenedExisting = candidates.filter(candidate => candidate.fit_score == null);
   return <form className="resume-intake" onSubmit={runPipeline} aria-busy={busy}>
     <div className="section-heading"><div><h2>Thêm CV ứng viên</h2><p className="muted">Kéo thả tệp hoặc nhập link Google Drive. Mỗi lượt tối đa 50 CV; hệ thống nhận diện và dùng lại CV đã lưu.</p></div><Badge>{entries.length}/50 CV trong lượt</Badge></div>
     <Alert>{error}</Alert>
@@ -204,11 +246,47 @@ export default function ResumeIntake({ confirmed, onComplete }) {
         </div><Badge tone={['done', 'uploaded', 'known', 'duplicate'].includes(entry.status) ? 'green' : entry.status === 'error' ? 'red' : 'neutral'}>{entry.status === 'known' && entry.known?.application_id ? 'Đã có trong JD' : statuses[entry.status] || 'Sẵn sàng'}</Badge><button type="button" className="icon-button" aria-label={`Bỏ ${entry.label} khỏi danh sách`} onClick={() => setEntries(current => current.filter(row => row.id !== entry.id))}><X size={17} /></button>
       </article>)}</div>}
     </fieldset>
-    {candidates.length > 0 && <div className="existing-resumes"><Check size={16} /><span>Đợt tuyển đã có {candidates.length} hồ sơ{unscored > 0 ? `, ${unscored} hồ sơ chưa được sàng lọc` : ''}.</span></div>}
-    {candidates.length > 0 && <section className="attached-resumes" aria-label="CV đã có trong đợt tuyển"><h3>CV đã có trong đợt tuyển</h3>{candidates.map(row => {
-      const validity = resumeValidity(row);
-      return <div className="attached-resume" key={row.application_id}><FileText size={17} /><span><strong>{row.candidate_name}</strong><small>{row.file_name || `CV phiên bản ${row.cv_version}`} · {row.cv_processing_status === 'FAILED' ? 'Tệp cần kiểm tra lại' : row.fit_score == null ? 'Chưa sàng lọc' : 'Đã sàng lọc'}</small></span><Badge tone={validity.tone}>{validity.label}</Badge><Button type="button" variant="text" busy={removingId === row.application_id} onClick={() => removeExisting(row)}>Gỡ</Button></div>;
-    })}</section>}
+    {candidates.length > 0 && (
+      <section className="attached-resumes attached-resumes-compact" aria-label="CV đã có trong đợt tuyển" style={{ margin: '14px 0', padding: '10px 14px', borderRadius: '8px' }}>
+        <div className="attached-resumes-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Check size={16} style={{ color: 'var(--green, #258742)' }} />
+            <span style={{ fontSize: '13px', fontWeight: 600 }}>
+              Đợt tuyển đã có {candidates.length} hồ sơ{unscored > 0 ? ` (${unscored} chưa chấm)` : ''}
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="text"
+            style={{ fontSize: '12px', padding: '4px 8px' }}
+            onClick={() => setShowExisting(!showExisting)}
+          >
+            {showExisting ? '▲ Thu gọn danh sách CV đã có' : `▼ Xem danh sách CV đã có (${candidates.length})`}
+          </Button>
+        </div>
+
+        {showExisting && (
+          <div className="attached-resumes-list" style={{ marginTop: '10px', maxHeight: '240px', overflowY: 'auto' }}>
+            {candidates.map(row => {
+              const validity = resumeValidity(row);
+              return (
+                <div className="attached-resume" key={row.application_id} style={{ padding: '6px 4px' }}>
+                  <FileText size={15} />
+                  <span>
+                    <strong>{row.candidate_name}</strong>
+                    <small>{row.file_name || `CV phiên bản ${row.cv_version}`} · {row.cv_processing_status === 'FAILED' ? 'Tệp cần kiểm tra lại' : row.fit_score == null ? 'Chưa sàng lọc' : 'Đã sàng lọc'}</small>
+                  </span>
+                  <Badge tone={validity.tone}>{validity.label}</Badge>
+                  <Button type="button" variant="text" busy={removingId === row.application_id} onClick={() => removeExisting(row)}>
+                    Gỡ
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    )}
     <div className="step-footer"><Button type="button" variant="outline" disabled={busy || job.status !== 'OPEN'} onClick={() => setLibraryOpen(true)}>Chọn từ kho ứng viên</Button>{!busy && entries.some(row => ['done', 'duplicate'].includes(row.status)) && <Button type="button" onClick={() => setEntries(current => current.filter(row => !['done', 'duplicate'].includes(row.status)))}>Lượt mới</Button>}{busy && phase === 'uploading' && <Button type="button" onClick={stopUpload}>Dừng upload, sàng lọc CV đã nhận</Button>}<Button type="submit" variant="primary" busy={busy} disabled={!ready || checking || !confirmed || job.status !== 'OPEN' || (!remaining && !candidates.length)}>{busy ? phase === 'uploading' ? 'Đang tải CV…' : 'Đang sàng lọc…' : remaining ? 'Tải lên và sàng lọc' : unscreenedExisting.length ? `Sàng lọc ${unscreenedExisting.length} CV chưa chấm` : 'Xem kết quả'}<ArrowRight size={17} /></Button></div>
     {libraryOpen && <CandidateLibraryPicker job={job} candidates={candidates} onAttached={candidateAttached} onClose={() => setLibraryOpen(false)} />}
   </form>;

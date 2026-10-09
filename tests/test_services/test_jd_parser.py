@@ -1,9 +1,33 @@
+import asyncio
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from src.models.jd import StructuredJD
 from src.services.jd_parser import JDParser, JDParsingError
+from src.services import jd_parser
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider_timeout,total_cap", [(0.01, 120), (999, 0.01)])
+async def test_jd_deadline_cancels_provider_including_retries(monkeypatch, provider_timeout, total_cap):
+    cancelled = asyncio.Event()
+
+    class SlowRunnable:
+        async def ainvoke(self, messages):
+            try:
+                await asyncio.sleep(10)
+            finally:
+                cancelled.set()
+
+    monkeypatch.setattr(jd_parser, "get_settings", lambda: SimpleNamespace(llm_timeout_seconds=provider_timeout))
+    monkeypatch.setattr(jd_parser, "MAX_JD_PARSE_SECONDS", total_cap)
+    parser = JDParser(llm=FakeLLM(SlowRunnable()))
+    with pytest.raises(JDParsingError) as error:
+        await parser.parse(_valid_jd_text())
+    assert error.value.code == "JD_PARSE_TIMEOUT"
+    assert cancelled.is_set()
 
 
 class FakeStructuredRunnable:

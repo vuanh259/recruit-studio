@@ -1,24 +1,36 @@
 export function createRejectionFeedback() {
-  return { category: 'SKILL_GAP', subject: '', evidence: '', source: '', confirmed: false };
+  return { category: 'SKILL_GAP', subject: '', evidence: '', source: 'HM_ASSESSMENT', confirmed: true };
 }
 
-export function buildRejectionReasons(feedback, hasSavedReasons = false) {
-  const subject = feedback.subject.trim();
-  const evidence = feedback.evidence.trim();
-  const hasInput = subject || evidence || feedback.source || feedback.confirmed;
-  if (!hasInput && !hasSavedReasons) return [];
-  if (!subject || !evidence || !['CV', 'INTERVIEW', 'HM_ASSESSMENT'].includes(feedback.source) || !feedback.confirmed) {
-    throw new Error('Vui lòng hoàn tất tiêu chí, bằng chứng, nguồn và xác nhận trước khi lưu. Nhận xét đang nhập hoặc đã lưu sẽ không tự động bị bỏ qua.');
+export function buildRejectionReasons(feedback, savedReasons = []) {
+  const subject = (feedback.subject || '').trim();
+  const rawEvidence = (feedback.evidence || '').trim();
+  const source = rawEvidence && ['CV', 'INTERVIEW', 'HM_ASSESSMENT'].includes(feedback.source)
+    ? feedback.source
+    : 'HM_ASSESSMENT';
+
+  if (!subject) {
+    if (rawEvidence) throw new Error('Hãy chọn tiêu chí cho phần bằng chứng đã nhập.');
+    return Array.isArray(savedReasons) ? savedReasons : [];
   }
-  return [{ category: feedback.category, subject, evidence, evidence_source: feedback.source, confirmed: true }];
+
+  // Submitting the rejection confirms the HM assessment; never invent a CV quote.
+  const evidence = rawEvidence;
+  const reason = {
+    category: feedback.category || 'SKILL_GAP',
+    subject,
+    evidence,
+    evidence_source: source,
+    confirmed: true,
+  };
+  const normalized = value => (value || '').normalize('NFC').trim().toLocaleLowerCase('vi-VN');
+  return [reason, ...(Array.isArray(savedReasons) ? savedReasons.filter(item => normalized(item.subject) !== normalized(subject)
+    && (!feedback.originalSubject || normalized(item.subject) !== normalized(feedback.originalSubject))) : [])];
 }
 
 export function updateRejectionFeedback(previous, changes) {
   const subjectChanged = 'subject' in changes && changes.subject !== previous.subject;
-  const reset = subjectChanged ? { evidence: '', source: '' } : {};
-  const next = { ...previous, ...reset, ...changes };
-  if (['subject', 'category', 'evidence', 'source'].some(key => key in changes && changes[key] !== previous[key])) {
-    next.confirmed = false;
-  }
+  const reset = subjectChanged ? { evidence: '', source: 'HM_ASSESSMENT' } : {};
+  const next = { ...previous, ...reset, ...changes, confirmed: true };
   return next;
 }

@@ -64,6 +64,34 @@ class Dumpable:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("ready", [True, False])
+async def test_only_ready_cached_cv_repairs_cancelled_status(monkeypatch, ready):
+    statements = []
+    class Cursor(FakeCursor):
+        def execute(self, statement, params=None):
+            statements.append((statement, params))
+            super().execute(statement, params)
+    class Connection(FakeConnection):
+        def cursor(self):
+            return Cursor()
+    monkeypatch.setattr(application_pipeline, "get_persisted_match_by_run_key", lambda *a: None)
+    monkeypatch.setattr(application_pipeline, "_document_ready", lambda conn, kind, *a, **k: ready if kind == "cv" else True)
+    async def process(*a, **k):
+        return Dumpable({})
+    async def match(*a, **k):
+        return SimpleNamespace(application_id=str(APPLICATION_ID), model_dump=lambda mode: {})
+    monkeypatch.setattr(application_pipeline, "process_resume_document", process)
+    monkeypatch.setattr(application_pipeline, "take_upload", lambda *a: b"cv")
+    monkeypatch.setattr(application_pipeline, "run_and_persist_application_match_ai", match)
+    await application_pipeline.run_application_pipeline(Connection(), APPLICATION_ID, embed=False)
+    repairs = [(sql, params) for sql, params in statements if "UPDATE candidate_resumes" in sql]
+    assert bool(repairs) is ready
+    if ready:
+        assert "error_code IN ('CANCELLEDERROR', 'PROCESSING_CANCELLED')" in repairs[0][0]
+        assert repairs[0][1] == ("resume-1",)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("embed", [False, True])
 async def test_pipeline_processes_documents_then_runs_matching(monkeypatch, embed):
     calls = []

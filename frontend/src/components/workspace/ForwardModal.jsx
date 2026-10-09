@@ -1,3 +1,4 @@
+import { candidateEmailLabel } from '../../utils/format.js';
 import { useState, useEffect } from 'react';
 import { Send, UserCheck, AlertCircle, AlertTriangle } from 'lucide-react';
 import Modal from '../ui/Modal.jsx';
@@ -58,7 +59,7 @@ export default function ForwardModal({ candidate, onClose }) {
         <Avatar name={candidate.candidate_name} />
         <div>
           <strong>{candidate.candidate_name}</strong>
-          <small>{candidate.candidate_email || 'Chưa có email'}</small>
+          <small>{candidateEmailLabel(candidate.candidate_email)}</small>
         </div>
       </div>
 

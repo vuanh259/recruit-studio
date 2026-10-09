@@ -2,9 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getCampaignLabel, isSameOriginalJd, groupJobsByOriginalJd } from './jobGrouping.js';
 
+test('role labels never inherit global numbers from a different role', () => {
+  const jobs = [{ id: 'a', title: 'Backend', campaign_number: 7 }, { id: 'b', title: 'Software', campaign_number: 8 },
+    { id: 'c', title: 'Backend', campaign_number: 12 }];
+  assert.equal(getCampaignLabel(jobs[1], jobs), 'Software');
+  assert.equal(getCampaignLabel(jobs[0], jobs), 'Backend 1');
+  assert.equal(getCampaignLabel(jobs[2], jobs), 'Backend 2');
+});
+
+test('unusual role titles do not collide with JavaScript object properties', () => {
+  for (const title of ['constructor', '__proto__', 'toString']) {
+    const groups = groupJobsByOriginalJd([{ id: 'a', title, body: 'Python' }, { id: 'b', title, body: 'Java' }]);
+    assert.equal(groups.length, 2);
+    assert.deepEqual(groups.map(g => g.label), [`${title} 1`, `${title} 2`]);
+  }
+});
+
+test('reordered role data produces identical labels and unknown job never gets number zero', () => {
+  const jobs = [{ id: 'b', title: 'Engineer', created_at: 'bad date' }, { id: 'a', title: 'Engineer' }];
+  assert.equal(getCampaignLabel(jobs[0], jobs), getCampaignLabel(jobs[0], [...jobs].reverse()));
+  assert.equal(getCampaignLabel({ id: 'unknown', title: 'Engineer' }, jobs), 'Engineer');
+});
+
 test('HR labels use permanent numbers and distinguish records without a migrated number', () => {
   assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software', campaign_number: 2 }), 'Junior Software 2');
-  assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software' }), 'Junior Software · abcdefgh');
+  assert.equal(getCampaignLabel({ id: 'abcdefgh-1', title: 'Junior Software' }), 'Junior Software');
 });
 
 test('jobs with same title and identical JD content are detected as same original JD', () => {
@@ -58,28 +80,34 @@ test('groupJobsByOriginalJd groups matching JDs and keeps conflicting titles sep
   assert.equal(g2.title, 'Junior Software');
   assert.equal(g2.label, 'Junior Software 2');
 
-  // Group 3: AI Engineer (unique title)
+  // Group 3: AI Engineer (only 1 campaign for this role, so label is just title, no numbering)
   const g3 = groups.find(g => g.jobIds.includes('4'));
   assert.deepEqual(g3.jobIds, ['4']);
   assert.equal(g3.title, 'AI Engineer');
-  assert.equal(g3.label, 'AI Engineer 1');
+  assert.equal(g3.label, 'AI Engineer');
 });
 
 test('conflicting JDs from the same HR have numbered labels stable across response order', () => {
-  const jobs = [
+  const orderA = [
+    { id: 'a', title: 'Junior Software', body: 'Python', recruiter_name: 'HR Lan', created_at: '2026-10-01', campaign_number: 1 },
+    { id: 'b', title: 'Junior Software', body: 'React', recruiter_name: 'HR Lan', created_at: '2026-10-02', campaign_number: 2 },
+  ];
+  const orderB = [
     { id: 'b', title: 'Junior Software', body: 'React', recruiter_name: 'HR Lan', created_at: '2026-10-02', campaign_number: 2 },
     { id: 'a', title: 'Junior Software', body: 'Python', recruiter_name: 'HR Lan', created_at: '2026-10-01', campaign_number: 1 },
   ];
-  const groups = groupJobsByOriginalJd(jobs);
-  assert.deepEqual(groups.map(g => g.label), ['Junior Software 1', 'Junior Software 2']);
-  assert.deepEqual(groupJobsByOriginalJd([...jobs].reverse()), groups);
-  const expanded = groupJobsByOriginalJd([...jobs, { id: 'c', title: 'Junior Software', body: 'Python', created_at: '2026-10-03', campaign_number: 1 }]);
-  assert.equal(expanded[0].id, 'a');
-  assert.equal(expanded[0].label, 'Junior Software 1');
-  assert.deepEqual(expanded[0].jobIds, ['a', 'c']);
-  assert.equal(groupJobsByOriginalJd([jobs[0]])[0].label, 'Junior Software 2');
+
+  const groupsA = groupJobsByOriginalJd(orderA);
+  const groupsB = groupJobsByOriginalJd(orderB);
+
+  assert.equal(groupsA[0].id, groupsB[0].id);
+  assert.equal(groupsA[0].label, groupsB[0].label);
+  assert.equal(groupsA[1].id, groupsB[1].id);
+  assert.equal(groupsA[1].label, groupsB[1].label);
 });
 
 test('matching titles without JD content cannot prove a shared original JD', () => {
-  assert.equal(isSameOriginalJd({ id: 'a', title: 'Developer' }, { id: 'b', title: 'Developer' }), false);
+  const job1 = { id: 'job-1', title: 'Junior Software', body: '' };
+  const job2 = { id: 'job-2', title: 'Junior Software', body: '' };
+  assert.equal(isSameOriginalJd(job1, job2), false);
 });

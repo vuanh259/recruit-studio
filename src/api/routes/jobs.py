@@ -16,6 +16,7 @@ from src.models.schemas import (
     WeightsConfig,
 )
 from src.services import job_service
+from src.services.async_worker import run_async_workflow
 from src.services.ai_provider import AIProviderConfigurationError
 from src.services.competency_rubric import LEVEL_RUBRIC
 from src.services.document_processing import extract_text
@@ -72,7 +73,7 @@ def upload_jd(
 @router.post("/analyze-draft")
 async def analyze_draft_jd(payload: JDAnalysisRequest):
     try:
-        return await job_service.analyze_jd(body_text=payload.body)
+        return await run_async_workflow(job_service.analyze_jd, body_text=payload.body)
     except AIProviderConfigurationError as exc:
         raise HTTPException(503, detail=str(exc)) from exc
     except JDParsingError as exc:
@@ -112,7 +113,7 @@ def update_job_weights(job_id: UUID, payload: WeightsConfig, conn=Depends(get_db
 @router.post("/{job_id}/analyze")
 async def analyze_saved_job(job_id: UUID, conn=Depends(get_db, scope="function")):
     try:
-        return await job_service.analyze_jd(job_id=job_id, conn=conn)
+        return await run_async_workflow(job_service.analyze_jd, job_id=job_id, conn=conn)
     except AIProviderConfigurationError as exc:
         raise HTTPException(503, detail=str(exc)) from exc
     except JDParsingError as exc:
@@ -127,10 +128,10 @@ async def confirm_job_criteria(job_id: UUID, payload: ConfirmedCriteria, conn=De
     # embedding must not turn a successful confirmation into an ambiguous retry.
     await run_in_threadpool(conn.commit)
     try:
-        ready = await embed_confirmed_jd_document(conn, result["jd_id"])
+        ready = await run_async_workflow(embed_confirmed_jd_document, conn, result["jd_id"])
         result["embedding_status"] = "ready" if ready else "pending"
     except Exception as exc:
-        conn.rollback()
+        await run_in_threadpool(conn.rollback)
         logger.warning("Could not precompute confirmed JD embedding job=%s error_type=%s", job_id, type(exc).__name__)
         result["embedding_status"] = "pending"
     return result

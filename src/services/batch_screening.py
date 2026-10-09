@@ -13,6 +13,7 @@ from src.config import get_settings
 from src.core.database import workspace_connection
 from src.models.matching import BatchScreeningRequest
 from src.services.application_pipeline import prepare_job_jd, run_application_pipeline
+from starlette.concurrency import run_in_threadpool
 from src.services.db_utils import rows
 from src.services.document_processing_pipeline import PARSER_VERSION
 from src.services.matching_persistence import matching_prompt_version
@@ -139,8 +140,11 @@ async def stream_batch_screening(
 ) -> AsyncIterator[bytes]:
     """Stream NDJSON progress while at most ``concurrency`` CVs are processed."""
     try:
-        with connection_factory() as conn:
-            pending, initial_events = plan_batch(conn, job_id, request)
+        def plan():
+            with connection_factory() as conn:
+                return plan_batch(conn, job_id, request)
+
+        pending, initial_events = await run_in_threadpool(plan)
     except Exception as exc:
         yield _event({"type": "fatal", "error": str(exc)})
         return
@@ -161,8 +165,11 @@ async def stream_batch_screening(
     if pending:
         yield _event({"type": "phase", "status": "preparing_jd"})
         try:
-            with connection_factory() as conn:
-                await prepare_job_jd(conn, job_id, embed=request.embed)
+            def prepare():
+                with connection_factory() as conn:
+                    return asyncio.run(prepare_job_jd(conn, job_id, embed=request.embed))
+
+            await run_in_threadpool(prepare)
         except Exception as exc:
             yield _event({"type": "fatal", "error": f"Không thể chuẩn bị JD: {exc}"})
             return

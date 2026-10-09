@@ -195,7 +195,7 @@ class ForwardToManagerRequest(BaseModel):
 class ManagerRejectionReason(BaseModel):
     category: Literal["SKILL_GAP", "EXPERIENCE_GAP", "OTHER"]
     subject: str = Field(min_length=1, max_length=200)
-    evidence: str = Field(min_length=1, max_length=1000)
+    evidence: str = Field(default="", max_length=1000)
     evidence_source: Literal["CV", "INTERVIEW", "HM_ASSESSMENT", "LEGACY"] = "LEGACY"
     confirmed: bool = False
     evidence_verified: bool = False
@@ -205,7 +205,7 @@ class ManagerRejectionReason(BaseModel):
     def clean_reason(self):
         self.subject = self.subject.strip()
         self.evidence = self.evidence.strip()
-        if not self.subject or not self.evidence:
+        if not self.subject or (not self.evidence and self.evidence_source != "HM_ASSESSMENT"):
             raise ValueError("Tiêu chí và bằng chứng xác minh không được để trống")
         return self
 

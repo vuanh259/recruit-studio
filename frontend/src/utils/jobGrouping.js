@@ -1,7 +1,15 @@
-export function getCampaignLabel(job) {
-  return Number.isInteger(job.campaign_number) && job.campaign_number > 0
-    ? `${job.title} ${job.campaign_number}`
-    : `${job.title} · ${job.id.slice(0, 8)}`;
+export function getCampaignLabel(job, jobs = null) {
+  if (jobs) {
+    const siblings = jobs.filter(item => normalizeTitle(item.title) === normalizeTitle(job.title))
+      .sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0) || String(a.id).localeCompare(String(b.id)));
+    const index = siblings.findIndex(item => item.id === job.id);
+    return siblings.length > 1 && index >= 0 ? `${job.title} ${index + 1}` : job.title;
+  }
+  if (Number.isInteger(job.campaign_number) && job.campaign_number > 0) {
+    return `${job.title} ${job.campaign_number}`;
+  }
+  // Never show raw UUID or slice hash on the UI
+  return job.title || '';
 }
 
 export function normalizeJdBody(text) {
@@ -55,11 +63,28 @@ export function groupJobsByOriginalJd(jobs) {
     }
   }
 
+  // Count groups per normalized title so distinct roles are numbered independently
+  const groupsByTitle = new Map();
+  for (const g of groups) {
+    const t = normalizeTitle(g.title);
+    if (!groupsByTitle.has(t)) groupsByTitle.set(t, []);
+    groupsByTitle.get(t).push(g);
+  }
+
   return groups.map(g => {
-    const numbers = g.jobs.map(job => job.campaign_number).filter(number => Number.isInteger(number) && number > 0);
-    const campaignNumber = numbers.length ? Math.min(...numbers) : null;
-    // A permanent number comes from the DB; never recreate it from visible rows.
-    const label = getCampaignLabel({ title: g.title, id: g.id, campaign_number: campaignNumber });
+    const t = normalizeTitle(g.title);
+    const siblings = groupsByTitle.get(t) || [];
+    const hasMultipleForTitle = siblings.length > 1;
+
+    let campaignNumber = null;
+    if (hasMultipleForTitle) {
+      campaignNumber = siblings.indexOf(g) + 1;
+    }
+
+    const label = hasMultipleForTitle && campaignNumber
+      ? `${g.title} ${campaignNumber}`
+      : g.title;
+
     return { ...g, campaignNumber, label };
   });
 }

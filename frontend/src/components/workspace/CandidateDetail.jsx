@@ -1,3 +1,4 @@
+import { candidateEmailLabel } from '../../utils/format.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCircle2, XCircle, Clock, StopCircle, MessagesSquare, AlertTriangle, BookOpen, PanelRightClose } from 'lucide-react';
 import { api } from '../../services/api.js';
@@ -149,7 +150,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const status = candidateStatus(candidate.recruiter_status);
   const [decisionError, setDecisionError] = useState('');
   const [feedback, setFeedback] = useState(createRejectionFeedback);
-  const { category: rejectionCategory, subject: rejectionSubject, evidence: rejectionEvidence, source: evidenceSource, confirmed: evidenceConfirmed } = feedback;
+  const { category: rejectionCategory, subject: rejectionSubject, evidence: rejectionEvidence, source: evidenceSource } = feedback;
   const updateFeedback = changes => setFeedback(previous => updateRejectionFeedback(previous, changes));
   const setRejectionCategory = category => updateFeedback({ category });
   const setRejectionSubject = subject => updateFeedback({ subject });
@@ -301,6 +302,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           if (result.manager_notes) setReason(result.manager_notes);
           const confirmed = result.manager_rejection_reasons?.[0];
           if (confirmed) {
+            updateFeedback({ originalSubject: confirmed.subject });
             setRejectionCategory(confirmed.category);
             setRejectionSubject(confirmed.subject);
             setRejectionEvidence(confirmed.evidence);
@@ -368,7 +370,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     let rejectionReasons = [];
     try {
       if (isHiringManager && nextStatus === 'REJECT') {
-        rejectionReasons = buildRejectionReasons(feedback, Boolean((info?.manager_rejection_reasons || candidate.manager_rejection_reasons)?.length));
+        rejectionReasons = buildRejectionReasons(feedback, (info?.manager_rejection_reasons || candidate.manager_rejection_reasons || []));
       }
     } catch (err) {
       setDecisionError(err.message);
@@ -468,7 +470,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     <div ref={containerRef} style={{ '--hm-panel-width': `${hmPanelWidth}px` }} className={`candidate-split-container ${showHmPanel && isHiringManager ? 'is-split-active' : ''}`}>
       <div className="candidate-left-viewport">
         <div className="candidate-detail-head">
-          <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2 style={candidate.candidate_name?.endsWith(' (INJECTION)') ? { color: 'var(--red)' } : undefined}>{candidate.candidate_name}</h2><p>{candidate.candidate_email}</p></div></div>
+          <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2 style={candidate.candidate_name?.endsWith(' (INJECTION)') ? { color: 'var(--red)' } : undefined}>{candidate.candidate_name}</h2><p>{candidateEmailLabel(candidate.candidate_email)}</p></div></div>
           <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
         </div>
         {info?.security_status === 'INJECTION' && <p className="text-error" role="alert">{info.explanation || 'INJECTION: CV có dấu hiệu nội dung độc hại/ẩn. Điểm 0; không gửi tới LLM.'} Mã cảnh báo: {info.security?.reasons?.join(', ')}</p>}
@@ -476,7 +478,17 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           {(info?.security_status === 'INJECTION' || candidate.security_status === 'INJECTION') && <Badge tone="red">INJECTION</Badge>}
           <span>{candidate.job_title}</span>
           {info?.seniority_level && <Badge tone="neutral">Cấp bậc {levelRubric[info.seniority_level]?.label || info.seniority_level}</Badge>}
-          <Badge status={status} />
+          {isHiringManager ? (
+            (candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') ? (
+              <Badge tone="green">Đã duyệt</Badge>
+            ) : (candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') ? (
+              <Badge tone="red">Đã loại</Badge>
+            ) : (
+              <Badge tone="amber">Chờ duyệt</Badge>
+            )
+          ) : (
+            <Badge status={status} />
+          )}
           <span>CV phiên bản {candidate.cv_version || 1}</span>
           {(candidate.forwarded_to_manager || info?.forwarded_to_manager) && (
             <Badge tone="blue">
@@ -485,8 +497,8 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                 : 'Đã chuyển tiếp HM'}
             </Badge>
           )}
-          {(candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
-          {(candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
+          {!isHiringManager && (candidate.manager_decision === 'ACCEPTED' || info?.manager_decision === 'ACCEPTED') && <Badge tone="green">HM: Chấp thuận</Badge>}
+          {!isHiringManager && (candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
           {info?.hm_rejection_risk?.has_rejection_risk && candidate.manager_decision !== 'ACCEPTED' && info?.manager_decision !== 'ACCEPTED' ? (
             <Badge tone="red">🚩 Cảnh báo tiền lệ HM</Badge>
           ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
@@ -770,7 +782,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
               </label>
 
               <fieldset className="field hm-rejection-fieldset">
-                <legend>Lý do chính đã xác minh (Tùy chọn — điền nếu muốn lưu bằng chứng)</legend>
+                <legend>Tiêu chí HM từ chối (tùy chọn; bấm Từ chối để xác nhận)</legend>
 
                 {((info?.gaps && info.gaps.length > 0) || criteria.some(c => c.state === 'missing' || c.state === 'warn')) && (
                   <div className="hm-gap-suggestions">
@@ -818,14 +830,14 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                   </label>
                 </div>
                 <datalist id="hm-rejection-criteria">
-                  {[...new Set((info?.criteria || []).map(c => c.label))].map(label => (
+                  {[...new Set([...(info?.criteria || []).map(c => c.label), ...(info?.skill_assessments || []).map(skill => skill.requirement)])].map(label => (
                     <option key={label} value={label} />
                   ))}
                 </datalist>
 
                 <div className="hm-evidence-box">
                   <div className="hm-evidence-header">
-                    <span className="field-label-text" style={{ margin: 0 }}>Bằng chứng / kết quả xác minh:</span>
+                    <span className="field-label-text" style={{ margin: 0 }}>Bằng chứng / kết quả xác minh (tùy chọn):</span>
                     <div className="hm-evidence-tools">
                       {selected && (selectedEvidence?.quote || selected.quote) && (
                         <button
@@ -851,11 +863,12 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                           const sel = window.getSelection()?.toString().trim();
                           if (sel) {
                             setRejectionEvidence(sel.slice(0, 1000));
-                            setEvidenceSource('CV');
-                            setEvidenceConfirmed(false);
+                            const inCv = cvText && cvText.includes(sel);
+                            setEvidenceSource(inCv ? 'CV' : 'HM_ASSESSMENT');
+                            setEvidenceConfirmed(true);
                           }
                         }}
-                        title="Lấy đoạn đang bôi đen; hệ thống sẽ kiểm tra với nguồn CV khi lưu"
+                        title="Lấy đoạn đang bôi đen từ CV, JD hoặc các thẻ đánh giá bằng chứng"
                       >
                         ✂ Lấy đoạn đang bôi đen
                       </button>
@@ -867,32 +880,22 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                     onChange={e => { setRejectionEvidence(e.target.value); setEvidenceConfirmed(false); }}
                     maxLength={1000}
                     rows={3}
-                    placeholder="Mô tả nội dung đã đối chiếu trong CV hoặc phỏng vấn; trích dẫn trực tiếp từ CV để đảm bảo tính xác thực."
+                    placeholder="Có thể để trống. Bấm Từ chối để ghi nhận tiêu chí theo đánh giá của HM."
                   />
 
                   <label className="field" style={{ marginTop: '0.45rem' }}>
-                    Nguồn bằng chứng
-                    <select value={evidenceSource} onChange={e => { setEvidenceSource(e.target.value); setEvidenceConfirmed(false); }}>
-                      <option value="">Chọn nguồn đã đối chiếu</option>
+                    Nguồn bằng chứng (Tùy chọn)
+                    <select value={evidenceSource || 'HM_ASSESSMENT'} onChange={e => { setEvidenceSource(e.target.value); setEvidenceConfirmed(true); }}>
+                      <option value="HM_ASSESSMENT">Đánh giá độc lập của HM / từ JD</option>
                       <option value="CV">Trích dẫn nguyên văn CV</option>
                       <option value="INTERVIEW">Kết quả phỏng vấn</option>
-                      <option value="HM_ASSESSMENT">Đánh giá độc lập của HM</option>
                     </select>
                   </label>
                   {evidenceSource === 'CV' && (
                     <p className="muted hm-cv-source-note">
-                      Trích dẫn sẽ được kiểm tra với văn bản CV khi lưu. Việc có trích dẫn không tự xác nhận ứng viên thiếu năng lực.
+                      Nếu chọn trích dẫn CV, hệ thống sẽ đối chiếu với văn bản CV. Nếu lấy từ JD hoặc ghi nhận xét, hãy chọn Đánh giá độc lập của HM.
                     </p>
                   )}
-
-                  <label className="hm-confirm-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={evidenceConfirmed}
-                      onChange={e => setEvidenceConfirmed(e.target.checked)}
-                    />
-                    <span>Tôi đã đối chiếu tiêu chí và xác nhận bằng chứng này là lý do từ chối.</span>
-                  </label>
                 </div>
               </fieldset>
 
