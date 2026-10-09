@@ -1,9 +1,12 @@
+import asyncio
+import logging
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
 from src.models.jd import StructuredJD
+from src.config import get_settings
 from src.services.evidence_validator import validate_jd_evidence
 from src.services.llm import get_llm
 from src.services.text_normalizer import normalize_structured_jd
@@ -12,6 +15,9 @@ from src.services.text_normalizer import normalize_structured_jd
 MIN_JD_TEXT_LENGTH = 80
 # Giới hạn input giúp tránh gửi lượng token quá lớn ngoài ý muốn.
 MAX_JD_TEXT_LENGTH = 100_000
+logger = logging.getLogger(__name__)
+# Bound the entire invocation, including SDK retries, below the UI's 180s limit.
+MAX_JD_PARSE_SECONDS = 120.0
 
 JD_PARSER_SYSTEM_PROMPT = """
 Bạn là bộ trích xuất dữ liệu Job Description. Hãy chuyển nội dung JD thành StructuredJD.
@@ -72,7 +78,8 @@ class JDParser:
         ]
 
         try:
-            result = await self._structured_llm.ainvoke(messages)
+            timeout = min(get_settings().llm_timeout_seconds, MAX_JD_PARSE_SECONDS)
+            result = await asyncio.wait_for(self._structured_llm.ainvoke(messages), timeout=timeout)
             # Provider hoặc fake có thể trả dict nên luôn validate lại trước khi dùng.
             parsed = (
                 result
@@ -83,12 +90,19 @@ class JDParser:
             normalized = normalize_structured_jd(parsed)
             validated, _issues = validate_jd_evidence(normalized, normalized_text)
             return validated
+        except TimeoutError as exc:
+            logger.warning("JD parsing exceeded total deadline of %ss", timeout)
+            raise JDParsingError(
+                "JD_PARSE_TIMEOUT",
+                "Quét JD quá thời gian chờ dịch vụ AI. Hãy thử lại hoặc nhập tiêu chí trực tiếp.",
+            ) from exc
         except (ValidationError, TypeError, ValueError) as exc:
             raise JDParsingError(
                 "INVALID_JD_STRUCTURE",
                 "LLM trả về dữ liệu JD không đúng schema.",
             ) from exc
         except Exception as exc:
+            logger.exception("JD provider invocation failed")
             raise JDParsingError(
                 "JD_PARSE_FAILED",
                 "Không thể trích xuất dữ liệu có cấu trúc từ JD.",

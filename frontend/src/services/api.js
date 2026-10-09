@@ -12,7 +12,7 @@ export async function request(path, { method = 'GET', body, headers = {}, signal
   });
   const payload = response.status === 204 ? null : response.headers.get('content-type')?.includes('application/json') ? await response.json() : await response.text();
   if (!response.ok) {
-    if ((response.status === 401 || (response.status === 403 && path === '/auth/me')) && !['/auth/login', '/auth/register'].includes(path)) window.dispatchEvent(new Event('auth-expired'));
+    if (token === getToken() && (response.status === 401 || (response.status === 403 && path === '/auth/me')) && !['/auth/login', '/auth/register'].includes(path)) window.dispatchEvent(new Event('auth-expired'));
     const detail = payload?.detail ?? payload;
     const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map(item => item.msg).join(' · ') : detail?.message || `Yêu cầu thất bại (${response.status}).`;
     const error = new Error(message); error.status = response.status; throw error;

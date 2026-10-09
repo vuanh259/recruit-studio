@@ -16,6 +16,7 @@ from src.models.matching import (
     RankingRequest,
 )
 from src.services.ai_provider import AIProviderConfigurationError
+from src.services.async_worker import run_async_workflow
 from src.services.application_pipeline import run_application_pipeline
 from src.services.batch_screening import stream_batch_screening
 from src.services.document_processing_pipeline import DocumentProcessingError
@@ -85,7 +86,7 @@ async def run_application_screening(
 ):
     """Score the latest parsed snapshots and store an immutable screening run."""
     try:
-        return await run_and_persist_application_match_ai(
+        return await run_async_workflow(run_and_persist_application_match_ai,
             conn,
             application_id,
             weights=payload.weights,
@@ -115,7 +116,7 @@ async def run_connected_application_pipeline(
 ):
     """Upload-connected parse, embed, match and persistence workflow."""
     try:
-        return await run_application_pipeline(
+        return await run_async_workflow(run_application_pipeline,
             conn,
             application_id,
             run_key=idempotency_key,

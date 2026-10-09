@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "T-104 AI Recruitment Screening"
     GOOGLE_CLIENT_ID: str = ""
     DATABASE_URL: str = ""
+    DATABASE_POOL_MAX_CONNECTIONS: int = Field(default=8, ge=1, le=64)
     DATABASE_SCHEMA: str = Field(default="recruit_studio", pattern=r"^[a-z][a-z0-9_]{0,62}$")
 
     @field_validator("DATABASE_SCHEMA")

@@ -3,6 +3,20 @@ from uuid import uuid4
 import pytest
 
 from src.api.routes import jobs as jobs_route
+from fastapi import HTTPException
+from src.services.jd_parser import JDParsingError
+
+
+@pytest.mark.asyncio
+async def test_jd_timeout_returns_actionable_api_error(monkeypatch):
+    async def timeout(**kwargs):
+        raise JDParsingError("JD_PARSE_TIMEOUT", "Quét JD quá thời gian chờ dịch vụ AI.")
+
+    monkeypatch.setattr(jobs_route.job_service, "analyze_jd", timeout)
+    with pytest.raises(HTTPException) as error:
+        await jobs_route.analyze_saved_job(uuid4(), None)
+    assert error.value.status_code == 503
+    assert error.value.detail["code"] == "JD_PARSE_TIMEOUT"
 
 
 @pytest.mark.asyncio
