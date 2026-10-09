@@ -4,6 +4,7 @@ from psycopg2.extras import Json
 from src.models.schemas import JDAnalysisResponse, JobResponse, WeightsConfig
 from src.services.competency_rubric import LEVEL_RUBRIC
 from src.services.db_utils import execute, one, rows
+from src.services.evidence_validator import require_safe_jd
 from src.services.fast_jd_analyzer import quick_parse_jd
 from src.services.jd_parser import JDParser
 
@@ -91,6 +92,7 @@ def resolve_hiring_manager_id(conn, raw_value):
 
 
 def create_job(payload, conn, actor_id, org_id=None, drive_file_id=None):
+    require_safe_jd(payload)
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
     hm_target = payload.hiring_manager_id or (payload.hiring_manager if payload.hiring_manager and "@" in payload.hiring_manager else None)
@@ -110,6 +112,7 @@ def create_job(payload, conn, actor_id, org_id=None, drive_file_id=None):
 
 
 def update_job(job_id, payload, conn):
+    require_safe_jd(payload)
     one(conn, "SELECT id FROM jobs WHERE id=%s AND deleted_at IS NULL FOR UPDATE", (str(job_id),), "Job not found")
     current = get_job(job_id, conn)
     if not payload.title.strip() or not payload.body.strip():
@@ -158,6 +161,7 @@ async def analyze_jd(job_id=None, body_text=None, conn=None):
     """Extract JD requirements with the configured live LLM; HR confirms the result."""
     job = get_job(job_id, conn) if job_id else None
     content = job.body if job else (body_text or "").strip()
+    require_safe_jd(content)
     if not content:
         raise HTTPException(422, "JD text is required")
     parsed = quick_parse_jd(content)
@@ -199,8 +203,10 @@ async def analyze_jd(job_id=None, body_text=None, conn=None):
 
 
 def confirm_criteria(job_id, payload, conn):
+    require_safe_jd(payload)
     one(conn, "SELECT id FROM jobs WHERE id=%s FOR UPDATE", (str(job_id),), "Job not found")
     job = get_job(job_id, conn)
+    require_safe_jd(job.body)
     revision = one(
         conn, "SELECT coalesce(max(revision),0)+1 AS n FROM structured_jd WHERE jd_id=%s", (str(job.jd_id),)
     )["n"]

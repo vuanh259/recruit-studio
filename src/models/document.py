@@ -1,7 +1,22 @@
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+
+class DocumentSecurity(BaseModel):
+    """Local guard verdict, not an LLM judgement or proof of malicious intent."""
+
+    version: str = "cv-guard-v1"
+    status: Literal["CLEAN", "INJECTION"] = "CLEAN"
+    reasons: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def block_findings(self):
+        self.reasons = list(dict.fromkeys(self.reasons))
+        if self.reasons:
+            self.status = "INJECTION"
+        return self
 
 
 class DocumentType(StrEnum):
@@ -24,3 +39,4 @@ class ExtractedDocument(BaseModel):
     character_count: int = Field(ge=0)
     page_count: int | None = Field(default=None, ge=1)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    security: DocumentSecurity = Field(default_factory=DocumentSecurity)

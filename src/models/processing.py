@@ -3,6 +3,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from src.models.classification import DocumentClassification
+from src.models.document import DocumentSecurity
 
 
 class ProcessingSourceType(StrEnum):
@@ -17,12 +18,13 @@ class ProcessDocumentRequest(BaseModel):
 
 
 class DocumentProcessingResponse(BaseModel):
+    security: DocumentSecurity = Field(default_factory=DocumentSecurity)
     source_id: str
     source_type: ProcessingSourceType
     status: str = "READY"
     structured_id: str
     revision: int = Field(ge=1)
-    chunk_count: int = Field(ge=1)
+    chunk_count: int = Field(ge=0)
     embedded_chunk_count: int = Field(default=0, ge=0)
     classification: DocumentClassification | None = None
 

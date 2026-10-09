@@ -15,12 +15,15 @@ class DocumentEngine(Protocol):
 
 
 class TextDocumentEngine:
-    version = "text-extraction-v2"
+    version = "text-extraction-v3-security"
     model = "deterministic"
 
     def extract(self, content, mime):
         from src.services.document_processing import extract_text
-        return extract_text(content, mime)
+        reports = []
+        text = extract_text(content, mime, security_out=reports)
+        self.security = reports[0]
+        return text
 
     def structure(self, text, known_skills):
         from src.services.candidate_identity import resolve_candidate_name

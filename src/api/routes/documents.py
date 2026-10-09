@@ -56,6 +56,8 @@ async def process_resume(
         )
     except DocumentProcessingError as exc:
         raise _processing_http_error(exc) from exc
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Không thể tải CV từ kho lưu trữ.") from exc
 

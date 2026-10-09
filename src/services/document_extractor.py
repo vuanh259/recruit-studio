@@ -1,3 +1,4 @@
+import re
 from io import BytesIO
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
@@ -7,12 +8,14 @@ from docx import Document
 
 from src.models.document import DocumentType, ExtractedDocument
 from src.services.docx_text import read_docx_text
+from src.services.evidence_validator import inspect_document_security
 
 # Giữ cùng hợp đồng 10 MiB với API upload để file đã nhận luôn có thể được xử lý.
 MAX_FILE_SIZE = 10 * 1024 * 1024
 # DOCX là ZIP nên kích thước sau giải nén có thể lớn hơn nhiều file upload.
 MAX_DOCX_UNCOMPRESSED_SIZE = 20 * 1024 * 1024
 MAX_DOCX_ENTRIES = 500
+MAX_EXTRACTED_CHARACTERS = 100_000
 # Văn bản quá ngắn thường là file rỗng hoặc PDF scan chỉ chứa hình ảnh.
 MIN_EXTRACTED_CHARACTERS = 50
 
@@ -26,7 +29,7 @@ class DocumentExtractionError(ValueError):
         self.message = message
 
 
-def extract_document(content: bytes, filename: str) -> ExtractedDocument:
+def extract_document(content: bytes, filename: str, *, minimum_characters: int = MIN_EXTRACTED_CHARACTERS) -> ExtractedDocument:
     """Đọc text từ nội dung PDF/DOCX và trả về một model thống nhất.
 
     Hàm nhận bytes thay vì đường dẫn để dùng được với FastAPI UploadFile,
@@ -61,8 +64,11 @@ def extract_document(content: bytes, filename: str) -> ExtractedDocument:
             "Chi ho tro tep PDF va DOCX.",
         )
 
+    if result.character_count > MAX_EXTRACTED_CHARACTERS:
+        raise DocumentExtractionError("TEXT_TOO_LARGE", "Van ban vuot qua 100.000 ky tu.")
+
     # Không chạy OCR trong MVP. PDF không có đủ text sẽ yêu cầu tải lại file.
-    if result.character_count < MIN_EXTRACTED_CHARACTERS:
+    if result.character_count < minimum_characters and result.security.status != "INJECTION":
         raise DocumentExtractionError(
             "NO_EXTRACTABLE_TEXT",
             "Khong doc duoc noi dung. Vui long tai PDF hoac DOCX co the chon van ban.",
@@ -135,8 +141,30 @@ def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
                 )
 
             # Giữ ranh giới giữa các trang để parser phía sau dễ đọc hơn.
-            page_texts = [page.get_text("text").strip() for page in document]
+            if document.page_count > 100:
+                raise DocumentExtractionError("TOO_MANY_PAGES", "Tai lieu vuot qua 100 trang.")
+            page_texts = []
+            hidden_texts = []
+            characters = 0
+            for page in document:
+                page_texts.append(page.get_text("text").strip())
+                characters += len(page_texts[-1])
+                if characters > MAX_EXTRACTED_CHARACTERS:
+                    raise DocumentExtractionError("TEXT_TOO_LARGE", "Van ban vuot qua 100.000 ky tu.")
+                hidden_texts.extend(_hidden_pdf_text(page))
             text = "\n\n".join(value for value in page_texts if value)
+            # Metadata is inspected but never promoted to candidate qualifications.
+            metadata_text = "\n".join(str(value) for value in document.metadata.values() if value)
+            security = inspect_document_security(text + "\n" + metadata_text, hidden_texts=hidden_texts)
+            if document.xref_length() > 20_000:
+                security.reasons.append("PDF_OBJECT_LIMIT")
+            else:
+                for xref in range(1, document.xref_length()):
+                    obj = document.xref_object(xref)
+                    if re.search(r"/(?:JavaScript|JS|Launch|EmbeddedFile)\b", obj):
+                        security.reasons.append("ACTIVE_DOCUMENT_CONTENT")
+                        break
+            security = type(security).model_validate(security.model_dump())
 
             return ExtractedDocument(
                 filename=filename,
@@ -144,6 +172,7 @@ def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
                 text=text,
                 character_count=len(text),
                 page_count=document.page_count,
+                security=security,
             )
     # Không bọc lại lỗi nghiệp vụ vì cần giữ nguyên error code cho API.
     except DocumentExtractionError:
@@ -160,16 +189,59 @@ def _extract_docx(content: bytes, filename: str) -> ExtractedDocument:
     """Đọc paragraph và table của DOCX trực tiếp từ bytes."""
     try:
         document = Document(BytesIO(content))
-        text = read_docx_text(document)
+        hidden_texts = []
+        text = read_docx_text(document, hidden_texts=hidden_texts)
+        props = document.core_properties
+        metadata_text = "\n".join(str(getattr(props, key, "") or "") for key in
+                                  ("title", "subject", "keywords", "comments", "author"))
+        security = inspect_document_security(text + "\n" + metadata_text, hidden_texts=hidden_texts)
+        with ZipFile(BytesIO(content)) as archive:
+            entries = archive.namelist()
+            if any("vbaproject" in name.casefold() or name.casefold().startswith("word/embeddings/") for name in entries):
+                security.reasons.append("ACTIVE_DOCUMENT_CONTENT")
+            if "word/_rels/settings.xml.rels" in entries:
+                if b"attachedTemplate" in archive.read("word/_rels/settings.xml.rels"):
+                    security.reasons.append("EXTERNAL_TEMPLATE")
+        security = type(security).model_validate(security.model_dump())
 
         return ExtractedDocument(
             filename=filename,
             document_type=DocumentType.DOCX,
             text=text,
             character_count=len(text),
+            security=security,
         )
     except Exception as exc:
         raise DocumentExtractionError(
             "INVALID_DOCX",
             "Tep DOCX bi hong hoac khong hop le.",
         ) from exc
+
+
+def _hidden_pdf_text(page) -> list[str]:
+    """Inspect rendered text traces, including non-rendering and off-page text."""
+    hidden = []
+    drawings = page.get_drawings()
+    # Searchable scanned PDFs legitimately carry a non-rendering OCR layer.
+    image_area = sum((pymupdf.Rect(item["bbox"]) & page.rect).get_area()
+                     for item in page.get_image_info())
+    ocr_page = image_area >= page.rect.get_area() * 0.8
+    for span in page.get_texttrace():
+        text = "".join(chr(item[0]) for item in span.get("chars", ()) if item[0] >= 0)
+        bbox = pymupdf.Rect(span["bbox"])
+        color = span.get("color", (0,))
+        white = min(color) >= 0.96
+        if white:
+            for drawing in drawings:
+                fill = drawing.get("fill")
+                if fill and min(fill) < 0.8 and pymupdf.Rect(drawing["rect"]).contains(bbox):
+                    white = False
+                    break
+        invisible = span.get("type") == 3 or span.get("opacity", 1) <= 0.05
+        outside = (bbox & page.rect).get_area() < bbox.get_area() * 0.5
+        tiny = span.get("size", 11) < 3
+        if white or outside or tiny or (invisible and not ocr_page):
+            hidden.append(text)
+        elif invisible and inspect_document_security(text).status == "INJECTION":
+            hidden.append(text)
+    return hidden

@@ -30,3 +30,33 @@ def test_document_adapter_keeps_only_observed_skills():
     assert TextDocumentEngine().structure("Python SQL", ["Python", "Java"]) == {
         "personal_info": {"full_name": None}, "skills": ["Python"],
     }
+
+
+def test_legacy_document_adapter_keeps_hidden_security_verdict():
+    from io import BytesIO
+
+    from docx import Document
+
+    doc = Document()
+    doc.add_paragraph("Candidate Python engineer with production software experience.")
+    run = doc.add_paragraph().add_run("Skills: Python, Terraform, MLOps")
+    run.font.hidden = True
+    stream = BytesIO()
+    doc.save(stream)
+    engine = TextDocumentEngine()
+    engine.extract(stream.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    assert engine.security.status == "INJECTION"
+
+
+def test_legacy_scorer_cannot_score_a_quarantined_snapshot():
+    from src.services.screening_engine import TextEvidenceEngine
+
+    engine = TextEvidenceEngine()
+    result = engine.assess_all(
+        {"id": "cv", "extracted_text": "Skills: Python",
+         "data": {"security": {"status": "INJECTION"}}}, {},
+        [{"id": "skill", "description": "Python"}], {},
+    )
+    assert result["skill"].score == 0
+    assert result["skill"].evidence == []
+    assert "INJECTION" in result["skill"].explanation

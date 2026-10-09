@@ -44,7 +44,7 @@ class SupabaseStorageService:
     def _check(self, response):
         if response.is_success:
             return
-        logger.error("Supabase Storage check failed: status=%s text=%s", response.status_code, response.text[:200])
+        logger.error("Supabase Storage check failed: status=%s", response.status_code)
         # Do not leak provider error bodies or credentials to clients/logs.
         raise HTTPException(503, "Supabase Storage operation failed; check bucket and server credentials")
 
@@ -56,7 +56,7 @@ class SupabaseStorageService:
             response = httpx.post(f"{base}/object/{bucket}/{key}", headers=headers, content=file_bytes, timeout=60)
             self._check(response)
         except httpx.RequestError as exc:
-            logger.error("Supabase Storage request error: %s", exc)
+            logger.error("Supabase Storage request error: %s", type(exc).__name__)
             raise HTTPException(503, "Supabase Storage is unavailable") from None
         return file_id
 
@@ -74,7 +74,7 @@ class SupabaseStorageService:
                     if result.tell() > MAX_BYTES:
                         raise HTTPException(413, "Document exceeds 10 MiB")
         except httpx.RequestError as exc:
-            logger.error("Supabase Storage download request error: %s", exc)
+            logger.error("Supabase Storage download request error: %s", type(exc).__name__)
             raise HTTPException(503, "Supabase Storage is unavailable") from None
         result.seek(0)
         return result
@@ -89,7 +89,7 @@ class SupabaseStorageService:
             )
             self._check(response)
         except httpx.RequestError as exc:
-            logger.error("Supabase Storage delete request error: %s", exc)
+            logger.error("Supabase Storage delete request error: %s", type(exc).__name__)
             raise HTTPException(503, "Supabase Storage is unavailable") from None
 
 

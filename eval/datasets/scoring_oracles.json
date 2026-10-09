@@ -1,0 +1,61 @@
+{
+  "purpose": "Hand-calculated checks of extracted-field matching and score arithmetic; no hiring-decision labels",
+  "cases": [
+    {
+      "id": "required_exact",
+      "cv": {"skills": [{"name": "Python"}]},
+      "jd": {"required_skills": [{"name": "Python"}]},
+      "expected_skills": {"Python": true},
+      "expected_criteria": {"required_skills": 100.0},
+      "expected_fit_score": 100.0
+    },
+    {
+      "id": "required_absent",
+      "cv": {"skills": [{"name": "Java"}]},
+      "jd": {"required_skills": [{"name": "Python"}]},
+      "expected_skills": {"Python": false},
+      "expected_criteria": {"required_skills": 0.0},
+      "expected_fit_score": 0.0
+    },
+    {
+      "id": "half_required",
+      "cv": {"skills": [{"name": "Python"}]},
+      "jd": {"required_skills": [{"name": "Python"}, {"name": "PostgreSQL"}]},
+      "expected_skills": {"Python": true, "PostgreSQL": false},
+      "expected_criteria": {"required_skills": 50.0},
+      "expected_fit_score": 50.0
+    },
+    {
+      "id": "irrelevant_skill_does_not_help",
+      "cv": {"skills": [{"name": "Python"}, {"name": "Photoshop"}]},
+      "jd": {"required_skills": [{"name": "Python"}, {"name": "PostgreSQL"}]},
+      "expected_skills": {"Python": true, "PostgreSQL": false},
+      "expected_criteria": {"required_skills": 50.0},
+      "expected_fit_score": 50.0
+    },
+    {
+      "id": "required_only_of_two_criteria",
+      "cv": {"skills": [{"name": "Python"}]},
+      "jd": {"required_skills": [{"name": "Python"}], "preferred_skills": [{"name": "PostgreSQL"}]},
+      "expected_skills": {"Python": true, "PostgreSQL": false},
+      "expected_criteria": {"required_skills": 100.0, "preferred_projects": 0.0},
+      "expected_fit_score": 72.73
+    },
+    {
+      "id": "preferred_only_of_two_criteria",
+      "cv": {"skills": [{"name": "PostgreSQL"}]},
+      "jd": {"required_skills": [{"name": "Python"}], "preferred_skills": [{"name": "PostgreSQL"}]},
+      "expected_skills": {"Python": false, "PostgreSQL": true},
+      "expected_criteria": {"required_skills": 0.0, "preferred_projects": 100.0},
+      "expected_fit_score": 27.27
+    },
+    {
+      "id": "required_and_education",
+      "cv": {"skills": [{"name": "Python"}], "education": [{"degree": "Bachelor", "field_of_study": "Computer Science"}]},
+      "jd": {"required_skills": [{"name": "Python"}, {"name": "PostgreSQL"}], "education_requirements": [{"minimum_level": "Bachelor", "fields_of_study": ["Computer Science"]}]},
+      "expected_skills": {"Python": true, "PostgreSQL": false},
+      "expected_criteria": {"required_skills": 50.0, "education": 100.0},
+      "expected_fit_score": 63.64
+    }
+  ]
+}
