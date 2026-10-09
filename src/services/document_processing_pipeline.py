@@ -526,7 +526,7 @@ async def search_document_knowledge(
                    ))
         """
         scope_params = (user_id, user_id)
-    elif current_user and current_user["role"] not in {"ADMIN", "HR_MANAGER"}:
+    elif current_user and current_user["role"] != "ADMIN":
         raise DocumentProcessingError("RAG_FORBIDDEN", "Không có quyền truy xuất tài liệu.", status_code=403)
 
     try:

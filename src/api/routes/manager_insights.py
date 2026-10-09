@@ -26,7 +26,7 @@ def sync_insights_summary(
     conn=Depends(get_db, scope="function"),
     current_user=Depends(get_authenticated_user),
 ):
-    if current_user.get("role") not in ("ADMIN", "HR_MANAGER", "RECRUITER"):
+    if current_user.get("role") not in ("ADMIN", "RECRUITER"):
         raise HTTPException(403, "Chỉ nhân sự và quản trị viên mới được đồng bộ bản tổng hợp")
     try:
         insights.sync_and_save_decisions()

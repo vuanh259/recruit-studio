@@ -26,7 +26,7 @@ def test_manager_decision_creates_notifications_only_for_final_feedback(monkeypa
     screening_service.submit_manager_decision(app_id, SimpleNamespace(decision="ACCEPTED", notes="Phù hợp"), object(), actor_id)
     notification_sql, notification_args = statements[-1]
     assert "INSERT INTO manager_feedback_notifications" in notification_sql
-    assert "u.role IN ('ADMIN','HR_MANAGER') OR u.id=j.recruiter_id" in notification_sql
+    assert "u.role = 'ADMIN' OR u.id=j.recruiter_id" in notification_sql
     assert notification_args[0] == app_id and notification_args[2] == actor_id
 
     statements.clear()

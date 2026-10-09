@@ -5,7 +5,7 @@ from src.core.auth import get_authenticated_user
 from src.core.database import get_db
 from src.services.db_utils import one, rows
 
-ADMIN_ROLES = ("ADMIN", "HR_MANAGER")
+ADMIN_ROLES = ("ADMIN",)
 
 
 def require_job(conn, job_id, user, write=False):
@@ -57,7 +57,7 @@ def authorize_resource(request: Request, user=Depends(get_authenticated_user), c
             and request.url.path not in ("/api/v1/jobs", "/api/v1/status", "/api/v1/talent-pool", "/api/v1/results/applications")
         ):
             raise HTTPException(403, "Only explicitly delivered resources are available")
-    if request.url.path.startswith("/api/v1/resumes/library") and user["role"] not in ("ADMIN", "HR_MANAGER", "RECRUITER"):
+    if request.url.path.startswith("/api/v1/resumes/library") and user["role"] not in ("ADMIN", "RECRUITER"):
         raise HTTPException(403, "Open CVs through your own JD instead")
     if "job_id" in path:
         require_job(conn, path["job_id"], user, write)

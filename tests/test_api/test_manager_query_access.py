@@ -5,10 +5,18 @@ from starlette.requests import Request
 from src.core.access import authorize_resource
 
 
-def test_hr_manager_has_full_recruitment_access():
+def test_admin_has_full_recruitment_access():
     request = Request({"type": "http", "method": "POST", "path": "/api/v1/jobs", "headers": []})
-    user = {"id": "hr-manager", "role": "HR_MANAGER"}
+    user = {"id": "admin", "role": "ADMIN"}
     assert authorize_resource(request, user, None) == user
+
+
+def test_removed_hr_manager_role_is_forbidden():
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/jobs", "headers": []})
+    user = {"id": "legacy-hm", "role": "HR_MANAGER"}
+    with pytest.raises(HTTPException) as exc:
+        authorize_resource(request, user, None)
+    assert exc.value.status_code == 403
 
 
 @pytest.mark.parametrize("path,allowed", [

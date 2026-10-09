@@ -349,7 +349,7 @@ def list_current_cvs(
     if not 1 <= limit <= 100 or offset < 0:
         raise HTTPException(422, "limit must be 1–100 and offset must be nonnegative")
 
-    is_admin = current_user.get("role") in ("ADMIN", "HR_MANAGER")
+    is_admin = current_user.get("role") == "ADMIN"
     user_id = str(current_user["id"])
 
     with conn.cursor() as cur:
@@ -433,7 +433,7 @@ def remove_candidate_from_library(
 ):
     """Remove the current CV from the library while retaining recruitment history."""
     with conn.cursor() as cur:
-        if _actor.get("role") not in ("ADMIN", "HR_MANAGER"):
+        if _actor.get("role") != "ADMIN":
             cur.execute(
                 "SELECT 1 FROM job_applications a JOIN jobs j ON j.id = a.job_id "
                 "WHERE a.candidate_id = %s AND j.recruiter_id = %s LIMIT 1",

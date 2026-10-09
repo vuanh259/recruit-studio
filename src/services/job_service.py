@@ -40,7 +40,7 @@ def list_jobs(conn, current_user=None):
         conditions.append("EXISTS (SELECT 1 FROM job_applications a WHERE a.job_id=j.id "
                           "AND a.forwarded_to_manager=true AND a.forwarded_to_user_id=%s)")
         params.append(str(current_user["id"]))
-    elif current_user and current_user.get("role") not in ("ADMIN", "HR_MANAGER"):
+    elif current_user and current_user.get("role") != "ADMIN":
         conditions.append("j.recruiter_id=%s")
         params.append(str(current_user["id"]))
     if conditions:

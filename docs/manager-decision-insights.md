@@ -14,6 +14,11 @@ Không commit thư mục data. Các file version 1.0 ở `data/` không còn đ�
 
 Ghi chú cũ được hiển thị nguyên văn để tham khảo. Không suy ra lý do HM từ các khoảng trống AI hoặc từ trạng thái REJECT của recruiter. API vẫn nhận phản hồi cũ chỉ có notes để tương thích, nhưng không biến chúng thành quy tắc tự động.
 
+HR có thể duyệt hoặc loại CV mà không nhập lý do. Ghi chú quyết định của HR là
+tùy chọn; khi để trống, hệ thống không tự điền lý do. Ghi chú HR không tham gia
+checklist hoặc cảnh báo tiền lệ HM. Cảnh báo chỉ giúp HR xác minh các tiêu chí
+từng được HM xác nhận là lý do từ chối, không thay đổi điểm hoặc tự loại CV.
+
 Mỗi lý do có cấu trúc mới phải có `evidence_source` (CV, INTERVIEW hoặc HM_ASSESSMENT)
 và `confirmed=true` do HM xác nhận đã đối chiếu. Đổi tiêu chí sẽ xóa bằng chứng cũ;
 mọi thay đổi tiêu chí, nhóm lý do, bằng chứng hoặc nguồn sẽ bỏ đánh dấu xác nhận.
@@ -25,7 +30,7 @@ vẫn được giữ trong lịch sử nhưng cần HM cập nhật trước khi
 
 ## Phạm vi và độ tin cậy
 
-- Recruiter chỉ xem JD của mình; HM chỉ xem hồ sơ được chuyển trực tiếp cho mình. ADMIN/HR_MANAGER dùng quyền hiện có của hệ thống.
+- Recruiter chỉ xem JD của mình; HM chỉ xem hồ sơ được chuyển trực tiếp cho mình. ADMIN dùng quyền hiện có của hệ thống.
 - Gom và đối chiếu theo job_id, không theo chuỗi con tên vị trí; hai JD cùng tên không bị trộn. Đợt tuyển mới chưa có quyết định sẽ báo chưa có tiền lệ, không tự kế thừa tiêu chuẩn JD khác.
 - Không dùng hồ sơ đang xem làm tiền lệ cho chính nó. Tiêu chí HR đã xác nhận đạt được bỏ khỏi cảnh báo. Kết quả screening cũ cần chạy lại trước khi đối chiếu.
 - Chỉ so khớp nhãn tiêu chí chuẩn hóa chính xác cho kỹ năng/kinh nghiệm. Các lý do khác vẫn nằm trong checklist để HR xem xét thủ công.
