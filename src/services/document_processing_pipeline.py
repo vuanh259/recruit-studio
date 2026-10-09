@@ -13,6 +13,7 @@ from psycopg2.extras import Json
 
 from src.config import get_settings
 from src.core.config import settings as database_settings
+from src.core.tracing import trace_backend
 from src.models.classification import DocumentCategory, DocumentClassification
 from src.models.cv import StructuredCV
 from src.models.jd import StructuredJD
@@ -194,6 +195,7 @@ async def prepare_jd_document(
     )
 
 
+@trace_backend("document.process_resume")
 async def process_resume_document(
     conn,
     resume_id: UUID | str,
@@ -316,6 +318,7 @@ async def _process_resume_document_locked(
     )
 
 
+@trace_backend("document.process_jd")
 async def process_jd_document(
     conn,
     jd_id: UUID | str,
@@ -444,6 +447,7 @@ async def ingest_knowledge_document(
     )
 
 
+@trace_backend("document.retrieve_screening_context", run_type="retriever")
 async def retrieve_screening_context(
     conn,
     structured_cv_id,
@@ -844,6 +848,7 @@ def _persist_vectors(cur, chunk_ids, vectors) -> int:
     return len(values)
 
 
+@trace_backend("embedding.generate", run_type="embedding")
 async def _generate_embeddings(chunks: list[TextChunk], embedding_client):
     client = embedding_client or _configured_embeddings()
     values = await client.aembed_documents([chunk.content for chunk in chunks])

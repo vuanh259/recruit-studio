@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from src.api.routes import router
 from src.api.routes.accounts import router as accounts_router
 from src.config import get_settings
+from src.core.tracing import tracing_enabled
 from src.services.evidence_validator import UnsafeDocumentError
 from src.services.security_controls import SecurityLimitsMiddleware
 
@@ -17,6 +18,7 @@ from src.services.security_controls import SecurityLimitsMiddleware
 async def lifespan(app: FastAPI):
     settings = get_settings()
     print(f"Starting {settings.app_name} in {settings.app_env} mode")
+    print(f"LangSmith backend tracing: {'enabled' if tracing_enabled() else 'disabled'}")
     yield
     print("Shutting down...")
 
