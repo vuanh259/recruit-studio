@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 import psycopg2
 import pytest
@@ -20,6 +20,7 @@ async def test_cancelled_processing_can_retry_and_propagates_cancellation(monkey
         raise asyncio.CancelledError()
 
     monkeypatch.setattr(pipeline, "_begin_resume_processing", lambda *a, **k: "cv.pdf")
+    monkeypatch.setattr(pipeline, "_resume_processing_lock", lambda *a, **k: nullcontext())
     monkeypatch.setattr(pipeline, "_begin_jd_processing", lambda *a, **k: "JD text")
     monkeypatch.setattr(pipeline, "prepare_cv_document", cancelled)
     monkeypatch.setattr(pipeline, "prepare_jd_document", cancelled)
