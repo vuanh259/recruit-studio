@@ -133,7 +133,7 @@ async def run_connected_application_pipeline(
     except ScreeningRunConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except DocumentProcessingError as exc:
-        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}, headers=exc.headers) from exc
     except MatchingInputError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (AIProviderConfigurationError, EmbeddingConfigurationError, LLMAnalysisError) as exc:

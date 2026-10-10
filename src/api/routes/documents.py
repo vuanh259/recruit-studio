@@ -205,4 +205,5 @@ def _processing_http_error(exc: DocumentProcessingError) -> HTTPException:
     return HTTPException(
         status_code=exc.status_code,
         detail={"code": exc.code, "message": exc.message},
+        headers=exc.headers,
     )
