@@ -161,7 +161,9 @@ def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
             else:
                 for xref in range(1, document.xref_length()):
                     obj = document.xref_object(xref)
-                    if re.search(r"/(?:JavaScript|JS|Launch|EmbeddedFile)\b", obj):
+                    if (re.search(r"/(?:JavaScript|JS|Launch)\b", obj)
+                            or (re.search(r"/EmbeddedFile\b", obj)
+                                and not _is_c2pa_manifest(document, xref))):
                         security.reasons.append("ACTIVE_DOCUMENT_CONTENT")
                         break
             security = type(security).model_validate(security.model_dump())
@@ -183,6 +185,38 @@ def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
             "INVALID_PDF",
             "Tep PDF bi hong hoac khong hop le.",
         ) from exc
+
+
+def _is_c2pa_manifest(document, xref: int) -> bool:
+    """Recognize inert C2PA metadata, without trusting filenames or executing it.
+
+    This is a container check, not verification of the manifest's signature.
+    Other attachments and PDF actions remain subject to quarantine.
+    """
+    if document.xref_get_key(xref, "Subtype") != ("name", "/application/c2pa"):
+        return False
+    referenced = any(
+        document.xref_get_key(index, "Type") == ("name", "/Filespec")
+        and document.xref_get_key(index, "AFRelationship") == ("name", "/C2PA_Manifest")
+        and document.xref_get_key(index, "EF/F") == ("xref", f"{xref} 0 R")
+        for index in range(1, document.xref_length())
+    )
+    if not referenced:
+        return False
+    # Bound decompression before reading the JUMBF container.
+    raw = document.xref_stream_raw(xref)
+    if raw is None or len(raw) > MAX_FILE_SIZE:
+        return False
+    if document.xref_get_key(xref, "Filter")[0] != "null":
+        return False
+    payload = raw
+    return (
+        len(payload) >= 32
+        and int.from_bytes(payload[:4], "big") == len(payload)
+        and payload[4:8] == b"jumb"
+        and payload[12:16] == b"jumd"
+        and payload[16:32] == b"c2pa\x00\x11\x00\x10\x80\x00\x00\xaa\x00\x38\x9b\x71"
+    )
 
 
 def _extract_docx(content: bytes, filename: str) -> ExtractedDocument:
