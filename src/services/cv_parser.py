@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from src.config import get_settings
 from src.models.cv import StructuredCV
+from src.services.ai_diagnostics import log_ai_failure
 from src.services.candidate_identity import resolve_candidate_name
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.evidence_validator import inspect_document_security, validate_cv_evidence
@@ -120,11 +121,13 @@ class CVParser:
         except HTTPException:
             raise
         except (ValidationError, TypeError, ValueError) as exc:
+            log_ai_failure("cv_schema", exc)
             raise CVParsingError(
                 "INVALID_CV_STRUCTURE",
                 "LLM trả về dữ liệu CV không đúng schema.",
             ) from exc
         except Exception as exc:
+            log_ai_failure("cv_parse", exc)
             raise CVParsingError(
                 "CV_PARSE_FAILED",
                 "Không thể trích xuất dữ liệu có cấu trúc từ CV.",

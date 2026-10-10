@@ -30,6 +30,9 @@ def isolate_manager_export(monkeypatch):
     # API tests must not open the configured production DB in a background task.
     from src.services import manager_decision_insights_service
     monkeypatch.setattr(manager_decision_insights_service, "refresh_summary_after_commit", lambda: None)
+    from src.services import hm_reason_queue
+    monkeypatch.setattr(hm_reason_queue, "start_worker", lambda: None)
+    monkeypatch.setattr(hm_reason_queue, "stop_worker", lambda: None)
 
 
 @pytest_asyncio.fixture

@@ -72,9 +72,17 @@ def submit_manager_decision(
     """Hiring Manager gửi quyết định và nhận xét đánh giá ứng viên."""
     actor_id = current_user["id"] if current_user else "00000000-0000-0000-0000-000000000001"
     result = screening_service.submit_manager_decision(application_id, payload, conn, actor_id)
+    # Durable outbox is committed atomically with the authorized HM decision.
+    if payload.decision == 'REJECTED':
+        from src.services.db_utils import one
+        from src.services.hm_reason_queue import enqueue
+        job = one(conn, 'SELECT job_id FROM job_applications WHERE id=%s', (str(application_id),))
+        enqueue(conn, job['job_id'], changed=True)
     from src.services.manager_decision_insights_service import refresh_summary_after_commit
     # get_db has function scope: its transaction commits before this task runs.
     background_tasks.add_task(refresh_summary_after_commit)
+    from src.services.hm_reason_queue import wake_worker
+    background_tasks.add_task(wake_worker)
     return result
 
 

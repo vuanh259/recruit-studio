@@ -16,6 +16,7 @@ from src.models.matching import (
     MatchAnalysisResponse,
     MatchWeights,
 )
+from src.services.ai_diagnostics import log_ai_failure
 from src.services.evidence_validator import (
     evidence_exists_in_source,
     inspect_cv_security,
@@ -152,8 +153,10 @@ class LLMMatchAnalyzer:
         except HTTPException:
             raise
         except (ValidationError, TypeError, ValueError) as exc:
+            log_ai_failure("matching_schema", exc)
             raise LLMAnalysisError("LLM returned an invalid matching analysis") from exc
         except Exception as exc:
+            log_ai_failure("matching_provider", exc)
             raise LLMAnalysisError("LLM matching analysis failed") from exc
         reasons = {item.key: item.reason.strip() for item in narrative.criterion_reasons if item.reason.strip()}
         enhanced = result.model_copy(
