@@ -7,11 +7,11 @@ from pydantic import ValidationError
 
 from src.config import get_settings
 from src.models.cv import StructuredCV
+from src.services.ai_diagnostics import log_ai_failure
 from src.services.candidate_identity import resolve_candidate_name
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.evidence_validator import inspect_document_security, validate_cv_evidence
 from src.services.llm import get_llm
-from src.services.ai_diagnostics import log_ai_failure
 from src.services.text_normalizer import normalize_structured_cv
 
 # Text quá ngắn thường không chứa đủ thông tin để tạo một StructuredCV hữu ích.

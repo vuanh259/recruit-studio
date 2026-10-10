@@ -16,6 +16,7 @@ export async function request(path, { method = 'GET', body, headers = {}, signal
     const detail = payload?.detail ?? payload;
     const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map(item => item.msg).join(' · ') : detail?.message || `Yêu cầu thất bại (${response.status}).`;
     const error = new Error(message); error.status = response.status;
+    error.code = typeof detail === 'object' ? detail?.code : undefined;
     const retryAfter = response.headers.get('retry-after');
     if (retryAfter != null) {
       const seconds = Number(retryAfter);
