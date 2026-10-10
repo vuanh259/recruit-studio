@@ -11,6 +11,7 @@ from src.services.candidate_identity import resolve_candidate_name
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.evidence_validator import inspect_document_security, validate_cv_evidence
 from src.services.llm import get_llm
+from src.services.ai_diagnostics import log_ai_failure
 from src.services.text_normalizer import normalize_structured_cv
 
 # Text quá ngắn thường không chứa đủ thông tin để tạo một StructuredCV hữu ích.
@@ -120,11 +121,13 @@ class CVParser:
         except HTTPException:
             raise
         except (ValidationError, TypeError, ValueError) as exc:
+            log_ai_failure("cv_schema", exc)
             raise CVParsingError(
                 "INVALID_CV_STRUCTURE",
                 "LLM trả về dữ liệu CV không đúng schema.",
             ) from exc
         except Exception as exc:
+            log_ai_failure("cv_parse", exc)
             raise CVParsingError(
                 "CV_PARSE_FAILED",
                 "Không thể trích xuất dữ liệu có cấu trúc từ CV.",
