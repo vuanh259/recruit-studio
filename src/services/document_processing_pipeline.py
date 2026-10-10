@@ -14,7 +14,7 @@ from psycopg2.extras import Json
 
 from src.config import get_settings
 from src.core.config import settings as database_settings
-from src.core.tracing import trace_backend
+from src.core.tracing import trace_backend, trace_stage
 from src.models.classification import DocumentCategory, DocumentClassification
 from src.models.cv import StructuredCV
 from src.models.jd import StructuredJD
@@ -150,7 +150,16 @@ async def prepare_cv_document(
     *,
     parser: CVParser | None = None,
 ) -> PreparedCV:
-    extracted = cached_extract(content, filename)
+    with trace_stage(
+        "document.extract_cv_text",
+        inputs={"content": content, "filename": filename, "source_type": "cv"},
+        run_type="tool",
+    ) as span:
+        extracted = cached_extract(content, filename)
+        span.set_output({
+            "status": extracted.security.status,
+            "characters": len(extracted.text),
+        })
     if extracted.security.status == "INJECTION":
         return PreparedCV(
             structured=StructuredCV(security=extracted.security),
@@ -161,18 +170,33 @@ async def prepare_cv_document(
             ),
             chunks=[],
         )
-    classification = classify_document(extracted.text)
-    _require_category(classification, DocumentCategory.CV)
+    with trace_stage(
+        "document.classify_cv",
+        inputs={"text": extracted.text, "source_type": "cv"},
+        run_type="tool",
+    ) as span:
+        classification = classify_document(extracted.text)
+        _require_category(classification, DocumentCategory.CV)
+        span.set_output(classification)
     try:
-        structured = await (parser or CVParser()).parse(extracted.text)
+        with trace_stage(
+            "document.parse_cv",
+            inputs={"text": extracted.text, "source_type": "cv"},
+            run_type="llm",
+        ) as span:
+            structured = await (parser or CVParser()).parse(extracted.text)
+            span.set_output(structured)
     except CVParsingError as exc:
         raise DocumentProcessingError(exc.code, exc.message) from exc
-    structured.security = inspect_cv_security(structured, extracted.text)
+    with trace_stage("document.inspect_cv_security", inputs={"source_type": "cv"}, run_type="tool") as span:
+        structured.security = inspect_cv_security(structured, extracted.text)
+        span.set_output({"status": structured.security.status})
+    chunks = [] if structured.security.status == "INJECTION" else chunk_text(extracted.text)
     return PreparedCV(
         structured=structured,
         extracted_text=extracted.text,
         classification=classification,
-        chunks=[] if structured.security.status == "INJECTION" else chunk_text(extracted.text),
+        chunks=chunks,
     )
 
 
@@ -181,12 +205,31 @@ async def prepare_jd_document(
     *,
     parser: JDParser | None = None,
 ) -> PreparedJD:
-    if inspect_document_security(text).status == "INJECTION":
-        raise DocumentProcessingError("INJECTION", "JD có dấu hiệu injection; không gửi tới LLM.")
-    classification = classify_document(text)
-    _require_category(classification, DocumentCategory.JD)
+    with trace_stage(
+        "document.inspect_jd_security",
+        inputs={"text": text, "source_type": "jd"},
+        run_type="tool",
+    ) as span:
+        security = inspect_document_security(text)
+        span.set_output({"status": security.status})
+        if security.status == "INJECTION":
+            raise DocumentProcessingError("INJECTION", "JD có dấu hiệu injection; không gửi tới LLM.")
+    with trace_stage(
+        "document.classify_jd",
+        inputs={"text": text, "source_type": "jd"},
+        run_type="tool",
+    ) as span:
+        classification = classify_document(text)
+        _require_category(classification, DocumentCategory.JD)
+        span.set_output(classification)
     try:
-        structured = await (parser or JDParser()).parse(text)
+        with trace_stage(
+            "document.parse_jd",
+            inputs={"text": text, "source_type": "jd"},
+            run_type="llm",
+        ) as span:
+            structured = await (parser or JDParser()).parse(text)
+            span.set_output(structured)
     except JDParsingError as exc:
         raise DocumentProcessingError(exc.code, exc.message) from exc
     return PreparedJD(
@@ -294,11 +337,23 @@ async def _process_resume_document_locked(
     force: bool = False,
 ) -> DocumentProcessingResponse:
     source_id = str(resume_id)
-    filename = _begin_resume_processing(conn, source_id, force=force)
+    with trace_stage(
+        "document.begin_cv_processing",
+        inputs={"resume_id": source_id, "force": force},
+        run_type="tool",
+    ) as span:
+        filename = _begin_resume_processing(conn, source_id, force=force)
+        span.set_output({"status": "processing"})
     try:
         prepared = await prepare_cv_document(content, filename, parser=parser)
         vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed and prepared.chunks else None
-        structured_id, revision, embedded = _persist_cv(conn, source_id, prepared, vectors)
+        with trace_stage(
+            "document.persist_cv",
+            inputs={"resume_id": source_id, "source_type": "cv"},
+            run_type="tool",
+        ) as span:
+            structured_id, revision, embedded = _persist_cv(conn, source_id, prepared, vectors)
+            span.set_output({"status": "ready", "chunk_count": len(prepared.chunks)})
     except BaseException as exc:
         _record_failure(conn, ProcessingSourceType.CV, source_id, exc)
         if not isinstance(exc, Exception):
@@ -330,11 +385,23 @@ async def process_jd_document(
     force: bool = False,
 ) -> DocumentProcessingResponse:
     source_id = str(jd_id)
-    text = _begin_jd_processing(conn, source_id, force=force)
+    with trace_stage(
+        "document.begin_jd_processing",
+        inputs={"jd_id": source_id, "force": force},
+        run_type="tool",
+    ) as span:
+        text = _begin_jd_processing(conn, source_id, force=force)
+        span.set_output({"status": "processing"})
     try:
         prepared = await prepare_jd_document(text, parser=parser)
         vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed else None
-        structured_id, revision, embedded = _persist_jd(conn, source_id, prepared, vectors)
+        with trace_stage(
+            "document.persist_jd",
+            inputs={"jd_id": source_id, "source_type": "jd"},
+            run_type="tool",
+        ) as span:
+            structured_id, revision, embedded = _persist_jd(conn, source_id, prepared, vectors)
+            span.set_output({"status": "ready", "chunk_count": len(prepared.chunks)})
     except BaseException as exc:
         _record_failure(conn, ProcessingSourceType.JD, source_id, exc)
         if not isinstance(exc, Exception):
