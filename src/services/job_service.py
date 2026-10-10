@@ -164,9 +164,7 @@ async def analyze_jd(job_id=None, body_text=None, conn=None):
     require_safe_jd(content)
     if not content:
         raise HTTPException(422, "JD text is required")
-    parsed = quick_parse_jd(content)
-    if parsed is None:
-        parsed = await JDParser().parse(content)
+    parsed = await JDParser().parse(content)
     experience = []
     for item in parsed.experience_requirements:
         details = [*item.relevant_roles, *item.relevant_domains]

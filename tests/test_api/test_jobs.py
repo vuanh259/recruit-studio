@@ -97,7 +97,6 @@ def test_analysis_does_not_invent_technical_requirements(api, monkeypatch):
     from src.models.jd import SkillRequirement, StructuredJD
     from src.services import job_service
     parsed = StructuredJD(required_skills=[SkillRequirement(name="Accounting and financial reporting")])
-    monkeypatch.setattr(job_service, "quick_parse_jd", lambda _: None)
     monkeypatch.setattr(job_service.JDParser, "parse", AsyncMock(return_value=parsed))
     response = api.post("/api/v1/jobs/analyze-draft", json={"body": "Accounting and financial reporting experience required for this position."})
     assert response.status_code == 200
