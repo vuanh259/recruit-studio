@@ -16,6 +16,7 @@ from src.models.matching import (
     MatchAnalysisResponse,
     MatchWeights,
 )
+from src.services.ai_diagnostics import log_ai_failure
 from src.services.evidence_validator import (
     evidence_exists_in_source,
     inspect_cv_security,
@@ -23,7 +24,6 @@ from src.services.evidence_validator import (
     require_safe_jd,
 )
 from src.services.llm import get_llm
-from src.services.ai_diagnostics import log_ai_failure
 
 
 class CriterionReason(BaseModel):

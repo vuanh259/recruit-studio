@@ -200,6 +200,8 @@ export default function ResumeIntake({ confirmed, onComplete }) {
           screeningFailures++;
           failures.push(`${entry.label}: ${err.message}`);
           markApplication({ status: 'error', error: err.message });
+          // Quota affects the whole batch. Keep the remaining saved CVs queued.
+          if (err.status === 429) break;
         }
         finally {
           screened++;

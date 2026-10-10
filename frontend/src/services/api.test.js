@@ -23,6 +23,21 @@ test('late auth failure from old account does not expire the new session', async
   }
 });
 
+test('provider quota keeps its code and retry delay without retrying pipeline', async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(JSON.stringify({ detail: { code: 'AI_PROVIDER_RATE_LIMIT', message: 'AI quota exceeded' } }),
+      { status: 429, headers: { 'content-type': 'application/json', 'retry-after': '60' } });
+  };
+  try {
+    await assert.rejects(api.pipeline('application', 'same-key'), error =>
+      error.status === 429 && error.code === 'AI_PROVIDER_RATE_LIMIT' && error.retryAfterMs === 60000);
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = original; }
+});
+
 test('CV preflight waits for Retry-After and retains the file on retry', async () => {
   const originals = { fetch: globalThis.fetch, setTimeout: globalThis.setTimeout };
   const delays = [];
