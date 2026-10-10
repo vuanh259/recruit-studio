@@ -9,7 +9,7 @@ import { api, screeningOptions } from '../../services/api.js';
 import CandidateLibraryPicker from './CandidateLibraryPicker.jsx';
 import TaskProgress from '../ui/TaskProgress.jsx';
 
-const PREFLIGHT_CONCURRENCY = 3;
+const PREFLIGHT_CONCURRENCY = 2;
 
 export default function ResumeIntake({ confirmed, onComplete }) {
   const { job, candidates, uploadResume, screen, notify, refresh } = useWorkspace(); const [entries, setEntries] = useState([]); const [ready, setReady] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [source, setSource] = useState('file'); const [driveUrl, setDriveUrl] = useState('');

@@ -180,7 +180,10 @@ def aggregate_decisions(decisions):
                     continue
                 seen.add(key)
                 counts[key] += 1
-                evidence_by_reason.setdefault(key, {"category": category, "subject": subject, "examples": []})
+                evidence_by_reason.setdefault(key, {"category": category, "subject": subject, "examples": [], "normalizations": []})
+                if reason.get("_normalization_version"):
+                    evidence_by_reason[key]["normalizations"].append({
+                        "version": reason["_normalization_version"], "skills": reason.get("_resolved_skills", [])})
                 evidence_by_reason[key]["examples"].append({
                     "application_id": decision["application_id"], "evidence": evidence,
                     "reviewed_at": decision.get("manager_reviewed_at"),
@@ -284,6 +287,29 @@ def get_guidelines_for_job(*, job_id, conn, current_user, exclude_application_id
         decisions = [d for d in decisions if d["application_id"] != str(exclude_application_id)]
     summary = aggregate_decisions(decisions)
     guidelines = summary["guidelines_by_job"].get(str(job_id))
+    if guidelines:
+        # Read saved interpretations only. AI is never called on the request path.
+        unresolved = [r for r in guidelines.get("confirmed_reasons", [])
+                      if r.get("category") == "SKILL_GAP" and len(r.get("subject", "").split()) > 1]
+        if unresolved:
+            from src.services.hm_reason_background import job_skills, schedule_job, skills_version
+            jd_key = ("hm-jd-skills", str(job_id))
+            if decision_cache is not None and jd_key in decision_cache:
+                skills = decision_cache[jd_key]
+            else:
+                skills = job_skills(conn, job_id)
+                if decision_cache is not None:
+                    decision_cache[jd_key] = skills
+            known = {canonical_skill_name(s) for s in skills}
+            version = skills_version(skills)
+            needs_normalization = False
+            for reason in unresolved:
+                if canonical_skill_name(reason["subject"]) not in known:
+                    saved = [n for n in reason.get("normalizations", []) if n["version"] == version]
+                    reason["resolved_skills"] = list(dict.fromkeys(s for n in saved for s in n["skills"] if s in skills))
+                    needs_normalization |= not saved
+            if needs_normalization and skills:
+                schedule_job(job_id)
     return {"matched_by": "job_id" if guidelines else "none", "guidelines": guidelines,
             "global_guidelines": summary["global_guidelines"], "meta": summary["meta"]}
 
@@ -296,10 +322,11 @@ def evaluate_candidate_against_hm_history(*, job_info, candidate_gaps=None):
     matched = []
     for r in guidelines.get("confirmed_reasons", []):
         if r.get("category") in ("SKILL_GAP", "EXPERIENCE_GAP"):
-            subject = r.get("subject", "").strip()
-            c_subj = canonical_skill_name(subject)
-            if c_subj and c_subj in canonical_gaps and subject not in matched:
-                matched.append(subject)
+            subjects = [r.get("subject", "").strip(), *r.get("resolved_skills", [])]
+            for subject in subjects:
+                c_subj = canonical_skill_name(subject)
+                if c_subj and c_subj in canonical_gaps and subject not in matched:
+                    matched.append(subject)
     rejected = guidelines.get("rejected_count", 0)
     message = (
         f"Cần xác minh các tiêu chí trùng tiền lệ HM: {', '.join(matched)}. Chưa kết luận ứng viên không đạt."
