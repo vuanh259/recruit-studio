@@ -66,11 +66,12 @@ _CHUNK_INSERT_STATEMENTS = {
 
 
 class DocumentProcessingError(RuntimeError):
-    def __init__(self, code: str, message: str, *, status_code: int = 422) -> None:
+    def __init__(self, code: str, message: str, *, status_code: int = 422, headers=None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.status_code = status_code
+        self.headers = headers
 
 
 @dataclass(frozen=True)
@@ -981,7 +982,9 @@ def _record_failure(
 
 def _as_processing_error(exc: Exception) -> DocumentProcessingError:
     if isinstance(exc, HTTPException):
-        return DocumentProcessingError("RESOURCE_LIMIT", str(exc.detail), status_code=exc.status_code)
+        detail = exc.detail if isinstance(exc.detail, dict) else {"message": str(exc.detail)}
+        return DocumentProcessingError(detail.get("code", "RESOURCE_LIMIT"), detail["message"],
+                                       status_code=exc.status_code, headers=exc.headers)
     if isinstance(exc, DocumentProcessingError):
         return exc
     if isinstance(exc, DocumentExtractionError):

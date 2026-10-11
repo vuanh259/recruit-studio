@@ -15,7 +15,15 @@ export async function request(path, { method = 'GET', body, headers = {}, signal
     if (token === getToken() && (response.status === 401 || (response.status === 403 && path === '/auth/me')) && !['/auth/login', '/auth/register'].includes(path)) window.dispatchEvent(new Event('auth-expired'));
     const detail = payload?.detail ?? payload;
     const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map(item => item.msg).join(' · ') : detail?.message || `Yêu cầu thất bại (${response.status}).`;
-    const error = new Error(message); error.status = response.status; throw error;
+    const error = new Error(message); error.status = response.status;
+    error.code = typeof detail === 'object' ? detail?.code : undefined;
+    const retryAfter = response.headers.get('retry-after');
+    if (retryAfter != null) {
+      const seconds = Number(retryAfter);
+      const milliseconds = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
+      if (Number.isFinite(milliseconds)) error.retryAfterMs = Math.max(0, milliseconds);
+    }
+    throw error;
   }
   return payload;
 }
@@ -33,7 +41,19 @@ export const api = {
   confirmCriteria: (id, body) => request(`/jobs/${id}/criteria`, { method: 'POST', body }),
   weights: (id, body) => request(`/jobs/${id}/weights`, { method: 'PUT', body }),
   upload: (form, signal) => request('/resumes/upload', { method: 'POST', body: form, signal }),
-  preflightResume: file => { const form = new FormData(); form.append('file', file); return request('/resumes/preflight', { method: 'POST', body: form }); },
+  preflightResume: async file => {
+    const form = new FormData(); form.append('file', file);
+    for (let attempt = 0; ; attempt++) {
+      try { return await request('/resumes/preflight', { method: 'POST', body: form }); }
+      catch (error) {
+        if (error.status !== 429 || attempt >= 3) throw error;
+        // Retry only this read-only check, preserving all backend safety limits.
+        const delay = Math.max(1000, error.retryAfterMs ?? 5000 * (attempt + 1));
+        if (delay > 60000) throw error;
+        await new Promise(resolve => setTimeout(resolve, delay + Math.random() * 250));
+      }
+    }
+  },
   importDrive: (body, signal) => request('/resumes/import-drive', { method: 'POST', body, signal }),
   checkResumes: body => request('/resumes/check', { method: 'POST', body }),
   resumeBlob: async driveId => {

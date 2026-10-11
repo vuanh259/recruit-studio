@@ -20,9 +20,12 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     print(f"Starting {settings.app_name} in {settings.app_env} mode")
     print(f"LangSmith backend tracing: {'enabled' if tracing_enabled() else 'disabled'}")
+    from src.services.hm_reason_queue import start_worker, stop_worker
+    start_worker()
     try:
         yield
     finally:
+        stop_worker()
         close_connection_pool()
         print("Shutting down...")
 

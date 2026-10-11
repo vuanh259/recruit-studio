@@ -20,6 +20,7 @@ from langsmith import tracing_context
 from starlette.responses import JSONResponse
 
 from src.config import get_settings
+from src.services.ai_diagnostics import raise_provider_limit
 from src.services.async_worker import run_sync_workflow
 
 
@@ -184,6 +185,9 @@ class GuardedProvider:
         try:
             with tracing_context(enabled=get_settings().ai_tracing_enabled):
                 return getattr(self._provider, method)(value, *args, **kwargs)
+        except Exception as exc:
+            raise_provider_limit(exc)
+            raise
         finally:
             release_lease(lease)
 
@@ -198,6 +202,9 @@ class GuardedProvider:
                     getattr(self._provider, method)(value, *args, **kwargs),
                     timeout=settings.llm_timeout_seconds * (settings.llm_max_retries + 1),
                 )
+        except Exception as exc:
+            raise_provider_limit(exc)
+            raise
         finally:
             await run_sync_workflow(release_lease, lease)
 
