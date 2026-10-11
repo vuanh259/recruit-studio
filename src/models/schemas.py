@@ -22,17 +22,22 @@ class ChatResponse(BaseModel):
 class WeightsConfig(BaseModel):
     """Khung trọng số linh hoạt tương thích với Step 2 trong Frontend."""
 
-    required_skills: float = Field(0.4, ge=0.0, le=1.0, description="Kỹ năng bắt buộc")
-    relevant_experience: float = Field(0.3, ge=0.0, le=1.0, description="Kinh nghiệm liên quan")
-    education: float = Field(0.15, ge=0.0, le=1.0, description="Học vấn & Chứng chỉ")
-    preferred_projects: float = Field(0.15, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án")
+    required_skills: float = Field(0.40, ge=0.0, le=1.0, description="Kỹ năng bắt buộc")
+    relevant_experience: float = Field(0.25, ge=0.0, le=1.0, description="Kinh nghiệm liên quan")
+    education: float = Field(0.10, ge=0.0, le=1.0, description="Học vấn")
+    preferred_projects: float = Field(0.10, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án")
+    certifications: float = Field(0.15, ge=0.0, le=1.0, description="Chứng chỉ & ngoại ngữ")
     behavioral_competencies: float = Field(0.0, ge=0.0, le=1.0, description="Giữ để tương thích với dữ liệu cũ; không chấm từ CV")
 
     @model_validator(mode="before")
     @classmethod
     def keep_legacy_weights_compatible(cls, value):
-        if isinstance(value, dict) and value and "behavioral_competencies" not in value:
-            value = {**value, "behavioral_competencies": 0.0}
+        if isinstance(value, dict) and value:
+            value = dict(value)
+            if "languages" in value:
+                value["certifications"] = float(value.get("certifications", 0.0)) + float(value.pop("languages"))
+            legacy = {"behavioral_competencies": 0.0, "certifications": 0.0}
+            value = {**{key: item for key, item in legacy.items() if key not in value}, **value}
         return value
 
     @model_validator(mode="after")
@@ -97,6 +102,8 @@ class JDAnalysisResponse(BaseModel):
     experience_requirements: list[str] = Field(default_factory=list)
     seniority_level: str | None = None
     education_requirements: list[str] = Field(default_factory=list)
+    certification_requirements: list[str] = Field(default_factory=list)
+    language_requirements: list[str] = Field(default_factory=list)
     responsibilities: list[str]
     suggested_weights: WeightsConfig
     criteria_count: int
@@ -117,7 +124,7 @@ class ApplicationListItemResponse(BaseModel):
     fit_score: float | None
     scoring_version: str | None = None
     adjusted_score: float | None = None
-    match_tier: str  # tier-high, tier-potential, tier-low
+    match_tier: str  # tier-high, tier-interview, tier-potential, tier-low
     recruiter_status: str  # Existing records may retain legacy statuses.
     drive_file_id: str | None = None
     file_name: str | None = None
@@ -289,7 +296,6 @@ class ScreeningDetailResponse(BaseModel):
     required_skills_coverage: float | None = None
     skill_assessments: list[dict] = Field(default_factory=list)
     seniority_level: str | None = None
-    behavioral_coverage: float | None = None
     overall_narrative: str | None = None
     hm_rejection_risk: dict | None = None
     hm_learned_guidelines: dict | None = None
@@ -436,20 +442,24 @@ class ConfirmedCriteria(BaseModel):
     preferred_skills: list[str] = Field(default_factory=list, max_length=100)
     experience_requirements: list[str] = Field(default_factory=list, max_length=100)
     education_requirements: list[str] = Field(default_factory=list, max_length=100)
+    certification_requirements: list[str] = Field(default_factory=list, max_length=100)
+    language_requirements: list[str] = Field(default_factory=list, max_length=32)
     seniority_level: Literal["intern", "junior", "middle", "senior"] | None = None
     behavioral_requirements: list[BehavioralRequirement] = Field(default_factory=list, max_length=10)
 
     @model_validator(mode="after")
     def validate_criteria(self):
-        for key in ("required_skills", "preferred_skills", "experience_requirements", "education_requirements"):
+        scored_keys = ("required_skills", "preferred_skills", "experience_requirements", "education_requirements",
+                       "certification_requirements", "language_requirements")
+        for key in scored_keys:
             values = getattr(self, key)
             if any(not value.strip() or len(value) > 500 for value in values):
                 raise ValueError("Criteria must be nonempty and at most 500 characters")
             setattr(self, key, list(dict.fromkeys(value.strip() for value in values)))
-        if not any(getattr(self, key) for key in ("required_skills", "preferred_skills", "experience_requirements", "education_requirements", "behavioral_requirements")):
+        if not any(getattr(self, key) for key in (*scored_keys, "behavioral_requirements")):
             raise ValueError("At least one confirmed criterion is required")
-        if not any(getattr(self, key) for key in ("required_skills", "preferred_skills", "experience_requirements", "education_requirements")):
-            raise ValueError("At least one skill, experience, or education criterion is required for scoring")
+        if not any(getattr(self, key) for key in scored_keys):
+            raise ValueError("At least one skill, experience, education, certification, or language criterion is required for scoring")
         if self.behavioral_requirements and not self.seniority_level:
             raise ValueError("A seniority level is required for behavioral criteria")
         return self

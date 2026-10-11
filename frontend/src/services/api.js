@@ -74,7 +74,6 @@ export const api = {
   scoreInterview: (id, score, notes) => request(`/interviews/${id}/score`, { method: 'PUT', body: { score, notes } }),
   variant: id => request(`/interviews/${id}/variant`, { method: 'POST' }),
   scorecard: id => request(`/applications/${id}/scorecard`),
-  analytics: (id, signal) => request(`/analytics/campaign/${id}`, { signal }),
   library: (offset = 0, signal) => request(`/resumes/library?limit=100&offset=${offset}`, { signal }),
   removeFromLibrary: id => request(`/resumes/library/${id}`, { method: 'DELETE' }),
   pool: signal => request('/talent-pool', { signal }),

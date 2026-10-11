@@ -2,14 +2,14 @@
   "info": {
     "name": "Recruit Studio — Backend hiện tại",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Đọc README.md. Chạy riêng folder 01, sau đó 02. Folder 03 là tham chiếu, không Run toàn collection. Upload cần chọn PDF/DOCX ở máy. Thao tác tạo dữ liệu thật trong DB đang cấu hình."
+    "description": "Đọc README.md. Chạy 00 để đăng nhập (lưu session_token vào environment), sau đó chạy riêng folder 01 và 02. Folder 03 là tham chiếu, không Run toàn collection. Upload cần chọn PDF/DOCX ở máy. Thao tác tạo dữ liệu thật trong DB đang cấu hình."
   },
   "auth": {
     "type": "bearer",
     "bearer": [
       {
         "key": "token",
-        "value": "{{hr_token}}",
+        "value": "{{session_token}}",
         "type": "string"
       }
     ]
@@ -102,7 +102,62 @@
       "name": "01 - Luồng tuyển dụng (chạy theo thứ tự)",
       "item": [
         {
-          "name": "01. GET /health",
+          "name": "01. POST /api/v1/auth/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "description": "Login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{login_email}}\",\n  \"password\": \"{{login_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}",
+                  "if (pm.response.code === 200) pm.environment.set('session_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. GET /health",
           "request": {
             "method": "GET",
             "header": [],
@@ -139,7 +194,7 @@
           ]
         },
         {
-          "name": "02. POST /api/v1/jobs",
+          "name": "03. POST /api/v1/jobs",
           "request": {
             "method": "POST",
             "header": [
@@ -163,7 +218,7 @@
             "description": "Create Job",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Backend Developer\",\n  \"department\": \"Engineering\",\n  \"hiring_manager\": \"HR Demo\",\n  \"body\": \"Backend Developer. Required skills: Python, SQL.\",\n  \"status\": \"OPEN\"\n}",
+              "raw": "{\n  \"title\": \"Backend Developer\",\n  \"department\": \"Engineering\",\n  \"hiring_manager\": \"Hiring Manager Demo\",\n  \"body\": \"Backend Developer. Required skills: Python, SQL.\",\n  \"status\": \"OPEN\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -191,7 +246,7 @@
           ]
         },
         {
-          "name": "03. POST /api/v1/jobs/{job_id}/analyze",
+          "name": "04. POST /api/v1/jobs/{job_id}/analyze",
           "request": {
             "method": "POST",
             "header": [],
@@ -229,7 +284,7 @@
           ]
         },
         {
-          "name": "04. POST /api/v1/jobs/{job_id}/criteria",
+          "name": "05. POST /api/v1/jobs/{job_id}/criteria",
           "request": {
             "method": "POST",
             "header": [
@@ -283,7 +338,7 @@
           ]
         },
         {
-          "name": "05. POST /api/v1/resumes/upload",
+          "name": "06. POST /api/v1/resumes/upload",
           "request": {
             "method": "POST",
             "header": [],
@@ -350,7 +405,7 @@
           ]
         },
         {
-          "name": "06. POST /api/v1/resumes/{resume_id}/process",
+          "name": "07. POST /api/v1/resumes/{resume_id}/process",
           "request": {
             "method": "POST",
             "header": [],
@@ -390,7 +445,7 @@
           ]
         },
         {
-          "name": "07. POST /api/v1/applications/{application_id}/screening",
+          "name": "08. POST /api/v1/applications/{application_id}/screening",
           "request": {
             "method": "POST",
             "header": [
@@ -434,7 +489,7 @@
           ]
         },
         {
-          "name": "08. GET /api/v1/applications/{application_id}/screening",
+          "name": "09. GET /api/v1/applications/{application_id}/screening",
           "request": {
             "method": "GET",
             "header": [],
@@ -474,7 +529,7 @@
           ]
         },
         {
-          "name": "09. GET /api/v1/jobs/{job_id}/candidates",
+          "name": "10. GET /api/v1/jobs/{job_id}/candidates",
           "request": {
             "method": "GET",
             "header": [],
@@ -523,7 +578,7 @@
           ]
         },
         {
-          "name": "10. POST /api/v1/applications/{application_id}/criteria/{criterion_key}/review",
+          "name": "11. POST /api/v1/applications/{application_id}/criteria/{criterion_key}/review",
           "request": {
             "method": "POST",
             "header": [
@@ -577,7 +632,7 @@
           ]
         },
         {
-          "name": "11. POST /api/v1/applications/{application_id}/interviews/generate",
+          "name": "12. POST /api/v1/applications/{application_id}/interviews/generate",
           "request": {
             "method": "POST",
             "header": [],
@@ -617,7 +672,7 @@
           ]
         },
         {
-          "name": "12. PUT /api/v1/interviews/{evaluation_id}/score",
+          "name": "13. PUT /api/v1/interviews/{evaluation_id}/score",
           "request": {
             "method": "PUT",
             "header": [
@@ -669,7 +724,7 @@
           ]
         },
         {
-          "name": "13. GET /api/v1/applications/{application_id}/scorecard",
+          "name": "14. GET /api/v1/applications/{application_id}/scorecard",
           "request": {
             "method": "GET",
             "header": [],
@@ -707,7 +762,7 @@
           ]
         },
         {
-          "name": "14. POST /api/v1/applications/{application_id}/decision",
+          "name": "15. POST /api/v1/applications/{application_id}/decision",
           "request": {
             "method": "POST",
             "header": [
@@ -759,7 +814,7 @@
           ]
         },
         {
-          "name": "15. GET /api/v1/resumes/library",
+          "name": "16. GET /api/v1/resumes/library",
           "request": {
             "method": "GET",
             "header": [],
@@ -836,7 +891,7 @@
             "description": "Create Job",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Backend Developer\",\n  \"department\": \"Engineering\",\n  \"hiring_manager\": \"HR Demo\",\n  \"body\": \"Backend Developer. Required skills: Python, SQL.\",\n  \"status\": \"OPEN\"\n}",
+              "raw": "{\n  \"title\": \"Backend Developer\",\n  \"department\": \"Engineering\",\n  \"hiring_manager\": \"Hiring Manager Demo\",\n  \"body\": \"Backend Developer. Required skills: Python, SQL.\",\n  \"status\": \"OPEN\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1030,6 +1085,43 @@
       "name": "03 - Toàn bộ API (gửi riêng từng request)",
       "item": [
         {
+          "name": "GET /api/v1/jobs/level-rubric",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/jobs/level-rubric",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "jobs",
+                "level-rubric"
+              ],
+              "query": []
+            },
+            "description": "Get Level Rubric"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "GET /api/v1/jobs",
           "request": {
             "method": "GET",
@@ -1090,7 +1182,7 @@
             "description": "Create Job",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Backend Developer\",\n  \"department\": \"Engineering\",\n  \"hiring_manager\": \"HR Demo\",\n  \"body\": \"Backend Developer. Required skills: Python, SQL.\",\n  \"status\": \"OPEN\"\n}",
+              "raw": "{\n  \"title\": \"Backend Developer\",\n  \"department\": \"Engineering\",\n  \"hiring_manager\": \"Hiring Manager Demo\",\n  \"body\": \"Backend Developer. Required skills: Python, SQL.\",\n  \"status\": \"OPEN\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1285,13 +1377,52 @@
             "description": "Update Job",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Backend Developer\",\n  \"department\": \"Engineering\",\n  \"hiring_manager\": \"HR Demo\",\n  \"body\": \"Backend Developer. Required skills: Python, SQL.\",\n  \"status\": \"OPEN\"\n}",
+              "raw": "{\n  \"title\": \"Backend Developer\",\n  \"department\": \"Engineering\",\n  \"hiring_manager\": \"Hiring Manager Demo\",\n  \"body\": \"Backend Developer. Required skills: Python, SQL.\",\n  \"status\": \"OPEN\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "  if (d.id) pm.collectionVariables.set('job_id', d.id);",
+                  "  if (d.jd_id) pm.collectionVariables.set('jd_id', d.jd_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/v1/jobs/{job_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/jobs/{{job_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "jobs",
+                "{{job_id}}"
+              ],
+              "query": []
+            },
+            "description": "Delete Job"
           },
           "event": [
             {
@@ -1391,7 +1522,7 @@
             "description": "Update Job Weights",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"required_skills\": 0.4,\n  \"relevant_experience\": 0.3,\n  \"education\": 0.15,\n  \"preferred_projects\": 0.15\n}",
+              "raw": "{\n  \"required_skills\": 0.4,\n  \"relevant_experience\": 0.25,\n  \"education\": 0.1,\n  \"preferred_projects\": 0.1,\n  \"certifications\": 0.15\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1509,6 +1640,85 @@
           ]
         },
         {
+          "name": "GET /api/v1/jobs/{job_id}/criteria",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/jobs/{{job_id}}/criteria",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "jobs",
+                "{{job_id}}",
+                "criteria"
+              ],
+              "query": []
+            },
+            "description": "Get Job Criteria"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "  if (d.jd_id) pm.collectionVariables.set('jd_id', d.jd_id);",
+                  "  if (d.structured_jd_id) pm.collectionVariables.set('structured_jd_id', d.structured_jd_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/results/applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/results/applications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "results",
+                "applications"
+              ],
+              "query": []
+            },
+            "description": "Get All Candidate Results"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "  pm.collectionVariables.set('run_key', pm.variables.replaceIn('{{$guid}}'));",
+                  "  if (d.application_id) pm.collectionVariables.set('application_id', d.application_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "GET /api/v1/jobs/{job_id}/candidates",
           "request": {
             "method": "GET",
@@ -1610,6 +1820,163 @@
           ]
         },
         {
+          "name": "POST /api/v1/applications/{application_id}/forward",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/forward",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "applications",
+                "{{application_id}}",
+                "forward"
+              ],
+              "query": []
+            },
+            "description": "Forward To Manager",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"example\",\n  \"hiring_manager_id\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/applications/{application_id}/manager-decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/manager-decision",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "applications",
+                "{{application_id}}",
+                "manager-decision"
+              ],
+              "query": []
+            },
+            "description": "Submit Manager Decision",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"ACCEPTED\",\n  \"notes\": \"example\",\n  \"rejection_reasons\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/applications/{application_id}/manager-feedback/read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/manager-feedback/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "applications",
+                "{{application_id}}",
+                "manager-feedback",
+                "read"
+              ],
+              "query": []
+            },
+            "description": "Read Manager Feedback",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notification_id\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "POST /api/v1/jobs/{job_id}/applications",
           "request": {
             "method": "POST",
@@ -1657,6 +2024,43 @@
                   "  const d = pm.response.json();",
                   "  pm.collectionVariables.set('run_key', pm.variables.replaceIn('{{$guid}}'));",
                   "  if (d.application_id) pm.collectionVariables.set('application_id', d.application_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/v1/applications/{application_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "applications",
+                "{{application_id}}"
+              ],
+              "query": []
+            },
+            "description": "Detach Candidate From Job"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [204].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
                   "}"
                 ]
               }
@@ -1881,6 +2285,45 @@
           ]
         },
         {
+          "name": "POST /api/v1/applications/{application_id}/interviews/refresh",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/interviews/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "applications",
+                "{{application_id}}",
+                "interviews",
+                "refresh"
+              ],
+              "query": []
+            },
+            "description": "Refresh Candidate Interviews"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "POST /api/v1/interviews/{evaluation_id}/variant",
           "request": {
             "method": "POST",
@@ -2089,6 +2532,710 @@
           ]
         },
         {
+          "name": "POST /api/v1/jobs/{job_id}/screening/batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/jobs/{{job_id}}/screening/batch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "jobs",
+                "{{job_id}}",
+                "screening",
+                "batch"
+              ],
+              "query": []
+            },
+            "description": "Run Job Screening Batch",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"application_ids\": [],\n  \"concurrency\": 3,\n  \"embed\": true,\n  \"use_embeddings\": true,\n  \"enhance_with_llm\": true,\n  \"semantic_threshold\": 0.76\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/matching/analyze",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/matching/analyze",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matching",
+                "analyze"
+              ],
+              "query": []
+            },
+            "description": "Analyze Cv Against Jd",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cv\": {\n    \"schema_version\": \"1.0\",\n    \"security\": {\n      \"version\": \"cv-guard-v1\",\n      \"status\": \"CLEAN\",\n      \"reasons\": []\n    },\n    \"personal_info\": {\n      \"full_name\": \"example\",\n      \"email\": \"example\",\n      \"phone\": \"example\",\n      \"location\": \"example\",\n      \"linkedin_url\": \"example\",\n      \"portfolio_url\": \"example\",\n      \"github_url\": \"example\"\n    },\n    \"professional_summary\": \"example\",\n    \"total_experience_years\": 0.0,\n    \"skills\": [],\n    \"work_experience\": [],\n    \"projects\": [],\n    \"education\": [],\n    \"certifications\": [],\n    \"languages\": [],\n    \"additional_sections\": []\n  },\n  \"jd\": {\n    \"schema_version\": \"1.0\",\n    \"job_title\": \"example\",\n    \"department\": \"example\",\n    \"seniority_level\": \"example\",\n    \"behavioral_requirements\": [],\n    \"employment_type\": \"example\",\n    \"location\": \"example\",\n    \"summary\": \"example\",\n    \"responsibilities\": [],\n    \"required_skills\": [],\n    \"preferred_skills\": [],\n    \"experience_requirements\": [],\n    \"education_requirements\": [],\n    \"certification_requirements\": [],\n    \"language_requirements\": [],\n    \"keywords\": [],\n    \"additional_sections\": []\n  },\n  \"weights\": {\n    \"required_skills\": 0.4,\n    \"relevant_experience\": 0.25,\n    \"education\": 0.1,\n    \"preferred_projects\": 0.1,\n    \"certifications\": 0.15,\n    \"behavioral_competencies\": 0.0\n  },\n  \"semantic_threshold\": 0.76,\n  \"use_embeddings\": false,\n  \"enhance_with_llm\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/matching/rank",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/matching/rank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matching",
+                "rank"
+              ],
+              "query": []
+            },
+            "description": "Rank Cv Candidates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jd\": {\n    \"schema_version\": \"1.0\",\n    \"job_title\": \"example\",\n    \"department\": \"example\",\n    \"seniority_level\": \"example\",\n    \"behavioral_requirements\": [],\n    \"employment_type\": \"example\",\n    \"location\": \"example\",\n    \"summary\": \"example\",\n    \"responsibilities\": [],\n    \"required_skills\": [],\n    \"preferred_skills\": [],\n    \"experience_requirements\": [],\n    \"education_requirements\": [],\n    \"certification_requirements\": [],\n    \"language_requirements\": [],\n    \"keywords\": [],\n    \"additional_sections\": []\n  },\n  \"candidates\": [],\n  \"weights\": {\n    \"required_skills\": 0.4,\n    \"relevant_experience\": 0.25,\n    \"education\": 0.1,\n    \"preferred_projects\": 0.1,\n    \"certifications\": 0.15,\n    \"behavioral_competencies\": 0.0\n  },\n  \"semantic_threshold\": 0.76\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/applications/{application_id}/screening/run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/screening/run",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "applications",
+                "{{application_id}}",
+                "screening",
+                "run"
+              ],
+              "query": []
+            },
+            "description": "Run Application Screening",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weights\": {\n    \"required_skills\": 0.4,\n    \"relevant_experience\": 0.25,\n    \"education\": 0.1,\n    \"preferred_projects\": 0.1,\n    \"certifications\": 0.15,\n    \"behavioral_competencies\": 0.0\n  },\n  \"semantic_threshold\": 0.76,\n  \"use_embeddings\": true,\n  \"enhance_with_llm\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [201].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/applications/{application_id}/pipeline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/pipeline",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "applications",
+                "{{application_id}}",
+                "pipeline"
+              ],
+              "query": []
+            },
+            "description": "Run Connected Application Pipeline",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"embed\": true,\n  \"use_embeddings\": true,\n  \"enhance_with_llm\": true,\n  \"semantic_threshold\": 0.76,\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/documents/resumes/{resume_id}/process",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/resumes/{{resume_id}}/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "resumes",
+                "{{resume_id}}",
+                "process"
+              ],
+              "query": []
+            },
+            "description": "Process Resume",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"embed\": false,\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "  pm.test('CV phải READY', () => pm.expect(d.status).to.eql('READY'));",
+                  "  if (d.status !== 'READY') pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/documents/jds/{jd_id}/process",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/jds/{{jd_id}}/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "jds",
+                "{{jd_id}}",
+                "process"
+              ],
+              "query": []
+            },
+            "description": "Process Jd",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"embed\": false,\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "  pm.test('CV phải READY', () => pm.expect(d.status).to.eql('READY'));",
+                  "  if (d.status !== 'READY') pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/documents/jobs/{job_id}/jd/process",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/jobs/{{job_id}}/jd/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "jobs",
+                "{{job_id}}",
+                "jd",
+                "process"
+              ],
+              "query": []
+            },
+            "description": "Process Latest Job Jd",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"embed\": false,\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "  pm.test('CV phải READY', () => pm.expect(d.status).to.eql('READY'));",
+                  "  if (d.status !== 'READY') pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/documents/knowledge",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/knowledge",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "knowledge"
+              ],
+              "query": []
+            },
+            "description": "Ingest Knowledge",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_uri\": \"example\",\n  \"content\": \"example\",\n  \"embed\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [201].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/documents/search",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/search",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "search"
+              ],
+              "query": []
+            },
+            "description": "Search Documents",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"example\",\n  \"limit\": 5,\n  \"source_type\": \"cv\",\n  \"minimum_similarity\": 0.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/documents/answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/answer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "answer"
+              ],
+              "query": []
+            },
+            "description": "Answer From Documents",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"example\",\n  \"limit\": 5,\n  \"source_type\": \"cv\",\n  \"minimum_similarity\": 0.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/documents/resumes/{resume_id}/status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/resumes/{{resume_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "resumes",
+                "{{resume_id}}",
+                "status"
+              ],
+              "query": []
+            },
+            "description": "Resume Processing Status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/documents/jds/{jd_id}/status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/documents/jds/{{jd_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents",
+                "jds",
+                "{{jd_id}}",
+                "status"
+              ],
+              "query": []
+            },
+            "description": "Jd Processing Status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/resumes/preflight",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/resumes/preflight",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "resumes",
+                "preflight"
+              ],
+              "query": []
+            },
+            "description": "Preflight Cv\nChọn file PDF/DOCX ở Body > form-data > file. Không tự đặt Content-Type multipart.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "POST /api/v1/resumes/upload",
           "request": {
             "method": "POST",
@@ -2149,6 +3296,57 @@
                   "  if (d.resume_id) pm.collectionVariables.set('resume_id', d.resume_id);",
                   "  if (d.application_id) pm.collectionVariables.set('application_id', d.application_id);",
                   "  if (d.drive_file_id) pm.collectionVariables.set('drive_file_id', d.drive_file_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/resumes/check",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/resumes/check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "resumes",
+                "check"
+              ],
+              "query": []
+            },
+            "description": "Check Stored Cvs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"job_id\": \"example\",\n  \"hashes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
                   "}"
                 ]
               }
@@ -2231,6 +3429,44 @@
                 "type": "text/javascript",
                 "exec": [
                   "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/v1/resumes/library/{candidate_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/resumes/library/{{candidate_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "resumes",
+                "library",
+                "{{candidate_id}}"
+              ],
+              "query": []
+            },
+            "description": "Remove Candidate From Library"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [204].includes(pm.response.code);",
                   "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
                   "if (!ok) { pm.execution.setNextRequest(null); }",
                   "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
@@ -2387,6 +3623,118 @@
           ]
         },
         {
+          "name": "GET /api/v1/manager-insights/summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/manager-insights/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "manager-insights",
+                "summary"
+              ],
+              "query": []
+            },
+            "description": "Get Insights Summary"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/manager-insights/sync",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/manager-insights/sync",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "manager-insights",
+                "sync"
+              ],
+              "query": []
+            },
+            "description": "Sync Insights Summary"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/manager-insights/jobs/{job_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/manager-insights/jobs/{{job_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "manager-insights",
+                "jobs",
+                "{{job_id}}"
+              ],
+              "query": []
+            },
+            "description": "Get Job Guidelines"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "POST /api/v1/chat",
           "request": {
             "method": "POST",
@@ -2454,6 +3802,403 @@
               "query": []
             },
             "description": "Agent Status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/auth/register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "Register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"example\",\n  \"password\": \"example\",\n  \"full_name\": \"example\",\n  \"role\": \"HIRING_MANAGER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [201].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/auth/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "description": "Login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"example\",\n  \"password\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/auth/me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "Me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ],
+              "query": []
+            },
+            "description": "Logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [204].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/admin/users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users"
+              ],
+              "query": []
+            },
+            "description": "List Users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/admin/users",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users"
+              ],
+              "query": []
+            },
+            "description": "Create User By Admin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"example\",\n  \"password\": \"example\",\n  \"full_name\": \"example\",\n  \"role\": \"HIRING_MANAGER\",\n  \"account_status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [201].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/v1/admin/users/{user_id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "{{user_id}}"
+              ],
+              "query": []
+            },
+            "description": "Update User",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"RECRUITER\",\n  \"account_status\": \"PENDING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/auth/members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "members"
+              ],
+              "query": []
+            },
+            "description": "Get Org Members"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = [200].includes(pm.response.code);",
+                  "pm.test('HTTP thành công', () => pm.expect(ok).to.eql(true));",
+                  "if (!ok) { pm.execution.setNextRequest(null); }",
+                  "if (ok && pm.response.headers.get('Content-Type')?.includes('json')) {",
+                  "  const d = pm.response.json();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/auth/users/search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/users/search",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "users",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Search Users"
           },
           "event": [
             {

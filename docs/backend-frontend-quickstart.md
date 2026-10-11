@@ -35,8 +35,9 @@ Nếu database có schema tự tạo, cần migration chuyển đổi riêng; kh
 - Header cho mọi API nghiệp vụ: `Authorization: Bearer <session_token>`.
 - `src.api.main:app` là alias cùng ứng dụng; không còn đường dẫn `/api` khác biệt.
 
-Mỗi người dùng đăng nhập bằng email/mật khẩu. Recruiter đăng ký mới cần HR Manager duyệt.
-HR Manager có thêm màn quản lý tài khoản; các tài khoản dùng chung workspace của một tổ chức.
+Mỗi người dùng đăng nhập bằng email/mật khẩu. Đăng ký tạo tài khoản Recruiter hoặc Hiring Manager
+đang hoạt động ngay. Admin quản lý đội ngũ tại `/admin/users` và có thể khóa hoặc đổi vai trò tài khoản;
+các tài khoản dùng chung workspace của một tổ chức. Vai trò và quyền chi tiết: [accounts.md](accounts.md).
 
 ## 2. Thứ tự gọi API cho wizard
 
@@ -91,7 +92,8 @@ lại với Idempotency-Key mới. Không hiển thị điểm cũ như kết qu
   mới khi nội dung CV khác. Các bảng UI phải dùng application_id, không dùng candidate_id làm
   định danh duy nhất của một lần ứng tuyển.
 - Upload tối đa 50 file trong UI: gọi endpoint từng file, concurrency thấp (ví dụ 2–3), lưu kết quả
-  riêng từng file để retry. Backend hiện xử lý đồng bộ; chưa có batch endpoint hoặc queue worker.
+  riêng từng file để retry. Upload CV vẫn là một request cho mỗi file. Chấm nhiều hồ sơ của một JD dùng
+  `POST /jobs/{job_id}/screening/batch`, trả luồng NDJSON theo tiến độ.
 - File PDF scan/image-only hoặc có mật khẩu không được OCR. UI đọc trạng thái process và yêu
   cầu file có text, không hiển thị như CV đã được sàng lọc.
 - REJECT không xóa CV. Một tháng tính theo lịch UTC từ last_uploaded_at, tính cả mốc biên.
@@ -100,7 +102,7 @@ lại với Idempotency-Key mới. Không hiển thị điểm cũ như kết qu
   hoặc đã HIRED không được đề xuất tự động. HR vẫn có thể chủ động chọn từ kho lưu trữ.
 - Map UI: pending → PENDING, approved → SHORTLIST, rejected → REJECT. HIRED là tuyển chính thức,
   không đồng nghĩa SHORTLIST. Điểm cao không tự động duyệt ứng viên.
-- Lỗi 401/403: quyền HR; 404: ID không tồn tại; 409: bước xử lý/phiên bản chưa sẵn sàng;
+- Lỗi 401/403: phiên đăng nhập hết hạn hoặc vai trò không đủ quyền; 404: ID không tồn tại hoặc không thuộc quyền truy cập; 409: bước xử lý/phiên bản chưa sẵn sàng;
   413/415/422: file/input; 502/503: Drive/DB/cấu hình. Không coi lỗi là danh sách mẫu hợp lệ.
 
 ## 4. Giới hạn chấm điểm của bản chạy thử
@@ -110,7 +112,7 @@ hoa/thường/khoảng trắng, lưu quote thực tế. Trọng số lấy từ 
 nhóm không có tiêu chí được bỏ, các nhóm còn lại chuẩn hóa tổng thành 1. Không tìm thấy bằng
 chứng dùng UNKNOWN và 0 điểm; không khẳng định ứng viên không có năng lực đó.
 
-Chưa suy luận số năm kinh nghiệm, bằng cấp tương đương, kỹ năng đồng nghĩa hay semantic matching.
+Matching gồm so khớp chính xác và alias đã khai báo; semantic matching bằng embedding chỉ chạy khi bật cờ tương ứng và qua chính sách kiểm soát của `skill_matching_policy.py`. Chưa suy luận số năm kinh nghiệm, bằng cấp tương đương hay kỹ năng đồng nghĩa ngoài registry.
 Ví dụ yêu cầu “3 năm” không được tự suy từ ngày bắt đầu/kết thúc; HR cần xác minh. Review bị bác
 giảm 6 điểm/tiêu chí theo draft, giữ nguyên điểm gốc; review accepted khôi phục phần điều chỉnh.
 

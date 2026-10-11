@@ -1,0 +1,266 @@
+/* HireBrief: lớp nâng cấp hiệu ứng cho workspace.
+   Chỉ thêm chuyển động, bóng đổ, màu nhấn và trạng thái tương tác.
+   Không đổi kích thước, khoảng cách, lưới hay vị trí của bất kỳ khối nào. */
+
+:root{
+  --hb-ease:cubic-bezier(.2,.7,.2,1);
+  --hb-lime-glow:rgba(245,255,0,.55);
+  --hb-shadow-sm:0 1px 2px rgba(23,23,23,.04),0 4px 12px -6px rgba(23,23,23,.12);
+  --hb-shadow-md:0 2px 4px rgba(23,23,23,.04),0 18px 36px -18px rgba(23,23,23,.28);
+}
+::selection{background:var(--yellow);color:var(--ink)}
+
+/* ---------- Chuyển động chung ---------- */
+@keyframes hb-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes hb-fade{from{opacity:0}to{opacity:1}}
+@keyframes hb-pop{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes hb-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes hb-pulse{0%{box-shadow:0 0 0 0 rgba(81,182,91,.55)}70%{box-shadow:0 0 0 7px rgba(81,182,91,0)}100%{box-shadow:0 0 0 0 rgba(81,182,91,0)}}
+@keyframes hb-spin{to{transform:rotate(360deg)}}
+@keyframes hb-sweep{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(220%) skewX(-18deg)}}
+@keyframes hb-scan{0%{top:-40%}100%{top:120%}}
+@keyframes hb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes hb-toast{0%{opacity:0;transform:translateY(24px) scale(.96)}60%{opacity:1;transform:translateY(-3px) scale(1.01)}100%{opacity:1;transform:none}}
+@keyframes hb-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}}
+@keyframes hb-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes hb-glow{0%,100%{opacity:.55;transform:translate(0,0) scale(1)}50%{opacity:.9;transform:translate(-14px,10px) scale(1.08)}}
+
+/* Nội dung mỗi trang xuất hiện lần lượt khi chuyển tab */
+.workspace-content>*{animation:hb-rise .5s var(--hb-ease) backwards}
+.workspace-content>*:nth-child(2){animation-delay:.04s}
+.workspace-content>*:nth-child(3){animation-delay:.08s}
+.workspace-content>*:nth-child(4){animation-delay:.12s}
+.workspace-content>*:nth-child(5){animation-delay:.16s}
+.workspace-content>*:nth-child(6){animation-delay:.2s}
+.workspace-content>*:nth-child(n+7){animation-delay:.24s}
+
+/* ---------- Sidebar ---------- */
+.sidebar{background:linear-gradient(180deg,#f7f7f4 0%,#f3f3ef 100%)}
+.sidebar-brand .brand{transition:transform .3s var(--hb-ease),opacity .2s}
+.sidebar-brand .brand:hover{transform:translateX(2px);opacity:.85}
+.nav-item{position:relative;transition:background .2s,color .2s,transform .25s var(--hb-ease),box-shadow .25s}
+.nav-item svg{transition:transform .3s var(--hb-ease),color .2s}
+.nav-item:hover{transform:translateX(3px)}
+.nav-item:hover svg{transform:scale(1.08)}
+.nav-item.active{box-shadow:0 10px 22px -12px rgba(0,0,0,.55)}
+.nav-item.active svg{color:var(--yellow)}
+.nav-item::before{content:"";position:absolute;left:-15px;top:50%;width:4px;height:0;border-radius:0 4px 4px 0;background:var(--yellow);transform:translateY(-50%);transition:height .3s var(--hb-ease)}
+.nav-item.active::before{height:22px;box-shadow:0 0 12px var(--hb-lime-glow)}
+.nav-item small{transition:background .2s,color .2s}
+.nav-item.active small{background:var(--yellow);color:var(--ink)}
+.mode-label.live i,.saved-state i{animation:hb-pulse 2.4s infinite}
+.profile{border-radius:10px;transition:background .2s,transform .2s}
+.profile:hover{transform:translateY(-1px)}
+.profile svg{transition:transform .5s var(--hb-ease)}
+.profile:hover svg{transform:rotate(90deg)}
+.profile .avatar{background:var(--ink);color:var(--yellow)}
+
+/* ---------- Thanh trên ---------- */
+.topbar{position:sticky;top:0;z-index:9;background:rgba(255,255,255,.82);backdrop-filter:saturate(160%) blur(10px);-webkit-backdrop-filter:saturate(160%) blur(10px)}
+.topbar .icon-button svg{transition:transform .5s var(--hb-ease)}
+.topbar .icon-button:hover svg{transform:rotate(180deg)}
+.site-link svg{transition:transform .25s var(--hb-ease)}
+.site-link:hover svg{transform:translate(2px,-2px)}
+.workspace-toolbar{background:linear-gradient(90deg,#fff 0%,#fbfbf8 100%)}
+
+/* ---------- Tiêu đề trang ---------- */
+.page-heading .eyebrow,.dashboard-hero .eyebrow{display:flex;align-items:center;gap:8px}
+.page-heading .eyebrow::before,.dashboard-hero .eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 1px #c5ce00}
+
+/* ---------- Nút ---------- */
+.button{position:relative;overflow:hidden;transition:transform .2s var(--hb-ease),background .2s,border-color .2s,box-shadow .25s,color .2s}
+.button:active:not(:disabled){transform:translateY(0) scale(.98)}
+.button.primary:hover:not(:disabled){box-shadow:0 10px 22px -10px rgba(170,180,0,.9)}
+.button.primary::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);transform:translateX(-120%) skewX(-18deg);pointer-events:none}
+.button.primary:hover:not(:disabled)::after{animation:hb-sweep .7s var(--hb-ease)}
+.button.dark:hover:not(:disabled){box-shadow:0 10px 22px -12px rgba(0,0,0,.65)}
+.button.outline:hover:not(:disabled){background:var(--ink);color:#fff}
+.button svg{transition:transform .25s var(--hb-ease)}
+.button:hover:not(:disabled) svg.lucide-arrow-up-right,.button:hover:not(:disabled) svg.lucide-arrow-right{transform:translate(2px,-1px)}
+.icon-button{transition:background .2s,transform .2s var(--hb-ease),color .2s,border-color .2s,box-shadow .2s}
+.icon-button:hover:not(:disabled){transform:translateY(-1px)}
+.table-actions .icon-button:hover:not(:disabled){box-shadow:var(--hb-shadow-sm);border-color:var(--ink)}
+.table-actions .icon-button.is-danger:hover:not(:disabled){border-color:#efc4bd}
+
+/* ---------- Ô nhập ---------- */
+.field input,.field textarea,.field select,.search-input input,.list-toolbar>select,.job-selector select{transition:border-color .2s,box-shadow .2s,background .2s}
+.field input:focus,.field textarea:focus,.field select:focus,.search-input input:focus{border-color:var(--ink);box-shadow:0 0 0 3px var(--hb-lime-glow)}
+.search-input>svg{transition:color .2s,transform .25s var(--hb-ease)}
+.search-input:focus-within>svg{color:var(--ink);transform:scale(1.1)}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:var(--ink);box-shadow:0 0 0 5px var(--hb-lime-glow)}
+.segmented button{transition:background .25s var(--hb-ease),color .2s,box-shadow .25s}
+.segmented button.active{box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.segmented button:not(.active):hover{background:#fff}
+
+/* ---------- Tổng quan ---------- */
+.ai-card{isolation:isolate;background:radial-gradient(120% 90% at 100% 100%,#2a2a1f 0%,#181818 55%)}
+.ai-card::before{content:"";position:absolute;z-index:0;width:260px;height:260px;right:-60px;top:-80px;border-radius:50%;background:radial-gradient(closest-side,rgba(245,255,0,.22),rgba(245,255,0,0));animation:hb-glow 7s ease-in-out infinite}
+.ai-card::after{content:"";position:absolute;z-index:0;left:0;right:0;height:70px;top:-40%;background:linear-gradient(180deg,transparent,rgba(245,255,0,.12),transparent);animation:hb-scan 5s ease-in-out infinite;pointer-events:none}
+.ai-card .orbit{animation:hb-spin 60s linear infinite;transform-origin:50% 50%}
+.metric{position:relative;overflow:hidden;transition:transform .3s var(--hb-ease),box-shadow .3s,border-color .3s}
+.metric::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--yellow);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--hb-ease)}
+.metric:hover{transform:translateY(-3px);box-shadow:var(--hb-shadow-md);border-color:#d6d6d0}
+.metric:hover::after{transform:scaleX(1)}
+.metrics .metric{animation:hb-rise .55s var(--hb-ease) backwards}
+.metrics .metric:nth-child(2){animation-delay:.06s}
+.metrics .metric:nth-child(3){animation-delay:.12s}
+.metrics .metric:nth-child(4){animation-delay:.18s}
+.workflow-guide{transition:box-shadow .3s}
+.workflow-guide:hover{box-shadow:var(--hb-shadow-sm)}
+.workflow-guide li{transition:transform .25s var(--hb-ease)}
+.workflow-guide li:hover{transform:translateX(4px)}
+.workflow-guide li>span{transition:color .25s}
+.workflow-guide li:hover>span{color:#8d9400}
+.text-link svg{transition:transform .25s var(--hb-ease)}
+.text-link:hover svg{transform:translate(2px,-2px)}
+
+/* ---------- Bảng ứng viên ---------- */
+.data-table{box-shadow:var(--hb-shadow-sm)}
+.data-table tbody tr{transition:background .2s}
+.data-table tbody tr td{transition:background .2s,box-shadow .2s}
+.data-table tbody tr:hover td{background:#fbfbf6}
+.data-table tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--yellow)}
+.data-table tr.row-accepted:hover td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+.data-table tr.row-rejected:hover td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+.candidate-cell .avatar{transition:transform .25s var(--hb-ease),background .2s,color .2s,box-shadow .25s}
+.candidate-cell:hover .avatar{transform:scale(1.06);background:var(--ink);color:var(--yellow);box-shadow:0 0 0 3px #fff,0 0 0 4px var(--ink)}
+.candidate-cell strong{transition:color .2s}
+.candidate-cell:hover strong{text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:3px;text-underline-offset:3px}
+.score-track i{transform-origin:left center;animation:hb-fill .9s var(--hb-ease) backwards}
+.data-table tbody tr:nth-child(2) .score-track i{animation-delay:.05s}
+.data-table tbody tr:nth-child(3) .score-track i{animation-delay:.1s}
+.data-table tbody tr:nth-child(4) .score-track i{animation-delay:.15s}
+.data-table tbody tr:nth-child(n+5) .score-track i{animation-delay:.2s}
+.rank{transition:transform .25s var(--hb-ease)}
+tr:hover .rank{transform:scale(1.1)}
+.sort-button svg{transition:transform .3s var(--hb-ease)}
+.sort-button:hover svg{transform:translateY(2px)}
+.icon-button .spin,.button .spin{animation:hb-spin .8s linear infinite}
+.candidate-summary{background:linear-gradient(90deg,var(--soft) 0%,#f7f7ee 100%)}
+
+/* ---------- Thông báo phản hồi HM ---------- */
+.feedback-notifications{animation:hb-rise .5s var(--hb-ease) backwards}
+.feedback-notifications h2 svg{transform-origin:50% 0;animation:hb-ring 2.8s ease-in-out infinite}
+.feedback-notification{transition:transform .25s var(--hb-ease),box-shadow .25s}
+.feedback-notification:hover{transform:translateY(-2px);box-shadow:var(--hb-shadow-sm)}
+
+/* ---------- Quản lý JD ---------- */
+.job-card{transition:transform .3s var(--hb-ease),box-shadow .3s,border-color .3s,background .3s}
+.job-card:hover{transform:translateY(-4px);box-shadow:var(--hb-shadow-md);border-color:#cfcfc8;background:#fff}
+.job-card-icon{transition:background .3s,color .3s,transform .4s var(--hb-ease)}
+.job-card:hover .job-card-icon{background:var(--yellow);transform:rotate(-6deg)}
+.job-card-stats strong{transition:color .2s}
+.job-card:hover .job-card-stats strong{color:#000}
+.jobs-grid .job-card{animation:hb-rise .5s var(--hb-ease) backwards}
+.jobs-grid .job-card:nth-child(2){animation-delay:.05s}
+.jobs-grid .job-card:nth-child(3){animation-delay:.1s}
+.jobs-grid .job-card:nth-child(4){animation-delay:.15s}
+.jobs-grid .job-card:nth-child(n+5){animation-delay:.2s}
+
+/* ---------- Quy trình ---------- */
+.stepper button{transition:background .3s,color .3s,border-color .3s,box-shadow .3s,transform .25s var(--hb-ease)}
+.stepper button:hover:not(.active):not(:disabled){transform:translateY(-2px);border-color:#bdbdb6;box-shadow:var(--hb-shadow-sm)}
+.stepper button.active{box-shadow:0 14px 26px -16px rgba(0,0,0,.7)}
+.stepper button.active span{box-shadow:0 0 0 4px rgba(245,255,0,.25)}
+.stepper button span{transition:background .3s,border-color .3s,box-shadow .3s}
+.workflow-panel{box-shadow:var(--hb-shadow-sm);transition:box-shadow .3s}
+.jd-selection{transition:transform .25s var(--hb-ease),box-shadow .25s,border-color .2s,background .2s}
+.jd-selection:hover{transform:translateY(-3px);box-shadow:var(--hb-shadow-md)}
+.jd-selection.selected{box-shadow:inset 0 0 0 1px #222,0 0 0 4px var(--hb-lime-glow)}
+.jd-selection svg{transition:transform .3s var(--hb-ease)}
+.jd-selection:hover svg{transform:rotate(-6deg) scale(1.08)}
+.weights-panel{transition:box-shadow .3s}
+.weight-control input[type=range]{accent-color:var(--ink)}
+.file-drop{transition:border-color .25s,background .25s,transform .25s var(--hb-ease)}
+.file-drop:hover,.cv-drop.dragging{border-color:var(--ink);background:#fbfde3}
+.file-drop>svg{transition:transform .35s var(--hb-ease)}
+.file-drop:hover>svg,.cv-drop.dragging>svg{transform:translateY(-4px)}
+.cv-drop.dragging>svg{animation:hb-float 1s ease-in-out infinite}
+.upload-row{animation:hb-rise .35s var(--hb-ease) backwards;transition:border-color .2s,box-shadow .2s}
+.upload-row:hover{border-color:#cfcfc8;box-shadow:var(--hb-shadow-sm)}
+.task-progress-track span{background-image:linear-gradient(90deg,var(--yellow) 0%,#fbffa6 50%,var(--yellow) 100%);background-size:200% 100%;animation:hb-shimmer 1.4s linear infinite}
+
+/* ---------- Kho ứng viên ---------- */
+.pool-card{transition:transform .3s var(--hb-ease),box-shadow .3s,border-color .3s}
+.pool-card:hover{transform:translateY(-3px);box-shadow:var(--hb-shadow-md);border-color:#d0d0c9}
+.pool-card .avatar{transition:background .3s,color .3s}
+.pool-card:hover .avatar{background:var(--ink);color:var(--yellow)}
+.pool-grid .pool-card{animation:hb-rise .5s var(--hb-ease) backwards}
+.pool-grid .pool-card:nth-child(2){animation-delay:.04s}
+.pool-grid .pool-card:nth-child(3){animation-delay:.08s}
+.pool-grid .pool-card:nth-child(4){animation-delay:.12s}
+.pool-grid .pool-card:nth-child(n+5){animation-delay:.16s}
+.pool-job-menu{animation:hb-rise .25s var(--hb-ease) backwards}
+.pool-notice{animation:hb-rise .35s var(--hb-ease) backwards}
+
+/* ---------- Đội ngũ ---------- */
+.team-stats>div{transition:transform .3s var(--hb-ease),box-shadow .3s}
+.team-stats>div:hover{transform:translateY(-3px);box-shadow:var(--hb-shadow-md)}
+.team-stats svg{transition:transform .35s var(--hb-ease)}
+.team-stats>div:hover svg{transform:scale(1.12)}
+.team-table tbody tr{transition:background .2s}
+.team-table tbody tr:hover{background:#fbfbf6}
+
+/* ---------- Popup ---------- */
+dialog.modal[open]{animation:hb-pop .32s var(--hb-ease)}
+dialog.modal[open]::backdrop{animation:hb-fade .25s ease}
+.modal::backdrop{background:rgba(17,17,17,.55);backdrop-filter:blur(6px)}
+.modal-header .icon-button svg{transition:transform .3s var(--hb-ease)}
+.modal-header .icon-button[aria-label="Đóng cửa sổ"]:hover svg{transform:rotate(90deg)}
+.tabs button{position:relative;transition:color .2s}
+.tabs button:hover{color:var(--ink)}
+.tabs button::after{content:"";position:absolute;left:12px;right:12px;bottom:-2px;height:3px;border-radius:3px;background:var(--yellow);transform:scaleX(0);transition:transform .3s var(--hb-ease)}
+.tabs button.active::after{transform:scaleX(1)}
+.compare-criterion{transition:box-shadow .25s,transform .25s var(--hb-ease),background .2s}
+.compare-criterion:hover:not(.is-selected){transform:translateY(-1px);box-shadow:var(--hb-shadow-sm)}
+.compare-quote{transition:background .2s,box-shadow .2s,transform .2s var(--hb-ease)}
+.compare-quote:hover{transform:translateX(2px)}
+.compare-document-line.is-highlighted{animation:hb-fade .4s ease}
+.skill-chip{transition:transform .2s var(--hb-ease)}
+.skill-chip:hover{transform:translateY(-1px)}
+.xp-row{transition:background .2s}
+.xp-row:hover{background:#fbfbf7}
+.xp-row-meter span,.xp-stack span{transform-origin:left center;animation:hb-fill .9s var(--hb-ease) backwards}
+.xp-quote{transition:background .2s,transform .2s var(--hb-ease)}
+.xp-quote:hover{transform:translateX(3px)}
+.interview-question{transition:box-shadow .25s,border-color .25s;animation:hb-rise .4s var(--hb-ease) backwards}
+.interview-question:hover{box-shadow:var(--hb-shadow-sm);border-color:#d6d6d0}
+
+/* ---------- Thông báo nhanh, tải dữ liệu, trạng thái trống ---------- */
+.toast{animation:hb-toast .45s var(--hb-ease);box-shadow:0 16px 40px -12px rgba(0,0,0,.45),inset 3px 0 0 var(--yellow)}
+.loading svg{color:var(--ink)}
+.loading{background:linear-gradient(90deg,transparent 0%,rgba(245,255,0,.18) 50%,transparent 100%);background-size:200% 100%;animation:hb-shimmer 1.6s linear infinite;border-radius:12px}
+.empty-state svg{animation:hb-float 3.2s ease-in-out infinite}
+.alert{animation:hb-rise .3s var(--hb-ease) backwards}
+.badge{transition:transform .2s var(--hb-ease)}
+.badge.amber.has-dot::before{animation:hb-pulse 2.4s infinite}
+
+/* ---------- Đăng nhập / đăng ký ---------- */
+.auth-story{position:relative;overflow:hidden;isolation:isolate}
+.auth-story::before{content:"";position:absolute;z-index:-1;inset:0;background-image:radial-gradient(rgba(23,23,23,.13) 1px,transparent 1px);background-size:22px 22px;-webkit-mask:linear-gradient(180deg,#000,transparent 85%);mask:linear-gradient(180deg,#000,transparent 85%)}
+.auth-story::after{content:"";position:absolute;z-index:-1;width:520px;height:520px;right:-200px;top:-160px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.75),rgba(255,255,255,0));animation:hb-glow 9s ease-in-out infinite}
+.auth-story>*{animation:hb-rise .6s var(--hb-ease) backwards}
+.auth-story>*:nth-child(2){animation-delay:.1s}
+.auth-story>*:nth-child(3){animation-delay:.2s}
+.auth-benefit{transition:transform .25s var(--hb-ease)}
+.auth-benefit:hover{transform:translateX(4px)}
+.auth-card{animation:hb-rise .6s var(--hb-ease) .1s backwards}
+
+/* ---------- Nền workspace giống trang chủ ---------- */
+@keyframes hb-bg-drift{to{transform:translate(40px,-30px) scale(1.05)}}
+.workspace{background:linear-gradient(180deg,#fdfdfb 0%,#f5f5f1 100%) fixed}
+.workspace::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(#c9c9c2 1px,transparent 1px);background-size:28px 28px;opacity:.45;-webkit-mask:radial-gradient(ellipse 75% 65% at 55% 35%,#000 30%,transparent 100%);mask:radial-gradient(ellipse 75% 65% at 55% 35%,#000 30%,transparent 100%)}
+.workspace::after{content:"";position:fixed;inset:-10%;z-index:0;pointer-events:none;background:radial-gradient(520px circle at 18% 8%,rgba(245,255,0,.3),transparent 60%),radial-gradient(480px circle at 92% 45%,rgba(190,190,182,.32),transparent 60%),radial-gradient(460px circle at 50% 105%,rgba(245,255,0,.18),transparent 60%);animation:hb-bg-drift 24s ease-in-out infinite alternate}
+.workspace-main{position:relative;z-index:1}
+.workspace-toolbar{background:rgba(255,255,255,.6)}
+.data-table,.workflow-panel,.pool-card,.upload-row,.white-panel,.team-table table,.stepper button:not(.active){background:#fff}
+
+/* ---------- Thanh cuộn ---------- */
+*{scrollbar-width:thin;scrollbar-color:#cfcfc8 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#d4d4ce;border-radius:10px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#a9a9a2;background-clip:content-box}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

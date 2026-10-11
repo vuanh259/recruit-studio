@@ -177,3 +177,35 @@ async def test_parse_jd_normalizes_skills_and_filters_evidence() -> None:
     assert result.preferred_skills[0].normalized_name == "postgresql"
     assert len(result.required_skills[0].evidence) == 1
     assert result.preferred_skills[0].evidence == []
+
+
+
+@pytest.mark.asyncio
+async def test_jd_parser_requests_deterministic_temperature(monkeypatch):
+    from unittest.mock import Mock
+
+    from src.services import jd_parser
+
+    calls = {}
+
+    def fake_get_llm(**kwargs):
+        calls.update(kwargs)
+        structured = Mock()
+        structured.ainvoke = Mock(side_effect=RuntimeError("stop after the factory call"))
+        llm = Mock()
+        llm.with_structured_output.return_value = structured
+        return llm
+
+    monkeypatch.setattr(jd_parser, "get_llm", fake_get_llm)
+    with pytest.raises(JDParsingError):
+        await jd_parser.JDParser().parse("Backend Developer. Required: Python, FastAPI, PostgreSQL. " * 3)
+
+    assert calls == {"temperature": 0.0}
+
+
+def test_jd_change_is_flagged_only_when_both_versions_are_known():
+    from src.services.job_service import jd_changed_since_confirmation
+
+    assert jd_changed_since_confirmation(2, 3) is True
+    assert jd_changed_since_confirmation(3, 3) is False
+    assert jd_changed_since_confirmation(None, 3) is False

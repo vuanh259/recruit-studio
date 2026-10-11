@@ -13,8 +13,10 @@ from src.models.common import SourceEvidence
 from src.models.cv import StructuredCV
 from src.models.jd import (
     BehavioralRequirement,
+    CertificationRequirement,
     EducationRequirement,
     ExperienceRequirement,
+    LanguageRequirement,
     SkillRequirement,
     StructuredJD,
 )
@@ -23,7 +25,7 @@ from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.document_processing_pipeline import retrieve_screening_context
 from src.services.evidence_validator import evidence_exists_in_source, inspect_cv_security, require_safe_jd
 from src.services.match_analysis_pipeline import run_match_analysis
-from src.services.matching_service import analyze_match
+from src.services.matching_service import _is_header_line, _role_matches, analyze_match
 
 
 class ApplicationNotFoundError(LookupError):
@@ -59,15 +61,30 @@ def _ground_experience_evidence(cv: StructuredCV, source_text: str) -> Structure
     grounded = cv.model_copy(deep=True)
     lines = [line.strip() for line in source_text.splitlines() if line.strip()]
     for item in grounded.work_experience:
-        if item.evidence:
-            continue
         position = (item.position or "").strip()
+        if item.evidence:
+            # Title-only evidence is replaced by a description of the role, which may be a
+            # summary sentence outside the work block (e.g. "Kỹ sư AI/ML với 3 năm …").
+            if all(_is_header_line(source.text) for source in item.evidence):
+                description = next((line for line in lines if len(line) <= 300 and not _is_header_line(line)
+                                    and _role_matches(position, line)), None)
+                if description:
+                    item.evidence = [SourceEvidence(text=description, section="work_experience")]
+            continue
         company = (item.company or "").strip()
-        candidates = [
-            (int(bool(company and len(company) >= 4 and evidence_exists_in_source(company, line))) * 2
-             + int(bool(position and len(position) >= 4 and evidence_exists_in_source(position, line))), line)
-            for line in lines if len(line) <= 300
-        ]
+        # Only a line naming the position is evidence of the role; the employer's
+        # name on its own is a header and must never be cited as experience.
+        def names(value, line):
+            return bool(value and len(value) >= 4 and evidence_exists_in_source(value, line))
+
+        # Prefer a description of the role (e.g. a summary sentence) over a title line;
+        # a title that also names the employer is still better than nothing.
+        candidates = []
+        for line in lines:
+            if len(line) > 300 or not _role_matches(position, line):
+                continue
+            score = (1 if _is_header_line(line) else 2) + int(names(company, line))
+            candidates.append((score, line))
         if candidates:
             strength, line = max(candidates, key=lambda candidate: candidate[0])
             if strength:
@@ -278,7 +295,7 @@ async def run_and_persist_application_match_ai(
 def _persist_criteria(cur, screening_result_id, structured_jd_id, result: MatchAnalysisResponse) -> None:
     for criterion in result.criteria:
         category = criterion.category.upper()
-        if category not in {"SKILL", "EXPERIENCE", "EDUCATION", "OTHER"}:
+        if category not in {"SKILL", "EXPERIENCE", "EDUCATION", "OTHER", "CERTIFICATION", "LANGUAGE"}:
             category = "OTHER"
         cur.execute(
             "INSERT INTO jd_criteria(structured_jd_id,category,description,weight) "
@@ -321,6 +338,8 @@ def _apply_confirmed_jd_criteria(jd: StructuredJD, confirmed: dict | None) -> St
     preferred = confirmed.get("preferred_skills", [])
     experience = confirmed.get("experience_requirements", [])
     education = confirmed.get("education_requirements", [])
+    certifications = confirmed.get("certification_requirements", [])
+    languages = confirmed.get("language_requirements", [])
     behaviors = confirmed.get("behavioral_requirements", [])
     return jd.model_copy(
         update={
@@ -330,10 +349,22 @@ def _apply_confirmed_jd_criteria(jd: StructuredJD, confirmed: dict | None) -> St
             "education_requirements": [
                 EducationRequirement(minimum_level=value) for value in education
             ],
+            "certification_requirements": [CertificationRequirement(name=value) for value in certifications],
+            "language_requirements": [_confirmed_language(value) for value in languages],
             "seniority_level": confirmed.get("seniority_level"),
             "behavioral_requirements": [BehavioralRequirement.model_validate(item) for item in behaviors],
         }
     )
+
+
+def _split_language(value: str) -> dict:
+    # Recruiters confirm languages as "Tiếng Anh" or "Tiếng Anh: nâng cao".
+    name, _, proficiency = value.partition(":")
+    return {"name": name.strip(), "proficiency": proficiency.strip() or None}
+
+
+def _confirmed_language(value: str) -> LanguageRequirement:
+    return LanguageRequirement(**_split_language(value))
 
 
 def _confirmed_experience(value: str) -> ExperienceRequirement:
@@ -440,7 +471,7 @@ def run_and_persist_application_match(
             # interview generator all read the common screening detail endpoint.
             for criterion in result.criteria:
                 category = criterion.category.upper()
-                if category not in {"SKILL", "EXPERIENCE", "EDUCATION", "OTHER"}:
+                if category not in {"SKILL", "EXPERIENCE", "EDUCATION", "OTHER", "CERTIFICATION", "LANGUAGE"}:
                     category = "OTHER"
                 cur.execute(
                     "INSERT INTO jd_criteria(structured_jd_id,category,description,weight) "
@@ -501,5 +532,18 @@ def _adapt_legacy_jd(data: dict) -> dict:
     if isinstance(education, list):
         adapted["education_requirements"] = [
             {"minimum_level": item} if isinstance(item, str) else item for item in education
+        ]
+    # Confirmed certifications and languages are stored as plain strings.
+    certifications = adapted.get("certification_requirements", [])
+    if isinstance(certifications, list):
+        adapted["certification_requirements"] = [
+            {"name": item} if isinstance(item, str) else item for item in certifications
+        ]
+    languages = adapted.get("language_requirements", [])
+    if isinstance(languages, list):
+        adapted["language_requirements"] = [
+            _split_language(item) if isinstance(item, str) else item
+            for item in languages
+            if not isinstance(item, str) or item.split(":", 1)[0].strip()
         ]
     return adapted

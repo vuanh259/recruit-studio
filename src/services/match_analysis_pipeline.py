@@ -9,9 +9,9 @@ from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, Mat
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.evidence_validator import inspect_cv_security, inspect_document_security, require_safe_jd
 from src.services.llm_match_analyzer import LLMMatchAnalyzer
-from src.services.matching_service import analyze_match
+from src.services.matching_service import analyze_match, candidate_skill_names
 from src.services.semantic_matching import EmbeddingSkillMatcher
-from src.services.skill_matching_policy import canonical_term, reviewed_tool_support, skill_identity
+from src.services.skill_matching_policy import reviewed_tool_support, skill_identity
 
 
 @trace_backend("screening.match_analysis")
@@ -86,27 +86,8 @@ async def run_match_analysis(
             )
         if timings is not None:
             timings["llm_explanation"] = round(perf_counter() - stage_started, 3)
-    elif request.jd.behavioral_requirements:
-        from src.services.matching_service import apply_behavioral_assessments
-
-        result = apply_behavioral_assessments(result, request.jd, request.weights, [])
     return result
 
 
 def _candidate_skill_names(request: MatchAnalysisRequest) -> list[str]:
-    values = [item.normalized_name or item.name for item in request.cv.skills]
-    values.extend(
-        technology
-        for experience in request.cv.work_experience
-        for technology in experience.technologies
-    )
-    values.extend(
-        technology
-        for project in request.cv.projects
-        for technology in project.technologies
-    )
-    unique = {}
-    for value in values:
-        if value.strip():
-            unique.setdefault(canonical_term(value), value)
-    return list(unique.values())
+    return candidate_skill_names(request.cv)

@@ -66,3 +66,20 @@ def test_google_embedding_budget_reaches_actual_request_config(monkeypatch):
     assert config.http_options.timeout == 12000
     assert config.http_options.retry_options.attempts == 3
     assert config.task_type == "RETRIEVAL_QUERY"
+
+
+def test_llm_client_is_reused_per_configuration_and_rebuilt_when_key_changes(monkeypatch):
+    from src.config import get_settings
+    from src.services import llm
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "ai_provider", "openai")
+    monkeypatch.setattr(settings, "openai_api_key", "sk-test-first")
+    llm.clear_llm_cache()
+    first = llm.get_llm()
+
+    assert llm.get_llm() is first
+
+    monkeypatch.setattr(settings, "openai_api_key", "sk-test-second")
+    assert llm.get_llm() is not first
+    llm.clear_llm_cache()

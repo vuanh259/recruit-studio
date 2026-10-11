@@ -20,8 +20,16 @@ const statusOptions = [
 
 export default function ResultsPage() {
   const { revision, jobs } = useWorkspace();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const jobId = params.get('jd') || 'all';
+  const jobOptions = [{ value: 'all', label: 'Tất cả đợt tuyển' }, ...jobs.map(item => ({ value: item.id, label: item.label || item.title }))];
+  function changeJob(id) {
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set('jd', id);
+      return next;
+    }, { replace: true });
+  }
   const screenedOnly = params.get('screened') === '1';
   const [allRows, setAllRows] = useState([]);
   const [query, setQuery] = useState('');
@@ -79,9 +87,9 @@ export default function ResultsPage() {
 
   return <>
     <PageHeading eyebrow="KẾT QUẢ TUYỂN DỤNG" title={screenedOnly ? 'Xếp hạng CV đã sàng lọc.' : 'Kết quả qua mọi đợt tuyển.'} description="Mỗi dòng là một lần ứng tuyển vào một JD: điểm sàng lọc, phỏng vấn và quyết định. Kho ứng viên gom lịch sử theo từng người.">
+      <label className="job-selector"><span>Đợt tuyển</span><Select value={jobId} onChange={changeJob} options={jobOptions} ariaLabel="Chọn đợt tuyển" /></label>
       <Button onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
     </PageHeading>
-    <div className="candidate-summary"><span>{jobId === 'all' ? 'Tất cả đợt tuyển' : jobs.find(item => item.id === jobId)?.title || 'Đợt tuyển đã chọn'}</span><span className="muted">{screenedOnly ? 'Xếp hạng CV đã sàng lọc theo điểm phù hợp.' : 'Chọn đợt tuyển ở thanh phía trên để thu hẹp kết quả.'}</span></div>
     <Metrics items={stats} />
     <div className="list-toolbar">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm ứng viên hoặc JD…" />

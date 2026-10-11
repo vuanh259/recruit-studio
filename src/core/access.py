@@ -1,5 +1,6 @@
 """Resource access is based on ownership or explicit delivery, never company-wide visibility."""
 from fastapi import Depends, HTTPException, Request
+from psycopg2 import sql
 
 from src.core.auth import get_authenticated_user
 from src.core.database import get_db
@@ -72,7 +73,8 @@ def authorize_resource(request: Request, user=Depends(get_authenticated_user), c
     if "resume_id" in path or "drive_file_id" in path:
         column = "id" if "resume_id" in path else "drive_file_id"
         value = path.get("resume_id", path.get("drive_file_id"))
-        apps = rows(conn, f"SELECT a.id FROM job_applications a JOIN candidate_resumes r ON r.id=a.resume_id WHERE r.{column}=%s", (str(value),))
+        apps = rows(conn, sql.SQL("SELECT a.id FROM job_applications a JOIN candidate_resumes r ON r.id=a.resume_id "
+                                  "WHERE r.{column}=%s").format(column=sql.Identifier(column)), (str(value),))
         for app in apps:
             try:
                 require_application(conn, app["id"], user, write)

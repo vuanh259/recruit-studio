@@ -4,16 +4,25 @@ import json
 import pytest
 
 import src.services.matching_service as matching_service
-from src.models.common import SourceEvidence
-from src.models.cv import CVSkill, Education, PersonalInfo, ProjectExperience, StructuredCV, WorkExperience
+from src.models.common import LanguageSkill, SourceEvidence
+from src.models.cv import (
+    Certification,
+    CVSkill,
+    Education,
+    PersonalInfo,
+    ProjectExperience,
+    StructuredCV,
+    WorkExperience,
+)
 from src.models.jd import (
-    BehavioralRequirement,
+    CertificationRequirement,
     EducationRequirement,
     ExperienceRequirement,
+    LanguageRequirement,
     SkillRequirement,
     StructuredJD,
 )
-from src.models.matching import BehavioralRubricAssessment, MatchAnalysisRequest, MatchMethod, RankingCandidate
+from src.models.matching import MatchAnalysisRequest, MatchMethod, MatchWeights, RankingCandidate
 from src.models.processing import ProcessingSourceType, RetrievedChunk
 from src.services.llm_match_analyzer import LLMMatchAnalyzer
 from src.services.match_analysis_pipeline import run_match_analysis
@@ -21,7 +30,6 @@ from src.services.matching_service import (
     MatchingInputError,
     SemanticOverride,
     analyze_match,
-    apply_behavioral_assessments,
     rank_candidates,
 )
 
@@ -72,11 +80,15 @@ def make_cv(
     name: str = "Candidate",
     skills: list[CVSkill] | None = None,
     years: float | None = None,
+    certifications: list[Certification] | None = None,
+    languages: list[LanguageSkill] | None = None,
 ) -> StructuredCV:
     return StructuredCV(
         personal_info=PersonalInfo(full_name=name),
         total_experience_years=years,
         skills=skills or [],
+        certifications=certifications or [],
+        languages=languages or [],
     )
 
 
@@ -132,7 +144,9 @@ def test_experience_and_preferred_skill_use_configured_weights():
         experience_requirements=[ExperienceRequirement(minimum_years_total=4)],
     )
 
-    result = analyze_match(cv, jd)
+    legacy = MatchWeights(required_skills=0.4, relevant_experience=0.3, education=0.15,
+                          preferred_projects=0.15, certifications=0)
+    result = analyze_match(cv, jd, legacy)
 
     assert result.fit_score == pytest.approx(82.35, abs=0.01)
     experience = next(item for item in result.criteria if item.key == "relevant_experience")
@@ -435,31 +449,93 @@ async def test_skill_embeddings_are_reused_across_candidates(monkeypatch):
     semantic_matching._vector_cache.clear()
 
 
-def test_senior_behavioral_signal_does_not_change_cv_score():
+def test_certification_proves_the_technology_it_names():
+    cv = make_cv(certifications=[Certification(name="AWS Certified Solutions Architect")])
+    jd = StructuredJD(required_skills=[SkillRequirement(name="AWS")])
+
+    result = analyze_match(cv, jd)
+
+    assert result.required_skills_coverage == 100
+
+
+def test_required_certification_and_language_share_one_credentials_criterion():
+    cv = make_cv(
+        skills=[CVSkill(name="Python")],
+        certifications=[Certification(name="PMP")],
+        languages=[LanguageSkill(name="English", proficiency="Advanced")],
+    )
+    jd = StructuredJD(
+        required_skills=[SkillRequirement(name="Python")],
+        certification_requirements=[CertificationRequirement(name="PMP")],
+        language_requirements=[LanguageRequirement(name="Tiếng Anh", proficiency="Nâng cao")],
+    )
+
+    criteria = {item.key: item for item in analyze_match(cv, jd).criteria}
+
+    assert criteria["certifications"].score == 100
+    assert "languages" not in criteria
+
+
+def test_language_test_listed_under_certifications_counts_as_language_evidence():
+    ielts = Certification(
+        name="IELTS 6.5",
+        evidence=[SourceEvidence(text="📜 IELTS 6.5 (Đọc hiểu tài liệu kỹ thuật thành thạo)", section="CHỨNG CHỈ")],
+    )
+    cv = make_cv(skills=[CVSkill(name="Python")], certifications=[ielts])
+    jd = StructuredJD(
+        required_skills=[SkillRequirement(name="Python")],
+        language_requirements=[LanguageRequirement(name="Tiếng Anh", proficiency="Đọc hiểu tài liệu kỹ thuật")],
+    )
+
+    result = analyze_match(cv, jd)
+    scores = {item.key: item for item in result.criteria}
+
+    assert scores["certifications"].score == 100
+    assert "khớp 1/1 ngoại ngữ" in scores["certifications"].explanation
+    assert any(source.text.startswith("📜 IELTS 6.5") for source in scores["certifications"].evidence)
+
+
+def test_missing_certification_and_lower_language_level_reduce_their_criteria():
+    cv = make_cv(
+        skills=[CVSkill(name="Python")],
+        languages=[LanguageSkill(name="English", proficiency="Basic")],
+    )
+    jd = StructuredJD(
+        required_skills=[SkillRequirement(name="Python")],
+        certification_requirements=[CertificationRequirement(name="PMP")],
+        language_requirements=[LanguageRequirement(name="English", proficiency="Advanced")],
+    )
+
+    scores = {item.key: item.score for item in analyze_match(cv, jd).criteria}
+
+    # Certificate missing (0) and language partial (33.33) average into one credentials score.
+    assert scores["certifications"] == pytest.approx(16.67, abs=0.01)
+
+
+def test_unreadable_education_level_is_not_credited_as_a_pass():
     cv = make_cv(skills=[CVSkill(name="Python")])
     jd = StructuredJD(
-        seniority_level="senior",
         required_skills=[SkillRequirement(name="Python")],
-        behavioral_requirements=[BehavioralRequirement(
-            key="mentoring", label="Phát triển người khác",
-            expectation="Hướng dẫn đồng nghiệp và chia sẻ kiến thức.",
-        )],
-    )
-    technical = analyze_match(cv, jd)
-    cited = BehavioralRubricAssessment(
-        key="mentoring", score=10,
-        explanation="CV nhắc tới mentoring.",
-        evidence=[SourceEvidence(text="Hướng dẫn đồng nghiệp xây pipeline.")],
+        education_requirements=[EducationRequirement(minimum_level="Chứng chỉ AWS")],
     )
 
-    assessed = apply_behavioral_assessments(technical, jd, MatchAnalysisRequest(cv=cv, jd=jd).weights, [cited])
+    assert "education" not in {item.key for item in analyze_match(cv, jd).criteria}
 
-    assert assessed.fit_score == technical.fit_score
-    assert assessed.match_tier == technical.match_tier
-    assert assessed.behavioral_coverage == 100
-    assert assessed.criteria[-1].weight == 0
-    assert assessed.criteria[-1].state == "unknown"
-    assert "cần xác minh" in assessed.gaps[-1]
+
+def test_legacy_weights_leave_certifications_and_languages_out_of_fit():
+    legacy = MatchWeights.model_validate({
+        "required_skills": 0.4, "relevant_experience": 0.3, "education": 0.15, "preferred_projects": 0.15,
+    })
+    cv = make_cv(skills=[CVSkill(name="Python")], certifications=[Certification(name="PMP")])
+    jd = StructuredJD(
+        required_skills=[SkillRequirement(name="Python")],
+        certification_requirements=[CertificationRequirement(name="PMP")],
+    )
+
+    keys = {item.key for item in analyze_match(cv, jd, legacy).criteria}
+
+    assert legacy.certifications == 0
+    assert "certifications" not in keys
 
 
 @pytest.mark.asyncio
@@ -507,3 +583,135 @@ def test_explicit_field_in_degree_without_separate_field(degree, expected):
     jd = StructuredJD(education_requirements=[EducationRequirement(minimum_level="Bachelor", fields_of_study=["Computer Science"])])
     criterion = next(c for c in analyze_match(cv, jd).criteria if c.key == "education")
     assert criterion.score == expected
+
+
+def test_placeholder_null_text_in_evidence_is_treated_as_absent():
+    evidence = SourceEvidence(text="Cụm k8s GPU phục vụ serving", requirement="null", candidate_skill="None")
+
+    assert evidence.requirement is None
+    assert evidence.candidate_skill is None
+
+
+def test_technology_evidence_quotes_the_sentence_that_names_it():
+    experience = WorkExperience(
+        position="AI Engineer", company="Công ty Công nghệ AI",
+        technologies=["Docker"],
+        evidence=[
+            SourceEvidence(text="Công ty Công nghệ AI [Tên công ty]"),
+            SourceEvidence(text="Đóng gói các mô hình thành RESTful API bằng FastAPI, triển khai Docker container."),
+        ],
+    )
+    cv = make_cv()
+    cv.work_experience = [experience]
+    jd = StructuredJD(preferred_skills=[SkillRequirement(name="Docker")])
+
+    docker = next(item for item in analyze_match(cv, jd).skill_assessments if item.requirement == "Docker")
+
+    assert [item.text for item in docker.evidence] == [
+        "Đóng gói các mô hình thành RESTful API bằng FastAPI, triển khai Docker container.",
+    ]
+
+
+def test_ielts_band_in_cv_and_jd_is_compared_as_a_level():
+    cv = make_cv(languages=[LanguageSkill(name="Tiếng Anh", proficiency="Đọc hiểu tốt, tương đương IELTS 6.0")])
+    jd = StructuredJD(language_requirements=[LanguageRequirement(name="Tiếng Anh", proficiency="IELTS 6.0")])
+    assert analyze_match(cv, jd).criteria[0].score == 100
+
+    weaker = make_cv(languages=[LanguageSkill(name="Tiếng Anh", proficiency="tương đương IELTS 5.5")])
+    assert analyze_match(weaker, jd).criteria[0].score == pytest.approx(66.67, abs=0.01)
+
+
+def test_unreadable_language_level_is_explained_not_silently_passed():
+    cv = make_cv(languages=[LanguageSkill(name="Tiếng Anh", proficiency="Giao tiếp")])
+    jd = StructuredJD(language_requirements=[LanguageRequirement(name="Tiếng Anh", proficiency="Đọc hiểu tài liệu kỹ thuật")])
+
+    explanation = analyze_match(cv, jd).criteria[0].explanation
+
+    assert "chưa đối chiếu được" in explanation
+
+
+def test_semantic_candidates_include_certification_names():
+    from src.services.matching_service import candidate_skill_names
+
+    cv = make_cv(certifications=[Certification(name="PMP")])
+
+    assert "PMP" in candidate_skill_names(cv)
+
+
+def test_vietnamese_university_requirement_is_scored_as_a_degree_level():
+    from src.services.matching_service import _degree_rank
+
+    assert _degree_rank("Đại học") == 4
+    assert _degree_rank("Tốt nghiệp Đại học/Cao đẳng chuyên ngành") == 4
+    ladder = ["Trung học phổ thông", "Trung cấp", "Cao đẳng", "Đại học", "Thạc sĩ", "Tiến sĩ"]
+    ranks = [_degree_rank(item) for item in ladder]
+    assert ranks == sorted(ranks) and len(set(ranks)) == len(ladder)
+    assert _degree_rank("Kỹ sư") == _degree_rank("Cử nhân") == _degree_rank("Đại học")
+
+    cv = make_cv()
+    cv.education = [Education(degree="Thạc sĩ Khoa học Máy tính", field_of_study="Khoa học Máy tính")]
+    jd = StructuredJD(
+        required_skills=[SkillRequirement(name="Python")],
+        education_requirements=[EducationRequirement(minimum_level="Đại học · Khoa học máy tính · Công nghệ thông tin")],
+    )
+
+    assert "education" in {item.key for item in analyze_match(cv, jd).criteria}
+
+
+def test_experience_evidence_names_the_role_not_the_employer():
+    cv = make_cv()
+    cv.work_experience = [WorkExperience(
+        position="AI Engineer (Middle)", company="Công ty Công nghệ AI",
+        responsibilities=["Ứng dụng LLM và RAG pipeline cho chatbot nội bộ"],
+        evidence=[
+            SourceEvidence(text="Công ty Công nghệ AI [Tên công ty]"),
+            SourceEvidence(text="AI Engineer (Middle) – Dự án Agent hỗ trợ tuyển dụng"),
+        ],
+    )]
+    jd = StructuredJD(experience_requirements=[ExperienceRequirement(relevant_roles=["AI Engineer"])])
+
+    result = analyze_match(cv, jd)
+    criterion = next(item for item in result.criteria if item.key == "relevant_experience")
+
+    assert [item.text for item in criterion.evidence] == ["AI Engineer (Middle) – Dự án Agent hỗ trợ tuyển dụng"]
+
+
+def test_role_matching_accepts_vietnamese_and_developer_wording_but_needs_engineer_for_split_roles():
+    from src.services.matching_service import _role_matches
+
+    assert _role_matches("AI Engineer", "Kỹ sư AI/ML với 3 năm kinh nghiệm thực chiến")
+    assert _role_matches("Machine Learning Engineer", "Junior AI / Machine Learning Developer")
+    assert _role_matches("AI Engineer", "AI Engineer (Middle) – Dự án Agent")
+    assert not _role_matches("NLP Engineer", "Fine-tune các mô hình NLP mã nguồn mở")
+
+
+def test_experience_evidence_prefers_the_role_description_over_the_title():
+    cv = make_cv()
+    cv.work_experience = [WorkExperience(
+        position="AI Engineer (Middle)", company="Công ty Công nghệ AI",
+        responsibilities=["Kỹ sư AI/ML với 3 năm kinh nghiệm thực chiến trong việc thiết kế hệ thống LLM"],
+        evidence=[
+            SourceEvidence(text="AI Engineer (Middle) — Phòng ban Công nghệ - AI"),
+            SourceEvidence(text="Kỹ sư AI/ML với 3 năm kinh nghiệm thực chiến trong việc thiết kế hệ thống LLM"),
+        ],
+    )]
+    jd = StructuredJD(experience_requirements=[ExperienceRequirement(relevant_roles=["AI Engineer"])])
+
+    criterion = next(item for item in analyze_match(cv, jd).criteria if item.key == "relevant_experience")
+
+    assert criterion.evidence[0].text.startswith("Kỹ sư AI/ML")
+
+
+def test_experience_evidence_is_not_repeated_when_two_roles_match_the_same_line():
+    cv = make_cv()
+    cv.work_experience = [WorkExperience(
+        position="Junior AI / Machine Learning Developer", company="Trung tâm",
+        evidence=[SourceEvidence(text="Junior AI / Machine Learning Developer")],
+    )]
+    jd = StructuredJD(experience_requirements=[ExperienceRequirement(
+        relevant_roles=["AI Engineer", "Machine Learning Engineer"],
+    )])
+
+    criterion = next(item for item in analyze_match(cv, jd).criteria if item.key == "relevant_experience")
+
+    assert [item.text for item in criterion.evidence] == ["Junior AI / Machine Learning Developer"]

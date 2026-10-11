@@ -15,7 +15,7 @@ import ScoreExplanation from './ScoreExplanation.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
-import { getMatchedSkillsForQuote, getSkillsForCriterion } from '../../utils/scoring.js';
+import { SKILL_CRITERIA, getMatchedSkillsForQuote, getSkillsForCriterion } from '../../utils/scoring.js';
 
 function EvidenceCard({
   criterion,
@@ -87,8 +87,9 @@ function EvidenceCard({
         {displayEvidence.map((ev, idx) => {
           const matched = ev.requirement || ev.candidate_skill
             ? [ev.requirement || ev.candidate_skill]
-            : getMatchedSkillsForQuote(ev.quote, allSkills).map(s => s.requirement);
-          const uniqueSkillNames = [...new Set(matched.filter(Boolean))];
+            : SKILL_CRITERIA.has(criterion.key) ? getMatchedSkillsForQuote(ev.quote, allSkills).map(s => s.requirement) : [];
+          // Older saved evidence may still hold the text "null" from the LLM; never show it as a skill.
+          const uniqueSkillNames = [...new Set(matched.filter(name => name && name.trim().toLowerCase() !== 'null'))];
           const skillLabel = uniqueSkillNames.length ? uniqueSkillNames.join(' · ') : null;
           const isQuoteActive = selected && selectedEvidenceIndex === idx;
 
@@ -471,7 +472,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       <div className="candidate-left-viewport">
         <div className="candidate-detail-head">
           <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2 style={candidate.candidate_name?.endsWith(' (INJECTION)') ? { color: 'var(--red)' } : undefined}>{candidate.candidate_name}</h2><p>{candidateEmailLabel(candidate.candidate_email)}</p></div></div>
-          <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
+          <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} tier={info?.match_tier ?? candidate.match_tier} /></div>
         </div>
         {info?.security_status === 'INJECTION' && <p className="text-error" role="alert">{info.explanation || 'INJECTION: CV có dấu hiệu nội dung độc hại/ẩn. Điểm 0; không gửi tới LLM.'} Mã cảnh báo: {info.security?.reasons?.join(', ')}</p>}
         <div className="detail-meta">

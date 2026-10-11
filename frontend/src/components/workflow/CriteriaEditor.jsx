@@ -7,14 +7,15 @@ import Select from '../ui/Select.jsx';
 import { splitCriteria, splitCriteriaLines, weightsPayload } from '../../utils/format.js';
 import { levelRubric } from '../../data/levelRubric.js';
 
-const fields = [['required_skills', 'Kỹ năng bắt buộc', 'Python, SQL, RAG'], ['preferred_skills', 'Kỹ năng bổ trợ', 'Docker, PostgreSQL'], ['experience_requirements', 'Kinh nghiệm liên quan', 'Xây dựng API'], ['education_requirements', 'Học vấn & chứng chỉ', 'Yêu cầu cụ thể trong JD']];
-const weightFields = [['required_skills', 'Kỹ năng bắt buộc'], ['relevant_experience', 'Kinh nghiệm liên quan'], ['education', 'Học vấn & chứng chỉ'], ['preferred_projects', 'Kỹ năng bổ trợ & dự án']];
-const weightIndex = { required_skills: 0, preferred_skills: 3, experience_requirements: 1, education_requirements: 2 };
+const defaultWeights = [.40, .25, .10, .10, .15];
+const fields = [['required_skills', 'Kỹ năng bắt buộc', 'Python, SQL, RAG'], ['preferred_skills', 'Kỹ năng bổ trợ', 'Docker, PostgreSQL'], ['experience_requirements', 'Kinh nghiệm liên quan', 'Xây dựng API'], ['education_requirements', 'Học vấn', 'Cử nhân Khoa học Máy tính'], ['certification_requirements', 'Chứng chỉ', 'AWS Solutions Architect, PMP'], ['language_requirements', 'Ngoại ngữ', 'Tiếng Anh: nâng cao']];
+const weightFields = [['required_skills', 'Kỹ năng bắt buộc'], ['relevant_experience', 'Kinh nghiệm liên quan'], ['education', 'Học vấn'], ['preferred_projects', 'Kỹ năng bổ trợ & dự án'], ['certifications', 'Chứng chỉ & ngoại ngữ']];
+const weightIndex = { required_skills: 0, preferred_skills: 3, experience_requirements: 1, education_requirements: 2, certification_requirements: 4, language_requirements: 4 };
 
 function weightsFromJob(config = {}) {
-  const legacy = ['required_skills', 'relevant_experience', 'education', 'preferred_projects'].map((key, i) => Number(config[key] ?? [.4, .3, .15, .15][i]));
-  const technicalTotal = legacy.reduce((sum, value) => sum + value, 0);
-  return integerPercent((technicalTotal > 0 ? legacy.map(value => value / technicalTotal) : [.4, .3, .15, .15]).map(value => value * 100));
+  const saved = ['required_skills', 'relevant_experience', 'education', 'preferred_projects', 'certifications'].map((key, i) => Number(config[key] ?? defaultWeights[i]));
+  const total = saved.reduce((sum, value) => sum + value, 0);
+  return integerPercent((total > 0 ? saved.map(value => value / total) : defaultWeights).map(value => value * 100));
 }
 
 function integerPercent(values) {
@@ -33,6 +34,7 @@ export default function CriteriaEditor({ onConfirmed }) {
   const [profiles, setProfiles] = useState(levelRubric);
   const [level, setLevel] = useState('');
   const [behavior, setBehavior] = useState([]);
+  const [jdChanged, setJdChanged] = useState(false);
 
   function applyAnalysis(result, availableProfiles = profiles) {
     const next = result.criteria || result;
@@ -48,6 +50,7 @@ export default function CriteriaEditor({ onConfirmed }) {
     loadCriteria().then(async result => {
       if (!active) return;
       const saved = result.criteria || {};
+      setJdChanged(Boolean(result.jd_changed));
       const loadedProfiles = result.rubric || levelRubric;
       setWeights(weightsFromJob(job.weights));
       setProfiles(loadedProfiles);
@@ -68,8 +71,10 @@ export default function CriteriaEditor({ onConfirmed }) {
   }, [job.id]);
 
   async function suggest() {
+    if (Object.values(criteria).some(Boolean) && !window.confirm('Quét lại sẽ thay thế nội dung hiện có trong form. Tiếp tục?')) return;
     run(async () => {
       applyAnalysis(await analyze());
+      setJdChanged(false);
     });
   }
   function chooseLevel(value) { setLevel(value); setBehavior(profiles[value]?.competencies || []); }
@@ -91,9 +96,10 @@ export default function CriteriaEditor({ onConfirmed }) {
   return <>
       <div className="section-heading"><div><h2>Tiêu chí quét từ JD.</h2><p className="muted">Hệ thống tự lấy kỹ năng, kinh nghiệm liên quan và học vấn từ JD. Bạn chỉnh trọng số trước khi đối chiếu CV.</p></div><Button variant="outline" busy={busy} onClick={suggest}><Sparkles size={16} />Quét lại JD</Button></div>
     <Alert>{error}</Alert>
+    {jdChanged && <div role="status" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, margin: '0 0 12px' }}><span>JD đã được sửa sau khi xác nhận tiêu chí. Quét lại để cập nhật tiêu chí theo nội dung mới.</span><Button variant="outline" busy={busy} onClick={suggest}><Sparkles size={16} />Quét lại JD</Button></div>}
     {loading ? <Loading /> : <form onSubmit={submit}><fieldset disabled={busy}>
-      <div className="criteria-layout"><div className="criteria-fields">{fields.map(([key, label, placeholder]) => <label className="field" key={key}>{label}<textarea rows={3} value={criteria[key] || ''} onChange={event => setCriteria(current => ({ ...current, [key]: event.target.value }))} placeholder={placeholder} /><small className="hint">{key === 'experience_requirements' ? 'Mỗi dòng một yêu cầu; giữ vai trò/lĩnh vực cùng số năm trên cùng dòng.' : 'Mỗi dòng một tiêu chí, hoặc ngăn cách bằng dấu phẩy.'}</small></label>)}</div>
-        <aside className="weights-panel"><h3>Trọng số điểm CV</h3><p>Chỉ bốn nhóm chuyên môn tham gia Fit Score. Các nhóm đang hoạt động được chuẩn hóa về 100%.</p>{weightFields.map(([key, label], index) => <label className="weight-control" key={key}><span>{label}<input aria-label={`Trọng số ${label}`} type="number" min="0" max="100" value={weights[index]} onChange={event => setWeights(current => current.map((value, i) => i === index ? Number(event.target.value) : value))} /></span><input type="range" aria-label={`Điều chỉnh ${label}`} min="0" max="100" value={weights[index]} onChange={event => setWeights(current => current.map((value, i) => i === index ? Number(event.target.value) : value))} /></label>)}<div className="weights-total"><strong>Tổng trọng số</strong><Badge tone={sum === 100 ? 'green' : 'amber'}>{sum}% / 100%</Badge></div><div className="quiet-note"><Check size={17} /><span>Năng lực hành vi không cộng hay trừ điểm CV; hỏi và ghi nhận ở bước phỏng vấn.</span></div></aside>
+      <div className="criteria-layout"><div className="criteria-fields">{fields.map(([key, label, placeholder]) => <label className="field" key={key}>{label}<textarea rows={3} value={criteria[key] || ''} onChange={event => setCriteria(current => ({ ...current, [key]: event.target.value }))} placeholder={placeholder} /><small className="hint">{key === 'experience_requirements' ? 'Mỗi dòng một yêu cầu; giữ vai trò/lĩnh vực cùng số năm trên cùng dòng.' : key === 'language_requirements' ? 'Mỗi dòng một ngôn ngữ; có thể ghi mức sau dấu hai chấm.' : 'Mỗi dòng một tiêu chí, hoặc ngăn cách bằng dấu phẩy.'}</small></label>)}</div>
+        <aside className="weights-panel"><h3>Trọng số điểm CV</h3><p>Các nhóm chuyên môn có tiêu chí trong JD tham gia Fit Score. Nhóm không có tiêu chí được bỏ qua và phần còn lại được chuẩn hóa về 100%.</p>{weightFields.map(([key, label], index) => <label className="weight-control" key={key}><span>{label}<input aria-label={`Trọng số ${label}`} type="number" min="0" max="100" value={weights[index]} onChange={event => setWeights(current => current.map((value, i) => i === index ? Number(event.target.value) : value))} /></span><input type="range" aria-label={`Điều chỉnh ${label}`} min="0" max="100" value={weights[index]} onChange={event => setWeights(current => current.map((value, i) => i === index ? Number(event.target.value) : value))} /></label>)}<div className="weights-total"><strong>Tổng trọng số</strong><Badge tone={sum === 100 ? 'green' : 'amber'}>{sum}% / 100%</Badge></div><div className="quiet-note"><Check size={17} /><span>Năng lực hành vi không cộng hay trừ điểm CV; hỏi và ghi nhận ở bước phỏng vấn.</span></div></aside>
       </div>
       <section className="level-rubric-editor"><div className="level-rubric-heading"><div><span className="eyebrow">KHUNG PHỎNG VẤN THEO CẤP BẬC</span><h3>Ứng viên cần thể hiện cách làm việc ở cấp nào?</h3></div><label className="field level-select-field">Cấp bậc<Select ariaLabel="Cấp bậc tuyển dụng" value={level} onChange={chooseLevel} options={[{ value: '', label: 'Chọn cấp bậc' }, ...Object.entries(profiles).map(([key, item]) => ({ value: key, label: item.label }))]} /></label></div><p className="muted">{profile?.description || 'Chọn cấp bậc để nạp khung kỳ vọng có thể quan sát.'} Bạn có thể sửa kỳ vọng cho sát JD. CV chỉ gợi ý điểm cần hỏi; mức năng lực được xác minh khi phỏng vấn.</p>
         <div className="behavior-criteria-list">{behavior.map(item => <article className="behavior-criterion-editor" key={item.key}><div className="behavior-criterion-title"><input aria-label="Tên năng lực" value={item.label} onChange={event => updateBehavior(item.key, 'label', event.target.value)} /><button type="button" className="icon-button" onClick={() => setBehavior(current => current.filter(entry => entry.key !== item.key))} aria-label={`Xóa ${item.label}`}><Trash2 size={15} /></button></div><textarea aria-label={`Kỳ vọng ${item.label}`} rows={2} value={item.expectation} onChange={event => updateBehavior(item.key, 'expectation', event.target.value)} placeholder="Mô tả hành vi có thể quan sát và đánh giá."/><small>Gợi ý dấu hiệu: {item.anchors.join(' · ')}</small></article>)}</div>

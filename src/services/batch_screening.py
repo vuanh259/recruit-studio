@@ -15,6 +15,7 @@ from src.config import get_settings
 from src.core.database import workspace_connection
 from src.models.matching import BatchScreeningRequest
 from src.services.application_pipeline import prepare_job_jd, run_application_pipeline
+from src.services.async_worker import run_workflow_coroutine
 from src.services.db_utils import rows
 from src.services.document_processing_pipeline import PARSER_VERSION
 from src.services.matching_persistence import matching_prompt_version
@@ -168,7 +169,7 @@ async def stream_batch_screening(
         try:
             def prepare():
                 with connection_factory() as conn:
-                    return asyncio.run(prepare_job_jd(conn, job_id, embed=request.embed))
+                    return run_workflow_coroutine(prepare_job_jd(conn, job_id, embed=request.embed))
 
             await run_in_threadpool(prepare)
         except Exception as exc:
@@ -193,7 +194,7 @@ async def stream_batch_screening(
                 def process_one():
                     with connection_factory() as conn:
                         run_key = screening_run_key(conn, application_id, request)
-                        return asyncio.run(run_application_pipeline(
+                        return run_workflow_coroutine(run_application_pipeline(
                             conn,
                             application_id,
                             run_key=run_key,

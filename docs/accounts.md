@@ -1,24 +1,24 @@
 # Đăng ký, đăng nhập và phân quyền
 
-Ứng dụng dùng một workspace chung cho một tổ chức. Admin có đầy đủ quyền
-Recruiter và thêm màn **Đội ngũ & phân quyền** tại `/admin/users`. Backend kiểm tra
-quyền cho từng request; việc ẩn menu không thay thế kiểm tra quyền.
+Ứng dụng dùng một workspace chung (`DATABASE_SCHEMA`) cho một tổ chức. Có ba vai trò:
+**ADMIN**, **RECRUITER** và **HIRING_MANAGER**. Backend kiểm tra quyền ở từng request
+(`src/core/access.py`); việc ẩn menu ở frontend không thay thế kiểm tra này.
 
-| Chức năng | Recruiter | Admin |
-|---|---|---|
-| JD, CV, sàng lọc, phỏng vấn, quyết định tuyển dụng, thống kê | Có | Có |
-| Xem danh sách tài khoản | Không | Có |
-| Duyệt đăng ký, khóa/mở tài khoản | Không | Có |
-| Nâng/hạ vai trò thành viên khác | Không | Có |
-| Tự đổi vai trò hoặc khóa chính mình | Không | Không |
+| Chức năng | Admin | Recruiter | Hiring Manager |
+|---|---|---|---|
+| Tạo JD, tải CV, chấm điểm, phỏng vấn, thống kê trên JD của mình | Có | Có (JD do mình phụ trách) | Không |
+| Xem kho CV hiện tại (`/resumes/library`) | Có | Có | Không |
+| Xem hồ sơ được chuyển trực tiếp cho mình và đưa quyết định | Có | Không | Có |
+| Quản lý tài khoản: xem danh sách, tạo, đổi vai trò, khóa/mở | Có | Không | Không |
+| Thêm tài khoản Admin mới | Có | Không | Không |
+| Tự đổi vai trò hoặc khóa chính mình | Không | Không | Không |
 
-## Khởi tạo trên Windows
+Admin xem toàn bộ JD và hồ sơ của workspace. Recruiter chỉ thao tác trên JD có `recruiter_id` là mình.
+Hiring Manager chỉ đọc và quyết định trên hồ sơ được Recruiter chuyển trực tiếp cho mình.
 
-Tại thư mục `P-104`, điền `DATABASE_URL` trong `.env`. Giữ
-`DATABASE_SCHEMA=recruit_studio`: bản này dùng vùng dữ liệu riêng trong cùng database.
-Không cần `HR_API_TOKEN`, `HR_AUTH_SUBJECT` hay `ALLOW_LEGACY_HR_TOKEN`.
+## Khởi tạo workspace
 
-Lần đầu chỉ cần thiết lập workspace và tạo Admin:
+Tại thư mục `P-104`, điền `DATABASE_URL` trong `.env` và giữ `DATABASE_SCHEMA=recruit_studio`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.setup_workspace
@@ -28,47 +28,66 @@ cd ..
 .\.venv\Scripts\python.exe -m uvicorn src.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Lệnh tạo Admin hỏi email, họ tên và mật khẩu (6–128 ký tự, nhập ẩn).
-Dùng email chưa đăng ký trong workspace mới; lệnh không ghi đè tài khoản đang tồn tại.
-Nếu đã có Admin, setup chỉ kiểm tra migration và không hỏi tạo lại.
-Khi cập nhật workspace đang dùng phiên bản cũ, chạy
-`.\.venv\Scripts\python.exe -m scripts.migrate` trước khi khởi động backend.
-Migration `016_merge_hr_manager_to_admin.sql` chuyển tài khoản `HR_MANAGER`
-thành `ADMIN`, giữ nguyên mật khẩu và các phiên đăng nhập hiện có.
-Có thể tạo thêm Admin bằng `python -m scripts.create_manager` trên máy chủ.
-Không có tài khoản/mật khẩu quản trị mặc định và không tự nâng người đăng ký đầu tiên.
+`scripts.setup_workspace` áp dụng migration, rồi hỏi email, họ tên và mật khẩu (6–128 ký tự, nhập ẩn)
+để tạo Admin đầu tiên nếu chưa có Admin đang hoạt động. Lệnh không ghi đè tài khoản đã tồn tại.
 
-Mở `/login` để đăng nhập Admin. Thành viên đăng ký tại `/register`, chọn vai trò
-`RECRUITER` hoặc `HIRING_MANAGER`, được tạo với trạng thái `ACTIVE` và đăng nhập ngay.
-Admin có thể cấp quyền quản trị hoặc khóa thành viên trong màn hình đội ngũ.
-Đăng ký không cấp quyền quản trị; thành viên không tự đổi vai trò qua API.
-Việc sửa vai trò/trạng thái được ghi trong `account_audit` và thu hồi phiên của người đó.
+Có thể tạo thêm Admin trên máy chủ bằng `python -m scripts.create_manager`. Không có tài khoản
+hay mật khẩu quản trị mặc định, và không tự nâng người đăng ký đầu tiên.
 
-## Dữ liệu cũ và cấu trúc template
+Khi cập nhật workspace từ phiên bản cũ, chạy `.\.venv\Scripts\python.exe -m scripts.migrate` trước khi khởi động backend.
+Migration `016_merge_hr_manager_to_admin.sql` chuyển tài khoản `HR_MANAGER` thành `ADMIN`, giữ nguyên
+mật khẩu và các phiên đăng nhập hiện có.
 
-Workspace mới bắt đầu trống. Các tài khoản, JD, CV và tổ chức trong schema `public`
-của phiên bản cũ giữ nguyên, không được trộn hoặc tự động sao chép vào workspace mới.
-Tài khoản cũ không dùng để đăng nhập bản này. Nếu cần chuyển dữ liệu cũ, phải chuyển
-có chọn lọc theo tổ chức, giữ đúng quan hệ giữa tài khoản, JD, CV và kết quả.
+## Đăng ký và đăng nhập
 
-Ứng dụng chỉ đọc/ghi `DATABASE_SCHEMA`, không tự tìm bảng trong `public` khi thiếu bảng.
-Riêng kiểu dữ liệu và toán tử pgvector dùng extension `public.vector`.
-Cấu trúc template vẫn giữ `src/agents`, `src/api`, `src/core`, `src/models`,
-`src/services`, `frontend`, `migrations`, `scripts`, `tests`.
+- Mở `/register` để tạo tài khoản **RECRUITER** hoặc **HIRING_MANAGER**. Tài khoản được tạo với trạng thái
+  `ACTIVE` và có thể đăng nhập ngay. Đăng ký không cấp quyền Admin.
+- Mở `/login` để đăng nhập. Mật khẩu được băm bằng scrypt có salt riêng; database không lưu mật khẩu gốc.
+- Đăng nhập trả session token dạng `rs_...`. Database chỉ lưu SHA-256 của token, hết hạn sau **12 giờ**.
+- Trình duyệt giữ token trong `sessionStorage` của tab; đăng xuất xóa phiên ở server.
+- Mỗi email chỉ được thử đăng nhập **tối đa 10 lần trong 15 phút**; lần thứ 11 trả `429` kèm `Retry-After: 900`.
+  Bộ đếm tính mọi lần thử và được xóa khi đăng nhập thành công. Bộ đếm nằm trong PostgreSQL (`auth_login_limits`)
+  nên áp dụng được qua nhiều worker.
+- Mỗi request nghiệp vụ kiểm tra lại trạng thái tài khoản và vai trò trong database.
 
-## Xác thực
+## Quản lý đội ngũ (Admin)
 
-- Mật khẩu băm bằng scrypt với salt riêng; database chỉ giữ hash.
-- Session token ngẫu nhiên, database giữ SHA-256 của token, hết hạn sau 12 giờ.
-- Trình duyệt giữ token trong sessionStorage của tab; đăng xuất xóa phiên ở server.
-- Login giới hạn 10 lần thử/email/15 phút, lưu ở PostgreSQL để áp dụng qua nhiều worker.
-- Các request luôn kiểm tra trạng thái và quyền hiện tại trong database.
-- Cơ chế HR token chung đã được bỏ; mỗi người dùng tài khoản riêng.
+Màn **Đội ngũ & phân quyền** tại `/admin/users` dùng các API dưới đây:
 
-API: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`,
-`GET /api/v1/auth/me`, `POST /api/v1/auth/logout`,
-`GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/{id}`.
+- `GET /api/v1/admin/users`: danh sách tài khoản.
+- `POST /api/v1/admin/users`: tạo tài khoản với vai trò và trạng thái chọn trước.
+- `PATCH /api/v1/admin/users/{user_id}`: đổi vai trò hoặc trạng thái (`ACTIVE`, `PENDING`, `DISABLED`).
+  Thao tác này thu hồi toàn bộ phiên đăng nhập cũ của người đó và ghi vào `account_audit`.
+  Admin không thể tự đổi quyền hoặc khóa chính mình.
 
-Phạm vi hiện tại chưa gồm xác minh email, quên mật khẩu qua email, MFA,
-phân tách tổ chức hoặc giới hạn Recruiter theo từng JD. Khi triển khai public,
-phục vụ qua HTTPS và bổ sung giới hạn lưu lượng tại reverse proxy cho đăng ký/đăng nhập.
+Khi Recruiter chuyển hồ sơ cho Hiring Manager, các API tra cứu sau giới hạn kết quả trong phạm vi được phép:
+
+- `GET /api/v1/auth/members`: tài khoản hiện tại và các cộng tác viên đã có liên kết JD hoặc hồ sơ được chuyển. Không phải danh bạ toàn công ty.
+- `GET /api/v1/auth/users/search?q=`: tìm Recruiter/Hiring Manager đang hoạt động theo email chính xác hoặc UUID.
+
+## Session và API xác thực
+
+| API | Mô tả |
+|---|---|
+| `POST /api/v1/auth/register` | Tạo tài khoản RECRUITER hoặc HIRING_MANAGER |
+| `POST /api/v1/auth/login` | Đăng nhập, trả `token` và thông tin `user` |
+| `GET /api/v1/auth/me` | Thông tin tài khoản đang đăng nhập |
+| `POST /api/v1/auth/logout` | Xóa phiên hiện tại |
+
+Các API nghiệp vụ dùng header `Authorization: Bearer <session_token>`. Token HR dùng chung cũ đã được bỏ;
+không còn biến `HR_API_TOKEN`, `HR_AUTH_SUBJECT` hay `ALLOW_LEGACY_HR_TOKEN`.
+
+## Dữ liệu cũ
+
+Workspace mới bắt đầu trống. Dữ liệu trong schema `public` của phiên bản cũ không được trộn hoặc tự động
+sao chép vào workspace mới, và tài khoản cũ không dùng để đăng nhập bản này. Nếu cần chuyển dữ liệu cũ,
+phải làm có chọn lọc theo tổ chức và giữ đúng quan hệ giữa tài khoản, JD, CV và kết quả.
+
+Ứng dụng chỉ đọc/ghi `DATABASE_SCHEMA`, không tự tìm bảng trong `public` khi thiếu bảng. Riêng kiểu
+dữ liệu và toán tử pgvector dùng extension `public.vector`.
+
+## Phạm vi chưa có
+
+Chưa có xác minh email, quên mật khẩu qua email, MFA hoặc giới hạn Recruiter theo từng JD ngoài quyền sở hữu hiện tại.
+Khi triển khai công khai, phục vụ qua HTTPS và đặt thêm giới hạn lưu lượng ở reverse proxy cho đăng ký và đăng nhập.
+Chi tiết giới hạn của ứng dụng: [SECURITY.md](../SECURITY.md).

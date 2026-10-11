@@ -451,6 +451,31 @@ async def ingest_knowledge_document(
     )
 
 
+# One fixed statement per source column; the column is never built from runtime text.
+_CHUNK_SIMILARITY_SQL = {
+    "structured_cv_id": (
+        "SELECT dc.id::text, dc.content, dc.locator, "
+        "1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity "
+        "FROM chunk_embeddings ce "
+        "JOIN embedding_models em ON em.id=ce.model_id "
+        "JOIN document_chunks dc ON dc.id=ce.chunk_id "
+        "WHERE dc.structured_cv_id=%s AND em.name=%s AND em.revision=%s "
+        "AND em.dimensions=%s "
+        "ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector LIMIT 2"
+    ),
+    "structured_jd_id": (
+        "SELECT dc.id::text, dc.content, dc.locator, "
+        "1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity "
+        "FROM chunk_embeddings ce "
+        "JOIN embedding_models em ON em.id=ce.model_id "
+        "JOIN document_chunks dc ON dc.id=ce.chunk_id "
+        "WHERE dc.structured_jd_id=%s AND em.name=%s AND em.revision=%s "
+        "AND em.dimensions=%s "
+        "ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector LIMIT 2"
+    ),
+}
+
+
 @trace_backend("document.retrieve_screening_context", run_type="retriever")
 async def retrieve_screening_context(
     conn,
@@ -474,14 +499,7 @@ async def retrieve_screening_context(
             (ProcessingSourceType.JD, "structured_jd_id", structured_jd_id),
         ):
             cur.execute(
-                f"SELECT dc.id::text, dc.content, dc.locator, "
-                f"1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity "
-                f"FROM chunk_embeddings ce "
-                f"JOIN embedding_models em ON em.id=ce.model_id "
-                f"JOIN document_chunks dc ON dc.id=ce.chunk_id "
-                f"WHERE dc.{column}=%s AND em.name=%s AND em.revision=%s "
-                f"AND em.dimensions=%s "
-                f"ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector LIMIT 2",
+                _CHUNK_SIMILARITY_SQL[column],
                 (vector_literal, str(source_id), model, EMBEDDING_REVISION, len(vector), vector_literal),
             )
             found.extend(
