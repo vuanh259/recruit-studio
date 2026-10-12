@@ -108,6 +108,35 @@ def test_redact_text_masks_secret_assignments():
     assert redact_text("api_key=super-secret") == "api_key=[REDACTED_SECRET]"
 
 
+def test_llm_stage_includes_model_identity(monkeypatch):
+    recorded = {}
+
+    class FakeRun:
+        metadata = {}
+
+        def end(self, **kwargs):
+            recorded.update(kwargs)
+
+    @contextmanager
+    def fake_trace(*args, **kwargs):
+        recorded["metadata"] = kwargs["metadata"]
+        run = FakeRun()
+        run.metadata = dict(kwargs["metadata"])
+        yield run
+
+    monkeypatch.setenv("LANGSMITH_API_KEY", "lsv2_test-key")
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("AI_PROVIDER", "openai")
+    monkeypatch.setenv("MODEL_NAME", "gpt-test")
+    monkeypatch.setattr(langsmith, "trace", fake_trace)
+
+    with trace_stage("interview.generate_questions", run_type="llm"):
+        pass
+
+    assert recorded["metadata"]["provider"] == "openai"
+    assert recorded["metadata"]["model"] == "gpt-test"
+
+
 
 def test_trace_stage_records_structured_failure(monkeypatch):
     recorded = {}

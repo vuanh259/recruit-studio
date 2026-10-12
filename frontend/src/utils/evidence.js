@@ -142,22 +142,29 @@ function educationBlock(lines, index) {
   return block;
 }
 
-function bestJDGroupLine(text, quote, group) {
+function bestJDGroupLine(text, quote, group, requirements = []) {
   const lines = contentLines(text);
   const quoteWords = distinctiveWords(quote);
+  const requirementWords = distinctiveWords(requirements.join(' '));
   const cue = JD_GROUP_CUES[group];
   const ranked = lines.map((line, index) => {
     const normalized = normalizedPhrase(line.value);
     const hits = wordMatches(line.value, quoteWords);
+    const requirementHits = wordMatches(line.value, requirementWords);
     const hasCue = cue.test(normalized);
     const nearbyCue = lines.slice(Math.max(0, index - 3), index).some(previous => cue.test(normalizedPhrase(previous.value)));
     const substantive = normalized.length >= 24 && !/^\d+(?:\.\d+)*\s*[.:]?$/.test(normalized);
     const owner = labelGroupOf(line.value);
     const sameSection = !owner || owner === group;
-    const eligible = sameSection && substantive && (hits >= 2 || (hits >= 1 && (hasCue || nearbyCue)) || hasCue);
+    // Prefer the persisted skill-assessment relation. Group cues only support
+    // legacy results where no CV-evidence -> JD-requirement link is available.
+    const eligible = sameSection && substantive && (requirementWords.length
+      ? requirementHits > 0
+      : hits >= 2 || (hits >= 1 && (hasCue || nearbyCue)) || hasCue);
     // For experience, the requirement itself is the years line or the role list, not a description.
     const requirementLine = group === 'experience' && /\b(?:so nam|nam kinh nghiem|vai tro|linh vuc)\b/u.test(normalized);
-    const score = hits * 5 + (hasCue ? 6 : 0) + (nearbyCue ? 2 : 0) + (requirementLine ? 8 : 0)
+    const score = requirementHits * 20 + hits * 5 + (hasCue ? 6 : 0) + (nearbyCue ? 2 : 0)
+      + (requirementLine ? 8 : 0)
       + (/\b(?:yeu cau|toi thieu|thanh thao|tot nghiep|bat buoc)\b/u.test(normalized) ? 2 : 0);
     return { line, eligible, score };
   }).filter(item => item.eligible);
@@ -168,7 +175,7 @@ function bestJDGroupLine(text, quote, group) {
   return block.map(line => ({ start: line.start, end: line.end }));
 }
 
-function bestLine(text, label, quote, side) {
+function bestLine(text, label, quote, side, requirements = []) {
   const lines = contentLines(text);
   if (!lines.length) return [];
 
@@ -187,7 +194,7 @@ function bestLine(text, label, quote, side) {
   }
 
   const group = jdGroup(label);
-  if (group) return bestJDGroupLine(text, quote, group);
+  if (group) return bestJDGroupLine(text, quote, group, requirements);
 
   const labelWords = distinctiveWords(label);
   const quoteWords = distinctiveWords(quote);
@@ -216,5 +223,11 @@ export function getEvidenceHighlights(jdText, cvText, criterion) {
   if (!criterion) return { jd: [], cv: [] };
   const label = String(criterion.label || '');
   const quote = String(criterion.quote || '').replace(/^[“"']|[”"']$/g, '');
-  return { jd: bestLine(jdText, label, quote, 'jd'), cv: bestLine(cvText, label, quote, 'cv') };
+  const requirements = Array.isArray(criterion.requirements)
+    ? criterion.requirements.map(String).filter(Boolean)
+    : criterion.requirement ? [String(criterion.requirement)] : [];
+  return {
+    jd: bestLine(jdText, label, quote, 'jd', requirements),
+    cv: bestLine(cvText, label, quote, 'cv'),
+  };
 }

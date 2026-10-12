@@ -9,7 +9,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from src.config import get_settings
-from src.core.tracing import trace_backend
+from src.core.tracing import trace_backend, trace_stage
 from src.services.db_utils import execute, one, rows
 from src.services.evidence_validator import inspect_document_security
 from src.services.llm import get_llm
@@ -290,7 +290,7 @@ def _distinct_fallback(seed, accepted, previous):
     return _fallback_question({**seed, "variant": seed["variant"] + 1})
 
 
-@trace_backend("llm.interview_question_draft", run_type="llm")
+@trace_backend("interview.question_draft")
 def _draft_questions(seeds, previous=None, others=None):
     """Write one question per seed; questions in a set must ask different things."""
     if inspect_document_security(json.dumps(seeds, ensure_ascii=False)).status == "INJECTION":
@@ -320,15 +320,28 @@ def _draft_questions(seeds, previous=None, others=None):
     feedback = None
     drafts = None
     for _attempt in range(2):
-        payload = {"seeds": [{k: v for k, v in seed.items() if k != "variant"} for seed in seeds],
-                   "avoid": avoid, "feedback_from_previous_attempt": feedback}
-        try:
-            response = get_llm().with_structured_output(schema).invoke([
+        with trace_stage(
+            "interview.build_prompt",
+            inputs={"seeds": seeds, "attempt": _attempt + 1},
+            run_type="tool",
+        ) as span:
+            payload = {"seeds": [{k: v for k, v in seed.items() if k != "variant"} for seed in seeds],
+                       "avoid": avoid, "feedback_from_previous_attempt": feedback}
+            messages = [
                 SystemMessage(content=system),
                 HumanMessage(content=json.dumps(payload, ensure_ascii=False)),
-            ])
-            parsed = response if isinstance(response, schema) else schema.model_validate(response)
-            drafts = [item.question.strip() for item in (parsed.questions if len(seeds) == 3 else [parsed])]
+            ]
+            span.set_output({"status": "ready", "message_count": len(messages)})
+        try:
+            with trace_stage(
+                "interview.generate_questions",
+                inputs={"seeds": seeds, "attempt": _attempt + 1},
+                run_type="llm",
+            ) as span:
+                response = get_llm().with_structured_output(schema).invoke(messages)
+                parsed = response if isinstance(response, schema) else schema.model_validate(response)
+                drafts = [item.question.strip() for item in (parsed.questions if len(seeds) == 3 else [parsed])]
+                span.set_output({"status": "completed", "question_count": len(drafts)})
         except HTTPException:
             raise
         except Exception:
@@ -356,31 +369,51 @@ def _draft_questions(seeds, previous=None, others=None):
 
 @trace_backend("interview.generate_questions")
 def generate_interview_questions(application_id, conn):
-    application = one(conn, "SELECT id,recruiter_status FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found")
+    with trace_stage(
+        "interview.load_application",
+        inputs={"application_id": application_id},
+        run_type="tool",
+    ) as span:
+        application = one(conn, "SELECT id,recruiter_status FROM job_applications WHERE id=%s FOR UPDATE", (str(application_id),), "Application not found")
+        span.set_output({"status": "found", "recruiter_status": application["recruiter_status"]})
     if application["recruiter_status"] not in {"SHORTLIST", "HIRED"}:
         raise HTTPException(409, "Chỉ tạo câu hỏi phỏng vấn cho hồ sơ đã duyệt.")
     existing = get_interview_questions(application_id, conn)
     if existing:
         return existing  # Repeated clicks never erase scored questions.
-    detail = get_screening_detail(application_id, conn)
-    seeds = _plan_seeds(detail)
+    with trace_stage(
+        "interview.retrieve_screening_context",
+        inputs={"application_id": application_id},
+        run_type="retriever",
+    ) as span:
+        detail = get_screening_detail(application_id, conn)
+        span.set_output({"status": "found"})
+    with trace_stage("interview.plan_questions", run_type="tool") as span:
+        seeds = _plan_seeds(detail)
+        span.set_output({"status": "ready", "question_count": len(seeds)})
     if not seeds:
         raise HTTPException(409, "No confirmed criteria to generate questions")
     questions = _draft_questions(seeds)
-    for level in (1, 2, 3):
-        seed = seeds[level - 1]
-        execute(
-            conn,
-            "INSERT INTO interview_evaluations(application_id,level,question_index,criterion,question,priority,reason) "
-            "VALUES (%s,%s,0,%s,%s,'Cao',%s)",
-            (
-                str(application_id),
-                level,
-                seed["criterion"],
-                questions[level - 1],
-                _reason(seed),
-            ),
-        )
+    with trace_stage(
+        "interview.save_questions",
+        inputs={"application_id": application_id},
+        run_type="tool",
+    ) as span:
+        for level in (1, 2, 3):
+            seed = seeds[level - 1]
+            execute(
+                conn,
+                "INSERT INTO interview_evaluations(application_id,level,question_index,criterion,question,priority,reason) "
+                "VALUES (%s,%s,0,%s,%s,'Cao',%s)",
+                (
+                    str(application_id),
+                    level,
+                    seed["criterion"],
+                    questions[level - 1],
+                    _reason(seed),
+                ),
+            )
+        span.set_output({"status": "completed", "question_count": len(questions)})
     return get_interview_questions(application_id, conn)
 
 

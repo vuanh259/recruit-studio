@@ -107,6 +107,24 @@ def _capture_content() -> bool:
     return os.getenv("TRACE_CAPTURE_CONTENT", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _runtime_metadata(run_type: str) -> dict[str, Any]:
+    """Attach provider/model identity without importing application config here."""
+    if run_type == "llm":
+        provider = os.getenv("AI_PROVIDER", "openai").strip().lower()
+        model = (
+            os.getenv("MODEL_NAME")
+            or (os.getenv("GOOGLE_MODEL") if provider == "google" else os.getenv("OPENAI_MODEL"))
+        )
+        return {"provider": provider, "model": model or "not-configured"}
+    if run_type == "embedding":
+        provider = os.getenv("EMBEDDING_PROVIDER", os.getenv("AI_PROVIDER", "openai")).strip().lower()
+        model = os.getenv("EMBEDDING_MODEL") or (
+            os.getenv("GOOGLE_EMBEDDING_MODEL") if provider == "google" else os.getenv("OPENAI_EMBEDDING_MODEL")
+        )
+        return {"provider": provider, "model": model or "not-configured"}
+    return {}
+
+
 def redact_text(value: str, *, limit: int = 500) -> str:
     """Return a bounded diagnostic preview with common PII and secrets removed."""
     redacted = _EMAIL_RE.sub("[REDACTED_EMAIL]", value)
@@ -199,6 +217,7 @@ def trace_backend(name: str, *, run_type: str = "chain") -> Callable[[F], F]:
             run_type=run_type,
             process_inputs=sanitize_inputs,
             process_outputs=sanitize_outputs,
+            metadata=_runtime_metadata(run_type),
             tags=["recruit-studio", "backend"],
             enabled=True,
         )(function)
@@ -248,6 +267,7 @@ def trace_stage(
     safe_metadata = {
         "workflow": name.split(".", 1)[0],
         "stage": name,
+        **_runtime_metadata(run_type),
         **safe_inputs,
         **{key: _safe_value(value) for key, value in (metadata or {}).items()},
     }
