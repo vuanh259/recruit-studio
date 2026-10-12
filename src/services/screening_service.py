@@ -58,7 +58,7 @@ def adjustments(run_id, conn):
     )
 
 
-def screening_is_stale(run, conn):
+def screening_is_stale(run, conn, *, evidence_only=False):
     current = one(conn, "SELECT weights FROM jobs WHERE id=%s", (run["job_id"],))
     jd = rows(
         conn,
@@ -79,6 +79,9 @@ def screening_is_stale(run, conn):
     )
     if common_stale:
         return True
+    if evidence_only:
+        # An engine upgrade does not erase saved CV/JD evidence or HM precedent.
+        return False
     if run["scoring_version"].startswith("hybrid-fit-"):
         settings = get_settings()
         from src.services.matching_service import SCORING_VERSION
@@ -189,6 +192,13 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
                         AND ('{{"behavioral_competencies":0}}'::jsonb || s.scoring_config)
                             <> ('{{"behavioral_competencies":0}}'::jsonb || j.weights))
                )) AS screening_stale,
+               (s.id IS NOT NULL AND (
+                    s.structured_cv_id IS DISTINCT FROM latest_cv.id
+                    OR s.structured_jd_id IS DISTINCT FROM latest_jd.id
+                    OR (coalesce(j.weights,'{{}}'::jsonb) <> '{{}}'::jsonb
+                        AND ('{{"behavioral_competencies":0}}'::jsonb || s.scoring_config)
+                            <> ('{{"behavioral_competencies":0}}'::jsonb || j.weights))
+               )) AS hm_evidence_stale,
                sc.average_score AS interview_score,
                CASE WHEN sc.answered_questions=0 THEN NULL
                     WHEN sc.answered_questions=sc.total_questions THEN 'completed' ELSE 'in_progress' END AS interview_status,
@@ -288,7 +298,8 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         raw_gaps = list(raw_gaps or []) + [
             gap for criterion in gap_criteria for gap in hm_gaps_for_criterion(criterion, assessments)
         ]
-        candidate_gaps = [g for g in (raw_gaps or []) if g] if not item.get("screening_stale") else []
+        evidence_stale = item.pop("hm_evidence_stale", item.get("screening_stale", False))
+        candidate_gaps = [g for g in (raw_gaps or []) if g] if not evidence_stale else []
         from src.services.manager_decision_insights_service import evaluate_candidate_against_hm_history
         hm_risk = evaluate_candidate_against_hm_history(job_info=job_info, candidate_gaps=candidate_gaps)
         item["has_hm_rejection_risk"] = bool(hm_risk.get("has_rejection_risk"))
@@ -475,10 +486,13 @@ def get_screening_detail(application_id, conn, current_user=None):
     # Use current criterion labels and recruiter confirmations, not generated prose.
     stale = screening_is_stale(run, conn)
     skill_assessments = analysis.get("skill_assessments") or []
-    hm_gaps = [gap for criterion in items for gap in hm_gaps_for_criterion(criterion, skill_assessments)] if not stale else []
+    evidence_stale = screening_is_stale(run, conn, evidence_only=True) if stale else False
+    hm_gaps = [gap for criterion in items for gap in hm_gaps_for_criterion(criterion, skill_assessments)] if not evidence_stale else []
     hm_risk = evaluate_candidate_against_hm_history(job_info=hm_info, candidate_gaps=hm_gaps)
-    if stale:
+    if evidence_stale:
         hm_risk["hr_warning_message"] = "Kết quả sàng lọc đã cũ. Cần sàng lọc lại trước khi đối chiếu tiền lệ HM."
+    elif stale:
+        hm_risk["hr_warning_message"] += " Cảnh báo dựa trên bằng chứng đã lưu; cần sàng lọc lại để cập nhật điểm."
     cv = one(conn, "SELECT extracted_text,data->'security'->>'status' AS security_status FROM structured_cv WHERE id=%s",
              (run["structured_cv_id"],))
     candidate_name = app["full_name"]

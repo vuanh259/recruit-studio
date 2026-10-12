@@ -447,7 +447,10 @@ def test_hm_rejection_for_required_skill_flags_candidate():
     ("MISSING", None, True, False),
 ])
 @pytest.mark.parametrize("grouped", [False, True])
-def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, outcome, review, stale, expected, grouped):
+@pytest.mark.parametrize("engine_upgrade", [False, True])
+def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, outcome, review, stale, expected, grouped, engine_upgrade):
+    if stale and engine_upgrade:
+        expected = True
     import src.services.manager_decision_insights_service as insights_mod
     from src.services import screening_service
 
@@ -522,7 +525,8 @@ def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, 
     ]
 
     monkeypatch.setattr(screening_service, "latest_run", lambda app_id, conn: fake_run)
-    monkeypatch.setattr(screening_service, "screening_is_stale", lambda run, conn: stale)
+    monkeypatch.setattr(screening_service, "screening_is_stale", lambda run, conn, **kwargs:
+                        stale and not (kwargs.get("evidence_only") and engine_upgrade))
     monkeypatch.setattr(screening_service, "adjustments", lambda run_id, conn: [
         {"criterion_result_id": fake_criteria[0]["id"], "review": review, "note": "Test review"},
     ] if review else [])
@@ -570,9 +574,9 @@ def test_get_screening_detail_marks_hm_rejection_risk_on_criterion(monkeypatch, 
     assert criteria_by_label["Kỹ năng Python"]["is_hm_rejection_risk"] is False
 
 
-@pytest.mark.parametrize("stale", [False, True])
+@pytest.mark.parametrize("stale,evidence_stale", [(False, False), (True, True), (True, False)])
 @pytest.mark.parametrize("grouped", [False, True])
-def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(monkeypatch, stale, grouped):
+def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(monkeypatch, stale, evidence_stale, grouped):
     import src.services.manager_decision_insights_service as insights_mod
     from src.services import screening_service
 
@@ -595,6 +599,7 @@ def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(m
                 {"requirement": "React", "matched": False, "required": True},
             ]} if grouped else {},
             "screening_stale": stale,
+            "hm_evidence_stale": evidence_stale,
         }
     ]
 
@@ -624,9 +629,9 @@ def test_list_applications_for_job_flags_hm_rejection_risk_without_auto_reject(m
     assert len(results) == 1
     res = results[0]
     # Check warning flags
-    assert res["has_hm_rejection_risk"] is (not stale)
-    assert res["hm_risk_factors"] == ([] if stale else ["Kỹ năng bắt buộc: React"])
-    assert (res["hm_risk_message"] is not None) is (not stale)
+    assert res["has_hm_rejection_risk"] is (not evidence_stale)
+    assert res["hm_risk_factors"] == ([] if evidence_stale else ["Kỹ năng bắt buộc: React"])
+    assert (res["hm_risk_message"] is not None) is (not evidence_stale)
 
     # CRITICAL: Verify candidate is NOT auto-rejected and fit score is preserved
     assert res["recruiter_status"] == "REVIEW"

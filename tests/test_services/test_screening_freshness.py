@@ -43,6 +43,9 @@ def test_reused_cv_from_other_model_is_fresh_unless_scoring_inputs_change(monkey
                         SimpleNamespace(active_model_name='current-analyzer-model'))
 
     assert screening_service.screening_is_stale(run, object()) is expected_stale
+    assert screening_service.screening_is_stale(run, object(), evidence_only=True) is (
+        change in ('cv_snapshot', 'jd_snapshot', 'weights')
+    )
 
 
 def test_color_tier_follows_recommendation_and_falls_back_to_score():
