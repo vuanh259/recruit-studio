@@ -515,8 +515,6 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           {!isHiringManager && (candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
           {info?.hm_rejection_risk?.has_rejection_risk && candidate.manager_decision !== 'ACCEPTED' && info?.manager_decision !== 'ACCEPTED' ? (
             <Badge tone="red">🚩 Cảnh báo tiền lệ HM</Badge>
-          ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
-            <Badge tone="amber">Có tiền lệ HM để tham khảo</Badge>
           ) : null}
           {canRescreen && <Button type="button" variant="text" className="detail-rescreen" busy={rescreening} disabled={rescreening} onClick={rescreenThis} title="Chạy lại AI cho riêng hồ sơ này với JD, tiêu chí và trọng số hiện tại"><RefreshCw size={15} />{rescreening ? 'Đang chấm…' : info ? 'Chấm lại hồ sơ này' : 'Chấm hồ sơ này'}</Button>}
           {isHiringManager && (
