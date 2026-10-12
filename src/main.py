@@ -2,7 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -61,7 +61,8 @@ app.include_router(router, prefix="/api/v1")
 
 
 @app.exception_handler(UnsafeDocumentError)
-async def unsafe_document_handler(_request, _exc):
+async def unsafe_document_handler(_request: Request, _exc: UnsafeDocumentError) -> JSONResponse:
+    """Return the stable rejection response for unsafe JD or criteria content."""
     return JSONResponse(status_code=422, content={"detail": "INJECTION: JD/criteria rejected by security guard"})
 
 

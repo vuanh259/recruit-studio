@@ -16,7 +16,7 @@ def set_transaction_workspace(cur):
 
 
 @contextmanager
-def transaction(conn) -> Iterator[Any]:
+def transaction(conn: Any) -> Iterator[Any]:
     """Run one short transaction without taking ownership of the connection."""
     try:
         with conn.cursor() as cur:
@@ -28,7 +28,7 @@ def transaction(conn) -> Iterator[Any]:
         raise
 
 
-def rollback_quietly(conn) -> None:
+def rollback_quietly(conn: Any) -> None:
     """Release an aborted transaction while preserving the original error."""
     try:
         conn.rollback()

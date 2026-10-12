@@ -4,6 +4,7 @@ import unicodedata
 from fastapi import HTTPException
 from psycopg2.extras import Json
 
+from src.models.document import DocumentSecurity, ExtractedDocument
 from src.services.candidate_identity import resolve_candidate_name
 from src.services.db_utils import execute, one, rows
 from src.services.document_engine import get_document_engine
@@ -19,18 +20,22 @@ def contains(text, phrase):
     return bool(re.search(r"(?<!\w)" + re.escape(normalize(phrase)) + r"(?!\w)", normalize(text)))
 
 
-def extract_text(content, mime, *, security_out=None):
-    try:
-        from src.config import get_settings
-        from src.services.document_extractor import extract_document
-        from src.services.document_isolation import isolated_extract, scan_malware
+def _extract_upload(content: bytes, mime: str) -> ExtractedDocument:
+    from src.config import get_settings
+    from src.services.document_extractor import extract_document
+    from src.services.document_isolation import isolated_extract, scan_malware
 
-        filename = "document.pdf" if mime == "application/pdf" else "document.docx"
-        if get_settings().parser_isolation_enabled:
-            extracted = isolated_extract(content, filename, minimum_characters=20)
-        else:
-            scan_malware(content)
-            extracted = extract_document(content, filename, minimum_characters=20)
+    filename = "document.pdf" if mime == "application/pdf" else "document.docx"
+    if get_settings().parser_isolation_enabled:
+        return isolated_extract(content, filename, minimum_characters=20)
+    scan_malware(content)
+    return extract_document(content, filename, minimum_characters=20)
+
+
+def extract_text(content: bytes, mime: str, *, security_out: list[DocumentSecurity] | None = None) -> str:
+    """Read upload text through the configured parser and expose its verdict."""
+    try:
+        extracted = _extract_upload(content, mime)
         text = extracted.text
         if security_out is not None:
             security_out.append(extracted.security)

@@ -111,6 +111,7 @@ def take_upload(file_id: str) -> bytes | None:
 
 
 def clear() -> None:
+    """Forget cached documents, upload bytes and their expiry metadata."""
     global _upload_bytes
     with _lock:
         _extracted.clear()
