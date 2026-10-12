@@ -10,6 +10,7 @@ import Modal from '../ui/Modal.jsx';
 import { candidateStatus } from '../../utils/candidateStatus.js';
 import { Alert, Avatar, Badge, Button, Loading, Score } from '../ui/Primitives.jsx';
 import DocumentPane from './DocumentPane.jsx';
+import TargetProfilePanel from '../workflow/TargetProfilePanel.jsx';
 import DocumentViewer from './DocumentViewer.jsx';
 import ScoreExplanation from './ScoreExplanation.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
@@ -603,6 +604,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       </div>
     )}
     <div className="tabs">
+      <button className={tab === 'target' ? 'active' : ''} onClick={() => setTab('target')}>Hồ sơ mục tiêu</button>
       <button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button>
       <button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>
       <button className={tab === 'interview' ? 'active' : ''} onClick={() => setTab('interview')}>
@@ -611,7 +613,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       {candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}
     </div>
     <Alert>{error || feedbackReadError}</Alert>
-    {tab === 'interview' ? (
+    {tab === 'target' ? <TargetProfilePanel jobId={candidate.job_id || workspace.job?.id} /> : tab === 'interview' ? (
       <div className="interview-tab-content" style={{ padding: '0.5rem 0' }}>
         <Alert>{interviewError}</Alert>
         {loadingInterviews ? <Loading /> : !interviews || !interviews.length ? (

@@ -6,6 +6,7 @@ import { Button, Alert, Loading, Badge } from '../ui/Primitives.jsx';
 import Select from '../ui/Select.jsx';
 import { splitCriteria, splitCriteriaLines, weightsPayload } from '../../utils/format.js';
 import { levelRubric } from '../../data/levelRubric.js';
+import TargetProfilePanel from './TargetProfilePanel.jsx';
 
 const fields = [['required_skills', 'Kỹ năng bắt buộc', 'Python, SQL, RAG'], ['preferred_skills', 'Kỹ năng bổ trợ', 'Docker, PostgreSQL'], ['experience_requirements', 'Kinh nghiệm liên quan', 'Xây dựng API'], ['education_requirements', 'Học vấn & chứng chỉ', 'Yêu cầu cụ thể trong JD']];
 const weightFields = [['required_skills', 'Kỹ năng bắt buộc'], ['relevant_experience', 'Kinh nghiệm liên quan'], ['education', 'Học vấn & chứng chỉ'], ['preferred_projects', 'Kỹ năng bổ trợ & dự án']];
@@ -101,5 +102,6 @@ export default function CriteriaEditor({ onConfirmed }) {
       </section>
       <div className="step-footer"><p className="muted">Tiêu chí được tự quét từ JD; bạn chỉ cần chỉnh trọng số. Khung cấp bậc là tùy chọn cho phỏng vấn.</p><Button type="submit" variant="primary" disabled={sum !== 100} busy={busy}>Xác nhận & thêm hồ sơ <ArrowRight size={17} /></Button></div>
     </fieldset></form>}
+    <TargetProfilePanel jobId={job.id} onApproved={async () => { const result = await loadCriteria(); setCriteria(Object.fromEntries(fields.map(([key]) => [key, (result.criteria?.[key] || []).join('\n')]))); }} />
   </>;
 }
