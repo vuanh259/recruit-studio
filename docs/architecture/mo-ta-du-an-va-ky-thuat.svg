@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="920" viewBox="0 0 1200 920" role="img" aria-labelledby="title desc">
+  <title id="title">Recruit Studio — Mô tả dự án và kỹ thuật sử dụng</title>
+  <desc id="desc">Ứng dụng hỗ trợ tuyển dụng với React, FastAPI, PostgreSQL và pgvector. Quy trình xử lý CV và JD, đối chiếu bằng quy tắc và ngữ nghĩa, giải thích bằng AI và hỗ trợ phỏng vấn.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#64748b" stroke-width="1.5"/></marker>
+    <style>
+      text {font-family: 'Segoe UI', Arial, sans-serif; fill: #172b46}
+      .label {font-size: 15px; font-weight: 700; letter-spacing: 1px; fill: #2563eb}
+      .heading {font-size: 23px; font-weight: 700}
+      .body {font-size: 18px; fill: #475569}
+      .small {font-size: 16px; fill: #475569}
+      .step {font-size: 18px; font-weight: 700}
+    </style>
+  </defs>
+  <rect width="1200" height="920" fill="#f4f7fc"/>
+  <rect width="1200" height="160" fill="#142b49"/>
+  <text x="48" y="43" class="label" style="fill:#93c5fd">VINUNI AI20K · P-104</text>
+  <text x="48" y="91" font-size="40" font-weight="700" style="fill:white">Recruit Studio</text>
+  <text x="48" y="129" font-size="22" style="fill:#dbeafe">Mô tả dự án và kỹ thuật sử dụng</text>
+
+  <rect x="40" y="184" width="1120" height="136" rx="18" fill="white" stroke="#dce5f1"/>
+  <text x="64" y="220" class="heading">Ứng dụng AI hỗ trợ tuyển dụng</text>
+  <text x="64" y="253" class="body">Quản lý mô tả công việc (JD), xử lý hồ sơ ứng viên (CV), đối chiếu CV–JD,</text>
+  <text x="64" y="281" class="body">giải thích mức độ phù hợp và hỗ trợ đánh giá phỏng vấn cho đội ngũ tuyển dụng.</text>
+
+  <text x="48" y="360" class="label">LUỒNG XỬ LÝ CHÍNH</text>
+  <g fill="white" stroke="#cbd5e1">
+    <rect x="40" y="382" width="250" height="105" rx="14"/>
+    <rect x="330" y="382" width="250" height="105" rx="14"/>
+    <rect x="620" y="382" width="250" height="105" rx="14"/>
+    <rect x="910" y="382" width="250" height="105" rx="14"/>
+  </g>
+  <g stroke="#64748b" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M295 434H322"/><path d="M585 434H612"/><path d="M875 434H902"/>
+  </g>
+  <text x="58" y="414" class="step">1. Tiếp nhận CV và JD</text>
+  <text x="58" y="445" class="small">Tải lên tài liệu</text>
+  <text x="58" y="469" class="small">Trích xuất và chuẩn hóa</text>
+  <text x="348" y="414" class="step">2. Phân tích thông tin</text>
+  <text x="348" y="445" class="small">Kỹ năng, kinh nghiệm</text>
+  <text x="348" y="469" class="small">Yêu cầu của vị trí</text>
+  <text x="638" y="414" class="step">3. Đối chiếu CV–JD</text>
+  <text x="638" y="445" class="small">Quy tắc + ngữ nghĩa</text>
+  <text x="638" y="469" class="small">Điểm và bằng chứng</text>
+  <text x="928" y="414" class="step">4. Hỗ trợ đánh giá</text>
+  <text x="928" y="445" class="small">Giải thích độ phù hợp</text>
+  <text x="928" y="469" class="small">Đánh giá phỏng vấn</text>
+
+  <text x="48" y="530" class="label">CÔNG NGHỆ VÀ KỸ THUẬT</text>
+  <g fill="white" stroke="#dce5f1">
+    <rect x="40" y="552" width="548" height="139" rx="16"/>
+    <rect x="612" y="552" width="548" height="139" rx="16"/>
+    <rect x="40" y="711" width="548" height="139" rx="16"/>
+    <rect x="612" y="711" width="548" height="139" rx="16"/>
+  </g>
+  <text x="64" y="588" class="heading">Giao diện và API</text>
+  <text x="64" y="621" class="body">React 19 · Vite · React Router</text>
+  <text x="64" y="649" class="body">Python · FastAPI · Pydantic</text>
+  <text x="64" y="676" class="small">Giao diện web, API và kiểm tra cấu trúc dữ liệu</text>
+
+  <text x="636" y="588" class="heading">AI và đối chiếu ngữ nghĩa</text>
+  <text x="636" y="621" class="body">OpenAI / Google · LangChain · LangGraph</text>
+  <text x="636" y="649" class="body">Embedding · Độ tương đồng cosine</text>
+  <text x="636" y="676" class="small">Kết hợp quy tắc, ngữ nghĩa và giải thích bằng LLM</text>
+
+  <text x="64" y="747" class="heading">Dữ liệu và tài liệu</text>
+  <text x="64" y="780" class="body">PostgreSQL · pgvector</text>
+  <text x="64" y="808" class="body">PyMuPDF · python-docx</text>
+  <text x="64" y="835" class="small">Lưu dữ liệu, vector; trích xuất nội dung PDF/DOCX</text>
+
+  <text x="636" y="747" class="heading">Lưu trữ và triển khai</text>
+  <text x="636" y="780" class="body">Supabase Storage / Google Drive</text>
+  <text x="636" y="808" class="body">Docker · Docker Compose · Uvicorn</text>
+  <text x="636" y="835" class="small">Lưu tệp theo cấu hình; đóng gói và chạy ứng dụng</text>
+
+  <text x="48" y="888" class="small">Nguồn: README.md, frontend/package.json và mã nguồn src/ của dự án.</text>
+</svg>

@@ -13,6 +13,7 @@ from src.api.routes import (
     resumes,
     screenings,
     talent_pool,
+    target_profiles,
 )
 from src.core.access import authorize_resource
 from src.models.schemas import ChatRequest, ChatResponse
@@ -22,6 +23,7 @@ router = APIRouter(dependencies=[Depends(authorize_resource, scope="function")])
 
 # Core Recruitment Pipeline Routes
 router.include_router(jobs.router)
+router.include_router(target_profiles.router)
 router.include_router(candidates.router)
 router.include_router(screenings.router)
 router.include_router(interviews.router)

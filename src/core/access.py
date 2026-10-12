@@ -42,12 +42,17 @@ def authorize_resource(request: Request, user=Depends(get_authenticated_user), c
     path = request.path_params
     write = request.method not in ("GET", "HEAD", "OPTIONS")
     manager_decision = request.url.path.endswith("/manager-decision")
+    target_profile = "job_id" in path and request.method in ("GET", "POST") and (
+        request.url.path == f"/api/v1/jobs/{path['job_id']}/target-profiles"
+        or ("profile_id" in path and request.url.path ==
+            f"/api/v1/jobs/{path['job_id']}/target-profiles/{path['profile_id']}/approve")
+    )
     document_query = request.method == "POST" and request.url.path in (
         "/api/v1/documents/search", "/api/v1/documents/answer",
     )
     if request.url.path == "/api/v1/documents/knowledge" and user["role"] != "ADMIN":
         raise HTTPException(403, "Only admins can add shared knowledge documents")
-    if user["role"] == "HIRING_MANAGER" and write and not manager_decision and not document_query:
+    if user["role"] == "HIRING_MANAGER" and write and not manager_decision and not document_query and not target_profile:
         raise HTTPException(403, "Chuyển sang chế độ HR để quản lý hồ sơ của bạn")
     if manager_decision and user["role"] != "HIRING_MANAGER":
         raise HTTPException(403, "Chuyển sang chế độ Hiring Manager để đánh giá")
@@ -61,7 +66,7 @@ def authorize_resource(request: Request, user=Depends(get_authenticated_user), c
     if request.url.path.startswith("/api/v1/resumes/library") and user["role"] not in ("ADMIN", "RECRUITER"):
         raise HTTPException(403, "Open CVs through your own JD instead")
     if "job_id" in path:
-        require_job(conn, path["job_id"], user, write)
+        require_job(conn, path["job_id"], user, write and not target_profile)
     if "application_id" in path:
         require_application(conn, path["application_id"], user, write and not manager_decision)
     if "evaluation_id" in path:
