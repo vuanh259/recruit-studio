@@ -324,7 +324,19 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const criteria = info?.criteria || [];
   const selected = criteria.find(item => item.key === selectedKey) || null;
   const selectedEvidence = selected?.evidence?.[selectedEvidenceIndex];
-  const highlightedSelection = selected ? { ...selected, quote: selectedEvidence?.quote || selected.quote, locator: selectedEvidence?.locator || selected.locator } : null;
+  const highlightedSelection = useMemo(() => {
+    if (!selected) return null;
+    const quote = selectedEvidence?.quote || selected.quote;
+    const linkedRequirements = selectedEvidence?.requirement
+      ? [selectedEvidence.requirement]
+      : getMatchedSkillsForQuote(quote, info?.skill_assessments || []).map(skill => skill.requirement);
+    return {
+      ...selected,
+      quote,
+      locator: selectedEvidence?.locator || selected.locator,
+      requirements: [...new Set(linkedRequirements.filter(Boolean))],
+    };
+  }, [selected, selectedEvidence, info?.skill_assessments]);
   const jdText = info?.jd_body || (readOnly ? '' : workspace.job?.body || '');
   const cvText = info?.cv_text || '';
   const highlights = useMemo(() => getEvidenceHighlights(jdText, cvText, highlightedSelection), [jdText, cvText, highlightedSelection]);

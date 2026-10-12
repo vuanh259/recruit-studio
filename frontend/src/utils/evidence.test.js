@@ -60,6 +60,27 @@ test('required skills highlight the concrete JD requirement as well as the CV ev
   assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), cv);
 });
 
+test('linked requirements beat an unrelated generic framework cue', () => {
+  const jd = [
+    'Strong programming skills in Java 11 or later.',
+    'Hands-on experience with Spring Boot and Spring Framework.',
+    'Experience working with PostgreSQL or another relational database.',
+    'Good understanding of SQL, indexes, transactions, and database design.',
+  ].join('\n');
+  const cv = 'Ngôn ngữ | Python, SQL, JavaScript cơ bản';
+  const ranges = getEvidenceHighlights(jd, cv, {
+    label: 'Kỹ năng bắt buộc',
+    quote: cv,
+    requirements: ['SQL'],
+  });
+
+  assert.equal(
+    jd.slice(ranges.jd[0].start, ranges.jd[0].end),
+    'Good understanding of SQL, indexes, transactions, and database design.',
+  );
+  assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), cv);
+});
+
 test('experience highlights the JD years and role requirement', () => {
   const jd = 'Vị trí: Mid-level AI Engineer chuyên sâu về GenAI\nYêu cầu kinh nghiệm: tối thiểu 3 năm triển khai hệ thống RAG.\nPhúc lợi hấp dẫn.';
   const cv = 'AI Engineer | CyberSoft Solutions\n01/2022 - Hiện tại';
