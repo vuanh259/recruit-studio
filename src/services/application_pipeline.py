@@ -7,7 +7,7 @@ from uuid import UUID
 from starlette.concurrency import run_in_threadpool
 
 from src.config import get_settings
-from src.core.tracing import trace_backend
+from src.core.tracing import trace_backend, trace_stage
 from src.services.db_utils import set_transaction_workspace
 from src.services.document_cache import take_upload
 from src.services.document_processing_pipeline import (
@@ -63,28 +63,33 @@ async def run_application_pipeline(
     """Ensure current documents are parsed, then score and persist one run."""
     started = perf_counter()
     timings = {}
-    existing = get_persisted_match_by_run_key(conn, application_id, run_key)
+    with trace_stage(
+        "screening.check_idempotency",
+        inputs={"application_id": application_id, "run_key": run_key},
+    ) as span:
+        existing = span.set_output(get_persisted_match_by_run_key(conn, application_id, run_key))
     if existing is not None:
         response = _response(existing, cv=None, jd=None, reused=True)
         response["timings_seconds"] = {"total": round(perf_counter() - started, 3)}
         return response
 
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT a.resume_id, r.drive_file_id, d.id, j.status
-            FROM job_applications a
-            JOIN candidate_resumes r ON r.id = a.resume_id
-            JOIN jobs j ON j.id = a.job_id
-            JOIN LATERAL (
-                SELECT id FROM jds WHERE job_id = a.job_id
-                ORDER BY version DESC LIMIT 1
-            ) d ON true
-            WHERE a.id = %s
-            """,
-            (str(application_id),),
-        )
-        row = cur.fetchone()
+    with trace_stage("screening.load_application", inputs={"application_id": application_id}) as span:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT a.resume_id, r.drive_file_id, d.id, j.status
+                FROM job_applications a
+                JOIN candidate_resumes r ON r.id = a.resume_id
+                JOIN jobs j ON j.id = a.job_id
+                JOIN LATERAL (
+                    SELECT id FROM jds WHERE job_id = a.job_id
+                    ORDER BY version DESC LIMIT 1
+                ) d ON true WHERE a.id = %s
+                """,
+                (str(application_id),),
+            )
+            row = cur.fetchone()
+        span.set_output({"status": "found" if row else "not_found"})
     if row is None:
         raise ApplicationNotFoundError("Application does not exist")
     resume_id, drive_file_id, jd_id, job_status = row
@@ -93,59 +98,73 @@ async def run_application_pipeline(
 
     cv_result = None
     stage_started = perf_counter()
-    if force or not _document_ready(conn, "cv", resume_id, require_embedding=embed):
-        if force or not (embed and await embed_parsed_cv_document(conn, resume_id)):
-            # A CV uploaded moments ago by this worker is reused without a
-            # round-trip to storage; otherwise download it as before.
-            content = take_upload(drive_file_id)
-            if content is None:
-                stream = await run_in_threadpool(storage_service.download_bytes_stream, drive_file_id)
-                content = stream.read()
-            cv_result = await process_resume_document(
-                conn,
-                resume_id,
-                content,
-                embed=embed,
-                force=force,
-            )
-    else:
-        # A cancelled forced reparse can leave a valid snapshot marked failed.
-        # Readiness above verifies the current parser and requested embeddings.
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE candidate_resumes SET processing_status='READY', error_code=NULL "
-                "WHERE id=%s AND error_code IN ('CANCELLEDERROR', 'PROCESSING_CANCELLED') "
-                "AND processing_status IN ('FAILED', 'PENDING')",
-                (str(resume_id),),
-            )
+    with trace_stage(
+        "screening.prepare_cv",
+        inputs={"application_id": application_id, "resume_id": resume_id, "embed": embed, "force": force},
+    ) as span:
+        if force or not _document_ready(conn, "cv", resume_id, require_embedding=embed):
+            if force or not (embed and await embed_parsed_cv_document(conn, resume_id)):
+                # A CV uploaded moments ago by this worker is reused without a
+                # round-trip to storage; otherwise download it as before.
+                content = take_upload(drive_file_id)
+                if content is None:
+                    stream = await run_in_threadpool(storage_service.download_bytes_stream, drive_file_id)
+                    content = stream.read()
+                cv_result = await process_resume_document(
+                    conn, resume_id, content, embed=embed, force=force,
+                )
+        else:
+            # A cancelled forced reparse can leave a valid snapshot marked failed.
+            # Readiness above verifies the current parser and requested embeddings.
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE candidate_resumes SET processing_status='READY', error_code=NULL "
+                    "WHERE id=%s AND error_code IN ('CANCELLEDERROR', 'PROCESSING_CANCELLED') "
+                    "AND processing_status IN ('FAILED', 'PENDING')",
+                    (str(resume_id),),
+                )
+        span.set_output(cv_result or {"status": "ready", "reused": True})
 
     timings["cv_processing"] = round(perf_counter() - stage_started, 3)
     jd_result = None
     stage_started = perf_counter()
-    if force or not _document_ready(conn, "jd", jd_id, require_embedding=embed):
-        if not (embed and await embed_confirmed_jd_document(conn, jd_id)):
-            jd_result = await process_jd_document(
-                conn,
-                jd_id,
-                embed=embed,
-                force=force,
-            )
+    with trace_stage(
+        "screening.prepare_jd",
+        inputs={"application_id": application_id, "jd_id": jd_id, "embed": embed, "force": force},
+    ) as span:
+        if force or not _document_ready(conn, "jd", jd_id, require_embedding=embed):
+            if not (embed and await embed_confirmed_jd_document(conn, jd_id)):
+                jd_result = await process_jd_document(
+                    conn, jd_id, embed=embed, force=force,
+                )
+        span.set_output(jd_result or {"status": "ready", "reused": True})
 
     timings["jd_processing"] = round(perf_counter() - stage_started, 3)
     stage_started = perf_counter()
     matching_timings: dict[str, float] = {}
     with conn.cursor() as cur:
         set_transaction_workspace(cur)
-    screening = await run_and_persist_application_match_ai(
-        conn,
-        application_id,
-        semantic_threshold=semantic_threshold,
-        use_embeddings=use_embeddings,
-        enhance_with_llm=enhance_with_llm,
-        document_embeddings=embed,
-        run_key=run_key,
-        timings=matching_timings,
-    )
+    with trace_stage(
+        "screening.score_and_persist",
+        inputs={
+            "application_id": application_id,
+            "run_key": run_key,
+            "use_embeddings": use_embeddings,
+            "enhance_with_llm": enhance_with_llm,
+            "semantic_threshold": semantic_threshold,
+        },
+    ) as span:
+        screening = await run_and_persist_application_match_ai(
+            conn,
+            application_id,
+            semantic_threshold=semantic_threshold,
+            use_embeddings=use_embeddings,
+            enhance_with_llm=enhance_with_llm,
+            document_embeddings=embed,
+            run_key=run_key,
+            timings=matching_timings,
+        )
+        span.set_output(screening)
     timings["matching"] = round(perf_counter() - stage_started, 3)
     timings["matching_breakdown"] = matching_timings
     timings["total"] = round(perf_counter() - started, 3)
