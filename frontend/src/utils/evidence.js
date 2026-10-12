@@ -84,11 +84,63 @@ function jdGroup(label) {
   return null;
 }
 
+// The field label before a colon tells which JD section a line belongs to, so
+// "Chuyên ngành: Công nghệ thông tin" never answers an experience criterion.
+const LABEL_GROUPS = [
+  ['education', /^(?:hoc van|trinh do|chuyen nganh|bang cap|tot nghiep|education|degree)/u],
+  ['skills', /^(?:ky nang|skills?)/u],
+  ['credentials', /^(?:chung chi|ngoai ngu|certif|language)/u],
+  ['experience', /^(?:kinh nghiem|so nam|nam kinh nghiem|experience|years?)/u],
+];
+
+function labelGroupOf(value) {
+  const match = String(value).match(/^\s*([^:\n]{2,60}):/u);
+  if (!match) return null;
+  const key = normalizedPhrase(match[1]);
+  return LABEL_GROUPS.find(([, pattern]) => pattern.test(key))?.[0] ?? null;
+}
+
 const JD_GROUP_CUES = {
   skills: /\b(?:ky nang|skills?|cong nghe|chuyen mon|lap trinh|frameworks?|yeu cau ky thuat)\b/u,
   experience: /\b(?:kinh nghiem|experience|nam|years?)\b/u,
   education: /\b(?:hoc van|bang cap|tot nghiep|dai hoc|cu nhan|education|degrees?)\b/u,
 };
+
+function isHeadingLine(value) {
+  const trimmed = value.trim();
+  return trimmed.endsWith(':') && trimmed.length <= 60;
+}
+
+// Return the content line for a matched heading, so a highlight covers the requirement itself.
+function contentLineFor(lines, line) {
+  if (!isHeadingLine(line.value)) return line;
+  const index = lines.indexOf(line);
+  return lines[index + 1] || line;
+}
+
+// Education is written as a short block (degree, school, grade). A line that
+// names a degree or school pulls in the following lines that continue it.
+const EDUCATION_BLOCK_CUE = /\b(?:dai hoc|cu nhan|thac si|ky su|tot nghiep|gpa|truong|hoc vien|cao dang|bang|chuyen nganh|university|college|degree|bachelor|master)\b/u;
+
+function isUpperHeading(value) {
+  const trimmed = value.trim();
+  return trimmed.length >= 6 && /\p{L}/u.test(trimmed) && trimmed === trimmed.toLocaleUpperCase('vi');
+}
+
+function continuesEducation(line) {
+  const value = line.value;
+  return !isHeadingLine(value) && !isUpperHeading(value) && EDUCATION_BLOCK_CUE.test(normalizedPhrase(value));
+}
+
+function educationBlock(lines, index) {
+  let first = index;
+  while (first > 0 && index - first < 2 && continuesEducation(lines[first - 1])) first -= 1;
+  const block = lines.slice(first, index + 1);
+  for (let next = index + 1; next < lines.length && next <= index + 3 && continuesEducation(lines[next]); next += 1) {
+    block.push(lines[next]);
+  }
+  return block;
+}
 
 function bestJDGroupLine(text, quote, group) {
   const lines = contentLines(text);
@@ -100,14 +152,20 @@ function bestJDGroupLine(text, quote, group) {
     const hasCue = cue.test(normalized);
     const nearbyCue = lines.slice(Math.max(0, index - 3), index).some(previous => cue.test(normalizedPhrase(previous.value)));
     const substantive = normalized.length >= 24 && !/^\d+(?:\.\d+)*\s*[.:]?$/.test(normalized);
-    const eligible = substantive && (hits >= 2 || (hits >= 1 && (hasCue || nearbyCue)) || hasCue);
-    const score = hits * 5 + (hasCue ? 6 : 0) + (nearbyCue ? 2 : 0)
+    const owner = labelGroupOf(line.value);
+    const sameSection = !owner || owner === group;
+    const eligible = sameSection && substantive && (hits >= 2 || (hits >= 1 && (hasCue || nearbyCue)) || hasCue);
+    // For experience, the requirement itself is the years line or the role list, not a description.
+    const requirementLine = group === 'experience' && /\b(?:so nam|nam kinh nghiem|vai tro|linh vuc)\b/u.test(normalized);
+    const score = hits * 5 + (hasCue ? 6 : 0) + (nearbyCue ? 2 : 0) + (requirementLine ? 8 : 0)
       + (/\b(?:yeu cau|toi thieu|thanh thao|tot nghiep|bat buoc)\b/u.test(normalized) ? 2 : 0);
     return { line, eligible, score };
   }).filter(item => item.eligible);
   ranked.sort((a, b) => b.score - a.score || a.line.start - b.line.start);
-  const match = ranked[0]?.line;
-  return match ? [{ start: match.start, end: match.end }] : [];
+  const match = ranked[0]?.line ? contentLineFor(lines, ranked[0].line) : null;
+  if (!match) return [];
+  const block = group === 'education' ? educationBlock(lines, lines.indexOf(match)) : [match];
+  return block.map(line => ({ start: line.start, end: line.end }));
 }
 
 function bestLine(text, label, quote, side) {
@@ -117,14 +175,15 @@ function bestLine(text, label, quote, side) {
   if (side === 'cv') {
     if (!quote) return [];
     const exact = findPhraseRanges(text, quote, 1)[0];
-    if (exact) {
-      const line = lines.reduce((best, current) => {
-        const overlap = Math.max(0, Math.min(current.end, exact.end) - Math.max(current.start, exact.start));
-        return overlap > best.overlap ? { line: current, overlap } : best;
-      }, { line: null, overlap: 0 }).line;
-      if (line) return [{ start: line.start, end: line.end }];
-    }
-    return [];
+    if (!exact) return [];
+    // A quote can wrap across hard line breaks in extracted CVs; every line it touches is evidence.
+    const touched = lines.map((line, index) => ({ line, index }))
+      .filter(({ line }) => line.end > exact.start && line.start < exact.end);
+    if (!touched.length) return [];
+    const last = touched[touched.length - 1].index;
+    const block = jdGroup(label) === 'education' ? educationBlock(lines, last) : touched.map(({ line }) => line);
+    const extra = block.filter(line => !touched.some(item => item.line === line));
+    return [...touched.map(({ line }) => line), ...extra].map(line => ({ start: line.start, end: line.end }));
   }
 
   const group = jdGroup(label);
@@ -139,17 +198,17 @@ function bestLine(text, label, quote, side) {
     // A heading with only the label is weaker than a sentence that also
     // contains concrete terms from the cited CV evidence.
     const requirementLine = side === 'jd' && /(?:^|\s|:)(?:yêu cầu|tốt nghiệp|ít nhất|tối thiểu|thành thạo|có kinh nghiệm)(?:\s|:)/iu.test(line.value);
-    const score = (exactLabel ? 3 : 0) + labelHits * 2 + (side === 'cv' ? quoteHits * 4 : 0)
+    const score = (exactLabel ? 3 : 0) + labelHits * 2 + quoteHits * (side === 'cv' ? 4 : 3)
       + (requirementLine ? 4 : 0)
       + (line.value.trim().length >= 30 ? 1 : 0);
     return { line, score, labelHits, quoteHits, exactLabel };
   }).filter(item => {
     const labelSupported = labelWords.length > 0 && item.labelHits >= Math.min(2, labelWords.length);
     const quoteSupported = quoteWords.length > 0 && item.quoteHits >= Math.min(2, quoteWords.length);
-    return side === 'jd' ? item.exactLabel || labelSupported : quoteSupported || labelSupported;
+    return side === 'jd' ? item.exactLabel || labelSupported || quoteSupported : quoteSupported || labelSupported;
   });
   ranked.sort((a, b) => b.score - a.score || a.line.start - b.line.start);
-  const match = ranked[0]?.line;
+  const match = ranked[0]?.line ? contentLineFor(lines, ranked[0].line) : null;
   return match ? [{ start: match.start, end: match.end }] : [];
 }
 

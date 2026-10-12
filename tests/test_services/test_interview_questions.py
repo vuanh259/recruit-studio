@@ -171,3 +171,14 @@ def test_llm_still_duplicate_falls_back_to_distinct_questions(monkeypatch):
     assert questions[0] == same
     assert len(set(questions)) == 3
     assert "GPU" in questions[1]
+
+
+def test_language_criteria_are_not_chosen_for_technical_questions():
+    criteria = [
+        {"label": "Tiếng Anh", "category": "LANGUAGE", "state": "match", "score": 100, "quote": "English C1"},
+        {"label": "Kubernetes", "category": "SKILL", "state": "match", "score": 80, "quote": "Kubernetes"},
+    ]
+
+    selected = interview_service._select_question_criteria(criteria)
+
+    assert [item["label"] for item in selected] == ["Kubernetes"]

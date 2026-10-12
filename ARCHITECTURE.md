@@ -53,7 +53,7 @@ graph TB
 
 ### 1. Frontend (React + Vite)
 
-- **Purpose:** Giao diện cho HR Manager, Recruiter và Hiring Manager quản lý JD, ứng viên, sàng lọc, phỏng vấn và báo cáo.
+- **Purpose:** Giao diện cho Admin, Recruiter và Hiring Manager quản lý JD, ứng viên, sàng lọc, phỏng vấn và báo cáo.
 - **Key Features:** Tạo/xác nhận tiêu chí JD; upload hoặc dùng lại CV; xem Fit Score, bằng chứng và câu hỏi phỏng vấn; quản lý trạng thái ứng viên, kho ứng viên và analytics.
 - **State Management:** React Context (`AuthContext`, `WorkspaceContext`) và hooks. Dữ liệu nghiệp vụ được tải từ API; token phiên và khóa idempotency lưu trong `sessionStorage`, bản nháp lượt CV lưu trong IndexedDB.
 
@@ -61,7 +61,9 @@ graph TB
 
 - **Purpose:** Xác thực, kiểm tra quyền truy cập, điều phối các service tuyển dụng và trả dữ liệu từ PostgreSQL.
 - **API Design:** REST dưới `/api/v1`; request/response được kiểm tra bằng Pydantic. Có API streaming NDJSON cho batch screening và `/health` để kiểm tra trạng thái cấu hình.
-- **Authentication:** Bearer token phiên dạng opaque (`rs_...`), lưu bản băm trong `auth_sessions`; không dùng JWT cho luồng tài khoản đang hoạt động. Quyền dựa trên vai trò và quyền sở hữu JD hoặc hồ sơ được chuyển cho Hiring Manager.
+- **Authentication:** Đăng nhập email/mật khẩu (scrypt) rồi cấp Bearer token phiên dạng opaque (`rs_...`), chỉ lưu bản băm SHA-256 trong `auth_sessions`, hết hạn sau 12 giờ; không dùng JWT. Không còn token HR dùng chung.
+- **Vai trò:** `ADMIN` (quản trị đội ngũ, xem toàn bộ dữ liệu của workspace), `RECRUITER` (làm việc trên JD và hồ sơ do mình phụ trách) và `HIRING_MANAGER` (chỉ đọc và quyết định trên hồ sơ được chuyển trực tiếp cho mình). Quyền được kiểm tra ở backend (`src/core/access.py`) theo vai trò và quyền sở hữu, không dựa vào việc ẩn menu ở frontend.
+- **Tổ chức:** Bảng `organizations`; `users`, `jobs`, `candidates` và `job_applications` có cột `org_id`, và truy vấn JD lọc theo tổ chức. Dữ liệu cũ có `org_id` rỗng vẫn đọc được nên đây chưa phải cách ly tenant đầy đủ.
 
 ### 3. AI và luồng xử lý
 
@@ -81,8 +83,8 @@ graph LR
 ### 4. Database
 
 - **Type:** PostgreSQL với extension `pgvector`, dùng schema workspace cấu hình qua `DATABASE_SCHEMA`.
-- **Core tables:** `users`, `auth_sessions`, `jobs`, `jds`, `candidates`, `candidate_resumes`, `job_applications`, `structured_cv`, `structured_jd`, `jd_criteria`, `screening_results`, `criterion_results`, `criterion_reviews`, `interview_evaluations`, `application_deliveries` và các bảng lịch sử/audit.
-- **Migrations:** Các file SQL trong `migrations/` được áp dụng bởi `scripts/migrate.py`, có lưu tên và checksum trong `schema_migrations`; dự án không dùng Alembic.
+- **Core tables:** `users`, `auth_sessions`, `auth_login_limits`, `account_audit`, `organizations`, `jobs`, `jds`, `candidates`, `candidate_resumes`, `job_applications`, `structured_cv`, `structured_jd`, `jd_criteria`, `screening_results`, `criterion_results`, `criterion_reviews`, `interview_evaluations`, `application_deliveries`, `hm_normalization_jobs` và các bảng lịch sử/audit. Bảng `user_sessions` từ migration 008 vẫn tồn tại nhưng không còn được code sử dụng.
+- **Migrations:** 18 file SQL trong `migrations/` (`001` đến `018`) được áp dụng bởi `scripts/migrate.py`, có lưu tên và checksum trong `schema_migrations`; dự án không dùng Alembic. Chi tiết và quy tắc dữ liệu ở [database.md](docs/database.md).
 
 ### 5. Vector Store và lưu tệp
 
@@ -118,7 +120,7 @@ graph LR
 
 - API keys và thông tin kết nối nằm trong biến môi trường/`.env`, không commit vào Git.
 - Pydantic kiểm tra input; API nghiệp vụ yêu cầu phiên đăng nhập và kiểm tra quyền theo vai trò, JD, application.
-- Token phiên được băm trong database; mật khẩu tài khoản hiện hành được băm bằng scrypt. API đăng nhập có giới hạn số lần thử theo email; chưa có rate limiting chung cho mọi endpoint.
+- Token phiên được băm trong database; mật khẩu tài khoản hiện hành được băm bằng scrypt. API đăng nhập có giới hạn số lần thử theo email; API nghiệp vụ có giới hạn số request theo IP và theo token, cùng giới hạn lượt gọi AI.
 - CORS lấy từ `CORS_ORIGINS` và các origin local được khai báo trong ứng dụng. Tệp gốc được truy cập qua backend và storage provider đã cấu hình.
 
 ## Design Decisions

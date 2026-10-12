@@ -1,3 +1,6 @@
+// Experience and education quotes must not be labelled with an unrelated skill.
+export const SKILL_CRITERIA = new Set(['required_skills', 'preferred_projects', 'certifications']);
+
 export function getMatchedSkillsForQuote(quote, skills = []) {
   if (!quote || !skills?.length) return [];
   const cleanQuote = quote.trim().toLowerCase();
@@ -51,7 +54,7 @@ export function buildScoreBreakdown(info) {
     const rawEvidence = (criterion.evidence?.length ? criterion.evidence : criterion.quote ? [{ quote: criterion.quote, locator: criterion.locator }] : []).filter(item => item.quote);
     const criterionSkills = getSkillsForCriterion(criterion, allSkills);
     const evidence = rawEvidence.map(ev => {
-      const matched = getMatchedSkillsForQuote(ev.quote, allSkills);
+      const matched = SKILL_CRITERIA.has(criterion.key) ? getMatchedSkillsForQuote(ev.quote, allSkills) : [];
       const skillNames = matched.map(s => s.requirement);
       const uniqueSkillNames = [...new Set(skillNames)];
       return {

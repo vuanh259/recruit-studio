@@ -1,0 +1,3 @@
+import { AboutIllustration } from './Illustrations.jsx';
+
+export default function AboutSection() { return <section className="landing-section about-section" id="about"><span className="eyebrow">VỀ CHÚNG TÔI</span><h2>Chúng tôi làm tuyển dụng<br />rõ ràng hơn.</h2><div className="about-grid"><p>HireBrief được xây dựng cho những người trực tiếp đưa ra quyết định tuyển dụng. AI giúp đọc, đối chiếu và tổng hợp, còn quyết định luôn thuộc về recruiter.</p><p>Mỗi đánh giá đều có bằng chứng từ CV và JD, để đội tuyển dụng có thể giải thích vì sao một ứng viên được chọn hoặc không được chọn.</p></div><AboutIllustration /></section>; }

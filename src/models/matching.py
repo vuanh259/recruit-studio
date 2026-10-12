@@ -20,23 +20,32 @@ class MatchMethod(StrEnum):
 
 
 class MatchWeights(BaseModel):
-    """Weights used by the explainable Fit Score pipeline."""
+    """Weights used by the explainable Fit Score pipeline; criteria absent from the JD are excluded."""
 
-    required_skills: float = Field(default=0.4, ge=0.0, le=1.0)
-    relevant_experience: float = Field(default=0.3, ge=0.0, le=1.0)
-    education: float = Field(default=0.15, ge=0.0, le=1.0)
-    preferred_projects: float = Field(default=0.15, ge=0.0, le=1.0)
+    required_skills: float = Field(default=0.40, ge=0.0, le=1.0)
+    relevant_experience: float = Field(default=0.25, ge=0.0, le=1.0)
+    education: float = Field(default=0.10, ge=0.0, le=1.0)
+    preferred_projects: float = Field(default=0.10, ge=0.0, le=1.0)
+    # Certifications and languages are one criterion: both are credentials the JD asks for.
+    certifications: float = Field(default=0.15, ge=0.0, le=1.0)
+    # Kept at 0 for compatibility: behavioral competencies are asked in interviews, not scored from CV.
     behavioral_competencies: float = Field(default=0.0, ge=0.0, le=1.0)
 
     @model_validator(mode="before")
     @classmethod
     def keep_legacy_weights_compatible(cls, value):
-        if isinstance(value, dict) and value and "behavioral_competencies" not in value:
-            value = {**value, "behavioral_competencies": 0.0}
+        if isinstance(value, dict) and value:
+            value = dict(value)
+            # Earlier saves had a separate languages weight; it now belongs to certifications.
+            if "languages" in value:
+                value["certifications"] = float(value.get("certifications", 0.0)) + float(value.pop("languages"))
+            # Jobs saved before these criteria existed keep their old scores: missing keys weigh 0.
+            legacy = {"behavioral_competencies": 0.0, "certifications": 0.0}
+            value = {**{key: item for key, item in legacy.items() if key not in value}, **value}
         return value
 
     @model_validator(mode="after")
-    def validate_total(self) -> Self:
+    def weights_sum_to_one(self) -> Self:
         total = sum(self.model_dump().values())
         if abs(total - 1.0) > 0.001:
             raise ValueError("Matching weights must add up to 1.0")
@@ -72,13 +81,6 @@ class CriterionAssessment(BaseModel):
     ai_reason: str | None = None
 
 
-class BehavioralRubricAssessment(BaseModel):
-    key: str
-    score: float = Field(ge=0.0, le=100.0)
-    explanation: str
-    evidence: list[SourceEvidence] = Field(default_factory=list)
-
-
 class InterviewQuestionSuggestion(BaseModel):
     level: int = Field(ge=1, le=3)
     criterion: str
@@ -100,8 +102,6 @@ class MatchAnalysisResponse(BaseModel):
     gaps: list[str] = Field(default_factory=list)
     explanation: str
     seniority_level: str | None = None
-    behavioral_coverage: float | None = None
-    behavioral_assessments: list[BehavioralRubricAssessment] = Field(default_factory=list)
     overall_narrative: str | None = None
     interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list)
 

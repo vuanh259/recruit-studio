@@ -16,6 +16,8 @@ from src.services.llm import get_llm
 from src.services.screening_service import get_screening_detail
 
 logger = logging.getLogger(__name__)
+# Behavioral competencies get their own questions; languages are verified on the CV, not probed in depth.
+QUESTION_EXCLUDED_CATEGORIES = {"OTHER", "LANGUAGE"}
 
 
 class InterviewDraft(BaseModel):
@@ -197,7 +199,7 @@ def _plan_seeds(detail):
     )
     missing_required = [s["requirement"] for s in skills if s.get("required") and not s.get("matched")]
     missing_preferred = [s["requirement"] for s in skills if not s.get("required") and not s.get("matched")]
-    technical = [c for c in criteria if c.get("category") != "OTHER"]
+    technical = [c for c in criteria if c.get("category") not in QUESTION_EXCLUDED_CATEGORIES]
     behavioral = [c for c in criteria if c.get("category") == "OTHER"]
 
     plans = []
@@ -383,7 +385,7 @@ def generate_interview_questions(application_id, conn):
 
 
 def _select_question_criteria(criteria):
-    technical = sorted((item for item in criteria if item.get("category") != "OTHER"),
+    technical = sorted((item for item in criteria if item.get("category") not in QUESTION_EXCLUDED_CATEGORIES),
                        key=lambda item: item["state"] == "match")
     behavioral = sorted((item for item in criteria if item.get("category") == "OTHER"),
                         key=lambda item: not bool(item.get("quote")))

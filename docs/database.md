@@ -1,23 +1,38 @@
 # Recruit Studio — database
 
-Luồng backend thực tế sau migration 005: [Hướng dẫn frontend và chạy thử](backend-frontend-quickstart.md).
+Luồng backend và cách gọi API theo wizard: [Hướng dẫn frontend và chạy thử](backend-frontend-quickstart.md).
 
 ## Phạm vi và cách chạy
 
-Schema chính thức nằm ở `migrations/001_recruitment.sql`. Đây là **baseline cho database mới**,
-không phải migration chuyển đổi database Neon đã có dữ liệu. Dùng PostgreSQL với extension pgvector.
-Không dùng baseline để xóa/tạo lại các bảng đang chạy.
+Schema được xây dựng bằng chuỗi migration trong `migrations/`, từ `001` đến `018`. Migration
+`001_recruitment.sql` là **baseline cho database mới**; không dùng baseline để xóa hoặc tạo lại
+các bảng đang chạy. Dự án dùng PostgreSQL với extension pgvector.
 
-Migration `002_hr_current_cv.sql` bổ sung CV hiện tại cho kho HR, tự chọn phiên bản mới nhất
-cho dữ liệu cũ và cho phép cùng ứng viên nộp lại cùng job với CV khác. Runner áp dụng 002
-trên database đã chạy 001; không sửa checksum của baseline.
-Migration `003_recent_talent_pool.sql` bổ sung tracking thời gian upload gần nhất (`last_uploaded_at`).
-Migration `004_interview_and_workflow_enhancements.sql` bổ sung hệ thống chấm điểm phỏng vấn
-3 mức độ (`interview_evaluations`), view tổng hợp scorecard (`interview_scorecards`), phân loại lý do
-trạng thái (`reason_category`), view phân tích chiến dịch (`campaign_funnel_metrics`), bổ sung trạng
-thái `PENDING`/`PAUSED` và trường phòng ban/Hiring Manager cho Job.
-Migration `005_connected_workflow.sql` thêm updated_at/weights, audit review tiêu chí,
-và sửa phễu thống kê để không nhân số hồ sơ theo số câu hỏi phỏng vấn.
+| Migration | Nội dung chính |
+|---|---|
+| `001_recruitment.sql` | Baseline: jobs, jds, candidates, CV/application, screening, criteria, evidence |
+| `002_hr_current_cv.sql` | CV hiện tại trong kho; cho phép nộp lại cùng job với CV khác |
+| `003_recent_talent_pool.sql` | `last_uploaded_at` cho kho ứng viên bị loại |
+| `004_interview_and_workflow_enhancements.sql` | Phỏng vấn 3 mức (`interview_evaluations`), `interview_scorecards`, `reason_category`, `campaign_funnel_metrics` |
+| `005_connected_workflow.sql`, `005_document_processing_pipeline.sql` | `updated_at`, audit review tiêu chí; trạng thái xử lý tài liệu và chunks |
+| `006_jd_processing_state.sql` | Trạng thái xử lý của JD, tách khỏi nội dung JD bất biến |
+| `007_job_deletion.sql` | Xóa job khỏi giao diện nhưng giữ bằng chứng chấm điểm |
+| `008_behavioral_competency_weights.sql` | Trọng số năng lực hành vi theo cấp bậc |
+| `008_user_accounts.sql` | Mở rộng `users` cho email/mật khẩu; tạo `user_sessions` (không còn dùng) |
+| `009_account_auth.sql` | `auth_sessions`, `auth_login_limits`, `account_audit` |
+| `009_multi_tenant_organizations.sql` | `organizations` và cột `org_id` |
+| `010_detach_applications.sql`, `010_direct_manager_delivery.sql` | Giữ lịch sử khi ứng tuyển bị rút; chuyển hồ sơ trực tiếp cho Hiring Manager |
+| `011_candidate_names_from_cv.sql`, `011_resume_reapplication.sql` | Sửa tên hiển thị theo CV; cho phép gắn lại CV đã rút |
+| `012_hr_manager_role.sql` | Cho phép vai trò Hiring Manager |
+| `013_manager_feedback_notifications.sql` | Thông báo phản hồi từ Hiring Manager |
+| `014_manager_rejection_reasons.sql` | Lý do từ chối có cấu trúc do Hiring Manager nhập |
+| `015_persistent_campaign_numbers.sql` | `campaign_numbers` giữ số đợt tuyển khi JD bị xóa |
+| `016_merge_hr_manager_to_admin.sql` | Chuyển tài khoản `HR_MANAGER` thành `ADMIN` |
+| `017_hm_normalization_queue.sql` | `hm_normalization_jobs`: hàng đợi chuẩn hóa lý do của Hiring Manager |
+| `018_certification_language_criteria.sql` | Chứng chỉ và ngoại ngữ là tiêu chí riêng (`category` mới trong `jd_criteria`) |
+
+Migration đã áp dụng không được sửa để giữ nguyên checksum; thay đổi sau đó nằm trong file mới.
+Bản tóm tắt trên lấy từ phần đầu mỗi file; chi tiết ràng buộc xem trong chính file SQL.
 
 ```powershell
 # DATABASE_URL được đọc từ .env; trỏ tới database mới trước khi chạy.
@@ -34,6 +49,9 @@ ID văn bản cũ; phải lập bảng ánh xạ nếu cần chuyển kiểu.
 
 ```mermaid
 erDiagram
+    organizations o|--o{ users : members
+    organizations o|--o{ jobs : owns
+    users ||--o{ auth_sessions : sessions
     users o|--o| candidates : account
     users o|--o{ jobs : recruiter
     candidates ||--o{ candidate_resumes : versions
@@ -70,12 +88,14 @@ và vị trí nguồn nằm tại `document_chunks`. `locator` dùng page/sectio
 ## Quy tắc dữ liệu
 
 - ID nghiệp vụ là UUID; timestamps dùng `timestamptz`.
-- Người dùng hệ thống là HR, chủ động tải JD và CV. Ứng viên là dữ liệu do HR quản lý,
-  không cần có tài khoản. Cột user_id cũ là tùy chọn và không dùng để nhận diện khi upload.
-- Email candidate được trim + lowercase và unique toàn hệ thống. MVP dành cho một tổ chức;
-  chưa có tenant isolation. HR gửi email ứng viên cùng file; chưa có parser tự đọc email từ CV.
+- Người dùng hệ thống là Admin, Recruiter hoặc Hiring Manager (xem [accounts.md](accounts.md)); Recruiter
+  chủ động tải JD và CV. Ứng viên là dữ liệu do Recruiter quản lý, không cần có tài khoản. Cột user_id cũ
+  là tùy chọn và không dùng để nhận diện khi upload.
+- Email candidate được trim + lowercase và unique toàn hệ thống. Mỗi tổ chức có
+  `org_id` trên users, jobs, candidates và job_applications; dữ liệu cũ có `org_id` rỗng vẫn đọc được,
+  nên chưa coi đây là cách ly tenant đầy đủ. Recruiter gửi email ứng viên cùng file; chưa có parser tự đọc email từ CV.
   Không nhận diện bằng tên hoặc số điện thoại. Email khác được xem là ứng viên khác; email dùng
-  chung cần HR xử lý trước, không dùng làm khóa nhận diện cho hai người khác nhau.
+  chung cần người dùng xử lý trước, không dùng làm khóa nhận diện cho hai người khác nhau.
 - Tên thống nhất: `candidate_resumes` thay `cv_documents`; `job_applications` thay `applications`.
 - `candidates.current_resume_id` trỏ đến CV vừa được HR chọn/upload, thuộc đúng ứng viên.
   View `candidate_library` và API kho chỉ trả một CV hiện tại/người. CV mới thay thế CV cũ
@@ -141,12 +161,16 @@ Không cần gửi `candidate_id` hoặc `cv_version`: server nhận diện qua 
 
 Email là khóa nhận diện hồ sơ ứng viên, **không phải xác thực người dùng**. API nghiệp vụ
 yêu cầu session token từ đăng nhập email/mật khẩu và kiểm tra role trong users.
-Recruiter và HR Manager dùng workspace riêng ở `DATABASE_SCHEMA=recruit_studio`.
-Xem [hướng dẫn tài khoản](accounts.md) để tạo Manager và duyệt thành viên.
+Mọi tài khoản dùng chung workspace `DATABASE_SCHEMA=recruit_studio`; quyền được kiểm tra theo vai trò.
+Xem [hướng dẫn tài khoản](accounts.md) để tạo Admin và duyệt thành viên.
 
-## Drive và transaction
+## Storage và transaction
 
-1. Xin Drive file ID trước, lưu `drive_uploads(PENDING)` và commit.
+Tệp gốc đi qua storage đã cấu hình (Supabase hoặc Google Drive). Bảng `drive_uploads` và các trường
+`drive_file_id` giữ tên cũ để tương thích; với Supabase, ID có dạng `supabase:<bucket>:<uuid>`.
+Chi tiết cấu hình: [Supabase Storage và PostgreSQL](supabase-storage.md).
+
+1. Cấp file ID trước (Drive pre-generated ID hoặc ID Supabase), lưu `drive_uploads(PENDING)` và commit.
 2. Khóa hàng journal, kiểm tra job/candidate và trùng application.
 3. Upload bằng ID đã đăng ký, ghi resume/application, đổi journal ATTACHED trong cùng transaction.
 4. Nếu thất bại: rollback, kiểm tra lại journal và tham chiếu DB trước khi xóa file. Nếu COMMIT

@@ -5,7 +5,6 @@ from src.models.schemas import JDAnalysisResponse, JobResponse, WeightsConfig
 from src.services.competency_rubric import LEVEL_RUBRIC
 from src.services.db_utils import execute, one, rows
 from src.services.evidence_validator import require_safe_jd
-from src.services.fast_jd_analyzer import quick_parse_jd
 from src.services.jd_parser import JDParser
 
 JOB_QUERY = """
@@ -164,9 +163,7 @@ async def analyze_jd(job_id=None, body_text=None, conn=None):
     require_safe_jd(content)
     if not content:
         raise HTTPException(422, "JD text is required")
-    parsed = quick_parse_jd(content)
-    if parsed is None:
-        parsed = await JDParser().parse(content)
+    parsed = await JDParser().parse(content)
     experience = []
     for item in parsed.experience_requirements:
         details = [*item.relevant_roles, *item.relevant_domains]
@@ -179,12 +176,16 @@ async def analyze_jd(job_id=None, body_text=None, conn=None):
         " · ".join(filter(None, [item.minimum_level, *item.fields_of_study]))
         for item in parsed.education_requirements
     ]
-    education.extend(item.name for item in parsed.certification_requirements if item.required)
+    certifications = [item.name for item in parsed.certification_requirements]
+    languages = [f"{item.name}: {item.proficiency}" if item.proficiency else item.name
+                 for item in parsed.language_requirements]
     criteria_count = (
         len(parsed.required_skills)
         + len(parsed.preferred_skills)
         + len(experience)
         + len(education)
+        + len(certifications)
+        + len(languages)
     )
     return JDAnalysisResponse(
         title=job.title if job else (parsed.job_title or "JD nháp"),
@@ -197,6 +198,8 @@ async def analyze_jd(job_id=None, body_text=None, conn=None):
         seniority_level=parsed.seniority_level.lower() if parsed.seniority_level and parsed.seniority_level.lower() in LEVEL_RUBRIC else None,
         responsibilities=parsed.responsibilities,
         education_requirements=education,
+        certification_requirements=certifications,
+        language_requirements=languages,
         suggested_weights=job.weights if job else WeightsConfig(),
         criteria_count=criteria_count,
     )
@@ -214,44 +217,53 @@ def confirm_criteria(job_id, payload, conn):
         conn,
         "INSERT INTO structured_jd(jd_id,revision,data,parser_version,model) "
         "VALUES (%s,%s,%s,'hr-confirmed-v1','human') RETURNING id",
-        (str(job.jd_id), revision, Json(payload.model_dump())),
+        (str(job.jd_id), revision, Json({**payload.model_dump(), "source_jd_version": job.jd_version})),
     )
     groups = [
         ("required_skills", "SKILL", True),
         ("preferred_skills", "SKILL", False),
         ("experience_requirements", "EXPERIENCE", True),
         ("education_requirements", "EDUCATION", True),
+        ("certification_requirements", "CERTIFICATION", True),
+        ("language_requirements", "LANGUAGE", True),
+        ("behavioral_requirements", "OTHER", False),
     ]
     mapping = {
         "required_skills": "required_skills",
         "preferred_skills": "preferred_projects",
         "experience_requirements": "relevant_experience",
         "education_requirements": "education",
+        "certification_requirements": "certifications",
+        "language_requirements": "certifications",
+        "behavioral_requirements": "behavioral_competencies",
     }
-    groups.append(("behavioral_requirements", "OTHER", False))
-    mapping["behavioral_requirements"] = "behavioral_competencies"
     weights = job.weights.model_dump()
-    active_total = sum(weights[mapping[key]] for key, _, _ in groups if getattr(payload, key))
+    # Rows that share one weight (certifications + languages) split that weight between them.
+    rows_by_weight: dict[str, list[tuple[str, str, bool]]] = {}
+    for key, category, required in groups:
+        values = [item.label for item in getattr(payload, key)] if key == "behavioral_requirements" \
+            else getattr(payload, key)
+        rows_by_weight.setdefault(mapping[key], []).extend((category, label, required) for label in values)
+    active_total = sum(weights[key] for key, rows in rows_by_weight.items() if rows)
     if active_total <= 0:
         raise HTTPException(422, "Populated criteria groups must have positive weights")
-    scoreable_weight = sum(
-        weights[mapping[key]]
-        for key in ("required_skills", "preferred_skills", "experience_requirements", "education_requirements")
-        if getattr(payload, key)
-    )
+    scoreable_weight = sum(weights[key] for key, rows in rows_by_weight.items()
+                           if rows and key != "behavioral_competencies")
     if scoreable_weight <= 0:
-        raise HTTPException(422, "At least one skill, experience, or education group needs a positive weight")
-    for key, category, required in groups:
-        values = getattr(payload, key)
-        if key == "behavioral_requirements":
-            values = [item.label for item in values]
-        for label in values:
+        raise HTTPException(422, "At least one scored criteria group needs a positive weight")
+    for key, criteria_rows in rows_by_weight.items():
+        for category, label, required in criteria_rows:
             execute(
                 conn,
                 "INSERT INTO jd_criteria(structured_jd_id,category,description,required,weight) VALUES (%s,%s,%s,%s,%s)",
-                (parsed["id"], category, label, required, weights[mapping[key]] / active_total / len(values)),
+                (parsed["id"], category, label, required, weights[key] / active_total / len(criteria_rows)),
             )
     return {"jd_id": str(job.jd_id), "structured_jd_id": str(parsed["id"]), "revision": revision}
+
+
+def jd_changed_since_confirmation(source_version, current_version):
+    """True when the JD was edited after its criteria were confirmed; unknown history is not flagged."""
+    return source_version is not None and current_version is not None and source_version != current_version
 
 
 def get_confirmed_criteria(job_id, conn):
@@ -263,8 +275,10 @@ def get_confirmed_criteria(job_id, conn):
         (str(job.jd_id),),
     )
     if not found:
-        return {"confirmed": False, "criteria": None, "rubric": LEVEL_RUBRIC}
+        return {"confirmed": False, "criteria": None, "rubric": LEVEL_RUBRIC, "jd_changed": False}
     latest = found[0]
+    source_version = (latest["data"] or {}).get("source_jd_version")
     return {"confirmed": True, "criteria": latest["data"], "revision": latest["revision"],
             "structured_jd_id": str(latest["id"]),
-            "rubric": LEVEL_RUBRIC}
+            "rubric": LEVEL_RUBRIC,
+            "jd_changed": jd_changed_since_confirmation(source_version, job.jd_version)}

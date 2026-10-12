@@ -11,11 +11,31 @@ from src.services.document_engine import get_document_engine
 from src.services.document_processing_pipeline import PARSER_VERSION
 from src.services.screening_engine import get_screening_engine
 
+LEGACY_GROUP_BY_CATEGORY = {
+    "EXPERIENCE": "relevant_experience",
+    "EDUCATION": "education",
+    "CERTIFICATION": "certifications",
+    "LANGUAGE": "certifications",
+}
+
 
 def tier(score):
     return (
         "unscored" if score is None else "tier-high" if score > 85 else "tier-potential" if score >= 70 else "tier-low"
     )
+
+
+RECOMMENDATION_TIER = {
+    "STRONG_MATCH": "tier-high",
+    "INTERVIEW": "tier-interview",
+    "REVIEW": "tier-potential",
+    "NOT_RECOMMENDED": "tier-low",
+}
+
+
+def tier_for(recommendation, score):
+    """Color follows the system's recommendation; older runs without one fall back to the score."""
+    return RECOMMENDATION_TIER.get(recommendation) or tier(score)
 
 
 def latest_run(application_id, conn):
@@ -246,7 +266,9 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         score = float(item["fit_score"]) if item["fit_score"] is not None else None
         rejected = item.pop("rejected_reviews")
         item["adjusted_score"] = max(0, score - rejected * 6) if score is not None else None
-        item["match_tier"] = "INJECTION" if item.get("security_status") == "INJECTION" else tier(item["adjusted_score"])
+        analysis = item.get("screening_analysis")
+        recommendation = analysis.get("recommendation") if isinstance(analysis, dict) else None
+        item["match_tier"] = "INJECTION" if item.get("security_status") == "INJECTION" else tier_for(recommendation, item["adjusted_score"])
         if item["interview_status"] is None:
             item["interview_score"] = None
         jid = str(item["job_id"])
@@ -311,19 +333,16 @@ def run_screening(application_id, conn, run_key=None):
     criteria = rows(conn, "SELECT * FROM jd_criteria WHERE structured_jd_id=%s ORDER BY id", (jd["id"],))
     groups = {}
     for criterion in criteria:
-        group = (
-            "required_skills"
-            if criterion["category"] == "SKILL" and criterion["required"]
-            else (
-                "preferred_projects"
-                if criterion["category"] == "SKILL"
-                else "relevant_experience"
-                if criterion["category"] == "EXPERIENCE"
-                else "education"
-            )
-        )
+        # Behavioral competencies are interview prompts, never part of the CV score.
+        if criterion["category"] == "OTHER":
+            continue
+        if criterion["category"] == "SKILL":
+            group = "required_skills" if criterion["required"] else "preferred_projects"
+        else:
+            group = LEGACY_GROUP_BY_CATEGORY[criterion["category"]]
         groups.setdefault(group, []).append(criterion)
-    weights = job["weights"]
+    # Jobs saved before these groups existed keep their old scores: the new groups weigh 0.
+    weights = {"certifications": 0.0, **job["weights"]}
     total = sum(weights[key] for key in groups)
     if total <= 0:
         raise HTTPException(409, "Confirmed criteria must have positive weights")
@@ -484,7 +503,7 @@ def get_screening_detail(application_id, conn, current_user=None):
         "job_title": app["title"],
         "fit_score": run["fit_score"],
         "adjusted_score": adjusted,
-        "match_tier": "INJECTION" if (analysis.get("security") or {}).get("status") == "INJECTION" else tier(adjusted),
+        "match_tier": "INJECTION" if (analysis.get("security") or {}).get("status") == "INJECTION" else tier_for(analysis.get("recommendation"), adjusted),
         "security": analysis.get("security") or {"status": "CLEAN", "reasons": []},
         "security_status": (analysis.get("security") or {}).get("status", "CLEAN"),
         "recruiter_status": app["recruiter_status"],
@@ -507,7 +526,6 @@ def get_screening_detail(application_id, conn, current_user=None):
         "required_skills_coverage": analysis.get("required_skills_coverage"),
         "skill_assessments": analysis.get("skill_assessments") or [],
         "seniority_level": analysis.get("seniority_level"),
-        "behavioral_coverage": analysis.get("behavioral_coverage"),
         "overall_narrative": analysis.get("overall_narrative"),
         "hm_rejection_risk": hm_risk,
         "hm_learned_guidelines": hm_info,

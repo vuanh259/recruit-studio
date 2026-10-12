@@ -43,3 +43,14 @@ def test_reused_cv_from_other_model_is_fresh_unless_scoring_inputs_change(monkey
                         SimpleNamespace(active_model_name='current-analyzer-model'))
 
     assert screening_service.screening_is_stale(run, object()) is expected_stale
+
+
+def test_color_tier_follows_recommendation_and_falls_back_to_score():
+    from src.services.screening_service import tier_for
+
+    assert tier_for("REVIEW", 68) == "tier-potential"
+    assert tier_for("INTERVIEW", 72) == "tier-interview"
+    assert tier_for("NOT_RECOMMENDED", 60) == "tier-low"
+    assert tier_for("STRONG_MATCH", 90) == "tier-high"
+    assert tier_for(None, 90) == "tier-high"
+    assert tier_for(None, 68) == "tier-low"

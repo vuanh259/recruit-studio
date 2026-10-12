@@ -42,7 +42,7 @@ export default function CandidateTable({ rows, onOpen, onInterview, onForward, o
       {!results && row.interview_score != null && <span className="tag">PV {Number(row.interview_score).toFixed(1)}/5</span>}
     </span>}{row.manager_notes && <em className="cell-note" title={`Nhận xét HM: ${row.manager_notes}`}>“{row.manager_notes}”</em>}</span></button></td>
     {showJob && <td><strong>{row.job_title}</strong><small className="result-job-date">{dateLabel(row.applied_at)}</small></td>}
-    <td><Score value={row.adjusted_score ?? row.fit_score} />{row.security_status === 'INJECTION' && <Badge tone="red">INJECTION</Badge>}{row.screening_stale && row.fit_score != null && <span className="tag tag-amber score-stale" title="JD, tiêu chí, trọng số hoặc CV đã thay đổi sau lần chấm này">Điểm cũ</span>}{row.scoring_version?.includes('level-rubric') && <Badge tone="amber">Điểm theo cách cũ</Badge>}</td>
+    <td><Score value={row.adjusted_score ?? row.fit_score} tier={row.match_tier} />{row.security_status === 'INJECTION' && <Badge tone="red">INJECTION</Badge>}{row.screening_stale && row.fit_score != null && <span className="tag tag-amber score-stale" title="JD, tiêu chí, trọng số hoặc CV đã thay đổi sau lần chấm này">Điểm cũ</span>}{row.scoring_version?.includes('level-rubric') && <Badge tone="amber">Điểm theo cách cũ</Badge>}</td>
     <td>{results ? (row.interview_score == null ? <span className="muted-cell">Chưa chấm</span> : <span className="interview-average"><b>{Number(row.interview_score).toFixed(1)}</b> / 5</span>) : renderStatusBadge(row)}</td>
     <td className="table-date">{results ? renderStatusBadge(row) : dateLabel(row.applied_at)}</td>
     <td><div className="table-actions">

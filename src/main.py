@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -14,12 +15,15 @@ from src.core.tracing import tracing_enabled
 from src.services.evidence_validator import UnsafeDocumentError
 from src.services.security_controls import SecurityLimitsMiddleware
 
+logging.basicConfig(level=get_settings().log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    print(f"Starting {settings.app_name} in {settings.app_env} mode")
-    print(f"LangSmith backend tracing: {'enabled' if tracing_enabled() else 'disabled'}")
+    logger.info("Starting %s in %s mode", settings.app_name, settings.app_env)
+    logger.info("LangSmith backend tracing: %s", "enabled" if tracing_enabled() else "disabled")
     from src.services.hm_reason_queue import start_worker, stop_worker
     start_worker()
     try:
@@ -27,12 +31,12 @@ async def lifespan(app: FastAPI):
     finally:
         stop_worker()
         close_connection_pool()
-        print("Shutting down...")
+        logger.info("Shutting down")
 
 
 app = FastAPI(
-    title="AI20K Agent",
-    description="AI Agent built with LangGraph",
+    title="Recruit Studio API",
+    description="API tuyển dụng: JD, CV, matching và phỏng vấn.",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -64,7 +68,7 @@ async def unsafe_document_handler(_request, _exc):
 app.include_router(accounts_router, prefix="/api/v1")
 
 frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
-app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
+app.mount("/static/dist", StaticFiles(directory=frontend_dir / "dist", check_dir=False), name="static")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -110,7 +114,6 @@ async def health():
 @app.get("/candidates", include_in_schema=False)
 @app.get("/approved", include_in_schema=False)
 @app.get("/results", include_in_schema=False)
-@app.get("/analytics", include_in_schema=False)
 @app.get("/pool", include_in_schema=False)
 async def frontend():
     # React is built with Vite into /static/dist; browser routes share its entry point.

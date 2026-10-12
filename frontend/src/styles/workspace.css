@@ -7,3 +7,5 @@
 .table-action-button{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:11px;font-weight:650;white-space:nowrap}.table-action-button:hover{background:var(--soft)}.table-action-button.is-danger{color:#a22;border-color:#ebc6c6}.icon-button.is-danger:hover{color:#dc2626;background:var(--red-bg)}.table-actions{gap:5px;align-items:center}
 .jd-preview-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;max-height:65vh;overflow:auto;margin:0}
 .dashboard-grid .candidate-section-heading{margin-top:0}
+
+.featured-candidates-heading{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0;flex:1}.featured-job-selector{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}.featured-job-selector>span{font-size:11px;color:var(--muted);white-space:nowrap}.featured-job-selector .theme-select{width:clamp(180px,22vw,310px);max-width:100%}.candidate-section-heading{gap:16px;flex-wrap:wrap}@media(max-width:600px){.featured-candidates-heading{align-items:flex-start;flex-direction:column;width:100%}.featured-job-selector{width:100%}.featured-job-selector .theme-select{flex:1;width:auto;min-width:0}}

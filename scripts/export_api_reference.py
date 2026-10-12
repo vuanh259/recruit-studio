@@ -11,11 +11,12 @@ from src.main import app
 OUT = Path(__file__).resolve().parents[1] / "docs" / "api"
 SPEC = app.openapi()
 SCHEMAS = SPEC["components"]["schemas"]
-JOB = {"title": "Backend Developer", "department": "Engineering", "hiring_manager": "HR Demo", "body": "Backend Developer. Required skills: Python, SQL.", "status": "OPEN"}
+JOB = {"title": "Backend Developer", "department": "Engineering", "hiring_manager": "Hiring Manager Demo", "body": "Backend Developer. Required skills: Python, SQL.", "status": "OPEN"}
+SECRET_VARIABLES = {"login_password", "session_token"}
 EXAMPLES = {
     "JobCreate": JOB,
     "JobStatusUpdate": {"status": "OPEN"},
-    "WeightsConfig": {"required_skills": .4, "relevant_experience": .3, "education": .15, "preferred_projects": .15},
+    "WeightsConfig": {"required_skills": .40, "relevant_experience": .25, "education": .10, "preferred_projects": .10, "certifications": .15},
     "JDAnalysisRequest": {"body": JOB["body"]},
     "ConfirmedCriteria": {"required_skills": ["Python", "SQL"], "preferred_skills": [], "experience_requirements": [], "education_requirements": []},
     "RecruiterDecisionRequest": {"status": "REJECT", "reason": "Chưa phù hợp đợt tuyển hiện tại", "reason_category": "OTHER"},
@@ -109,7 +110,11 @@ def main():
     operations = {(m, p): op for p, item in SPEC["paths"].items() for m, op in item.items() if m in {"get", "post", "put", "patch", "delete"}}
     reference = [make_request(m, p, op) for (m, p), op in operations.items()]
     flow = [("get", "/health"), ("post", "/api/v1/jobs"), ("post", "/api/v1/jobs/{job_id}/analyze"), ("post", "/api/v1/jobs/{job_id}/criteria"), ("post", "/api/v1/resumes/upload"), ("post", "/api/v1/resumes/{resume_id}/process"), ("post", "/api/v1/applications/{application_id}/screening"), ("get", "/api/v1/applications/{application_id}/screening"), ("get", "/api/v1/jobs/{job_id}/candidates"), ("post", "/api/v1/applications/{application_id}/criteria/{criterion_key}/review"), ("post", "/api/v1/applications/{application_id}/interviews/generate"), ("put", "/api/v1/interviews/{evaluation_id}/score"), ("get", "/api/v1/applications/{application_id}/scorecard"), ("post", "/api/v1/applications/{application_id}/decision"), ("get", "/api/v1/resumes/library")]
-    workflow = [make_request(m, p, operations[m, p]) for m, p in flow]
+    login = make_request("post", "/api/v1/auth/login", operations["post", "/api/v1/auth/login"])
+    login["request"]["auth"] = {"type": "noauth"}
+    login["request"]["body"]["raw"] = json.dumps({"email": "{{login_email}}", "password": "{{login_password}}"}, ensure_ascii=False, indent=2)
+    login["event"][0]["script"]["exec"].append("if (pm.response.code === 200) pm.environment.set('session_token', pm.response.json().token);")
+    workflow = [login] + [make_request(m, p, operations[m, p]) for m, p in flow]
     for i, item in enumerate(workflow, 1):
         item["name"] = f"{i:02}. " + item["name"]
     rediscovery = []
@@ -123,11 +128,11 @@ def main():
             item["request"]["body"]["raw"] = json.dumps({"resume_id": "{{suggested_resume_id}}"})
         rediscovery.append(item)
     variables = ["job_id", "jd_id", "target_job_id", "target_jd_id", "candidate_id", "resume_id", "suggested_resume_id", "application_id", "drive_file_id", "structured_jd_id", "screening_result_id", "criterion_key", "evaluation_id", "run_key"]
-    collection = {"info": {"name": "Recruit Studio — Backend hiện tại", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json", "description": "Đọc README.md. Chạy riêng folder 01, sau đó 02. Folder 03 là tham chiếu, không Run toàn collection. Upload cần chọn PDF/DOCX ở máy. Thao tác tạo dữ liệu thật trong DB đang cấu hình."}, "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{hr_token}}", "type": "string"}]}, "variable": [{"key": k, "value": "", "type": "string"} for k in variables], "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.collectionVariables.get('run_key')) pm.collectionVariables.set('run_key', pm.variables.replaceIn('{{$guid}}'));"]}}], "item": [{"name": "01 - Luồng tuyển dụng (chạy theo thứ tự)", "item": workflow}, {"name": "02 - Đề xuất lại sau khi REJECT", "item": rediscovery}, {"name": "03 - Toàn bộ API (gửi riêng từng request)", "item": reference}]}
-    environment = {"name": "Recruit Studio Local", "_postman_variable_scope": "environment", "values": [{"key": k, "value": v, "enabled": True, "type": "secret" if k == "hr_token" else "default"} for k, v in {"base_url": "http://127.0.0.1:8000", "hr_token": "", "candidate_name": "Ứng viên Demo", "candidate_email": "demo.candidate@example.com", "drive_url": ""}.items()]}
+    collection = {"info": {"name": "Recruit Studio — Backend hiện tại", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json", "description": "Đọc README.md. Chạy 00 để đăng nhập (lưu session_token vào environment), sau đó chạy riêng folder 01 và 02. Folder 03 là tham chiếu, không Run toàn collection. Upload cần chọn PDF/DOCX ở máy. Thao tác tạo dữ liệu thật trong DB đang cấu hình."}, "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{session_token}}", "type": "string"}]}, "variable": [{"key": k, "value": "", "type": "string"} for k in variables], "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.collectionVariables.get('run_key')) pm.collectionVariables.set('run_key', pm.variables.replaceIn('{{$guid}}'));"]}}], "item": [{"name": "01 - Luồng tuyển dụng (chạy theo thứ tự)", "item": workflow}, {"name": "02 - Đề xuất lại sau khi REJECT", "item": rediscovery}, {"name": "03 - Toàn bộ API (gửi riêng từng request)", "item": reference}]}
+    environment = {"name": "Recruit Studio Local", "_postman_variable_scope": "environment", "values": [{"key": k, "value": v, "enabled": True, "type": "secret" if k in SECRET_VARIABLES else "default"} for k, v in {"base_url": "http://127.0.0.1:8000", "login_email": "", "login_password": "", "session_token": "", "candidate_name": "Ứng viên Demo", "candidate_email": "demo.candidate@example.com", "drive_url": ""}.items()]}
     for name, data in [("openapi.json", SPEC), ("Recruit_Studio.postman_collection.json", collection), ("Recruit_Studio.local.postman_environment.json", environment)]:
         (OUT / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    lines = ["# API reference — Recruit Studio", "", f"Có **{len(operations)} API**. Sinh từ `src.main:app`. Đường dẫn bên dưới tính từ `http://127.0.0.1:8000`.", "", "Hướng dẫn chạy và Postman: [README](README.md). Quy tắc nghiệp vụ: [quickstart](../backend-frontend-quickstart.md).", "", "Mọi `/api/v1/*` cần `Authorization: Bearer <HR_API_TOKEN>`; `/health` công khai.", "", "## Danh sách API", "", "| Method | Path | Chức năng |", "|---|---|---|"]
+    lines = ["# API reference — Recruit Studio", "", f"Có **{len(operations)} API**. Sinh từ `src.main:app`. Đường dẫn bên dưới tính từ `http://127.0.0.1:8000`.", "", "Hướng dẫn chạy và Postman: [README](README.md). Quy tắc nghiệp vụ: [quickstart](../backend-frontend-quickstart.md).", "", "Các API nghiệp vụ dưới `/api/v1/*` cần `Authorization: Bearer <session_token>`, lấy từ `POST /api/v1/auth/login`; `/health`, `/api/v1/auth/login` và `/api/v1/auth/register` không cần token.", "", "## Danh sách API", "", "| Method | Path | Chức năng |", "|---|---|---|"]
     for (m, p), op in operations.items():
         lines.append(f"| {m.upper()} | `{p}` | {op.get('summary', '')} |")
     for (m, p), op in operations.items():

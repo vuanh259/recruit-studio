@@ -213,9 +213,10 @@ def create_postman_collection():
                         "mode": "raw",
                         "raw": json.dumps({
                             "required_skills": 0.40,
-                            "relevant_experience": 0.30,
-                            "education": 0.15,
-                            "preferred_projects": 0.15
+                            "relevant_experience": 0.25,
+                            "education": 0.10,
+                            "preferred_projects": 0.10,
+                            "certifications": 0.15
                         }, indent=2)
                     },
                     "url": {

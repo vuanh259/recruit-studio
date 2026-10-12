@@ -44,9 +44,10 @@ export default function JobsPage() {
       <small className="muted">Cập nhật {dateLabel(job.updated_at || job.created_at)}</small>
       <footer>
         <Link className="button dark" to={`/workflow?jd=${job.id}`} onClick={() => selectJob(job.id)}>Mở đợt tuyển <ArrowUpRight size={16} /></Link>
-        <Link className="button" to={`/results?jd=${encodeURIComponent(job.id)}&screened=1`}><Users size={16} />Xem CV</Link>
-        <button className="icon-button" onClick={() => setEditor(job)} aria-label={`Sửa ${job.label || job.title}`}><Pencil size={17} /></button>
-        <button className="icon-button" onClick={() => setDeleting(job)} aria-label={`Xóa ${job.label || job.title}`}><Trash2 size={17} /></button>
+        <Link className="button" to={`/workflow?jd=${job.id}&step=3`} onClick={() => selectJob(job.id)}><Plus size={16} />Thêm CV</Link>
+        <Link className="button" to={`/workflow?jd=${job.id}&step=4`} onClick={() => selectJob(job.id)}><Users size={16} />Xem kết quả đánh giá</Link>
+        <button className="icon-button is-outlined" onClick={() => setEditor(job)} aria-label={`Sửa ${job.label || job.title}`}><Pencil size={17} /></button>
+        <button className="icon-button is-outlined is-danger" onClick={() => setDeleting(job)} aria-label={`Xóa ${job.label || job.title}`}><Trash2 size={17} /></button>
         <Select value={job.status} disabled={busy} onChange={value => run(() => changeJobStatus(job.id, value))} ariaLabel={`Trạng thái ${job.label || job.title}`} options={[
           { value: 'OPEN', label: 'Đang tuyển' }, { value: 'DRAFT', label: 'Nháp' }, { value: 'PAUSED', label: 'Tạm dừng' }, { value: 'CLOSED', label: 'Đã đóng' },
         ]} />

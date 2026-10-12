@@ -8,8 +8,10 @@ function display(value, digits = 1) {
   return Number.isFinite(number) ? Number(number.toFixed(digits)).toLocaleString('vi-VN') : '—';
 }
 
-const tierOf = score => score >= 85 ? 'high' : score >= 70 ? 'mid' : 'low';
-const tierLabels = { high: 'Phù hợp cao', mid: 'Tiềm năng', low: 'Chưa phù hợp' };
+// Same rule as the backend tier(): above 85 is high, 70 to 85 is mid, below 70 is low.
+// Per-criterion colours follow the recommendation table: 85+ dark green, 70-84 light green, 55-69 yellow, below 55 red.
+const tierOf = score => score >= 85 ? 'high' : score >= 70 ? 'interview' : score >= 55 ? 'mid' : 'low';
+const tierLabels = { high: 'Phù hợp cao', interview: 'Nên phỏng vấn', mid: 'Tiềm năng', low: 'Chưa phù hợp' };
 const recommendationLabels = {
   STRONG_MATCH: 'Rất phù hợp, nên ưu tiên phỏng vấn',
   INTERVIEW: 'Nên mời phỏng vấn',
@@ -46,7 +48,7 @@ function CriterionRow({ item, onSelectEvidence }) {
         <b>{display(item.score, 0)}</b><small>/100</small>
       </div>
       <div className="xp-row-meter"><span style={{ width: `${Math.min(100, Math.max(0, item.score))}%` }} /></div>
-      <div className="xp-row-contrib">+{display(item.contribution, 1)}<small> điểm</small></div>
+      <div className={`xp-row-contrib tier-${tierOf(item.score)}`}>+{display(item.contribution, 1)}<small> điểm</small></div>
     </div>
     <p className="xp-reason">{criterion.ai_reason && <Sparkles size={13} aria-label="AI giải thích" />}<span>{reason}</span></p>
     {criterion.ai_reason && criterion.explanation && <p className="xp-rule">Đối chiếu tự động: {criterion.explanation}</p>}
@@ -72,7 +74,7 @@ export default function ScoreExplanation({ info, onSelectEvidence }) {
   const legacyBehaviorScoring = info?.scoring_version?.includes('level-rubric');
   const score = Number(info?.adjusted_score ?? info?.fit_score);
   // Use the backend's tier so the label always agrees with the candidate list.
-  const tier = { 'tier-high': 'high', 'tier-potential': 'mid', 'tier-low': 'low' }[info?.match_tier] || tierOf(score);
+  const tier = { 'tier-high': 'high', 'tier-interview': 'interview', 'tier-potential': 'mid', 'tier-low': 'low' }[info?.match_tier] || tierOf(score);
   const narrative = info?.overall_narrative || info?.explanation;
   const scored = breakdown.items.filter(item => item.criterion.state !== 'unknown')
     .sort((a, b) => b.contribution - a.contribution);

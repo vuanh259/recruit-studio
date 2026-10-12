@@ -278,7 +278,7 @@ def build_api_document(output_path: str):
         ("GET /api/v1/jobs/{job_id}", "Không", "Xem chi tiết một Job kèm toàn bộ nội dung JD hiện tại, trọng số chấm điểm và metadata."),
         ("PUT /api/v1/jobs/{job_id}", "Không", "Cập nhật tiêu đề, phòng ban, người phụ trách và nội dung JD. Nếu nội dung JD thay đổi, hệ thống tự động sinh phiên bản JD mới (version + 1)."),
         ("PATCH /api/v1/jobs/{job_id}/status", "Không", "Cập nhật trạng thái Job: DRAFT, OPEN, PAUSED, CLOSED."),
-        ("PUT /api/v1/jobs/{job_id}/weights", "Không", "Cập nhật trọng số 4 thành phần đánh giá: required_skills, relevant_experience, education, preferred_projects (bắt buộc tổng = 1.0)."),
+        ("PUT /api/v1/jobs/{job_id}/weights", "Không", "Cập nhật trọng số 5 nhóm đánh giá: required_skills, relevant_experience, education, preferred_projects, certifications (chứng chỉ và ngoại ngữ) (bắt buộc tổng = 1.0)."),
         ("POST /api/v1/jobs/analyze-draft", "Không", "AI phân tích văn bản JD nháp trước khi tạo Job để trích xuất kỹ năng bắt buộc, kinh nghiệm và kỹ năng bổ trợ."),
         ("POST /api/v1/jobs/{job_id}/analyze", "Không", "AI phân tích lại nội dung JD đã lưu của Job."),
         ("POST /api/v1/jobs/{job_id}/criteria", "Không", "Xác nhận và lưu danh sách tiêu chí đánh giá chốt sau khi AI phân tích (ConfirmedCriteria).")
@@ -300,7 +300,7 @@ def build_api_document(output_path: str):
     add_code_block(doc, '{\n  "title": "Senior AI / Machine Learning Engineer",\n  "department": "Khối Công Nghệ",\n  "hiring_manager": "Nguyễn Văn Tuấn",\n  "body": "- Thành thạo Python, PyTorch, LangChain, Qdrant Vector DB\\n- Kinh nghiệm triển khai RAG production trên AWS ECS / EKS\\n- Tối thiểu 3 năm kinh nghiệm thực chiến",\n  "status": "OPEN"\n}')
     
     doc.add_paragraph("Ví dụ Payload cấu hình trọng số (PUT /api/v1/jobs/{job_id}/weights):")
-    add_code_block(doc, '{\n  "required_skills": 0.40,\n  "relevant_experience": 0.30,\n  "education": 0.15,\n  "preferred_projects": 0.15\n}')
+    add_code_block(doc, '{\n  "required_skills": 0.40,\n  "relevant_experience": 0.25,\n  "education": 0.10,\n  "preferred_projects": 0.10,\n  "certifications": 0.15\n}')
 
     # 2.2 Quản lý Resumes & Tệp
     doc.add_heading("2.2 Tiếp Nhận & Quản Lý Hồ Sơ CV (/resumes)", level=2)

@@ -1,20 +1,48 @@
+from threading import Lock
+
 from src.config import get_settings
 from src.services.ai_provider import AIProviderConfigurationError
 from src.services.google_structured_output import GeminiProvider
 from src.services.security_controls import GuardedProvider
 
+_llm_cache: dict[tuple, object] = {}
+_llm_cache_lock = Lock()
 
-def get_llm(*, timeout_seconds=None, max_retries=None):
+
+def get_llm(*, timeout_seconds=None, max_retries=None, temperature=None):
+    """Return a process-wide chat client per configuration.
+
+    SDK HTTP clients hold pooled connections; creating one per call leaked them.
+    The key covers every setting that changes the client, including the API key.
+    """
     settings = get_settings()
     timeout = settings.llm_timeout_seconds if timeout_seconds is None else timeout_seconds
     retries = settings.llm_max_retries if max_retries is None else max_retries
+    sampling_temperature = settings.llm_temperature if temperature is None else temperature
+    key = (
+        settings.ai_provider, settings.active_model_name, settings.openai_api_key, settings.openai_base_url,
+        settings.openai_reasoning_effort, settings.openai_use_responses_api, settings.google_api_key,
+        settings.llm_thinking_level, settings.llm_max_output_tokens, sampling_temperature, timeout, retries,
+    )
+    with _llm_cache_lock:
+        if key not in _llm_cache:
+            _llm_cache[key] = _build_llm(settings, timeout, retries, sampling_temperature)
+        return _llm_cache[key]
+
+
+def clear_llm_cache() -> None:
+    with _llm_cache_lock:
+        _llm_cache.clear()
+
+
+def _build_llm(settings, timeout, retries, sampling_temperature):
     if settings.ai_provider == "openai":
         if not settings.openai_api_key:
             raise AIProviderConfigurationError("Set OPENAI_API_KEY in .env to use OpenAI.")
         from langchain_openai import ChatOpenAI
 
         sampling = ({"reasoning_effort": settings.openai_reasoning_effort}
-                    if settings.openai_reasoning_effort else {"temperature": settings.llm_temperature})
+                    if settings.openai_reasoning_effort else {"temperature": sampling_temperature})
         return GuardedProvider(ChatOpenAI(
             model=settings.active_model_name,
             api_key=settings.openai_api_key,
@@ -33,7 +61,7 @@ def get_llm(*, timeout_seconds=None, max_retries=None):
     kwargs = {
         "model": settings.active_model_name,
         "api_key": settings.google_api_key,
-        "temperature": settings.llm_temperature,
+        "temperature": sampling_temperature,
         "timeout": timeout,
         "max_retries": retries,
         "max_output_tokens": settings.llm_max_output_tokens,
@@ -42,4 +70,3 @@ def get_llm(*, timeout_seconds=None, max_retries=None):
         kwargs["thinking_level"] = settings.llm_thinking_level
 
     return GeminiProvider(ChatGoogleGenerativeAI(**kwargs))
-

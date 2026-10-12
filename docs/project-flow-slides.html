@@ -286,7 +286,7 @@
           <section class="slide" data-title="Kiến trúc">
             <div class="slide-head"><span class="eyebrow">01 / KIẾN TRÚC CHẠY THẬT</span><span class="slide-count">SYSTEM MAP</span></div>
             <h2>Mỗi thành phần có một trách nhiệm rõ.</h2>
-            <p class="lede">Browser gửi yêu cầu có HR token tới FastAPI. Backend điều phối nghiệp vụ, gọi provider thật khi cần và lưu hồ sơ, kết quả vào hệ thống bền vững.</p>
+            <p class="lede">Browser gửi yêu cầu có session token (sau khi đăng nhập) tới FastAPI. Backend điều phối nghiệp vụ, gọi provider thật khi cần và lưu hồ sơ, kết quả vào hệ thống bền vững.</p>
             <div class="architecture">
               <div class="arch-flow">
                 <div class="arch-row">
@@ -299,7 +299,7 @@
                   <div class="arch-node"><span class="arch-icon" style="color:var(--violet)">05 / AI</span><strong>OpenAI</strong><small>JD/CV parsing, embeddings, narrative & rubric</small></div><div class="arrow">↕</div>
                   <div class="arch-node"><span class="arch-icon" style="color:var(--orange)">06 / FILES</span><strong>Configured storage</strong><small>Supabase Storage hoặc Google Drive</small></div>
                 </div>
-                <div class="arch-foot"><div class="arch-store"><b>Authorization</b>Frontend giữ HR token trong phiên; API kiểm tra token/role.</div><div class="arch-store"><b>Traceability</b>Screening result lưu scoring config, model, version, bằng chứng.</div></div>
+                <div class="arch-foot"><div class="arch-store"><b>Authorization</b>Frontend giữ session token trong sessionStorage của tab; API kiểm tra phiên, trạng thái tài khoản và vai trò.</div><div class="arch-store"><b>Traceability</b>Screening result lưu scoring config, model, version, bằng chứng.</div></div>
               </div>
               <aside class="stack">
                 <div class="stack-item"><strong>React không sở hữu dữ liệu nghiệp vụ</strong><span>Không nạp ứng viên, JD hay điểm mẫu khi backend trống hoặc lỗi.</span></div>
@@ -318,7 +318,7 @@
               <div class="card"><div class="index">ENVIRONMENT</div><div class="config-list">
                 <div class="config-row"><code>OPENAI_API_KEY</code><span>LLM và embeddings; không commit secret.</span></div>
                 <div class="config-row"><code>DATABASE_URL</code><span>PostgreSQL/pgvector cho hồ sơ và kết quả.</span></div>
-                <div class="config-row"><code>HR_API_TOKEN</code><span>Token HR để gọi API nghiệp vụ.</span></div>
+                <div class="config-row"><code>DATABASE_SCHEMA</code><span>Workspace dùng chung; đăng nhập tài khoản để lấy session token, không còn token HR dùng chung.</span></div>
                 <div class="config-row"><code>STORAGE_*</code><span>Cấu hình storage provider để tải/lưu PDF, DOCX.</span></div>
                 <div class="config-row"><code>AI_PROVIDER</code><span>openai (hoặc Google nếu cấu hình key tương ứng).</span></div>
               </div></div>
@@ -335,7 +335,7 @@
               <div class="step"><small>03 / BACKEND</small><b>Chạy FastAPI</b><code>uvicorn src.main:app --reload --port 8000</code></div>
               <div class="step"><small>04 / FRONTEND</small><b>Chạy React</b><code>cd frontend<br/>npm ci && npm run dev</code></div>
             </div>
-            <p class="fine">Migration 008_behavioral_competency_weights.sql cập nhật trọng số của job cũ chưa có nhóm năng lực hành vi. Rà soát thay đổi trước khi chạy trên database đang dùng. Frontend còn cần HR token hợp lệ được nhập trong phần Kết nối workspace.</p>
+            <p class="fine">Migration 008_behavioral_competency_weights.sql cập nhật trọng số của job cũ chưa có nhóm năng lực hành vi. Rà soát thay đổi trước khi chạy trên database đang dùng. Frontend còn cần đăng nhập bằng tài khoản hợp lệ.</p>
             <div class="source"><a href="../.env.example">.env.example</a><a href="../scripts/migrate.py">scripts/migrate.py</a><a href="../migrations/008_behavioral_competency_weights.sql">migration 008</a></div>
           </section>
 
@@ -499,7 +499,7 @@
             <div class="run-panel">
               <div class="terminal"><div class="terminal-head">POWERSHELL · BACKEND</div><code># Cập nhật .env riêng tư trước
 .venv\Scripts\python.exe -m scripts.migrate
-.venv\Scripts\python.exe -m scripts.provision_hr
+.venv\Scripts\python.exe -m scripts.setup_workspace
 .venv\Scripts\python.exe -m uvicorn src.main:app --reload --port 8000</code><div class="terminal-head" style="margin:15px 0 8px">POWERSHELL · FRONTEND</div><code>cd frontend
 npm ci
 npm run dev</code></div>
@@ -508,7 +508,7 @@ npm run dev</code></div>
                 <div class="check-row"><i>2</i><span>Kiểm tra DATABASE_URL và storage provider bằng kết nối thực.</span></div>
                 <div class="check-row"><i>3</i><span>Rà migration 008 trước khi áp dụng vì nó sửa weights hiện tại của một số job.</span></div>
                 <div class="check-row"><i>4</i><span>Mở `/health`; xác nhận `ai_mode=live` và `ai_configured=true`.</span></div>
-                <div class="check-row"><i>5</i><span>Vào workspace, nhập HR token, tạo một JD thật và upload CV kiểm thử có quyền sử dụng.</span></div>
+                <div class="check-row"><i>5</i><span>Vào workspace, đăng nhập bằng tài khoản Admin hoặc Recruiter, tạo một JD thật và upload CV kiểm thử có quyền sử dụng.</span></div>
                 <div class="check-row"><i>6</i><span>Kiểm tra score breakdown, quote highlight, review và decision trước khi mở rộng.</span></div>
               </div><div class="callout" style="margin-top:16px"><span class="symbol">!</span><span>Đừng dùng hồ sơ giả lập để kết luận chất lượng model. Chạy thử bằng JD/CV được phép xử lý và rà từng trích dẫn.</span></div></div>
             </div>

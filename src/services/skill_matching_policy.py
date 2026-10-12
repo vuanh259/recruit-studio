@@ -16,7 +16,8 @@ from src.services.text_normalizer import normalize_skill_name
 
 
 def normalize_term(value: str) -> str:
-    normalized = unicodedata.normalize("NFKD", value.casefold())
+    # "đ" has no decomposition under NFKD, so map it first or "Đại học" loses its first letter.
+    normalized = unicodedata.normalize("NFKD", value.casefold().replace("đ", "d"))
     without_marks = "".join(char for char in normalized if not unicodedata.combining(char))
     return " ".join(re.sub(r"[^a-z0-9+#.]+", " ", without_marks).split())
 
