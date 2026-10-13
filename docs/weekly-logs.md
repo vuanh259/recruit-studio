@@ -1,6 +1,6 @@
 # Nhật ký tuần — Team P-104
 
-Cập nhật 13/10/2026. Đây là nhật ký hồi cứu từ Git và [WORKLOG.md](../WORKLOG.md), không phải biên bản họp. Tên người đóng góp theo Git author; không suy ra số giờ hoặc phân công chưa có nguồn. Tuần tính từ thứ Hai đến Chủ nhật.
+Cập nhật 13/10/2026. Nhật ký tổng hợp từ Git, [WORKLOG.md](../WORKLOG.md) và thông tin nhóm cung cấp về giai đoạn brainstorm/demo. Tên người đóng góp theo Git author hoặc xác nhận của nhóm; không suy ra số giờ chưa được xác nhận. Tuần tính từ thứ Hai đến Chủ nhật.
 
 ## 14–20/09/2026 — Thiết lập môi trường
 
@@ -14,9 +14,21 @@ Cập nhật 13/10/2026. Đây là nhật ký hồi cứu từ Git và [WORKLOG.
 
 **Hướng tiếp nối:** xây dựng upload CV và service tuyển dụng. Nguồn: worklog 19/09.
 
-## 21–27/09/2026 — Khoảng thiếu bằng chứng
+## 21–27/09/2026 — Brainstorm và bản draft dự án
 
-Git được kiểm tra không có commit mang ngày trong khoảng này; WORKLOG không có mục tương ứng. Không đủ dữ liệu kết luận team nghỉ hoặc có công việc ngoài Git. Cần ghi chép gốc để bổ sung mục tiêu, kết quả và kế hoạch tuần này.
+**Mục tiêu:** thảo luận ý tưởng, xây dựng bản draft cho project và dùng demo để xin feedback trước khi triển khai sản phẩm.
+
+**Đã thực hiện:** nhóm brainstorm hướng phát triển và các chức năng dự kiến; làm demo bằng HTML để minh họa ý tưởng, trình bày luồng sử dụng và xin feedback nhằm cải thiện dự án.
+
+**Kết quả:** bản draft dự án và demo HTML làm cơ sở trao đổi, lấy ý kiến và định hướng triển khai MVP.
+
+**Khó khăn/giải pháp:** ý tưởng ban đầu cần được cụ thể hóa để người góp ý dễ hình dung; nhóm chuyển ý tưởng thành demo HTML để thảo luận và xác định phần cần cải thiện.
+
+**Bài học:** prototype giúp nhóm diễn đạt ý tưởng rõ hơn và lấy feedback sớm trước khi đầu tư vào backend và tích hợp AI.
+
+**Hướng tiếp nối:** dùng feedback để hoàn thiện draft, ưu tiên các chức năng MVP và bắt đầu triển khai luồng JD–CV–screening.
+
+Nguồn: thông tin do thành viên nhóm cung cấp khi cập nhật nhật ký; hoạt động giai đoạn này chưa có commit tương ứng trong lịch sử Git được kiểm tra.
 
 ## 28/09–04/10/2026 — Thông luồng MVP
 
