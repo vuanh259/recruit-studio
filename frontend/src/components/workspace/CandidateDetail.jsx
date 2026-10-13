@@ -878,16 +878,9 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                           type="button"
                           className="button button-text hm-tool-btn"
                           onClick={() => {
-                            if (selectedSkill) {
-      const evidence = selectedSkill.evidence?.find(item => item.quote || item.text);
-      return {
-        ...selected, requirement: selectedSkill.requirement, requirements: [selectedSkill.requirement],
-        precise: true, locator: evidence?.locator, missing: !selectedSkill.matched,
-        quote: selectedSkill.matched ? evidence?.quote || evidence?.text || selectedSkill.candidate_skill || selectedSkill.requirement : '',
-      };
-    }
-    const quote = selectedEvidence?.quote || selected.quote;
-                            setRejectionSubject(selected.label || rejectionSubject);
+                            // A selected skill chip narrows the subject and quote to that skill.
+                            const quote = highlightedSelection?.quote ?? selectedEvidence?.quote ?? selected.quote;
+                            setRejectionSubject(selectedSkill?.requirement || selected.label || rejectionSubject);
                             setRejectionEvidence(quote || '');
                             setEvidenceSource('CV');
                             setEvidenceConfirmed(false);
