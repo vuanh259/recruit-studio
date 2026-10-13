@@ -37,7 +37,7 @@ def raise_provider_limit(exc):
     """Preserve provider quota failures as retryable API errors, not bad CVs."""
     chain = error_metadata(exc)
     if not any(item.get("code") == 429 or item.get("status_code") == 429
-               or item["type"] == "GoogleRateLimitError" for item in chain):
+               or item["type"] in {"GoogleRateLimitError", "ResourceExhausted"} for item in chain):
         return
     log_ai_failure("provider_quota", exc)
     raise HTTPException(429, detail={
