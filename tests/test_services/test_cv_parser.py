@@ -180,3 +180,25 @@ async def test_parse_cv_normalizes_skills_and_filters_evidence() -> None:
     assert result.skills[0].normalized_name == "react"
     assert len(result.skills[0].evidence) == 1
     assert "Technical skills" in result.skills[0].evidence[0].text
+
+
+@pytest.mark.asyncio
+async def test_cv_parser_requests_deterministic_temperature(monkeypatch):
+    from unittest.mock import Mock
+
+    from src.services import cv_parser
+
+    calls = {}
+
+    def fake_get_llm(**kwargs):
+        calls.update(kwargs)
+        llm = Mock()
+        llm.with_structured_output.return_value = Mock(ainvoke=Mock(side_effect=RuntimeError("stop")))
+        return llm
+
+    monkeypatch.setattr(cv_parser, "get_llm", fake_get_llm)
+    text = "Nguyen Van A\nKinh nghiem lam viec: Backend Engineer tai Example Company 2021 - 2024. " * 2
+    with pytest.raises(CVParsingError):
+        await CVParser().parse(text)
+
+    assert calls == {"temperature": 0.0}

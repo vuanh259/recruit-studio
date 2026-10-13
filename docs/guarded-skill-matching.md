@@ -131,7 +131,8 @@ kinh nghiệm khi parser để trống. Các hạn chế đó cần đánh giá 
 
 ## Scoring v9 follow-up
 
-Current version: hybrid-fit-v9-reviewed-experience-education. Reviewed backend and
+Version hiện tại được khai báo ở `SCORING_VERSION` trong `src/services/matching_service.py`; các mục
+version trong tài liệu này là lịch sử thay đổi. Ghi nhận của v9: reviewed backend and
 frontend developer/engineer/development wording is normalized within each
 specialization; frontend and backend remain different. An explicitly stated
 field in a recognized degree (Bachelor of Computer Science) can support the

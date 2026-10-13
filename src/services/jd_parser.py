@@ -83,7 +83,8 @@ class JDParser:
 
         try:
             if self._structured_llm is None:
-                self._structured_llm = (self._llm or get_llm()).with_structured_output(StructuredJD)
+                # Extraction must be repeatable: the same JD should yield the same criteria.
+                self._structured_llm = (self._llm or get_llm(temperature=0.0)).with_structured_output(StructuredJD)
             timeout = min(get_settings().llm_timeout_seconds, MAX_JD_PARSE_SECONDS)
             result = await asyncio.wait_for(self._structured_llm.ainvoke(messages), timeout=timeout)
             # Provider hoặc fake có thể trả dict nên luôn validate lại trước khi dùng.

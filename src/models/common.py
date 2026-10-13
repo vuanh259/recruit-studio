@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class SourceEvidence(BaseModel):
@@ -14,6 +14,14 @@ class SourceEvidence(BaseModel):
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     requirement: str | None = None
     candidate_skill: str | None = None
+
+    @field_validator("requirement", "candidate_skill", mode="before")
+    @classmethod
+    def blank_placeholders_are_absent(cls, value):
+        # LLM output sometimes writes the word "null" instead of a missing value.
+        if isinstance(value, str) and value.strip().lower() in {"", "null", "none"}:
+            return None
+        return value
 
 
 class AdditionalSection(BaseModel):

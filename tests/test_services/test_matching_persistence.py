@@ -118,3 +118,21 @@ async def test_persistence_recovers_mlops_from_existing_source_snapshot(monkeypa
         assert conn.cur.persisted["skill_assessments"][0]["matched"]
     assert conn.committed
     assert cv_data == {"skills": [{"name": "Terraform"}]}
+
+
+def test_confirmed_certifications_and_languages_stored_as_strings_still_validate():
+    from src.models.jd import StructuredJD
+    from src.services.matching_persistence import _adapt_legacy_jd
+
+    confirmed = {
+        "required_skills": ["Python"],
+        "certification_requirements": ["AWS Certified Machine Learning - Specialty"],
+        "language_requirements": ["Tiếng Anh: nâng cao", "Tiếng Nhật"],
+    }
+
+    jd = StructuredJD.model_validate(_adapt_legacy_jd(confirmed))
+
+    assert jd.certification_requirements[0].name == "AWS Certified Machine Learning - Specialty"
+    assert [(item.name, item.proficiency) for item in jd.language_requirements] == [
+        ("Tiếng Anh", "nâng cao"), ("Tiếng Nhật", None),
+    ]

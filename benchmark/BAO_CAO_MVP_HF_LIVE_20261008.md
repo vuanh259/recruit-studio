@@ -62,7 +62,7 @@ Benchmark này thực sự chạy: parse CV, parse JD, phân tích JD nhanh, ski
 
 ## Việc nên làm tiếp theo cho MVP
 
-1. Soát đường `quick_parse_jd` của chức năng phân tích JD: yêu cầu tối thiểu là không trả danh sách kỹ năng bắt buộc rỗng khi JD nêu rõ; dùng fallback sang parser hoặc đưa trạng thái “cần xác nhận” khi độ phủ thấp.
+1. Sau benchmark, đường `quick_parse_jd` đã được loại khỏi chức năng phân tích JD; chức năng này dùng parser đầy đủ. Cần chạy lại đúng 10 JD để xác nhận mức độ cải thiện trên luồng ứng dụng.
 2. Ràng buộc đầu ra của `LLMMatchAnalyzer` để câu hỏi có đúng ba cấp 1, 2, 3 và có lý do cho mọi tiêu chí cần giải thích; chạy lại đúng 10 cặp sau khi sửa.
 3. Gán nhãn trường cho một tập JD nhỏ từ văn bản nguồn, nhất là required/preferred skills, kinh nghiệm, học vấn. Sau đó đo precision/recall JD và lỗi lan từ parser sang điểm; không dùng parser OpenAI làm đáp án cho chính nó.
 4. Với MVP hiện tại, chỉ kết luận về trích xuất, đối chiếu và phép tính điểm. Không công bố độ chính xác tuyển dụng khi chưa có nhãn phù hợp độc lập.

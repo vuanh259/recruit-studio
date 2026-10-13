@@ -1,6 +1,6 @@
 # Lưu CV/JD trên Supabase Storage
 
-Database vẫn là Neon PostgreSQL qua `DATABASE_URL`. Supabase chỉ lưu file gốc.
+Database vẫn là PostgreSQL qua `DATABASE_URL`. Supabase chỉ lưu file gốc.
 
 ```dotenv
 STORAGE_PROVIDER=auto
@@ -23,7 +23,7 @@ Khởi động lại backend sau khi đổi `.env`:
 
 Upload CV/JD mới, xem file, xử lý CV và cleanup đều đi qua bộ định tuyến storage.
 Các trường API/database `drive_file_id` và bảng `drive_uploads` giữ tên cũ để tương thích.
-File Supabase dùng ID dạng `supabase:documents:<uuid>`; không cần đổi schema Neon.
+File Supabase dùng ID dạng `supabase:<bucket>:<uuid>`; không cần đổi schema.
 Tên bucket được lưu trong ID nên đổi bucket mặc định không làm sai đường dẫn file cũ.
 
 ID Google Drive cũ vẫn đọc/xóa qua Drive, cần giữ cấu hình service account nếu còn dùng
@@ -39,4 +39,4 @@ Kiểm tra tự động (không gọi Supabase thật):
 ```
 
 Test tích hợp database cần `TEST_DATABASE_URL` trỏ đến database test riêng.
-Không dùng database Neon đang chạy làm database test.
+Không dùng database đang chạy làm database test.

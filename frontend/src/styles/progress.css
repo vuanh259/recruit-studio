@@ -7,3 +7,5 @@
 .task-progress p{margin:9px 0 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
 @keyframes task-progress-sweep{from{transform:translateX(-100%)}to{transform:translateX(460%)}}
 @media(prefers-reduced-motion:reduce){.task-progress-track.is-active::after{animation:none}}
+
+.task-progress-dismiss{margin-left:auto;border:0;background:none;color:var(--muted,#6b6b6b);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}

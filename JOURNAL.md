@@ -1,54 +1,7 @@
-# Weekly Journal — Team [Tên Team]
+# Weekly Journal — Team P-104
 
-> Ghi lại mỗi tuần: học được gì, khó khăn gì, quyết định gì, kế hoạch tiếp.
+Nhật ký tuần chính thức: [docs/weekly-logs.md](docs/weekly-logs.md).
 
----
+Bao phủ 14/09–13/10/2026, tổng hợp từ commit, worklog và thông tin nhóm cung cấp. Tuần 21–27/09 ghi lại brainstorm, bản draft dự án và demo HTML để xin feedback cải thiện. Mỗi tuần có mục tiêu, kết quả, khó khăn/giải pháp, bài học và kế hoạch. Tuần 12–18/10 ghi nhận đến 13/10.
 
-## Week 1: [Ngày bắt đầu] - [Ngày kết thúc]
-
-### Mục tiêu tuần này
-- [ ] [Mục tiêu 1]
-- [ ] [Mục tiêu 2]
-- [ ] [Mục tiêu 3]
-
-### Đã hoàn thành
-- [thành quả 1]
-- [thành quả 2]
-
-### Khó khăn & Giải pháp
-| Khó khăn | Giải pháp | Kết quả |
-|----------|-----------|---------|
-| [mô tả] | [cách xử lý] | [output] |
-
-### Bài học
-- [bài học 1]
-- [bài học 2]
-
-### Kế hoạch tuần sau
-- [ ] [task 1]
-- [ ] [task 2]
-
----
-
-## Week 2: [Ngày bắt đầu] - [Ngày kết thúc]
-
-### Mục tiêu tuần này
-- [ ] [Mục tiêu 1]
-
-### Đã hoàn thành
--
-
-### Khó khăn & Giải pháp
-| Khó khăn | Giải pháp | Kết quả |
-|----------|-----------|---------|
-| | | |
-
-### Bài học
--
-
-### Kế hoạch tuần sau
--
-
----
-
-<!-- Tiếp tục copy block trên cho Week 3, 4, 5, 6 -->
+Nhật ký theo ngày và kết quả kiểm thử lịch sử: [WORKLOG.md](WORKLOG.md).

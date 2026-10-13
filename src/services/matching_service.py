@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from functools import lru_cache
 
-from src.models.common import SourceEvidence
+from src.models.common import LanguageSkill, SourceEvidence
 from src.models.cv import StructuredCV
 from src.models.jd import SkillRequirement, StructuredJD
 from src.models.matching import (
@@ -29,9 +29,10 @@ from src.services.skill_matching_policy import (
     reviewed_tool_support,
     select_skill_pairs,
     skill_identity,
+    skill_profile,
 )
 
-SCORING_VERSION = "hybrid-fit-v11-jd-provider-guard"
+SCORING_VERSION = "hybrid-fit-v13-language-test-certificates"
 
 
 class MatchingInputError(ValueError):
@@ -73,20 +74,24 @@ class _CandidateSkillIndex:
     by_canonical: dict[str, _CandidateSkill]
 
 
+# Ordered by level; a text such as "Tốt nghiệp Đại học/Cao đẳng" takes the highest label it contains.
 _DEGREE_RANKS = {
+    "trung hoc": 1,          # THPT / trung học phổ thông
     "high school": 1,
-    "trung hoc": 1,
-    "associate": 2,
-    "cao dang": 2,
-    "bachelor": 3,
-    "cu nhan": 3,
-    "engineer": 3,
-    "ky su": 3,
-    "master": 4,
-    "thac si": 4,
-    "phd": 5,
-    "doctor": 5,
-    "tien si": 5,
+    "trung cap": 2,          # vocational intermediate
+    "cao dang": 3,
+    "associate": 3,
+    "dai hoc": 4,
+    "university": 4,
+    "cu nhan": 4,
+    "bachelor": 4,
+    "ky su": 4,
+    "engineer": 4,
+    "thac si": 5,
+    "master": 5,
+    "tien si": 6,
+    "phd": 6,
+    "doctor": 6,
 }
 
 
@@ -217,6 +222,12 @@ def analyze_match(
             )
         )
 
+    credentials = _credential_score(cv, jd, semantic_threshold)
+    if credentials is not None and weights.certifications > 0:
+        score, explanation, evidence = credentials
+        criteria_inputs.append(("certifications", "Chứng chỉ & ngoại ngữ", "certification", weights.certifications,
+                                score, explanation, evidence))
+
     if not criteria_inputs:
         raise MatchingInputError("JD does not contain any scoreable requirement")
 
@@ -262,40 +273,6 @@ def analyze_match(
         interview_questions=questions,
         seniority_level=jd.seniority_level,
     )
-
-
-def apply_behavioral_assessments(result, jd, weights, judgments):
-    """Keep level competencies as interview prompts, outside the CV Fit Score."""
-    if result.security.status == "INJECTION" or not jd.behavioral_requirements:
-        return result
-    by_key = {item.key: item for item in judgments}
-    criteria = list(result.criteria)
-    supported = []
-    for requirement in jd.behavioral_requirements:
-        judgment = by_key.get(requirement.key)
-        evidence = judgment.evidence if judgment else []
-        if evidence:
-            supported.append(requirement)
-        criteria.append(CriterionAssessment(
-            key=f"behavior:{requirement.key}", label=requirement.label, category="behavior",
-            weight=0, score=0, state="unknown",
-            explanation=(
-                f"CV có dấu hiệu liên quan; cần hỏi về hành động, phạm vi và kết quả để xác minh mức {jd.seniority_level or 'yêu cầu'}. "
-                f"Kỳ vọng: {requirement.expectation}"
-                if evidence else f"CV chưa đủ thông tin để đánh giá; cần xác minh khi phỏng vấn. Kỳ vọng: {requirement.expectation}"
-            ),
-            evidence=evidence,
-        ))
-    coverage = round(len(supported) / len(jd.behavioral_requirements) * 100, 2)
-    gaps = [*result.gaps, *[f"{item.label}: cần xác minh trong phỏng vấn" for item in jd.behavioral_requirements]][:8]
-    return result.model_copy(update={
-        "criteria": criteria,
-        "seniority_level": jd.seniority_level,
-        "behavioral_coverage": coverage,
-        "behavioral_assessments": [*judgments],
-        "gaps": gaps,
-        "interview_questions": build_interview_questions(gaps, result.strengths),
-    })
 
 
 def rank_candidates(
@@ -364,35 +341,67 @@ def build_interview_questions(
     ]
 
 
+def _add_candidate(collected: dict[str, _CandidateSkill], name: str,
+                   evidence: list[SourceEvidence] | None = None) -> None:
+    term = _prepare_lexical_term(name)
+    if not term.normalized:
+        return
+    identity = skill_identity(name)
+    existing = collected.get(identity)
+    combined = tuple(evidence or ())
+    if existing and not combined:
+        return
+    if existing:
+        unique = {item.model_dump_json(): item for item in [*existing.evidence, *combined]}
+        combined = tuple(unique.values())
+    collected[identity] = _CandidateSkill(
+        name=existing.name if existing else name,
+        term=existing.term if existing else term,
+        evidence=combined,
+    )
+
+
+def _evidence_mentioning(evidence: list[SourceEvidence], name: str) -> list[SourceEvidence]:
+    """Keep only the quotes that actually name the technology, never a company header or unrelated line."""
+    term = normalize_term(name)
+    if not term:
+        return []
+    pattern = re.compile(rf"(?<![\w]){re.escape(term)}(?![\w])")
+    return [item for item in evidence if pattern.search(normalize_term(item.text))]
+
+
+def _add_certification(collected: dict[str, _CandidateSkill], certification) -> None:
+    _add_candidate(collected, certification.name, certification.evidence)
+    # Words that name a technology prove it: "AWS Certified Solutions Architect" proves AWS.
+    for word in re.findall(r"[\w+#.]+", certification.name):
+        if skill_profile(word).technologies:
+            _add_candidate(collected, word, certification.evidence)
+
+
 def _collect_candidate_skills(cv: StructuredCV) -> list[_CandidateSkill]:
     collected: dict[str, _CandidateSkill] = {}
-
-    def add(name: str, evidence: list[SourceEvidence] | None = None) -> None:
-        term = _prepare_lexical_term(name)
-        if not term.normalized:
-            return
-        identity = skill_identity(name)
-        existing = collected.get(identity)
-        combined = tuple(evidence or ())
-        if existing and not combined:
-            return
-        if existing:
-            unique = {item.model_dump_json(): item for item in [*existing.evidence, *combined]}
-            combined = tuple(unique.values())
-        collected[identity] = _CandidateSkill(
-            name=existing.name if existing else name,
-            term=existing.term if existing else term,
-            evidence=combined,
-        )
-
     for skill in cv.skills:
-        add(skill.normalized_name or skill.name, skill.evidence)
+        _add_candidate(collected, skill.normalized_name or skill.name, skill.evidence)
     for experience in cv.work_experience:
         for technology in experience.technologies:
-            add(technology, experience.evidence)
+            _add_candidate(collected, technology, _evidence_mentioning(experience.evidence, technology))
     for project in cv.projects:
         for technology in project.technologies:
-            add(technology, project.evidence)
+            _add_candidate(collected, technology, _evidence_mentioning(project.evidence, technology))
+    for certification in cv.certifications:
+        _add_certification(collected, certification)
+    return list(collected.values())
+
+
+def candidate_skill_names(cv: StructuredCV) -> list[str]:
+    """Every name the exact matcher can match, including certifications and their technologies."""
+    return [item.name for item in _collect_candidate_skills(cv)]
+
+
+def _collect_certification_candidates(cv: StructuredCV) -> list[_CandidateSkill]:
+    collected: dict[str, _CandidateSkill] = {}
+    for certification in cv.certifications:
+        _add_certification(collected, certification)
     return list(collected.values())
 
 
@@ -534,12 +543,60 @@ def _assessment_evidence(assessments: list[SkillAssessment]) -> list[SourceEvide
     return evidence
 
 
+_SENIORITY_WORDS = {"intern", "junior", "middle", "senior", "lead", "principal"}
+
+
 def _experience_text(value: str) -> str:
-    """Normalize reviewed role/domain wording without crossing specializations."""
+    """Normalize reviewed role/domain wording without crossing specializations.
+
+    "Developer", "kỹ sư" and "lập trình viên" are the same role as "Engineer".
+    """
     text = normalize_term(value)
     for area in ("backend", "frontend"):
         text = re.sub(rf"\b{area}\s+(?:developer|engineer|development)\b", area + " development", text)
-    return text
+    return re.sub(r"\b(?:developer|ky su|lap trinh vien)\b", "engineer", text)
+
+
+def _role_matches(role: str, text: str) -> bool:
+    """A role matches when its wording appears, or when all its distinctive words appear with 'engineer'.
+
+    "AI Engineer" matches "Kỹ sư AI/ML"; "NLP Engineer" does not match a sentence that lacks "engineer".
+    """
+    term = _experience_text(role)
+    body = _experience_text(text)
+    if term and term in body:
+        return True
+    words = [word for word in term.split() if word not in _SENIORITY_WORDS]
+    tokens = set(re.findall(r"[a-z0-9+#.]+", body))
+    return len(words) >= 2 and "engineer" in words and all(word in tokens for word in words)
+
+
+def _entry_role_match(role: str, item) -> bool:
+    """A role matches one work entry only inside a single line, never by words spread across the entry."""
+    lines = [item.position, item.description, *item.responsibilities, *item.achievements]
+    return any(_role_matches(role, line) for line in lines if line)
+
+
+def _is_header_line(text: str) -> bool:
+    """Titles such as 'AI Engineer (Middle) — Phòng ban …' or 'Company | Role' are not descriptions of work."""
+    stripped = text.strip()
+    return len(stripped) < 40 or any(mark in stripped for mark in (" — ", " – ", " | ", "Phòng ban", "phòng ban"))
+
+
+def _role_evidence(evidence: list[SourceEvidence], role: str) -> list[SourceEvidence]:
+    """Quotes that describe the role; descriptions come before titles."""
+    matched = [item for item in evidence if _role_matches(role, item.text)]
+    descriptions = [item for item in matched if not _is_header_line(item.text)]
+    return descriptions or matched
+
+
+def drop_company_lines(evidence: list[SourceEvidence], company: str | None) -> list[SourceEvidence]:
+    """Remove quotes that are just the employer's name (e.g. a header line)."""
+    name = normalize_term(company or "")
+    if not name:
+        return list(evidence)
+    return [item for item in evidence if normalize_term(item.text) not in {name} and not (
+        name in normalize_term(item.text) and len(normalize_term(item.text)) <= len(name) + 12)]
 
 
 def _experience_score(
@@ -562,7 +619,7 @@ def _experience_score(
     }
     work = [
         (_experience_text(" ".join(filter(None, [item.position, item.description, *item.responsibilities,
-                                                   *item.achievements, *item.technologies]))), item.evidence)
+                                                   *item.achievements, *item.technologies]))), item.evidence, item.company)
         for item in cv.work_experience
     ]
     projects = [
@@ -571,17 +628,34 @@ def _experience_score(
                                                    *item.technologies]))), item.evidence)
         for item in cv.projects
     ]
-    work_matched = [term for term in requested if any(term in text for text, _ in work)]
+    certificates = [
+        (_experience_text(" ".join(filter(None, [item.name, item.issuer]))), item.evidence)
+        for item in cv.certifications
+    ]
+    work_matched = [term for term in requested if any(_entry_role_match(term, item) for item in cv.work_experience)]
     project_matched = [term for term in requested if term not in work_matched
-                       and any(term in text for text, _ in projects)]
-    relevant_evidence = [source for text, evidence in work if any(term in text for term in work_matched)
-                         for source in evidence]
+                       and any(_role_matches(term, text) for text, _ in projects)]
+    certificate_matched = [term for term in requested if term not in work_matched and term not in project_matched
+                           and any(_role_matches(term, text) for text, _ in certificates)]
+    # Evidence must name the matched role; a company-name line is not proof of a role.
+    relevant_evidence = []
+    seen_quotes = set()
+    for item in cv.work_experience:
+        for term in work_matched:
+            if not _entry_role_match(term, item):
+                continue
+            for source in _role_evidence(item.evidence, term)[:2]:
+                if source.text not in seen_quotes:
+                    seen_quotes.add(source.text)
+                    relevant_evidence.append(source)
     relevant_evidence.extend(source for text, evidence in projects
                              if any(term in text for term in project_matched) for source in evidence)
+    relevant_evidence.extend(source for text, evidence in certificates
+                             if any(term in text for term in certificate_matched) for source in evidence)
     # A work-history quote is useful for review even when its role or domain
     # does not satisfy the JD; the score and explanation still record that gap.
     if not relevant_evidence:
-        relevant_evidence = [source for _, evidence in work for source in evidence]
+        relevant_evidence = [source for _, evidence, company in work for source in drop_company_lines(evidence, company)]
     actual_years = cv.total_experience_years or 0.0
     if minimums:
         required_years = max(minimums)
@@ -589,11 +663,12 @@ def _experience_score(
     else:
         years_score = None
     if requested:
-        relevance_score = (len(work_matched) + 0.65 * len(project_matched)) / len(requested) * 100
+        relevance_score = (len(work_matched) + 0.65 * len(project_matched) + 0.5 * len(certificate_matched)) / len(requested) * 100
         if years_score is not None and any(item.minimum_years_relevant is not None for item in jd.experience_requirements):
             years_score = min(years_score, relevance_score)
         score = relevance_score if years_score is None else (0.4 * years_score + 0.6 * relevance_score if relevance_score else 0)
-        explanation = f"Khớp {len(work_matched)} yêu cầu qua kinh nghiệm làm việc, {len(project_matched)} qua dự án, trên tổng {len(requested)} vai trò hoặc lĩnh vực liên quan"
+        explanation = (f"Khớp {len(work_matched)} yêu cầu qua kinh nghiệm làm việc, {len(project_matched)} qua dự án, "
+                       f"{len(certificate_matched)} qua chứng chỉ, trên tổng {len(requested)} vai trò hoặc lĩnh vực liên quan")
         if years_score is not None:
             explanation += f"; CV ghi {actual_years:g}/{required_years:g} năm kinh nghiệm tổng, cần xác minh thời gian thực sự liên quan."
         else:
@@ -602,6 +677,117 @@ def _experience_score(
     if years_score is not None:
         evidence = [source for _, sources in work for source in sources]
         return years_score, f"CV thể hiện {actual_years:g} năm so với yêu cầu tối thiểu {required_years:g} năm.", evidence
+    return None
+
+
+def _credential_score(
+    cv: StructuredCV,
+    jd: StructuredJD,
+    semantic_threshold: float,
+) -> tuple[float, str, list[SourceEvidence]] | None:
+    """Score required certifications and languages together; each required item is one unit."""
+    required_certs = [item for item in jd.certification_requirements if item.required]
+    required_langs = [item for item in jd.language_requirements if item.required]
+    if not required_certs and not required_langs:
+        return None
+    scores, notes, evidence = [], [], []
+    if required_certs:
+        requirements = [SkillRequirement(name=item.name, evidence=item.evidence) for item in required_certs]
+        candidates = _index_candidate_skills(_collect_certification_candidates(cv))
+        assessments, _ = _assess_skills(requirements, [], candidates, semantic_threshold, {})
+        scores.extend(item.similarity * 100 if item.matched else 0.0 for item in assessments)
+        evidence.extend(_assessment_evidence(assessments))
+        notes.append(f"khớp {sum(item.matched for item in assessments)}/{len(required_certs)} chứng chỉ")
+    if required_langs:
+        found = {}
+        # A language test listed under certifications (e.g. "IELTS 6.5") is still evidence of that language.
+        for item in [*cv.languages, *_language_test_candidates(cv)]:
+            found.setdefault(_language_key(item.name), item)
+        matched = 0
+        for requirement in required_langs:
+            candidate = found.get(_language_key(requirement.name))
+            if candidate is None:
+                scores.append(0.0)
+                notes.append(f"{requirement.name}: CV chưa ghi nhận")
+                continue
+            matched += 1
+            evidence.extend(candidate.evidence)
+            needed = _language_level(requirement.proficiency)
+            actual = _language_level(candidate.proficiency)
+            if needed is None:
+                scores.append(100.0)
+                if requirement.proficiency:
+                    notes.append(f"{requirement.name}: mức '{requirement.proficiency}' chưa đối chiếu được, chỉ chấm có/không")
+            elif actual is None:
+                scores.append(60.0)
+                notes.append(f"{requirement.name}: CV chưa ghi mức, cần xác minh")
+            else:
+                scores.append(min(100.0, actual / needed * 100))
+        notes.append(f"khớp {matched}/{len(required_langs)} ngoại ngữ")
+    explanation = "; ".join(notes) + "."
+    return round(sum(scores) / len(scores), 2), explanation, evidence
+
+
+_LANGUAGE_ALIASES = {
+    "english": ("english", "tieng anh", "anh van", "anh"),
+    "japanese": ("japanese", "tieng nhat", "nhat"),
+    "chinese": ("chinese", "mandarin", "tieng trung", "trung quoc", "trung"),
+    "korean": ("korean", "tieng han", "han quoc", "han"),
+    "french": ("french", "tieng phap", "phap"),
+    "german": ("german", "tieng duc", "duc"),
+}
+# Ordered from highest level; keywords are matched on normalized text (accents removed).
+_LANGUAGE_LEVELS = (
+    (5, ("native", "mother tongue", "ban ngu")),
+    (4, ("fluent", "proficient", "thanh thao", "c1", "c2")),
+    (3, ("advanced", "professional", "business", "nang cao", "b2")),
+    (2, ("intermediate", "trung cap", "giao tiep", "kha", "b1")),
+    (1, ("basic", "elementary", "beginner", "co ban", "a1", "a2")),
+)
+
+
+# Language tests recognised by name; a score is read from the certificate text itself.
+_LANGUAGE_TESTS = (
+    ("english", ("ielts", "toeic", "toefl", "pte")),
+    ("japanese", ("jlpt",)),
+    ("chinese", ("hsk",)),
+    ("korean", ("topik",)),
+    ("french", ("delf", "dalf", "tcf")),
+    ("german", ("goethe", "testdaf")),
+)
+
+
+def _language_test_candidates(cv: StructuredCV) -> list[LanguageSkill]:
+    candidates = []
+    for item in cv.certifications:
+        text = normalize_term(item.name)
+        for language, tests in _LANGUAGE_TESTS:
+            if any(re.search(rf"\b{test}\b", text) for test in tests):
+                candidates.append(LanguageSkill(name=language, proficiency=item.name, evidence=item.evidence))
+                break
+    return candidates
+
+
+def _language_key(name: str) -> str:
+    value = normalize_term(name)
+    for canonical, aliases in _LANGUAGE_ALIASES.items():
+        if value in aliases:
+            return canonical
+    return value
+
+
+def _language_level(value: str | None) -> int | None:
+    text = normalize_term(value or "")
+    if not text:
+        return None
+    # An IELTS band is a concrete level: "tương đương IELTS 6.0" means advanced.
+    band = re.search(r"ielts\s*(\d+(?:\.\d+)?)", text)
+    if band:
+        score = float(band.group(1))
+        return 5 if score >= 8 else 4 if score >= 7 else 3 if score >= 6 else 2 if score >= 5 else 1
+    for rank, keywords in _LANGUAGE_LEVELS:
+        if any(re.search(r"\b" + re.escape(keyword) + r"\b", text) for keyword in keywords):
+            return rank
     return None
 
 
@@ -628,9 +814,15 @@ def _education_score(
         if _degree_rank(education.degree):
             candidate_fields.update(field for field in required_fields
                                     if re.search(r"\b" + re.escape(field) + r"\b", degree))
-    level_score = 100.0 if required_rank == 0 or candidate_rank >= required_rank else candidate_rank / required_rank * 100
     field_score = 100.0 if not required_fields else (100.0 if required_fields & candidate_fields else 40.0)
-    score = level_score * 0.7 + field_score * 0.3
+    if required_rank == 0 and any(item.minimum_level for item in requirements):
+        # The JD names a level we cannot read (e.g. a certificate line): never award it as a pass.
+        if not required_fields:
+            return None
+        score = field_score
+    else:
+        level_score = 100.0 if required_rank == 0 or candidate_rank >= required_rank else candidate_rank / required_rank * 100
+        score = level_score * 0.7 + field_score * 0.3
     evidence = [item for education in cv.education for item in education.evidence]
     return score, "Đối chiếu bậc học và chuyên ngành bắt buộc trong JD.", evidence
 
@@ -698,7 +890,7 @@ def _recommendation(
     if score >= 85 and missing_required == 0:
         return "tier-high", "STRONG_MATCH"
     if score >= 70:
-        return "tier-potential", "INTERVIEW"
+        return "tier-interview", "INTERVIEW"
     if score >= 55:
         return "tier-potential", "REVIEW"
     return "tier-low", "NOT_RECOMMENDED"

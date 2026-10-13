@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     )
 
     # App
-    app_name: str = "AI20K Agent"
+    app_name: str = "Recruit Studio"
     app_env: Literal["development", "production", "test"] = "development"
     app_port: int = Field(default=8000, ge=1, le=65535)
     app_host: str = "0.0.0.0"
@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     openai_embedding_base_url: str = ""
     openai_use_responses_api: bool = False
     openai_reasoning_effort: str = ""
+    ai_quota_fallback_enabled: bool = False
+    openai_fallback_model: str = ""
     google_api_key: str = ""
     model_name: str = "gpt-4o-mini"
     embedding_model: str = "text-embedding-3-small"
@@ -75,11 +77,24 @@ class Settings(BaseSettings):
                 return "models/gemini-embedding-001"
         return self.embedding_model
 
-    # Database
-    database_url: str = ""
+    # Database and document storage
+    PROJECT_NAME: str = "T-104 AI Recruitment Screening"
+    DATABASE_URL: str = ""
+    DATABASE_POOL_MAX_CONNECTIONS: int = Field(default=8, ge=1, le=64)
+    DATABASE_SCHEMA: str = Field(default="recruit_studio", pattern=r"^[a-z][a-z0-9_]{0,62}$")
+    GDRIVE_KEY_PATH: str = "service_account.json"
+    GDRIVE_FOLDER_ID: str = ""
+    STORAGE_PROVIDER: Literal["auto", "gdrive", "supabase"] = "auto"
+    SUPABASE_URL: str = ""
+    SUPABASE_KEY: str = ""
+    SUPABASE_BUCKET: str = ""
 
-    # Vector Store
-    chroma_persist_dir: str = "./data/chroma"
+    @field_validator("DATABASE_SCHEMA")
+    @classmethod
+    def application_schema(cls, value):
+        if value.startswith("pg_") or value == "information_schema":
+            raise ValueError("DATABASE_SCHEMA must be an application schema")
+        return value
 
 
 @lru_cache

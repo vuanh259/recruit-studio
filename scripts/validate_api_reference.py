@@ -15,7 +15,9 @@ def main():
     actual = {tuple(x["name"].split(" ", 1)) for x in collection["item"][2]["item"]}
     assert actual == expected
     environment = json.loads((root / "Recruit_Studio.local.postman_environment.json").read_text(encoding="utf-8"))
-    assert next(v["value"] for v in environment["values"] if v["key"] == "hr_token") == ""
+    secrets = {v["key"]: v["value"] for v in environment["values"] if v["type"] == "secret"}
+    assert secrets == {"login_password": "", "session_token": ""}, "Secrets must stay blank in exported environment"
+    assert collection["item"][0]["item"][0]["request"]["url"]["raw"].endswith("/api/v1/auth/login")
     scripts = []
 
     def walk(item):

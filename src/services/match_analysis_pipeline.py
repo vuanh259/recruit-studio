@@ -4,14 +4,14 @@ from inspect import isawaitable
 from time import perf_counter
 from typing import Any
 
-from src.core.tracing import trace_backend
+from src.core.tracing import trace_backend, trace_stage
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchMethod
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
 from src.services.evidence_validator import inspect_cv_security, inspect_document_security, require_safe_jd
 from src.services.llm_match_analyzer import LLMMatchAnalyzer
-from src.services.matching_service import analyze_match
+from src.services.matching_service import analyze_match, candidate_skill_names
 from src.services.semantic_matching import EmbeddingSkillMatcher
-from src.services.skill_matching_policy import canonical_term, reviewed_tool_support, skill_identity
+from src.services.skill_matching_policy import reviewed_tool_support, skill_identity
 
 
 @trace_backend("screening.match_analysis")
@@ -23,18 +23,22 @@ async def run_match_analysis(
     timings: dict[str, float] | None = None,
 ) -> MatchAnalysisResponse:
     """Orchestrate deterministic scoring with opt-in embedding/LLM enhancement."""
-    security = inspect_cv_security(request.cv)
+    with trace_stage("screening.inspect_security", run_type="tool") as span:
+        security = inspect_cv_security(request.cv)
+        span.set_output({"status": security.status})
     if security.status == "INJECTION":
         blocked = request.cv.model_copy(update={"security": security})
         return analyze_match(blocked, request.jd, weights=request.weights)
-    require_safe_jd(request.jd)
-    request = request.model_copy(update={"cv": recover_explicit_cv_skills(request.cv)})
-    result = analyze_match(
-        request.cv,
-        request.jd,
-        weights=request.weights,
-        semantic_threshold=request.semantic_threshold,
-    )
+    with trace_stage("screening.deterministic_score", run_type="tool") as span:
+        require_safe_jd(request.jd)
+        request = request.model_copy(update={"cv": recover_explicit_cv_skills(request.cv)})
+        result = analyze_match(
+            request.cv,
+            request.jd,
+            weights=request.weights,
+            semantic_threshold=request.semantic_threshold,
+        )
+        span.set_output(result)
     if request.use_embeddings:
         # Exact and alias matches are already resolved locally. Only uncertain
         # requirements need an embedding request; the scoring formula stays the same.
@@ -52,11 +56,21 @@ async def run_match_analysis(
         if requirements and candidate_skills:
             matcher = embedding_matcher or EmbeddingSkillMatcher()
             stage_started = perf_counter()
-            semantic_overrides = await matcher.best_matches(
-                requirements,
-                candidate_skills,
-                request.semantic_threshold,
-            )
+            with trace_stage(
+                "screening.semantic_skill_matching",
+                inputs={
+                    "semantic_threshold": request.semantic_threshold,
+                    "requirements": requirements,
+                    "candidate_skills": candidate_skills,
+                },
+                run_type="embedding",
+            ) as span:
+                semantic_overrides = await matcher.best_matches(
+                    requirements,
+                    candidate_skills,
+                    request.semantic_threshold,
+                )
+                span.set_output(semantic_overrides)
             if timings is not None:
                 timings["skill_embeddings"] = round(perf_counter() - stage_started, 3)
             if semantic_overrides:
@@ -77,36 +91,23 @@ async def run_match_analysis(
                 retrieved_passages = safe_passages
         analyzer = llm_analyzer or LLMMatchAnalyzer()
         stage_started = perf_counter()
-        if retrieved_passages is None:
-            result = await analyzer.enhance(result, request.cv, request.jd, request.weights)
-        else:
-            result = await analyzer.enhance(
-                result, request.cv, request.jd, request.weights,
-                retrieved_passages=retrieved_passages,
-            )
+        with trace_stage(
+            "screening.generate_llm_explanation",
+            inputs={"retrieved_passages": retrieved_passages or []},
+            run_type="llm",
+        ) as span:
+            if retrieved_passages is None:
+                result = await analyzer.enhance(result, request.cv, request.jd, request.weights)
+            else:
+                result = await analyzer.enhance(
+                    result, request.cv, request.jd, request.weights,
+                    retrieved_passages=retrieved_passages,
+                )
+            span.set_output(result)
         if timings is not None:
             timings["llm_explanation"] = round(perf_counter() - stage_started, 3)
-    elif request.jd.behavioral_requirements:
-        from src.services.matching_service import apply_behavioral_assessments
-
-        result = apply_behavioral_assessments(result, request.jd, request.weights, [])
     return result
 
 
 def _candidate_skill_names(request: MatchAnalysisRequest) -> list[str]:
-    values = [item.normalized_name or item.name for item in request.cv.skills]
-    values.extend(
-        technology
-        for experience in request.cv.work_experience
-        for technology in experience.technologies
-    )
-    values.extend(
-        technology
-        for project in request.cv.projects
-        for technology in project.technologies
-    )
-    unique = {}
-    for value in values:
-        if value.strip():
-            unique.setdefault(canonical_term(value), value)
-    return list(unique.values())
+    return candidate_skill_names(request.cv)

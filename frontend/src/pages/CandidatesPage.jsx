@@ -28,7 +28,7 @@ const scoreOptions = [
 
 export default function CandidatesPage({ view = 'candidates' }) {
   const {
-    candidates, job, readManagerFeedback, rescreenCandidate, rescreeningIds,
+    candidates, job, jobs, selectJob, readManagerFeedback, rescreenCandidate, rescreeningIds,
     senderFilter, setSenderFilter, senderOptions,
   } = useWorkspace();
   const [params, setParams] = useSearchParams();
@@ -128,23 +128,19 @@ export default function CandidatesPage({ view = 'candidates' }) {
 
   return <>
     <PageHeading eyebrow={isHiringManager ? 'HIRING MANAGER WORKSPACE' : 'CANDIDATE WORKSPACE'} title={isHiringManager ? (view === 'approved' ? 'Hồ sơ đã duyệt' : 'Hồ sơ được chuyển tiếp') : headings[view][0]} description={isHiringManager ? 'Kiểm tra bằng chứng đối chiếu CV - JD và đưa ra quyết định duyệt hoặc loại.' : headings[view][1]}>
-      <Button variant="outline" onClick={() => setShowInsights(true)} title="Xem tổng hợp lý do bị loại và cẩm nang sàng lọc từ Hiring Manager"><BookOpen size={17} />Kinh nghiệm từ HM</Button>
+      <Button onClick={() => setShowInsights(true)} title="Xem tổng hợp lý do bị loại và cẩm nang sàng lọc từ Hiring Manager"><BookOpen size={17} />Kinh nghiệm từ HM</Button>
       <Button onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
       {!isHiringManager && <LinkButton to={`/workflow${job ? `?jd=${job.id}&step=3` : ''}`}><Plus size={17} />Thêm hồ sơ</LinkButton>}
     </PageHeading>
     <div className="candidate-summary">
-      <span>
-        {job?.id === 'all'
-          ? 'Tất cả đợt tuyển (Toàn bộ hồ sơ chuyển tiếp)'
-          : (job?.label || job?.title || 'Chưa chọn JD')}
-      </span>
       <Badge>{base.length} hồ sơ</Badge>
       {isHiringManager && senderFilter !== 'all' && (
         <span className="tag tag-sender" style={{ fontSize: '11px' }}>
           Lọc người gửi: {senderOptions?.find(o => o.value === senderFilter)?.label || senderFilter}
         </span>
       )}
-      <span className="muted">Điểm cao không tự động duyệt ứng viên.</span>
+      <span className="muted" style={{ marginLeft: 0 }}>Điểm cao không tự động duyệt ứng viên.</span>
+      {!isHiringManager && <label className="job-selector summary-job-select"><span>Đợt tuyển</span><Select value={job?.id || ''} onChange={selectJob} options={jobs.map(item => ({ value: item.id, label: item.label || item.title }))} ariaLabel="Chọn đợt tuyển" /></label>}
     </div>
     <div aria-live="polite"><Alert>{feedbackError}</Alert></div>
     {unreadFeedback.length > 0 && <section className="feedback-notifications" aria-label="Phản hồi chưa đọc từ Hiring Manager">

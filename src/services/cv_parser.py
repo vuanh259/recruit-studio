@@ -89,7 +89,8 @@ class CVParser:
 
         try:
             if self._structured_llm is None:
-                self._structured_llm = (self._llm or get_llm()).with_structured_output(StructuredCV)
+                # Same CV must yield the same skills and evidence on every run.
+                self._structured_llm = (self._llm or get_llm(temperature=0.0)).with_structured_output(StructuredCV)
             result = await self._structured_llm.ainvoke(messages)
             # Một số fake/provider trả dict; model_validate giữ một output thống nhất.
             parsed = (

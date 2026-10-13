@@ -16,7 +16,7 @@ import ScoreExplanation from './ScoreExplanation.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
-import { getMatchedSkillsForQuote, getSkillsForCriterion } from '../../utils/scoring.js';
+import { SKILL_CRITERIA, getMatchedSkillsForQuote, getSkillsForCriterion } from '../../utils/scoring.js';
 
 function EvidenceCard({
   criterion,
@@ -94,8 +94,9 @@ function EvidenceCard({
         {displayEvidence.map((ev, idx) => {
           const matched = ev.requirement || ev.candidate_skill
             ? [ev.requirement || ev.candidate_skill]
-            : getMatchedSkillsForQuote(ev.quote, allSkills).map(s => s.requirement);
-          const uniqueSkillNames = [...new Set(matched.filter(Boolean))];
+            : SKILL_CRITERIA.has(criterion.key) ? getMatchedSkillsForQuote(ev.quote, allSkills).map(s => s.requirement) : [];
+          // Older saved evidence may still hold the text "null" from the LLM; never show it as a skill.
+          const uniqueSkillNames = [...new Set(matched.filter(name => name && name.trim().toLowerCase() !== 'null'))];
           const skillLabel = uniqueSkillNames.length ? uniqueSkillNames.join(' · ') : null;
           const isQuoteActive = selected && selectedEvidenceIndex === idx;
 
@@ -332,12 +333,29 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const criteria = info?.criteria || [];
   const selected = criteria.find(item => item.key === selectedKey) || null;
   const selectedEvidence = selected?.evidence?.[selectedEvidenceIndex];
-  const skillQuote = selectedSkill?.evidence?.find(item => item.quote || item.text);
-  const highlightedSelection = selected ? selectedSkill ? {
-    ...selected, requirement: selectedSkill.requirement, precise: true, locator: skillQuote?.locator,
-    missing: !selectedSkill.matched,
-    quote: selectedSkill.matched ? skillQuote?.quote || skillQuote?.text || selectedSkill.candidate_skill || selectedSkill.requirement : '',
-  } : { ...selected, precise: true, requirement: selectedEvidence?.requirement, quote: selectedEvidence?.quote || selected.quote, locator: selectedEvidence?.locator || selected.locator } : null;
+  const highlightedSelection = useMemo(() => {
+    if (!selected) return null;
+    if (selectedSkill) {
+      const evidence = selectedSkill.evidence?.find(item => item.quote || item.text);
+      return {
+        ...selected, requirement: selectedSkill.requirement, requirements: [selectedSkill.requirement],
+        precise: true, locator: evidence?.locator, missing: !selectedSkill.matched,
+        quote: selectedSkill.matched ? evidence?.quote || evidence?.text || selectedSkill.candidate_skill || selectedSkill.requirement : '',
+      };
+    }
+    const quote = selectedEvidence?.quote || selected.quote;
+    const linkedRequirements = selectedEvidence?.requirement
+      ? [selectedEvidence.requirement]
+      : getMatchedSkillsForQuote(quote, info?.skill_assessments || []).map(skill => skill.requirement);
+    return {
+      ...selected,
+      precise: true,
+      requirement: selectedEvidence?.requirement,
+      quote,
+      locator: selectedEvidence?.locator || selected.locator,
+      requirements: [...new Set(linkedRequirements.filter(Boolean))],
+    };
+  }, [selected, selectedEvidence, selectedSkill, info?.skill_assessments]);
   const jdText = info?.jd_body || (readOnly ? '' : workspace.job?.body || '');
   const cvText = info?.cv_text || '';
   const highlights = useMemo(() => getEvidenceHighlights(jdText, cvText, highlightedSelection), [jdText, cvText, highlightedSelection]);
@@ -485,7 +503,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       <div className="candidate-left-viewport">
         <div className="candidate-detail-head">
           <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2 style={candidate.candidate_name?.endsWith(' (INJECTION)') ? { color: 'var(--red)' } : undefined}>{candidate.candidate_name}</h2><p>{candidateEmailLabel(candidate.candidate_email)}</p></div></div>
-          <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} /></div>
+          <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} tier={info?.match_tier ?? candidate.match_tier} /></div>
         </div>
         {info?.security_status === 'INJECTION' && <p className="text-error" role="alert">{info.explanation || 'INJECTION: CV có dấu hiệu nội dung độc hại/ẩn. Điểm 0; không gửi tới LLM.'} Mã cảnh báo: {info.security?.reasons?.join(', ')}</p>}
         <div className="detail-meta">
@@ -515,8 +533,6 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           {!isHiringManager && (candidate.manager_decision === 'REJECTED' || info?.manager_decision === 'REJECTED') && <Badge tone="red">HM: Từ chối</Badge>}
           {info?.hm_rejection_risk?.has_rejection_risk && candidate.manager_decision !== 'ACCEPTED' && info?.manager_decision !== 'ACCEPTED' ? (
             <Badge tone="red">🚩 Cảnh báo tiền lệ HM</Badge>
-          ) : info?.hm_learned_guidelines?.guidelines?.rejected_count > 0 ? (
-            <Badge tone="amber">Có tiền lệ HM để tham khảo</Badge>
           ) : null}
           {canRescreen && <Button type="button" variant="text" className="detail-rescreen" busy={rescreening} disabled={rescreening} onClick={rescreenThis} title="Chạy lại AI cho riêng hồ sơ này với JD, tiêu chí và trọng số hiện tại"><RefreshCw size={15} />{rescreening ? 'Đang chấm…' : info ? 'Chấm lại hồ sơ này' : 'Chấm hồ sơ này'}</Button>}
           {isHiringManager && (
@@ -862,7 +878,15 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                           type="button"
                           className="button button-text hm-tool-btn"
                           onClick={() => {
-                            const quote = selectedEvidence?.quote || selected.quote;
+                            if (selectedSkill) {
+      const evidence = selectedSkill.evidence?.find(item => item.quote || item.text);
+      return {
+        ...selected, requirement: selectedSkill.requirement, requirements: [selectedSkill.requirement],
+        precise: true, locator: evidence?.locator, missing: !selectedSkill.matched,
+        quote: selectedSkill.matched ? evidence?.quote || evidence?.text || selectedSkill.candidate_skill || selectedSkill.requirement : '',
+      };
+    }
+    const quote = selectedEvidence?.quote || selected.quote;
                             setRejectionSubject(selected.label || rejectionSubject);
                             setRejectionEvidence(quote || '');
                             setEvidenceSource('CV');

@@ -29,5 +29,5 @@ old method until explicitly screened again. Unsupported AI provider configuratio
 ## Local configuration
 
 Set `AI_MODE=live`, `AI_PROVIDER=openai`, `OPENAI_API_KEY`, `MODEL_NAME`, and `EMBEDDING_MODEL`
-in `.env`. Configure PostgreSQL/pgvector, HR authentication, and file storage as described in
+in `.env`. Configure PostgreSQL/pgvector, account login (see [accounts](accounts.md)), and file storage as described in
 [the live workflow](local-workflow.md). Do not use placeholders as credentials.

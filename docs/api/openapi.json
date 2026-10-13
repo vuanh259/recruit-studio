@@ -1,11 +1,35 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "AI20K Agent",
-    "description": "AI Agent built with LangGraph",
+    "title": "Recruit Studio API",
+    "description": "API tuyển dụng: JD, CV, matching và phỏng vấn.",
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/jobs/level-rubric": {
+      "get": {
+        "tags": [
+          "Jobs & JDs"
+        ],
+        "summary": "Get Level Rubric",
+        "operationId": "get_level_rubric_api_v1_jobs_level_rubric_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/jobs": {
       "get": {
         "tags": [
@@ -272,6 +296,50 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Jobs & JDs"
+        ],
+        "summary": "Delete Job",
+        "operationId": "delete_job_api_v1_jobs__job_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/jobs/{job_id}/status": {
@@ -488,6 +556,80 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Jobs & JDs"
+        ],
+        "summary": "Get Job Criteria",
+        "operationId": "get_job_criteria_api_v1_jobs__job_id__criteria_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/results/applications": {
+      "get": {
+        "tags": [
+          "Candidates & Pipeline"
+        ],
+        "summary": "Get All Candidate Results",
+        "operationId": "get_all_candidate_results_api_v1_results_applications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationListItemResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get All Candidate Results Api V1 Results Applications Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/jobs/{job_id}/candidates": {
@@ -632,6 +774,178 @@
         }
       }
     },
+    "/api/v1/applications/{application_id}/forward": {
+      "post": {
+        "tags": [
+          "Candidates & Pipeline"
+        ],
+        "summary": "Forward To Manager",
+        "description": "Recruiter chuyển tiếp hồ sơ ứng viên sang Hiring Manager.",
+        "operationId": "forward_to_manager_api_v1_applications__application_id__forward_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForwardToManagerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{application_id}/manager-decision": {
+      "post": {
+        "tags": [
+          "Candidates & Pipeline"
+        ],
+        "summary": "Submit Manager Decision",
+        "description": "Hiring Manager gửi quyết định và nhận xét đánh giá ứng viên.",
+        "operationId": "submit_manager_decision_api_v1_applications__application_id__manager_decision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagerDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerDecisionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{application_id}/manager-feedback/read": {
+      "post": {
+        "tags": [
+          "Candidates & Pipeline"
+        ],
+        "summary": "Read Manager Feedback",
+        "operationId": "read_manager_feedback_api_v1_applications__application_id__manager_feedback_read_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagerFeedbackReadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/jobs/{job_id}/applications": {
       "post": {
         "tags": [
@@ -674,6 +988,48 @@
                 "schema": {}
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{application_id}": {
+      "delete": {
+        "tags": [
+          "Candidates & Pipeline"
+        ],
+        "summary": "Detach Candidate From Job",
+        "description": "Hide one application from its job while retaining CV and audit history.",
+        "operationId": "detach_candidate_from_job_api_v1_applications__application_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -968,6 +1324,58 @@
         }
       }
     },
+    "/api/v1/applications/{application_id}/interviews/refresh": {
+      "post": {
+        "tags": [
+          "Interview Scorecards"
+        ],
+        "summary": "Refresh Candidate Interviews",
+        "operationId": "refresh_candidate_interviews_api_v1_applications__application_id__interviews_refresh_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InterviewEvaluationResponse"
+                  },
+                  "title": "Response Refresh Candidate Interviews Api V1 Applications  Application Id  Interviews Refresh Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/interviews/{evaluation_id}/variant": {
       "post": {
         "tags": [
@@ -1228,6 +1636,766 @@
         }
       }
     },
+    "/api/v1/jobs/{job_id}/screening/batch": {
+      "post": {
+        "tags": [
+          "Matching & AI Analysis"
+        ],
+        "summary": "Run Job Screening Batch",
+        "description": "Screen stale/new applications with bounded workers and NDJSON progress.",
+        "operationId": "run_job_screening_batch_api_v1_jobs__job_id__screening_batch_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchScreeningRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/matching/analyze": {
+      "post": {
+        "tags": [
+          "Matching & AI Analysis"
+        ],
+        "summary": "Analyze Cv Against Jd",
+        "description": "Explainable CV–JD matching with optional embedding and LLM enhancement.",
+        "operationId": "analyze_cv_against_jd_api_v1_matching_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchAnalysisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/matching/rank": {
+      "post": {
+        "tags": [
+          "Matching & AI Analysis"
+        ],
+        "summary": "Rank Cv Candidates",
+        "description": "Rank up to 100 parsed CVs with deterministic, reproducible scoring.",
+        "operationId": "rank_cv_candidates_api_v1_matching_rank_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RankedCandidate"
+                  },
+                  "type": "array",
+                  "title": "Response Rank Cv Candidates Api V1 Matching Rank Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/screening/run": {
+      "post": {
+        "tags": [
+          "Matching & AI Analysis"
+        ],
+        "summary": "Run Application Screening",
+        "description": "Score the latest parsed snapshots and store an immutable screening run.",
+        "operationId": "run_application_screening_api_v1_applications__application_id__screening_run_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersistMatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersistedMatchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{application_id}/pipeline": {
+      "post": {
+        "tags": [
+          "Matching & AI Analysis"
+        ],
+        "summary": "Run Connected Application Pipeline",
+        "description": "Upload-connected parse, embed, match and persistence workflow.",
+        "operationId": "run_connected_application_pipeline_api_v1_applications__application_id__pipeline_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPipelineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/resumes/{resume_id}/process": {
+      "post": {
+        "tags": [
+          "Document Processing & RAG"
+        ],
+        "summary": "Process Resume",
+        "description": "Extract, classify, parse, chunk and optionally embed an uploaded CV.",
+        "operationId": "process_resume_api_v1_documents_resumes__resume_id__process_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessDocumentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentProcessingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/jds/{jd_id}/process": {
+      "post": {
+        "tags": [
+          "Document Processing & RAG"
+        ],
+        "summary": "Process Jd",
+        "description": "Parse, chunk and optionally embed a stored JD snapshot.",
+        "operationId": "process_jd_api_v1_documents_jds__jd_id__process_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jd_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Jd Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessDocumentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentProcessingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/jobs/{job_id}/jd/process": {
+      "post": {
+        "tags": [
+          "Document Processing & RAG"
+        ],
+        "summary": "Process Latest Job Jd",
+        "description": "Process the latest immutable JD snapshot belonging to a job.",
+        "operationId": "process_latest_job_jd_api_v1_documents_jobs__job_id__jd_process_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessDocumentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentProcessingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/knowledge": {
+      "post": {
+        "tags": [
+          "Document Processing & RAG"
+        ],
+        "summary": "Ingest Knowledge",
+        "description": "Version, chunk and optionally embed an HR-approved knowledge document.",
+        "operationId": "ingest_knowledge_api_v1_documents_knowledge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeIngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentProcessingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/search": {
+      "post": {
+        "tags": [
+          "Document Processing & RAG"
+        ],
+        "summary": "Search Documents",
+        "description": "Retrieve embedded CV/JD/knowledge chunks using cosine similarity.",
+        "operationId": "search_documents_api_v1_documents_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RAGSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RAGSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/answer": {
+      "post": {
+        "tags": [
+          "Document Processing & RAG"
+        ],
+        "summary": "Answer From Documents",
+        "description": "Retrieve relevant chunks and generate a grounded answer with sources.",
+        "operationId": "answer_from_documents_api_v1_documents_answer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RAGSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RAGAnswerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/resumes/{resume_id}/status": {
+      "get": {
+        "tags": [
+          "Document Processing & RAG"
+        ],
+        "summary": "Resume Processing Status",
+        "operationId": "resume_processing_status_api_v1_documents_resumes__resume_id__status_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/jds/{jd_id}/status": {
+      "get": {
+        "tags": [
+          "Document Processing & RAG"
+        ],
+        "summary": "Jd Processing Status",
+        "operationId": "jd_processing_status_api_v1_documents_jds__jd_id__status_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jd_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Jd Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resumes/preflight": {
+      "post": {
+        "tags": [
+          "Resumes"
+        ],
+        "summary": "Preflight Cv",
+        "description": "Reject a non-CV before the browser adds it to an upload batch.",
+        "operationId": "preflight_cv_api_v1_resumes_preflight_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preflight_cv_api_v1_resumes_preflight_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/resumes/upload": {
       "post": {
         "tags": [
@@ -1241,6 +2409,51 @@
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_upload_cv_api_v1_resumes_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resumes/check": {
+      "post": {
+        "tags": [
+          "Resumes"
+        ],
+        "summary": "Check Stored Cvs",
+        "description": "Check selected local files against saved bytes before starting a batch.",
+        "operationId": "check_stored_cvs_api_v1_resumes_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeHashCheck"
               }
             }
           },
@@ -1324,7 +2537,7 @@
           "Resumes"
         ],
         "summary": "List Current Cvs",
-        "description": "One current CV per candidate; historical versions are excluded.",
+        "description": "One current CV per candidate, with every past application and its original CV.",
         "operationId": "list_current_cvs_api_v1_resumes_library_get",
         "security": [
           {
@@ -1361,6 +2574,48 @@
                 "schema": {}
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resumes/library/{candidate_id}": {
+      "delete": {
+        "tags": [
+          "Resumes"
+        ],
+        "summary": "Remove Candidate From Library",
+        "description": "Remove the current CV from the library while retaining recruitment history.",
+        "operationId": "remove_candidate_from_library_api_v1_resumes_library__candidate_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "candidate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Candidate Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1536,6 +2791,100 @@
         }
       }
     },
+    "/api/v1/manager-insights/summary": {
+      "get": {
+        "tags": [
+          "manager-insights"
+        ],
+        "summary": "Get Insights Summary",
+        "operationId": "get_insights_summary_api_v1_manager_insights_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/manager-insights/sync": {
+      "post": {
+        "tags": [
+          "manager-insights"
+        ],
+        "summary": "Sync Insights Summary",
+        "operationId": "sync_insights_summary_api_v1_manager_insights_sync_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/manager-insights/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "manager-insights"
+        ],
+        "summary": "Get Job Guidelines",
+        "operationId": "get_job_guidelines_api_v1_manager_insights_jobs__job_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/chat": {
       "post": {
         "summary": "Chat",
@@ -1602,6 +2951,306 @@
         ]
       }
     },
+    "/api/v1/auth/register": {
+      "post": {
+        "summary": "Register",
+        "operationId": "register_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "summary": "Login",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "summary": "Me",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "summary": "Logout",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "summary": "List Users",
+        "operationId": "list_users_api_v1_admin_users_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create User By Admin",
+        "operationId": "create_user_by_admin_api_v1_admin_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{user_id}": {
+      "patch": {
+        "summary": "Update User",
+        "operationId": "update_user_api_v1_admin_users__user_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/members": {
+      "get": {
+        "summary": "Get Org Members",
+        "description": "List the current account and explicit collaborators, never a company directory.",
+        "operationId": "get_org_members_api_v1_auth_members_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrgMemberResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Org Members Api V1 Auth Members Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/users/search": {
+      "get": {
+        "summary": "Search Users",
+        "description": "Resolve an active hiring manager by exact email address or account UUID.",
+        "operationId": "search_users_api_v1_auth_users_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgMemberResponse"
+                  },
+                  "title": "Response Search Users Api V1 Auth Users Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1621,12 +3270,147 @@
   },
   "components": {
     "schemas": {
+      "AccountCreate": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Password"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Full Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "RECRUITER",
+              "ADMIN",
+              "HIRING_MANAGER"
+            ],
+            "title": "Role",
+            "default": "HIRING_MANAGER"
+          },
+          "account_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "DISABLED"
+            ],
+            "title": "Account Status",
+            "default": "ACTIVE"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "full_name"
+        ],
+        "title": "AccountCreate"
+      },
+      "AccountUpdate": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "RECRUITER",
+              "ADMIN",
+              "HIRING_MANAGER"
+            ],
+            "title": "Role"
+          },
+          "account_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "DISABLED"
+            ],
+            "title": "Account Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "account_status"
+        ],
+        "title": "AccountUpdate"
+      },
+      "AdditionalSection": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "content"
+        ],
+        "title": "AdditionalSection",
+        "description": "Giữ lại section lạ không nằm trong schema cố định để tránh mất dữ liệu."
+      },
       "ApplicationListItemResponse": {
         "properties": {
+          "security_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Status"
+          },
           "application_id": {
             "type": "string",
             "format": "uuid",
             "title": "Application Id"
+          },
+          "screening_result_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screening Result Id"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
           },
           "candidate_id": {
             "type": "string",
@@ -1665,6 +3449,17 @@
             ],
             "title": "Fit Score"
           },
+          "scoring_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scoring Version"
+          },
           "adjusted_score": {
             "anyOf": [
               {
@@ -1695,6 +3490,39 @@
             ],
             "title": "Drive File Id"
           },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "cv_processing_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Processing Status"
+          },
+          "cv_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Error Code"
+          },
           "interview_status": {
             "anyOf": [
               {
@@ -1717,10 +3545,242 @@
             ],
             "title": "Interview Score"
           },
+          "interview_answered": {
+            "type": "integer",
+            "title": "Interview Answered",
+            "default": 0
+          },
           "applied_at": {
             "type": "string",
             "format": "date-time",
             "title": "Applied At"
+          },
+          "org_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Org Id"
+          },
+          "forwarded_to_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forwarded To User Id"
+          },
+          "forwarded_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forwarded By User Id"
+          },
+          "forwarding_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forwarding Notes"
+          },
+          "sender_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Name"
+          },
+          "sender_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Email"
+          },
+          "recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Name"
+          },
+          "recipient_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Email"
+          },
+          "forwarded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forwarded At"
+          },
+          "forwarded_to_manager": {
+            "type": "boolean",
+            "title": "Forwarded To Manager",
+            "default": false
+          },
+          "manager_decision": {
+            "type": "string",
+            "title": "Manager Decision",
+            "default": "PENDING"
+          },
+          "manager_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Notes"
+          },
+          "manager_reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Reviewed At"
+          },
+          "manager_feedback_notification_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Feedback Notification Id"
+          },
+          "manager_feedback_read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Feedback Read At"
+          },
+          "manager_reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Reviewer Name"
+          },
+          "screening_stale": {
+            "type": "boolean",
+            "title": "Screening Stale",
+            "default": false
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "has_hm_rejection_history": {
+            "type": "boolean",
+            "title": "Has Hm Rejection History",
+            "default": false
+          },
+          "hm_rejected_count": {
+            "type": "integer",
+            "title": "Hm Rejected Count",
+            "default": 0
+          },
+          "has_hm_rejection_risk": {
+            "type": "boolean",
+            "title": "Has Hm Rejection Risk",
+            "default": false
+          },
+          "hm_risk_factors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hm Risk Factors"
+          },
+          "hm_risk_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hm Risk Message"
+          },
+          "hm_risk_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hm Risk Labels"
           }
         },
         "type": "object",
@@ -1739,6 +3799,40 @@
         ],
         "title": "ApplicationListItemResponse"
       },
+      "ApplicationPipelineRequest": {
+        "properties": {
+          "embed": {
+            "type": "boolean",
+            "title": "Embed",
+            "default": true
+          },
+          "use_embeddings": {
+            "type": "boolean",
+            "title": "Use Embeddings",
+            "default": true
+          },
+          "enhance_with_llm": {
+            "type": "boolean",
+            "title": "Enhance With Llm",
+            "default": true
+          },
+          "semantic_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.5,
+            "title": "Semantic Threshold",
+            "default": 0.76
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ApplicationPipelineRequest",
+        "description": "Options for the connected upload -> parse -> match workflow."
+      },
       "AttachResumeRequest": {
         "properties": {
           "resume_id": {
@@ -1753,19 +3847,117 @@
         ],
         "title": "AttachResumeRequest"
       },
+      "BatchScreeningRequest": {
+        "properties": {
+          "application_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Application Ids"
+          },
+          "concurrency": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Concurrency",
+            "default": 3
+          },
+          "embed": {
+            "type": "boolean",
+            "title": "Embed",
+            "default": true
+          },
+          "use_embeddings": {
+            "type": "boolean",
+            "title": "Use Embeddings",
+            "default": true
+          },
+          "enhance_with_llm": {
+            "type": "boolean",
+            "title": "Enhance With Llm",
+            "default": true
+          },
+          "semantic_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.5,
+            "title": "Semantic Threshold",
+            "default": 0.76
+          }
+        },
+        "type": "object",
+        "required": [
+          "application_ids"
+        ],
+        "title": "BatchScreeningRequest",
+        "description": "Options for a bounded, streaming job screening batch."
+      },
+      "BehavioralRequirement": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "expectation": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Expectation"
+          },
+          "anchors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Anchors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "expectation"
+        ],
+        "title": "BehavioralRequirement"
+      },
+      "Body_preflight_cv_api_v1_resumes_preflight_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preflight_cv_api_v1_resumes_preflight_post"
+      },
       "Body_upload_cv_api_v1_resumes_upload_post": {
         "properties": {
           "candidate_name": {
             "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Candidate Name"
+            "title": "Candidate Name",
+            "default": ""
           },
           "candidate_email": {
             "type": "string",
-            "maxLength": 320,
-            "minLength": 3,
-            "title": "Candidate Email"
+            "title": "Candidate Email",
+            "default": ""
           },
           "job_id": {
             "type": "string",
@@ -1780,8 +3972,6 @@
         },
         "type": "object",
         "required": [
-          "candidate_name",
-          "candidate_email",
           "job_id",
           "file"
         ],
@@ -1807,6 +3997,63 @@
           "file"
         ],
         "title": "Body_upload_jd_api_v1_jobs_upload_post"
+      },
+      "CVSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "normalized_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Name"
+          },
+          "proficiency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proficiency"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Experience"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CVSkill",
+        "description": "Một kỹ năng cùng mức độ và bằng chứng tìm thấy trong CV."
       },
       "CampaignAnalyticsResponse": {
         "properties": {
@@ -1883,6 +4130,99 @@
         ],
         "title": "CampaignFunnelResponse"
       },
+      "Certification": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "issued_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued Date"
+          },
+          "expiration_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiration Date"
+          },
+          "credential_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential Url"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "Certification",
+        "description": "Chứng chỉ chuyên môn của ứng viên."
+      },
+      "CertificationRequirement": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": true
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CertificationRequirement",
+        "description": "Chứng chỉ bắt buộc hoặc ưu tiên được nêu trong JD."
+      },
       "ChatRequest": {
         "properties": {
           "message": {
@@ -1952,10 +4292,139 @@
             "type": "array",
             "maxItems": 100,
             "title": "Education Requirements"
+          },
+          "certification_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Certification Requirements"
+          },
+          "language_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Language Requirements"
+          },
+          "seniority_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "intern",
+                  "junior",
+                  "middle",
+                  "senior"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority Level"
+          },
+          "behavioral_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/BehavioralRequirement"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Behavioral Requirements"
           }
         },
         "type": "object",
         "title": "ConfirmedCriteria"
+      },
+      "Credentials": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "Credentials"
+      },
+      "CriterionAssessment": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight"
+          },
+          "score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "ai_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "category",
+          "weight",
+          "score",
+          "state",
+          "explanation"
+        ],
+        "title": "CriterionAssessment"
       },
       "CriterionEvidence": {
         "properties": {
@@ -2026,6 +4495,59 @@
               }
             ],
             "title": "Review Note"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "requirement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement"
+          },
+          "candidate_skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Skill"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "is_hm_rejection_risk": {
+            "type": "boolean",
+            "title": "Is Hm Rejection Risk",
+            "default": false
+          },
+          "hm_risk_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hm Risk Labels"
           }
         },
         "type": "object",
@@ -2119,6 +4641,147 @@
         ],
         "title": "CriterionReviewResponse"
       },
+      "DocumentCategory": {
+        "type": "string",
+        "enum": [
+          "cv",
+          "jd",
+          "other"
+        ],
+        "title": "DocumentCategory",
+        "description": "Các nhóm nội dung mà hệ thống chấp nhận sau bước extraction."
+      },
+      "DocumentClassification": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/DocumentCategory"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "cv_score": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cv Score"
+          },
+          "jd_score": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Jd Score"
+          },
+          "matched_signals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Signals"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "confidence",
+          "cv_score",
+          "jd_score",
+          "reason"
+        ],
+        "title": "DocumentClassification",
+        "description": "Kết quả phân loại cùng điểm và tín hiệu để có thể giải thích/debug."
+      },
+      "DocumentProcessingResponse": {
+        "properties": {
+          "security": {
+            "$ref": "#/components/schemas/DocumentSecurity"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "source_type": {
+            "$ref": "#/components/schemas/ProcessingSourceType"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "READY"
+          },
+          "structured_id": {
+            "type": "string",
+            "title": "Structured Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Chunk Count"
+          },
+          "embedded_chunk_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Embedded Chunk Count",
+            "default": 0
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentClassification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "source_type",
+          "structured_id",
+          "revision",
+          "chunk_count"
+        ],
+        "title": "DocumentProcessingResponse"
+      },
+      "DocumentSecurity": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "cv-guard-v1"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CLEAN",
+              "INJECTION"
+            ],
+            "title": "Status",
+            "default": "CLEAN"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "title": "DocumentSecurity",
+        "description": "Local guard verdict, not an LLM judgement or proof of malicious intent."
+      },
       "DriveResumeImport": {
         "properties": {
           "url": {
@@ -2130,14 +4793,14 @@
           "candidate_name": {
             "type": "string",
             "maxLength": 200,
-            "minLength": 1,
-            "title": "Candidate Name"
+            "title": "Candidate Name",
+            "default": ""
           },
           "candidate_email": {
             "type": "string",
             "maxLength": 320,
-            "minLength": 3,
-            "title": "Candidate Email"
+            "title": "Candidate Email",
+            "default": ""
           },
           "job_id": {
             "type": "string",
@@ -2148,11 +4811,210 @@
         "type": "object",
         "required": [
           "url",
-          "candidate_name",
-          "candidate_email",
           "job_id"
         ],
         "title": "DriveResumeImport"
+      },
+      "Education": {
+        "properties": {
+          "institution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "field_of_study": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Of Study"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "title": "Education",
+        "description": "Một quá trình học tập hoặc bằng cấp được ghi trong CV."
+      },
+      "EducationRequirement": {
+        "properties": {
+          "minimum_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Level"
+          },
+          "fields_of_study": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields Of Study"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": true
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "title": "EducationRequirement",
+        "description": "Yêu cầu học vấn; `required=False` biểu thị điều kiện ưu tiên."
+      },
+      "ExperienceRequirement": {
+        "properties": {
+          "minimum_years_total": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Years Total"
+          },
+          "minimum_years_relevant": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Years Relevant"
+          },
+          "relevant_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Relevant Roles"
+          },
+          "relevant_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Relevant Domains"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "title": "ExperienceRequirement",
+        "description": "Yêu cầu kinh nghiệm tổng quát, vai trò hoặc domain của vị trí."
+      },
+      "ForwardToManagerRequest": {
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Ghi chú đính kèm của Recruiter"
+          },
+          "hiring_manager_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hiring Manager Id",
+            "description": "ID của Hiring Manager phụ trách"
+          }
+        },
+        "type": "object",
+        "title": "ForwardToManagerRequest",
+        "description": "Yêu cầu chuyển tiếp ứng viên cho Hiring Manager."
       },
       "HTTPValidationError": {
         "properties": {
@@ -2280,6 +5142,41 @@
         ],
         "title": "InterviewEvaluationResponse"
       },
+      "InterviewQuestionSuggestion": {
+        "properties": {
+          "level": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Level"
+          },
+          "criterion": {
+            "type": "string",
+            "title": "Criterion"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "priority": {
+            "type": "string",
+            "title": "Priority",
+            "default": "Trung bình"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "criterion",
+          "question",
+          "reason"
+        ],
+        "title": "InterviewQuestionSuggestion"
+      },
       "InterviewScoreSubmit": {
         "properties": {
           "score": {
@@ -2314,7 +5211,8 @@
           "body": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100000
               },
               {
                 "type": "null"
@@ -2362,8 +5260,24 @@
             "title": "Hiring Manager",
             "description": "Hiring Manager phụ trách"
           },
+          "hiring_manager_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hiring Manager Id"
+          },
           "body": {
             "type": "string",
+            "maxLength": 100000,
             "minLength": 10,
             "title": "Body",
             "description": "Mô tả công việc và yêu cầu tuyển dụng"
@@ -2394,6 +5308,17 @@
             "format": "uuid",
             "title": "Id"
           },
+          "campaign_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Number"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -2419,6 +5344,97 @@
               }
             ],
             "title": "Hiring Manager"
+          },
+          "hiring_manager_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hiring Manager Id"
+          },
+          "hiring_manager_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hiring Manager Name"
+          },
+          "hiring_manager_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hiring Manager Email"
+          },
+          "recruiter_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recruiter Id"
+          },
+          "recruiter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recruiter Name"
+          },
+          "recruiter_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recruiter Email"
+          },
+          "org_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Org Id"
+          },
+          "org_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Org Name"
           },
           "body": {
             "type": "string",
@@ -2515,6 +5531,973 @@
         ],
         "title": "JobStatusUpdate"
       },
+      "KnowledgeIngestRequest": {
+        "properties": {
+          "source_uri": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source Uri"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 500000,
+            "minLength": 50,
+            "title": "Content"
+          },
+          "embed": {
+            "type": "boolean",
+            "title": "Embed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_uri",
+          "content"
+        ],
+        "title": "KnowledgeIngestRequest"
+      },
+      "LanguageRequirement": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "proficiency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proficiency"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": true
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "LanguageRequirement",
+        "description": "Ngoại ngữ và mức độ mà vị trí yêu cầu."
+      },
+      "LanguageSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "proficiency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proficiency"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "LanguageSkill",
+        "description": "Ngoại ngữ và mức độ sử dụng được nêu trong CV."
+      },
+      "ManagerDecisionRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "REJECTED",
+              "PENDING"
+            ],
+            "title": "Decision",
+            "description": "Quyết định: ACCEPTED, REJECTED, PENDING"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Ghi chú nhận xét của Hiring Manager"
+          },
+          "rejection_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ManagerRejectionReason"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Rejection Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ManagerDecisionRequest",
+        "description": "Phản hồi và quyết định của Hiring Manager."
+      },
+      "ManagerDecisionResponse": {
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Application Id"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "manager_decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Decision"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "manager_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Notes"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At"
+          },
+          "manager_reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Reviewed At"
+          },
+          "recruiter_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recruiter Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "application_id",
+          "decision",
+          "reviewed_at"
+        ],
+        "title": "ManagerDecisionResponse"
+      },
+      "ManagerFeedbackReadRequest": {
+        "properties": {
+          "notification_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Notification Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notification_id"
+        ],
+        "title": "ManagerFeedbackReadRequest"
+      },
+      "ManagerRejectionReason": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "SKILL_GAP",
+              "EXPERIENCE_GAP",
+              "OTHER"
+            ],
+            "title": "Category"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Evidence",
+            "default": ""
+          },
+          "evidence_source": {
+            "type": "string",
+            "enum": [
+              "CV",
+              "INTERVIEW",
+              "HM_ASSESSMENT",
+              "LEGACY"
+            ],
+            "title": "Evidence Source",
+            "default": "LEGACY"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          },
+          "evidence_verified": {
+            "type": "boolean",
+            "title": "Evidence Verified",
+            "default": false
+          },
+          "source_cv_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Cv Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "subject"
+        ],
+        "title": "ManagerRejectionReason"
+      },
+      "MatchAnalysisRequest": {
+        "properties": {
+          "cv": {
+            "$ref": "#/components/schemas/StructuredCV"
+          },
+          "jd": {
+            "$ref": "#/components/schemas/StructuredJD"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/MatchWeights"
+          },
+          "semantic_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.5,
+            "title": "Semantic Threshold",
+            "default": 0.76
+          },
+          "use_embeddings": {
+            "type": "boolean",
+            "title": "Use Embeddings",
+            "default": false
+          },
+          "enhance_with_llm": {
+            "type": "boolean",
+            "title": "Enhance With Llm",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "cv",
+          "jd"
+        ],
+        "title": "MatchAnalysisRequest"
+      },
+      "MatchAnalysisResponse": {
+        "properties": {
+          "security": {
+            "$ref": "#/components/schemas/DocumentSecurity"
+          },
+          "scoring_version": {
+            "type": "string",
+            "title": "Scoring Version",
+            "default": "hybrid-fit-v3-cv-evidence"
+          },
+          "fit_score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Fit Score"
+          },
+          "match_tier": {
+            "type": "string",
+            "title": "Match Tier"
+          },
+          "recommendation": {
+            "type": "string",
+            "title": "Recommendation"
+          },
+          "required_skills_coverage": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Required Skills Coverage"
+          },
+          "skill_assessments": {
+            "items": {
+              "$ref": "#/components/schemas/SkillAssessment"
+            },
+            "type": "array",
+            "title": "Skill Assessments"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionAssessment"
+            },
+            "type": "array",
+            "title": "Criteria"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Strengths"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "seniority_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority Level"
+          },
+          "overall_narrative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Narrative"
+          },
+          "interview_questions": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewQuestionSuggestion"
+            },
+            "type": "array",
+            "title": "Interview Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fit_score",
+          "match_tier",
+          "recommendation",
+          "required_skills_coverage",
+          "explanation"
+        ],
+        "title": "MatchAnalysisResponse"
+      },
+      "MatchMethod": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "alias",
+          "semantic",
+          "none"
+        ],
+        "title": "MatchMethod"
+      },
+      "MatchWeights": {
+        "properties": {
+          "required_skills": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Required Skills",
+            "default": 0.4
+          },
+          "relevant_experience": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Relevant Experience",
+            "default": 0.25
+          },
+          "education": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Education",
+            "default": 0.1
+          },
+          "preferred_projects": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Preferred Projects",
+            "default": 0.1
+          },
+          "certifications": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Certifications",
+            "default": 0.15
+          },
+          "behavioral_competencies": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Behavioral Competencies",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "MatchWeights",
+        "description": "Weights used by the explainable Fit Score pipeline; criteria absent from the JD are excluded."
+      },
+      "OrgMemberResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "role"
+        ],
+        "title": "OrgMemberResponse"
+      },
+      "PersistMatchRequest": {
+        "properties": {
+          "weights": {
+            "$ref": "#/components/schemas/MatchWeights"
+          },
+          "semantic_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.5,
+            "title": "Semantic Threshold",
+            "default": 0.76
+          },
+          "use_embeddings": {
+            "type": "boolean",
+            "title": "Use Embeddings",
+            "default": true
+          },
+          "enhance_with_llm": {
+            "type": "boolean",
+            "title": "Enhance With Llm",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "PersistMatchRequest"
+      },
+      "PersistedMatchResponse": {
+        "properties": {
+          "screening_result_id": {
+            "type": "string",
+            "title": "Screening Result Id"
+          },
+          "application_id": {
+            "type": "string",
+            "title": "Application Id"
+          },
+          "result": {
+            "$ref": "#/components/schemas/MatchAnalysisResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "screening_result_id",
+          "application_id",
+          "result"
+        ],
+        "title": "PersistedMatchResponse"
+      },
+      "PersonalInfo": {
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "linkedin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedin Url"
+          },
+          "portfolio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Url"
+          },
+          "github_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github Url"
+          }
+        },
+        "type": "object",
+        "title": "PersonalInfo",
+        "description": "Thông tin liên hệ; mọi field đều optional để parser không phải tự bịa."
+      },
+      "ProcessDocumentRequest": {
+        "properties": {
+          "embed": {
+            "type": "boolean",
+            "title": "Embed",
+            "default": false
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ProcessDocumentRequest"
+      },
+      "ProcessingSourceType": {
+        "type": "string",
+        "enum": [
+          "cv",
+          "jd",
+          "knowledge"
+        ],
+        "title": "ProcessingSourceType"
+      },
+      "ProjectExperience": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Technologies"
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Responsibilities"
+          },
+          "outcomes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ProjectExperience",
+        "description": "Project cá nhân/học tập được tách riêng khỏi kinh nghiệm công việc.\n\nĐây thường là nguồn evidence quan trọng với sinh viên và fresher, nhưng bước\nscoring có thể gán trọng số thấp hơn kinh nghiệm làm việc chính thức."
+      },
+      "RAGAnswerResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievedChunk"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "answer",
+          "model"
+        ],
+        "title": "RAGAnswerResponse"
+      },
+      "RAGSearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Query"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 5
+          },
+          "source_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessingSourceType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum_similarity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Minimum Similarity",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "RAGSearchRequest"
+      },
+      "RAGSearchResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievedChunk"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "model"
+        ],
+        "title": "RAGSearchResponse"
+      },
+      "RankedCandidate": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rank"
+          },
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "result": {
+            "$ref": "#/components/schemas/MatchAnalysisResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "candidate_id",
+          "result"
+        ],
+        "title": "RankedCandidate"
+      },
+      "RankingCandidate": {
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/StructuredCV"
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "cv"
+        ],
+        "title": "RankingCandidate"
+      },
+      "RankingRequest": {
+        "properties": {
+          "jd": {
+            "$ref": "#/components/schemas/StructuredJD"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/RankingCandidate"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Candidates"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/MatchWeights"
+          },
+          "semantic_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.5,
+            "title": "Semantic Threshold",
+            "default": 0.76
+          }
+        },
+        "type": "object",
+        "required": [
+          "jd",
+          "candidates"
+        ],
+        "title": "RankingRequest"
+      },
       "ReapplicationImprovement": {
         "properties": {
           "title": {
@@ -2549,19 +6532,17 @@
             "type": "string",
             "enum": [
               "PENDING",
-              "REVIEW",
               "SHORTLIST",
-              "REJECT",
-              "HIRED",
-              "WITHDRAWN"
+              "REJECT"
             ],
             "title": "Status"
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "maxLength": 1000,
             "title": "Reason",
-            "description": "Lý do đưa ra quyết định"
+            "description": "Ghi chú quyết định của HR (tùy chọn)",
+            "default": ""
           },
           "reason_category": {
             "anyOf": [
@@ -2588,8 +6569,7 @@
         },
         "type": "object",
         "required": [
-          "status",
-          "reason"
+          "status"
         ],
         "title": "RecruiterDecisionRequest",
         "description": "Quyết định trạng thái ứng viên từ Recruiter."
@@ -2641,6 +6621,45 @@
         ],
         "title": "RecruiterDecisionResponse"
       },
+      "Registration": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Password"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Full Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "RECRUITER",
+              "HIRING_MANAGER"
+            ],
+            "title": "Role",
+            "default": "HIRING_MANAGER"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "full_name"
+        ],
+        "title": "Registration"
+      },
       "RejectionReasonBreakdown": {
         "properties": {
           "category": {
@@ -2663,6 +6682,68 @@
           "percentage"
         ],
         "title": "RejectionReasonBreakdown"
+      },
+      "ResumeHashCheck": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "hashes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hashes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "hashes"
+        ],
+        "title": "ResumeHashCheck"
+      },
+      "RetrievedChunk": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "source_type": {
+            "$ref": "#/components/schemas/ProcessingSourceType"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "locator": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Locator"
+          },
+          "similarity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Similarity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "source_type",
+          "source_id",
+          "content",
+          "locator",
+          "similarity"
+        ],
+        "title": "RetrievedChunk"
       },
       "ScorecardSummaryResponse": {
         "properties": {
@@ -2749,6 +6830,14 @@
       },
       "ScreeningDetailResponse": {
         "properties": {
+          "security_status": {
+            "type": "string",
+            "title": "Security Status",
+            "default": "CLEAN"
+          },
+          "security": {
+            "$ref": "#/components/schemas/DocumentSecurity"
+          },
           "application_id": {
             "type": "string",
             "format": "uuid",
@@ -2839,6 +6928,144 @@
               }
             ],
             "title": "History Note"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "required_skills_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Skills Coverage"
+          },
+          "skill_assessments": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Skill Assessments"
+          },
+          "seniority_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority Level"
+          },
+          "overall_narrative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Narrative"
+          },
+          "hm_rejection_risk": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hm Rejection Risk"
+          },
+          "hm_learned_guidelines": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hm Learned Guidelines"
+          },
+          "manager_rejection_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ManagerRejectionReason"
+            },
+            "type": "array",
+            "title": "Manager Rejection Reasons"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "forwarded_to_manager": {
+            "type": "boolean",
+            "title": "Forwarded To Manager",
+            "default": false
+          },
+          "manager_decision": {
+            "type": "string",
+            "title": "Manager Decision",
+            "default": "PENDING"
+          },
+          "manager_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Notes"
+          },
+          "manager_reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Reviewed At"
           }
         },
         "type": "object",
@@ -2863,11 +7090,478 @@
         ],
         "title": "ScreeningDetailResponse"
       },
+      "SkillAssessment": {
+        "properties": {
+          "requirement": {
+            "type": "string",
+            "title": "Requirement"
+          },
+          "candidate_skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Skill"
+          },
+          "method": {
+            "$ref": "#/components/schemas/MatchMethod",
+            "default": "none"
+          },
+          "similarity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Similarity",
+            "default": 0.0
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": true
+          },
+          "matched": {
+            "type": "boolean",
+            "title": "Matched",
+            "default": false
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "match_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Reason"
+          },
+          "assessment_status": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "needs_verification"
+            ],
+            "title": "Assessment Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "requirement",
+          "assessment_status"
+        ],
+        "title": "SkillAssessment"
+      },
+      "SkillRequirement": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "normalized_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Name"
+          },
+          "minimum_years": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Years"
+          },
+          "proficiency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proficiency"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "SkillRequirement",
+        "description": "Một kỹ năng JD yêu cầu, kèm mức độ và số năm tối thiểu nếu có."
+      },
+      "SourceEvidence": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "requirement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement"
+          },
+          "candidate_skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Skill"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SourceEvidence",
+        "description": "Đoạn văn bản nguồn chứng minh cho dữ liệu mà parser trích xuất.\n\nEvidence giúp bước matching và giải thích kết quả không phải tin hoàn toàn\nvào dữ liệu do LLM sinh ra. Mỗi nhận định quan trọng có thể truy ngược về CV/JD."
+      },
+      "StructuredCV": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "security": {
+            "$ref": "#/components/schemas/DocumentSecurity"
+          },
+          "personal_info": {
+            "$ref": "#/components/schemas/PersonalInfo"
+          },
+          "professional_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professional Summary"
+          },
+          "total_experience_years": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Experience Years"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/CVSkill"
+            },
+            "type": "array",
+            "maxItems": 512,
+            "title": "Skills"
+          },
+          "work_experience": {
+            "items": {
+              "$ref": "#/components/schemas/WorkExperience"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Work Experience"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectExperience"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Projects"
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/Education"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Education"
+          },
+          "certifications": {
+            "items": {
+              "$ref": "#/components/schemas/Certification"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Certifications"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageSkill"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Languages"
+          },
+          "additional_sections": {
+            "items": {
+              "$ref": "#/components/schemas/AdditionalSection"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Additional Sections"
+          }
+        },
+        "type": "object",
+        "title": "StructuredCV",
+        "description": "Dữ liệu CV chuẩn để matching mà vẫn giữ evidence và section mở rộng."
+      },
+      "StructuredJD": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "job_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Title"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "seniority_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority Level"
+          },
+          "behavioral_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/BehavioralRequirement"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Behavioral Requirements"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Responsibilities"
+          },
+          "required_skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillRequirement"
+            },
+            "type": "array",
+            "maxItems": 128,
+            "title": "Required Skills"
+          },
+          "preferred_skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillRequirement"
+            },
+            "type": "array",
+            "maxItems": 128,
+            "title": "Preferred Skills"
+          },
+          "experience_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/ExperienceRequirement"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Experience Requirements"
+          },
+          "education_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/EducationRequirement"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Education Requirements"
+          },
+          "certification_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationRequirement"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Certification Requirements"
+          },
+          "language_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageRequirement"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Language Requirements"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "additional_sections": {
+            "items": {
+              "$ref": "#/components/schemas/AdditionalSection"
+            },
+            "type": "array",
+            "title": "Additional Sections"
+          }
+        },
+        "type": "object",
+        "title": "StructuredJD",
+        "description": "Các tiêu chí được trích xuất từ JD để matching và tính điểm sau này."
+      },
       "TalentPoolCandidateResponse": {
         "properties": {
           "id": {
             "type": "string",
             "title": "Id"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
           },
           "candidate_id": {
             "anyOf": [
@@ -3037,7 +7731,7 @@
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Required Skills",
-            "description": "Kỹ năng bắt buộc (Required Skills)",
+            "description": "Kỹ năng bắt buộc",
             "default": 0.4
           },
           "relevant_experience": {
@@ -3045,29 +7739,140 @@
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Relevant Experience",
-            "description": "Kinh nghiệm liên quan (Relevant Experience)",
-            "default": 0.3
+            "description": "Kinh nghiệm liên quan",
+            "default": 0.25
           },
           "education": {
             "type": "number",
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Education",
-            "description": "Học vấn & Chứng chỉ (Education / Cert)",
-            "default": 0.15
+            "description": "Học vấn",
+            "default": 0.1
           },
           "preferred_projects": {
             "type": "number",
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Preferred Projects",
-            "description": "Kỹ năng bổ trợ & Dự án (Preferred / Projects)",
+            "description": "Kỹ năng bổ trợ & Dự án",
+            "default": 0.1
+          },
+          "certifications": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Certifications",
+            "description": "Chứng chỉ & ngoại ngữ",
             "default": 0.15
+          },
+          "behavioral_competencies": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Behavioral Competencies",
+            "description": "Giữ để tương thích với dữ liệu cũ; không chấm từ CV",
+            "default": 0.0
           }
         },
         "type": "object",
         "title": "WeightsConfig",
         "description": "Khung trọng số linh hoạt tương thích với Step 2 trong Frontend."
+      },
+      "WorkExperience": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current",
+            "default": false
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Responsibilities"
+          },
+          "achievements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Achievements"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Technologies"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "title": "WorkExperience",
+        "description": "Kinh nghiệm làm việc chính thức tại một công ty hoặc tổ chức."
       }
     },
     "securitySchemes": {

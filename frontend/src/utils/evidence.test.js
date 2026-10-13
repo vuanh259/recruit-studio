@@ -36,11 +36,13 @@ test('education evidence favors the requirement sentence over a repeated heading
   assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), quote);
 });
 
-test('a quote spanning hard newlines selects its most relevant source line', () => {
+test('a quote spanning hard newlines highlights every source line it covers', () => {
   const cv = 'Kỹ năng\nĐã triển khai hệ thống RAG\nvới Python cho dự án nội bộ.';
   const ranges = getEvidenceHighlights('Yêu cầu RAG.', cv, { label: 'RAG', quote: 'Đã triển khai hệ thống RAG với Python cho dự án nội bộ.' });
-  assert.equal(ranges.cv.length, 1);
-  assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), 'với Python cho dự án nội bộ.');
+  assert.deepEqual(ranges.cv.map(range => cv.slice(range.start, range.end)), [
+    'Đã triển khai hệ thống RAG',
+    'với Python cho dự án nội bộ.',
+  ]);
 });
 
 test('missing evidence leaves the documents readable without fabricated matches', () => {
@@ -60,12 +62,68 @@ test('required skills highlight the concrete JD requirement as well as the CV ev
   assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), cv);
 });
 
+test('linked requirements beat an unrelated generic framework cue', () => {
+  const jd = [
+    'Strong programming skills in Java 11 or later.',
+    'Hands-on experience with Spring Boot and Spring Framework.',
+    'Experience working with PostgreSQL or another relational database.',
+    'Good understanding of SQL, indexes, transactions, and database design.',
+  ].join('\n');
+  const cv = 'Ngôn ngữ | Python, SQL, JavaScript cơ bản';
+  const ranges = getEvidenceHighlights(jd, cv, {
+    label: 'Kỹ năng bắt buộc',
+    quote: cv,
+    requirements: ['SQL'],
+  });
+
+  assert.equal(
+    jd.slice(ranges.jd[0].start, ranges.jd[0].end),
+    'Good understanding of SQL, indexes, transactions, and database design.',
+  );
+  assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), cv);
+});
+
 test('experience highlights the JD years and role requirement', () => {
   const jd = 'Vị trí: Mid-level AI Engineer chuyên sâu về GenAI\nYêu cầu kinh nghiệm: tối thiểu 3 năm triển khai hệ thống RAG.\nPhúc lợi hấp dẫn.';
   const cv = 'AI Engineer | CyberSoft Solutions\n01/2022 - Hiện tại';
   const ranges = getEvidenceHighlights(jd, cv, { label: 'Kinh nghiệm liên quan', quote: 'AI Engineer | CyberSoft Solutions' });
   assert.equal(jd.slice(ranges.jd[0].start, ranges.jd[0].end), 'Yêu cầu kinh nghiệm: tối thiểu 3 năm triển khai hệ thống RAG.');
   assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), 'AI Engineer | CyberSoft Solutions');
+});
+
+test('experience never highlights an education line that shares words with the CV company', () => {
+  const jd = 'Trình độ học vấn: Đại học\nChuyên ngành: Khoa học máy tính, Công nghệ thông tin, Toán - Tin\nSố năm kinh nghiệm tối thiểu: 2\nMô tả công việc: Xây dựng pipeline RAG.';
+  const cv = 'Công ty Cổ phần Công nghệ Thông minh AIC\nỨng dụng LLM & RAG Pipeline.';
+  const quote = 'Công ty Cổ phần Công nghệ Thông minh AIC';
+  const ranges = getEvidenceHighlights(jd, cv, { label: 'Kinh nghiệm liên quan', quote });
+  assert.equal(ranges.jd.length, 1);
+  assert.equal(jd.slice(ranges.jd[0].start, ranges.jd[0].end), 'Số năm kinh nghiệm tối thiểu: 2');
+  assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), 'Công ty Cổ phần Công nghệ Thông minh AIC');
+});
+
+test('a CV quote wrapped across a hard line break highlights every line it covers', () => {
+  const cv = 'Ngoại ngữ: Tiếng Anh kỹ thuật (Đọc hiểu tốt,\ntương đương IELTS 6.0)\nKỹ năng khác.';
+  const quote = 'Ngoại ngữ: Tiếng Anh kỹ thuật (Đọc hiểu tốt, tương đương IELTS 6.0)';
+  const ranges = getEvidenceHighlights('Tiếng Anh đọc hiểu tài liệu kỹ thuật, ưu tiên IELTS 6.0', cv, { label: 'Chứng chỉ & ngoại ngữ', quote });
+  assert.deepEqual(ranges.cv.map(range => cv.slice(range.start, range.end)), [
+    'Ngoại ngữ: Tiếng Anh kỹ thuật (Đọc hiểu tốt,',
+    'tương đương IELTS 6.0)',
+  ]);
+});
+
+test('an education quote highlights the whole degree block in the CV and the JD', () => {
+  const cv = 'TRÌNH ĐỘ HỌC VẤN\nCử nhân Khoa học Máy tính\nĐại học Khoa học Tự nhiên - ĐHQGHN\nTốt nghiệp loại Giỏi (GPA: 3.5/4.0)\nCHỨNG CHỈ CHUYÊN MÔN\nAWS Certified Machine Learning';
+  const jd = 'Trình độ học vấn: Đại học\nChuyên ngành: Khoa học máy tính, Công nghệ thông tin, Toán - Tin\nSố năm kinh nghiệm tối thiểu: 2';
+  const ranges = getEvidenceHighlights(jd, cv, { label: 'Học vấn', quote: 'Cử nhân Khoa học Máy tính' });
+  assert.deepEqual(ranges.cv.map(range => cv.slice(range.start, range.end)), [
+    'Cử nhân Khoa học Máy tính',
+    'Đại học Khoa học Tự nhiên - ĐHQGHN',
+    'Tốt nghiệp loại Giỏi (GPA: 3.5/4.0)',
+  ]);
+  assert.deepEqual(ranges.jd.map(range => jd.slice(range.start, range.end)), [
+    'Trình độ học vấn: Đại học',
+    'Chuyên ngành: Khoa học máy tính, Công nghệ thông tin, Toán - Tin',
+  ]);
 });
 
 test('one generic shared word does not select an unrelated line', () => {
@@ -105,4 +163,20 @@ test('a line locator disambiguates repeated CV evidence', () => {
   const cv = 'Python\nKinh nghiệm\nPython';
   const ranges = getEvidenceHighlights('Yêu cầu Python.', cv, { label: 'Python', quote: 'Python', precise: true, locator: '3' });
   assert.equal(ranges.cv[0].start, cv.lastIndexOf('Python'));
+});
+
+test('a combined credentials criterion highlights the requirement line, not the heading above it', () => {
+  const jd = 'Ngoại ngữ:\nTiếng Anh đọc hiểu tài liệu kỹ thuật, ưu tiên IELTS 6.0\n\nChứng chỉ:\nAWS Certified Machine Learning - Specialty';
+  const language = getEvidenceHighlights(jd, '', { label: 'Chứng chỉ & ngoại ngữ', quote: 'Ngoại ngữ: Tiếng Anh kỹ thuật (Đọc hiểu tốt, tương đương IELTS 6.0)' });
+  assert.equal(jd.slice(language.jd[0].start, language.jd[0].end), 'Tiếng Anh đọc hiểu tài liệu kỹ thuật, ưu tiên IELTS 6.0');
+
+  const certificate = getEvidenceHighlights(jd, '', { label: 'Chứng chỉ & ngoại ngữ', quote: 'Chứng chỉ quốc tế: AWS Certified Machine Learning - Specialty' });
+  assert.equal(jd.slice(certificate.jd[0].start, certificate.jd[0].end), 'AWS Certified Machine Learning - Specialty');
+});
+
+test('experience evidence in the JD highlights the requirement line, not a job description sentence', () => {
+  const jd = 'Số năm kinh nghiệm tối thiểu: 2\nVai trò / lĩnh vực kinh nghiệm:\nAI Engineer, Machine Learning Engineer, NLP Engineer\nMô tả công việc:\nThiết kế và phát triển các ứng dụng kinh nghiệm xây dựng hệ thống LLM cho chatbot nội bộ';
+  const ranges = getEvidenceHighlights(jd, '', { label: 'Kinh nghiệm liên quan', quote: 'Kỹ sư AI/ML với 3 năm kinh nghiệm thực chiến trong thiết kế hệ thống' });
+  const picked = jd.slice(ranges.jd[0].start, ranges.jd[0].end);
+  assert.ok(/số năm|vai trò|lĩnh vực/i.test(picked), picked);
 });

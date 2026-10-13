@@ -28,7 +28,7 @@ from src.services.matching_persistence import (
     ScreeningRunConflictError,
     run_and_persist_application_match_ai,
 )
-from src.services.matching_service import MatchingInputError, analyze_match, apply_behavioral_assessments
+from src.services.matching_service import MatchingInputError, analyze_match
 from src.services.semantic_matching import EmbeddingConfigurationError
 
 router = APIRouter(tags=["Matching & AI Analysis"])
@@ -63,8 +63,6 @@ def rank_cv_candidates(payload: RankingRequest):
         ranked = []
         for candidate in payload.candidates:
             result = analyze_match(candidate.cv, payload.jd, weights, payload.semantic_threshold)
-            if payload.jd.behavioral_requirements:
-                result = apply_behavioral_assessments(result, payload.jd, weights, [])
             ranked.append((candidate, result))
         ranked.sort(key=lambda item: (-item[1].fit_score, -item[1].required_skills_coverage, item[0].candidate_id))
         return [RankedCandidate(rank=i, candidate_id=candidate.candidate_id, display_name=candidate.display_name, result=result)

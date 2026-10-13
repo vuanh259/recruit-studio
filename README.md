@@ -13,6 +13,25 @@ app_port: 8000
 
 Backend sử dụng FastAPI, Pydantic và PostgreSQL/pgvector; frontend sử dụng React 19 và Vite. Các bước xử lý AI tích hợp OpenAI hoặc Google theo cấu hình.
 
+## Hồ sơ bàn giao dự án
+
+| Hạng mục | Tài liệu |
+|---|---|
+| Tổng quan, cài đặt và chạy thử | README này; [backend quickstart](docs/backend-frontend-quickstart.md) |
+| Kiến trúc hệ thống | [Architecture](ARCHITECTURE.md), [sơ đồ và luồng](docs/architecture_diagram.md), [SVG tổng thể](docs/architecture/system-overview.svg) |
+| Đặc tả và thiết kế | [Yêu cầu, nghiệp vụ, dữ liệu, API và nghiệm thu](docs/specification-and-design.md) |
+| Nhật ký tuần | [Weekly logs](docs/weekly-logs.md), [journal](JOURNAL.md), [worklog theo ngày](WORKLOG.md) |
+| Kiểm chứng chất lượng | [Benchmark và phạm vi đánh giá](benchmark/README.md), [CI](.github/workflows/ci.yml) |
+
+### Chức năng chính
+
+- Quản lý JD và xác nhận tiêu chí trước khi chấm; upload hoặc tái sử dụng CV PDF/DOCX.
+- Screening có Fit Score, bằng chứng đối chiếu từng yêu cầu và lịch sử phiên bản; HR review và quyết định.
+- Chuyển hồ sơ cho Hiring Manager, ghi phản hồi, phỏng vấn và scorecard.
+- Theo dõi campaign, analytics, kho CV và quản trị tài khoản theo vai trò.
+
+AI hỗ trợ phân tích và giải thích; điểm được tính bằng code, người dùng quyết định tuyển dụng. PostgreSQL/pgvector, storage và AI provider là các dịch vụ cần cấu hình riêng. Phạm vi và giới hạn chi tiết nằm trong tài liệu đặc tả.
+
 ## Setup instructions
 
 ### 1. Yêu cầu
@@ -58,7 +77,7 @@ Chạy từ thư mục gốc, trong môi trường Python đã kích hoạt:
 python -m scripts.setup_workspace
 ```
 
-Lệnh này áp dụng migrations trong `migrations/` và hỏi thông tin để tạo HR Manager đầu tiên nếu chưa có. Giữ `DATABASE_SCHEMA=recruit_studio` để sử dụng workspace mặc định. Các lần chạy sau bỏ qua migrations đã áp dụng.
+Lệnh này áp dụng migrations trong `migrations/` và hỏi thông tin để tạo tài khoản **Admin** đầu tiên nếu workspace chưa có Admin đang hoạt động. Giữ `DATABASE_SCHEMA=recruit_studio` để sử dụng workspace mặc định. Các lần chạy sau bỏ qua migrations đã áp dụng.
 
 Khi chỉ cần cập nhật schema:
 
@@ -129,7 +148,7 @@ SUPABASE_BUCKET=recruit-documents
 
 APP_ENV=development
 CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-LANGCHAIN_TRACING_V2=false
+LANGSMITH_TRACING=false
 ```
 
 ### Các biến chính
@@ -159,14 +178,17 @@ LANGCHAIN_TRACING_V2=false
 | `APP_HOST`, `APP_PORT` | `0.0.0.0`, `8000` | Settings ứng dụng; lệnh Uvicorn và mapping cổng Compose ở trên đặt host/port riêng |
 | `CORS_ORIGINS` | Xem `.env.example` | Các origin được phép, phân cách bằng dấu phẩy |
 | `LOG_LEVEL` | `INFO` | Mức log ứng dụng |
+| `API_REQUESTS_PER_MINUTE`, `AI_CALLS_PER_HOUR`, `PARSER_TIMEOUT_SECONDS`, ... | Xem `.env.example` | Giới hạn lưu lượng, ngân sách AI và sandbox parser; chi tiết ở [SECURITY.md](SECURITY.md) |
 
 ### Tracing và log AI20K (tùy chọn)
 
 | Biến | Ý nghĩa |
 |---|---|
-| `LANGCHAIN_TRACING_V2` | Bật/tắt tracing LangSmith; đặt `false` nếu chưa cấu hình |
-| `LANGCHAIN_API_KEY` | API key LangSmith |
-| `LANGCHAIN_PROJECT` | Tên project tracing |
+| `LANGSMITH_TRACING` | Bật/tắt tracing LangSmith; đặt `false` nếu chưa cấu hình. Tên `LANGCHAIN_TRACING_V2` cũ vẫn được đọc như alias |
+| `LANGSMITH_API_KEY` | API key LangSmith |
+| `LANGSMITH_PROJECT` | Tên project tracing |
+| `TRACE_CAPTURE_CONTENT` | Mặc định `false`; khi `false`, input/output không được gửi lên trace |
+| `AI_TRACING_ENABLED` | Mặc định `false`; tắt tracing của provider ở các boundary AI của ứng dụng |
 | `AI_LOG_SERVER` | Endpoint nhận log của khóa học, có sẵn trong `.env.example` |
 | `AI_LOG_API_KEY` | Key cá nhân từ dashboard Phoenix |
 | `AI_LOG_DIR` | Thư mục log, mặc định `.ai-log` |
@@ -181,7 +203,7 @@ Linux/macOS/Git Bash: `bash scripts/setup_hooks.sh`. Hook ghi log sử dụng AI
 
 ## Sample queries
 
-Các ví dụ dưới đây dùng **PowerShell**, gọi backend local. Thực hiện đăng nhập trước các API nghiệp vụ; dùng tài khoản HR Manager đã tạo hoặc Recruiter đang hoạt động và có quyền truy cập dữ liệu.
+Các ví dụ dưới đây dùng **PowerShell**, gọi backend local. Thực hiện đăng nhập trước các API nghiệp vụ; dùng tài khoản Admin hoặc tài khoản Recruiter/Hiring Manager đang hoạt động và có quyền truy cập dữ liệu.
 
 ### 1. Kiểm tra ứng dụng và đăng nhập
 
@@ -288,9 +310,12 @@ python -m pytest -q -p no:cacheprovider
 
 Các bài kiểm tra database cần `TEST_DATABASE_URL` trỏ đến PostgreSQL/pgvector riêng. Xem cách khởi chạy database test bằng `compose.test.yml` trong [backend quickstart](docs/backend-frontend-quickstart.md); không dùng database ứng dụng làm database test.
 
+- [Kiến trúc hệ thống](ARCHITECTURE.md)
+- [AI, matching và screening](docs/mvp-ai-integration.md)
 - [Tài khoản và phân quyền](docs/accounts.md)
 - [Database, ERD và migration](docs/database.md)
 - [Supabase Storage và PostgreSQL](docs/supabase-storage.md)
 - [API reference và Postman](docs/api/README.md)
+- [Bảo mật và giới hạn](SECURITY.md)
 - [Hướng dẫn đóng góp](CONTRIBUTING.md)
 - [Giấy phép MIT](LICENSE)

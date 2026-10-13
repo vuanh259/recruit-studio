@@ -71,6 +71,13 @@ export default function WorkflowPage() {
     });
   }
 
+  // A finished batch clears itself after a few seconds; the close button is always available.
+  useEffect(() => {
+    if (busy || progress?.label !== 'Đã chấm xong') return undefined;
+    const timer = setTimeout(() => setProgress(null), 6000);
+    return () => clearTimeout(timer);
+  }, [busy, progress?.label]);
+
   function remove(row) { run(() => detachCandidate(row)); }
 
   return <>
@@ -92,7 +99,7 @@ export default function WorkflowPage() {
           : step === 3 ? <ResumeIntake key={job.id} confirmed={confirmed} onComplete={() => goStep(4)} />
             : <>
               <div className="section-heading"><div><h2>Rõ từng đánh giá.</h2><p className="muted">Xem bằng chứng, kiểm định nhận xét và quyết định trạng thái.</p></div><div className="heading-actions">
-                <Button variant="text" disabled={busy || !screenable.length || confirmAll} onClick={() => setConfirmAll(true)}>Chấm lại tất cả</Button>
+                <Button variant="outline" disabled={busy || !screenable.length || confirmAll} onClick={() => setConfirmAll(true)}>Chấm lại tất cả</Button>
                 <Button variant="primary" busy={busy} disabled={!pending.length} onClick={() => rescreen(pending, 'Đang sàng lọc CV chưa chấm hoặc điểm cũ')}><RefreshCw size={16} />{pending.length ? `Sàng lọc ${pending.length} CV chưa chấm / điểm cũ` : 'Tất cả CV đã có điểm mới'}</Button>
               </div></div>
               {confirmAll && <div className="confirm-strip" role="alert"><span>Chấm lại cả {screenable.length} CV sẽ gọi lại AI cho từng hồ sơ, kể cả CV đã có điểm mới.</span><Button variant="text" onClick={() => setConfirmAll(false)}>Hủy</Button><Button variant="dark" busy={busy} onClick={() => rescreen(screenable, 'Đang chấm lại tất cả CV')}>Chấm lại {screenable.length} CV</Button></div>}
