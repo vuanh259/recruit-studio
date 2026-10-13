@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     openai_embedding_base_url: str = ""
     openai_use_responses_api: bool = False
     openai_reasoning_effort: str = ""
+    ai_quota_fallback_enabled: bool = False
+    openai_fallback_model: str = ""
     google_api_key: str = ""
     model_name: str = "gpt-4o-mini"
     embedding_model: str = "text-embedding-3-small"

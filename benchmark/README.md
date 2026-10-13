@@ -1,5 +1,18 @@
 # Benchmark đánh giá Recruit Studio
 
+## Fallback khi Gemini hết quota
+
+Ứng dụng hỗ trợ `AI_QUOTA_FALLBACK_ENABLED=true` và
+`OPENAI_FALLBACK_MODEL=gpt-6-luna`: khi Gemini báo quota/429, lượt gọi được
+thử lại qua `OPENAI_API_KEY`/`OPENAI_BASE_URL`, dùng cấu hình Responses API và
+reasoning hiện có. Áp dụng cho chat, parse CV/JD, matching và câu hỏi;
+embedding vẫn dùng provider riêng. Nếu fallback cũng lỗi, lỗi vẫn được trả về.
+Khởi động lại backend sau khi đổi `.env`.
+
+Khi benchmark so sánh cùng model, đặt `AI_QUOTA_FALLBACK_ENABLED=false`
+để tránh trộn kết quả của hai model; metadata hiện chưa ghi model fallback
+thực tế cho từng lượt gọi.
+
 ## Phép đo v4 và tính lại offline
 
 Runner hiện ghi `metric_version=benchmark-metrics-v4`, prompt trực tiếp `benchmark-direct-v4`.

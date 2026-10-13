@@ -23,6 +23,7 @@ def get_llm(*, timeout_seconds=None, max_retries=None, temperature=None):
         settings.ai_provider, settings.active_model_name, settings.openai_api_key, settings.openai_base_url,
         settings.openai_reasoning_effort, settings.openai_use_responses_api, settings.google_api_key,
         settings.llm_thinking_level, settings.llm_max_output_tokens, sampling_temperature, timeout, retries,
+        settings.ai_quota_fallback_enabled, settings.openai_fallback_model,
     )
     with _llm_cache_lock:
         if key not in _llm_cache:
@@ -36,7 +37,7 @@ def clear_llm_cache() -> None:
 
 
 def _build_llm(settings, timeout, retries, sampling_temperature):
-    if settings.ai_provider == "openai":
+    def openai_provider(model):
         if not settings.openai_api_key:
             raise AIProviderConfigurationError("Set OPENAI_API_KEY in .env to use OpenAI.")
         from langchain_openai import ChatOpenAI
@@ -44,7 +45,7 @@ def _build_llm(settings, timeout, retries, sampling_temperature):
         sampling = ({"reasoning_effort": settings.openai_reasoning_effort}
                     if settings.openai_reasoning_effort else {"temperature": sampling_temperature})
         return GuardedProvider(ChatOpenAI(
-            model=settings.active_model_name,
+            model=model,
             api_key=settings.openai_api_key,
             **sampling,
             timeout=timeout,
@@ -53,6 +54,9 @@ def _build_llm(settings, timeout, retries, sampling_temperature):
             base_url=settings.openai_base_url or "https://api.openai.com/v1",
             use_responses_api=settings.openai_use_responses_api,
         ))
+
+    if settings.ai_provider == "openai":
+        return openai_provider(settings.active_model_name)
 
     if not settings.google_api_key:
         raise AIProviderConfigurationError("Set GOOGLE_API_KEY in .env to use Gemini.")
@@ -69,4 +73,11 @@ def _build_llm(settings, timeout, retries, sampling_temperature):
     if "thinking" in settings.active_model_name or "3.7" in settings.active_model_name:
         kwargs["thinking_level"] = settings.llm_thinking_level
 
-    return GeminiProvider(ChatGoogleGenerativeAI(**kwargs))
+    primary = GeminiProvider(ChatGoogleGenerativeAI(**kwargs))
+    if settings.ai_quota_fallback_enabled:
+        if not settings.openai_fallback_model.strip():
+            raise AIProviderConfigurationError("Set OPENAI_FALLBACK_MODEL to enable quota fallback.")
+        from src.services.quota_fallback import QuotaFallbackProvider
+
+        return QuotaFallbackProvider(primary, openai_provider(settings.openai_fallback_model))
+    return primary
