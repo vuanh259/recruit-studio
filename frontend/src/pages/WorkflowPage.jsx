@@ -14,6 +14,7 @@ import ResumeIntake from '../components/workflow/ResumeIntake.jsx';
 import TaskProgress from '../components/ui/TaskProgress.jsx';
 import { screeningOptions } from '../services/api.js';
 import { screeningKey, clearScreeningKey } from '../services/drafts.js';
+import Term from '../guide/Term.jsx';
 
 export default function WorkflowPage() {
   const { job, jobs, selectJob, candidates, loadCriteria, notify, refresh, detachCandidate, screen, rescreenCandidate, rescreeningIds } = useWorkspace();
@@ -84,28 +85,28 @@ export default function WorkflowPage() {
     <PageHeading eyebrow="QUY TRÌNH TUYỂN DỤNG" title="Từ yêu cầu đến quyết định." description={job?.title || 'Bắt đầu bằng việc tạo yêu cầu công việc.'}>
       <Badge>{confirmed ? 'Tiêu chí đã xác nhận' : 'Cần xác nhận tiêu chí'}</Badge>
     </PageHeading>
-    <nav className="stepper" aria-label="Các bước sàng lọc">
+    <nav className="stepper" data-guide="stepper" aria-label="Các bước sàng lọc">
       {workflowSteps.map(([title], i) => <button key={title} className={step === i + 1 ? 'active' : step > i + 1 ? 'complete' : ''} onClick={() => goStep(i + 1)} disabled={busy} aria-current={step === i + 1 ? 'step' : undefined}><span>0{i + 1}</span>{title}</button>)}
     </nav>
     <Alert>{error}</Alert>
     <section className="workflow-panel">
       {step === 1 ? <>
-        <div className="section-heading"><div><h2>Bắt đầu từ yêu cầu công việc.</h2><p className="muted">Chọn vị trí hoặc tạo một JD cho đợt tuyển mới.</p></div><Button variant="outline" onClick={() => setEditor({})}><Plus size={17} />Tạo JD mới</Button></div>
-        <div className="jd-selection-grid">{jobs.map(item => <button className={`jd-selection ${item.id === job?.id ? 'selected' : ''}`} key={item.id} onClick={() => { selectJob(item.id); const next = new URLSearchParams(params); next.set('jd', item.id); setParams(next, { replace: true }); }}><FileText size={23} /><strong>{item.label || item.title}</strong><span>{item.department || 'Chưa có phòng ban'}</span><Badge status={item.status} /></button>)}</div>
+        <div className="section-heading"><div><h2>Bắt đầu từ yêu cầu công việc.</h2><p className="muted">Chọn vị trí hoặc tạo một JD cho đợt tuyển mới.</p></div><Button variant="outline" data-guide="wf-create" onClick={() => setEditor({})}><Plus size={17} />Tạo JD mới</Button></div>
+        <div className="jd-selection-grid" data-guide="jd-picker">{jobs.map(item => <button className={`jd-selection ${item.id === job?.id ? 'selected' : ''}`} key={item.id} onClick={() => { selectJob(item.id); const next = new URLSearchParams(params); next.set('jd', item.id); setParams(next, { replace: true }); }}><FileText size={23} /><strong>{item.label || item.title}</strong><span>{item.department || 'Chưa có phòng ban'}</span><Badge status={item.status} /></button>)}</div>
         {job && <div className="jd-text-preview"><div className="section-heading"><h3>Nội dung JD</h3><Button variant="text" onClick={() => setEditor(job)}>Chỉnh sửa</Button></div><p>{job.body}</p></div>}
-        <div className="step-footer"><span className="muted">{job ? 'JD này sẽ được dùng để đối chiếu hồ sơ.' : 'Tạo JD để tiếp tục.'}</span><Button variant="primary" disabled={!job} onClick={() => goStep(2)}>Thiết lập tiêu chí <ArrowRight size={17} /></Button></div>
+        <div className="step-footer"><span className="muted">{job ? 'JD này sẽ được dùng để đối chiếu hồ sơ.' : 'Tạo JD để tiếp tục.'}</span><Button variant="primary" data-guide="wf-next" disabled={!job} onClick={() => goStep(2)}>Thiết lập tiêu chí <ArrowRight size={17} /></Button></div>
       </> : !job ? <EmptyState title="Chưa có yêu cầu công việc" action={<Button onClick={() => goStep(1)}>Quay về bước 1</Button>}>Tạo hoặc chọn một JD trước khi tiếp tục.</EmptyState>
         : step === 2 ? <CriteriaEditor key={job.id} onConfirmed={() => { setConfirmed(true); goStep(3); }} />
           : step === 3 ? <ResumeIntake key={job.id} confirmed={confirmed} onComplete={() => goStep(4)} />
             : <>
-              <div className="section-heading"><div><h2>Rõ từng đánh giá.</h2><p className="muted">Xem bằng chứng, kiểm định nhận xét và quyết định trạng thái.</p></div><div className="heading-actions">
+              <div className="section-heading"><div><h2>Rõ từng đánh giá.</h2><p className="muted">Xem bằng chứng, kiểm định nhận xét và quyết định trạng thái.</p></div><div className="heading-actions" data-guide="screen-actions">
                 <Button variant="outline" disabled={busy || !screenable.length || confirmAll} onClick={() => setConfirmAll(true)}>Chấm lại tất cả</Button>
                 <Button variant="primary" busy={busy} disabled={!pending.length} onClick={() => rescreen(pending, 'Đang sàng lọc CV chưa chấm hoặc điểm cũ')}><RefreshCw size={16} />{pending.length ? `Sàng lọc ${pending.length} CV chưa chấm / điểm cũ` : 'Tất cả CV đã có điểm mới'}</Button>
               </div></div>
               {confirmAll && <div className="confirm-strip" role="alert"><span>Chấm lại cả {screenable.length} CV sẽ gọi lại AI cho từng hồ sơ, kể cả CV đã có điểm mới.</span><Button variant="text" onClick={() => setConfirmAll(false)}>Hủy</Button><Button variant="dark" busy={busy} onClick={() => rescreen(screenable, 'Đang chấm lại tất cả CV')}>Chấm lại {screenable.length} CV</Button></div>}
-              <div className="screening-summary"><Badge>{candidates.length} hồ sơ</Badge><Badge tone="green">{candidates.filter(row => (row.adjusted_score ?? row.fit_score ?? 0) >= 85).length} từ 85 điểm</Badge><span className="muted">Mặc định chỉ chấm CV chưa có điểm hoặc có điểm cũ (JD, tiêu chí, trọng số hay CV đã thay đổi). CV không hợp lệ được bỏ qua.</span></div>
+              <div className="screening-summary" data-guide="screen-summary"><Badge>{candidates.length} hồ sơ</Badge><Badge tone="green">{candidates.filter(row => (row.adjusted_score ?? row.fit_score ?? 0) >= 85).length} từ 85 điểm</Badge><span className="muted">Mặc định chỉ chấm CV chưa có điểm hoặc có điểm cũ<Term k="stale" /> (JD, tiêu chí, trọng số hay CV đã thay đổi). CV không hợp lệ được bỏ qua.</span></div>
               {progress && <TaskProgress {...progress} active={busy} />}
-              <CandidateTable rows={[...candidates].sort((a, b) => (b.adjusted_score ?? b.fit_score ?? -1) - (a.adjusted_score ?? a.fit_score ?? -1))} onOpen={setCandidate} onInterview={setInterview} onRemove={remove} onRescreen={row => run(() => rescreenCandidate(row))} rescreeningIds={rescreeningIds} />
+              <div data-guide="screen-table"><CandidateTable rows={[...candidates].sort((a, b) => (b.adjusted_score ?? b.fit_score ?? -1) - (a.adjusted_score ?? a.fit_score ?? -1))} onOpen={setCandidate} onInterview={setInterview} onRemove={remove} onRescreen={row => run(() => rescreenCandidate(row))} rescreeningIds={rescreeningIds} /></div>
               <div className="step-footer"><Button onClick={() => goStep(3)}>Thêm CV</Button><span className="muted">AI gợi ý. Bạn quyết định.</span></div>
             </>}
     </section>

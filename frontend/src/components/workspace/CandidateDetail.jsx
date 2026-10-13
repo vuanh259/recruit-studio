@@ -11,6 +11,7 @@ import { candidateStatus } from '../../utils/candidateStatus.js';
 import { Alert, Avatar, Badge, Button, Loading, Score } from '../ui/Primitives.jsx';
 import DocumentPane from './DocumentPane.jsx';
 import TargetProfilePanel from '../workflow/TargetProfilePanel.jsx';
+import { useGuideScreen } from '../../guide/GuideContext.jsx';
 import DocumentViewer from './DocumentViewer.jsx';
 import ScoreExplanation from './ScoreExplanation.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
@@ -68,7 +69,7 @@ function EvidenceCard({
         <div className="compare-skills-header">
           <span>Yêu cầu kỹ năng ({criterionSkills.filter(s => s.matched).length}/{criterionSkills.length} khớp):</span>
         </div>
-        <div className="compare-skills-chips">
+        <div className="compare-skills-chips" data-guide="detail-skills">
           {criterionSkills.map((skill, sIdx) => (
             <button
               type="button"
@@ -154,6 +155,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const [selectedKey, setSelectedKey] = useState(null);
   const [selectedEvidenceIndex, setSelectedEvidenceIndex] = useState(0);
   const [selectedSkill, setSelectedSkill] = useState(null);
+  useGuideScreen(isHiringManager ? 'hm_detail' : 'detail');
   const [scrollRequest, setScrollRequest] = useState(0);
   const [reason, setReason] = useState(isHiringManager ? (candidate.manager_notes || '') : (candidate.decision_reason || ''));
   const status = candidateStatus(candidate.recruiter_status);
@@ -432,6 +434,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           variant={showHmPanel ? "secondary" : "primary"}
           onClick={() => setShowHmPanel(!showHmPanel)}
           className="hm-footer-toggle-btn"
+          data-guide="detail-hm-notes"
         >
           {showHmPanel ? <PanelRightClose size={16} /> : <MessagesSquare size={16} />}
           <span>{showHmPanel ? 'Thu gọn bảng đánh giá' : '✍️ Nhận xét & Lý do đánh giá của Hiring Manager'}</span>
@@ -444,7 +447,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         )}
       </div>
 
-      <div className="candidate-decision-actions">
+      <div className="candidate-decision-actions" data-guide="detail-decision">
         <Button
           type="button"
           variant="primary"
@@ -478,7 +481,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           maxLength={1000}
         />
       </label>
-      <div className="candidate-decision-actions">
+      <div className="candidate-decision-actions" data-guide="detail-decision">
         {onForward && !isHiringManager && (
           <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager">
             <Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}
@@ -501,7 +504,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={modalFooter}>
     <div ref={containerRef} style={{ '--hm-panel-width': `${hmPanelWidth}px` }} className={`candidate-split-container ${showHmPanel && isHiringManager ? 'is-split-active' : ''}`}>
       <div className="candidate-left-viewport">
-        <div className="candidate-detail-head">
+        <div className="candidate-detail-head" data-guide="detail-score">
           <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2 style={candidate.candidate_name?.endsWith(' (INJECTION)') ? { color: 'var(--red)' } : undefined}>{candidate.candidate_name}</h2><p>{candidateEmailLabel(candidate.candidate_email)}</p></div></div>
           <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} tier={info?.match_tier ?? candidate.match_tier} /></div>
         </div>
@@ -632,7 +635,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         </div>
       </div>
     )}
-    <div className="tabs">
+    <div className="tabs" data-guide="detail-tabs">
       <button className={tab === 'target' ? 'active' : ''} onClick={() => setTab('target')}>Hồ sơ mục tiêu</button>
       <button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button>
       <button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>
@@ -721,8 +724,8 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       {info?.screening_stale && <div className="stale-notice" role="status"><span>Điểm này đã cũ: JD, tiêu chí, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi sau lần chấm.</span>{canRescreen && <Button type="button" variant="dark" busy={rescreening} disabled={rescreening} onClick={rescreenThis}><RefreshCw size={15} />Chấm lại ngay</Button>}</div>}
       <p className="compare-instruction">Bấm tiêu chí, từng kỹ năng hoặc đoạn trích để cuộn và bôi đen phần tương ứng trên JD và CV. Kỹ năng thiếu bằng chứng vẫn chỉ đến yêu cầu trên JD.</p>
       {selectedSkill && <p className="compare-instruction" role="status"><strong>{selectedSkill.requirement}</strong>: {selectedSkill.matched ? highlights.cv.length ? 'Đang đối chiếu bằng chứng CV với yêu cầu JD.' : 'Chưa tìm thấy trích dẫn trong nội dung CV hiện tại.' : 'Chưa có bằng chứng đáp ứng trong CV; xem yêu cầu được đánh dấu trên JD.'}</p>}
-      <div className="comparison-grid">
-        <section className="compare-evidence" aria-label="Danh sách đánh giá bằng chứng">
+      <div className="comparison-grid" data-guide="detail-documents">
+        <section className="compare-evidence" data-guide="detail-criteria" aria-label="Danh sách đánh giá bằng chứng">
           <div className="compare-evidence-heading"><span className="eyebrow">ĐÁNH GIÁ BẰNG CHỨNG</span><strong>{criteria.length} tiêu chí</strong></div>
           <div className="compare-evidence-scroll">
             {criteria.length ? criteria.map(criterion => (

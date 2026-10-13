@@ -1,0 +1,111 @@
+/* Onboarding: topbar launcher, docked guide panel, step ring, welcome, glossary terms. */
+.help-button{position:relative;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:12px;font-weight:650;cursor:pointer;transition:border-color .15s,background .15s}
+.help-button:hover{border-color:#cfcfca}
+.help-button.is-open{background:var(--ink);border-color:var(--ink);color:#fff}
+.help-button-dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--yellow);border:2px solid var(--ink)}
+@media(max-width:600px){.help-button span{display:none}}
+
+/* Shared controls */
+.guide-icon{width:30px;height:30px;display:inline-grid;place-items:center;flex:none;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+.guide-icon:hover{background:var(--soft)}
+.guide-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:12.5px;font-weight:650;white-space:nowrap;cursor:pointer}
+.guide-btn:hover:not(:disabled){border-color:#cfcfca}
+.guide-btn:disabled{opacity:.4;cursor:default}
+.guide-btn.is-dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.guide-btn.is-primary{background:var(--yellow);border-color:var(--yellow);color:#121212}
+.guide-link{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;font-weight:650;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#c9c9c4;cursor:pointer}
+.guide-link:hover{text-decoration-color:currentColor}
+.guide-muted{color:var(--muted);font-size:12px}
+.guide-panel kbd,.guide-welcome kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#fff;font:inherit;font-size:11px;font-weight:650;text-align:center}
+
+/* Docked panel: never blocks the page; on wide screens the workspace makes room for it. */
+.guide-panel{position:fixed;top:0;right:0;bottom:0;z-index:45;width:340px;display:flex;flex-direction:column;background:#fff;border-left:1px solid var(--line);box-shadow:-12px 0 32px -24px rgba(23,23,23,.35);color:var(--ink);font-size:13px;animation:guide-in .18s var(--hb-ease,ease) both}
+@keyframes guide-in{from{transform:translateX(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes guide-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:1180px){
+  html.has-guide-panel .workspace{padding-right:340px}
+  /* Large dialogs move left so the docked panel never covers their content or actions. */
+  html.has-guide-panel dialog.modal.comparison[open],html.has-guide-panel dialog.modal.wide[open]{width:min(1600px,calc(100vw - 368px))!important;max-width:calc(100vw - 368px)!important;margin-left:14px!important;margin-right:auto!important;left:0!important;border-radius:18px!important}
+  html.has-guide-panel dialog.modal.comparison.is-maximized{height:calc(100dvh - 28px)!important;margin-top:14px!important}
+}
+@media(max-width:760px){
+  .guide-panel{top:auto;left:0;width:auto;height:min(64dvh,520px);border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -16px 40px -20px rgba(23,23,23,.4);animation-name:guide-up}
+  /* While a step is shown on a phone, the sheet shrinks to just that step so the page stays visible. */
+  .guide-panel.is-guiding{height:auto;max-height:46dvh}
+  .guide-panel.is-guiding .guide-steps li:not(.is-active),.guide-panel.is-guiding .guide-fold,.guide-panel.is-guiding .guide-panel-foot{display:none}
+}
+.guide-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.guide-eyebrow{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.guide-panel-head h2{margin:4px 0 0;font-size:18px;line-height:1.25;letter-spacing:-.02em}
+.guide-panel-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 20px;display:grid;gap:14px;align-content:start}
+.guide-panel-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border-top:1px solid var(--line)}
+
+.guide-start-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;border:0;border-radius:10px;background:var(--ink);color:#fff;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.guide-start-btn:hover:not(:disabled){background:#2b2b2a}
+.guide-start-btn:disabled{opacity:.4;cursor:default}
+.guide-steps{list-style:none;margin:10px 0 0;padding:0;display:grid}
+.guide-step{display:flex;align-items:flex-start;gap:10px;width:100%;padding:9px 8px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.guide-step:hover:not(:disabled){background:var(--soft)}
+.guide-step:disabled{cursor:default}
+.guide-step-num{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--soft-2);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.guide-step-text{display:grid;gap:2px;padding-top:2px}
+.guide-step-text strong{font-size:13.5px;font-weight:600}
+.guide-step-text small{color:var(--muted);font-size:11.5px}
+.guide-steps li.is-active .guide-step-num{background:var(--yellow);box-shadow:0 0 0 1.5px var(--ink) inset}
+.guide-step-body{display:grid;gap:10px;padding:2px 8px 12px 40px}
+.guide-step-body p{margin:0;line-height:1.55;color:#3a3a38}
+.guide-step-tip{padding:8px 10px;border-radius:8px;background:#fff;font-size:12px}
+.guide-step-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.guide-count{font-size:12px;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}
+.guide-steps li.is-active{border-radius:10px;background:#fbfde3}
+.guide-steps li.is-active .guide-step{background:transparent}
+.guide-steps li.is-missing .guide-step-num,.guide-steps li.is-missing .guide-step-text strong{opacity:.45}
+.guide-next-page{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.guide-next-page:hover{border-color:var(--ink)}
+.guide-next-page span{display:grid;gap:2px}
+.guide-next-page small{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.guide-next-page strong{font-size:14px}
+.guide-section-label{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.guide-tips{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.guide-tips li{display:grid;grid-template-columns:16px 1fr;gap:6px;line-height:1.5}
+.guide-tips li::before{content:"→";font-weight:700}
+
+.guide-fold{border-top:1px solid var(--line)}
+.guide-fold summary{display:flex;align-items:center;gap:8px;padding:12px 0;list-style:none;cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.guide-fold summary::-webkit-details-marker{display:none}
+.guide-fold summary span:first-child{margin-right:auto}
+.guide-fold summary svg{transition:transform .15s}
+.guide-fold[open] summary svg{transform:rotate(180deg)}
+.guide-search{width:100%;height:36px;margin-bottom:10px;padding:0 11px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px}
+.guide-terms{margin:0 0 8px;display:grid;gap:10px}
+.guide-terms dt{font-weight:650}
+.guide-terms dd{margin:2px 0 0;color:#4a4a47;line-height:1.5;font-size:12.5px}
+
+/* Step ring: positioned every frame by Highlight.jsx */
+.guide-ring{position:fixed;top:0;left:0;z-index:44;border-radius:12px;pointer-events:none;will-change:transform;box-shadow:0 0 0 2px var(--ink),0 0 0 7px var(--hb-lime-glow,rgba(245,255,0,.55));animation:guide-ring-in .35s var(--hb-ease,ease-out)}
+.guide-ring[hidden]{display:none}
+@keyframes guide-ring-in{from{opacity:0;box-shadow:0 0 0 2px var(--ink),0 0 0 22px rgba(245,255,0,0)}to{opacity:1}}
+.guide-ring-badge{position:absolute;top:-11px;left:-11px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 1.5px var(--ink);color:#121212;font-size:11px;font-weight:800}
+@media(prefers-reduced-motion:reduce){.guide-panel,.guide-ring{animation:none}}
+
+/* Welcome */
+.modal.guide-welcome{width:min(520px,calc(100vw - 24px))}
+.modal.guide-welcome .modal-footer{padding:14px 20px}
+.guide-welcome-lead{margin:0 0 16px;line-height:1.6;color:#3a3a38}
+.guide-flow{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.guide-flow li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-weight:600}
+.guide-flow span{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--yellow);color:#121212;font-size:11px;font-weight:800}
+.guide-welcome-note{margin:0;color:var(--muted);font-size:12.5px;line-height:1.55}
+.guide-welcome-foot{display:flex;justify-content:flex-end;gap:8px}
+
+/* Account settings */
+.guide-settings{margin:16px 0;padding-top:16px;border-top:1px solid var(--line)}
+.guide-settings h3{margin:0 0 10px;font-size:14px}
+.guide-settings-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Glossary term */
+.guide-term{position:relative;display:inline-flex;vertical-align:middle;margin-left:4px;text-transform:none;letter-spacing:0}
+.guide-term>button{width:16px;height:16px;padding:0;border:0;border-radius:50%;background:var(--soft-2);color:var(--muted);font-size:10px;font-weight:800;line-height:16px;cursor:pointer}
+.guide-term>button:hover,.guide-term>button[aria-expanded="true"]{background:var(--ink);color:#fff}
+.guide-term-pop{position:absolute;z-index:30;top:calc(100% + 8px);left:-12px;width:260px;max-width:calc(100vw - 32px);padding:12px 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:400;line-height:1.5;box-shadow:0 14px 40px #0004;white-space:normal}
+.guide-term-pop strong{display:block;margin-bottom:4px;color:var(--yellow)}

@@ -106,10 +106,10 @@ export default function TalentPoolPage() {
     <PageHeading eyebrow="HỒ SƠ" title="Kho ứng viên" description="Xem CV hiện tại và các vị trí ứng viên đã ứng tuyển.">
       <Badge>{rows.length} ứng viên</Badge>
     </PageHeading>
-    <div className="list-toolbar"><SearchInput value={query} onChange={setQuery} placeholder="Tìm ứng viên, email, vị trí…" /><span className="result-count">{visible.length} kết quả</span></div>
+    <div className="list-toolbar" data-guide="pool-search"><SearchInput value={query} onChange={setQuery} placeholder="Tìm ứng viên, email, vị trí…" /><span className="result-count">{visible.length} kết quả</span></div>
     <Alert>{error}</Alert>
     {notice && <div className="pool-notice" role="status">{notice}</div>}
-    {loading ? <Loading /> : visible.length ? <div className="pool-grid">{visible.map(person => <article className="pool-card" key={person.candidate_id}>
+    <div data-guide="pool-list">{loading ? <Loading /> : visible.length ? <div className="pool-grid">{visible.map(person => <article className="pool-card" key={person.candidate_id}>
       <div className="pool-card-head"><Avatar name={person.full_name} size="large" /><div><h3>{person.full_name}</h3><p>{person.email}</p></div></div>
       <div className="pool-meta"><span><strong>CV hiện tại</strong>{person.file_name}</span><span><strong>Cập nhật</strong>{dateLabel(person.resume_created_at)}</span></div>
       <div className="pool-history"><h4>Vị trí đã ứng tuyển</h4>
@@ -119,7 +119,7 @@ export default function TalentPoolPage() {
       {expandedId === person.candidate_id && <div id={`pool-jobs-${person.candidate_id}`} className="pool-job-menu" aria-label={`Chọn đợt tuyển cho ${person.full_name}`}>
         {openJobs.map(job => <Button key={job.id} variant="text" busy={busyId === person.candidate_id} onClick={() => attachCandidate(person, job)}>{job.title}</Button>)}
       </div>}
-    </article>)}</div> : <EmptyState title={query ? 'Chưa tìm thấy hồ sơ' : 'Kho ứng viên đang trống'}>Ứng viên sẽ xuất hiện ở đây sau khi CV được thêm vào một đợt tuyển.</EmptyState>}
+    </article>)}</div> : <EmptyState title={query ? 'Chưa tìm thấy hồ sơ' : 'Kho ứng viên đang trống'}>Ứng viên sẽ xuất hiện ở đây sau khi CV được thêm vào một đợt tuyển.</EmptyState>}</div>
     {selected && <Modal title={`CV của ${selected.full_name}`} onClose={() => setSelected(null)} wide><Alert>{documentError}</Alert>{!document && !documentError ? <Loading /> : document ? <DocumentViewer url={document.url} mime={document.mime} blob={document.blob} filename={selected.file_name || 'CV.docx'} title={`CV của ${selected.full_name}`} /> : null}</Modal>}
     {deleting && <Modal title="Xóa ứng viên khỏi kho?" onClose={() => setDeleting(null)} footer={<div className="pool-actions"><Button variant="outline" onClick={() => setDeleting(null)}>Hủy</Button><Button variant="primary" busy={busyId === deleting.candidate_id} onClick={removeCandidate}>Xóa khỏi kho</Button></div>}><p>Ứng viên {deleting.full_name} sẽ không còn trong Kho ứng viên. Lịch sử ứng tuyển và kết quả đánh giá trước đây vẫn được giữ.</p></Modal>}
   </>;

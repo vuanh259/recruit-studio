@@ -24,6 +24,7 @@ export function WorkspaceProvider({ children }) {
   const [revision, setRevision] = useState(0);
   const [jobsLoading, setJobsLoading] = useState(false);
   const [candidatesLoading, setCandidatesLoading] = useState(false);
+  const [loadedCandidateScope, setLoadedCandidateScope] = useState('');
   const loading = jobsLoading || candidatesLoading;
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -37,7 +38,7 @@ export function WorkspaceProvider({ children }) {
   }, [isHiringManager, liveJobs]);
 
   const job = useMemo(() => {
-    if (isHiringManager && routerLocation.pathname !== '/workflow' && selectedId === 'all') {
+    if (routerLocation.pathname !== '/workflow' && selectedId === 'all') {
       return {
         id: 'all',
         title: 'Tất cả đợt tuyển',
@@ -70,7 +71,7 @@ export function WorkspaceProvider({ children }) {
   useEffect(() => {
     const requested = new URLSearchParams(routerLocation.search).get('jd');
     if (routerLocation.pathname === '/results' || routerLocation.pathname === '/pool') return;
-    if (requested === 'all' && (!isHiringManager || routerLocation.pathname === '/workflow')) {
+    if (requested === 'all' && routerLocation.pathname === '/workflow') {
       // List filters are not valid job identifiers for editing or screening.
       if (liveJobs.length) selectJob(liveJobs[0].id);
     } else if (requested && (requested === 'all' || liveJobs.some(row => row.id === requested))) {
@@ -97,7 +98,7 @@ export function WorkspaceProvider({ children }) {
       .then(rows => {
         if (controller.signal.aborted) return;
         setLiveJobs(rows);
-        setSelectedId(current => ((isHiringManager && current === 'all') || rows.some(item => item.id === current)) ? current : rows[0]?.id || '');
+        setSelectedId(current => (current === 'all' || rows.some(item => item.id === current)) ? current : rows[0]?.id || '');
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setJobsLoading(false); });
@@ -105,12 +106,16 @@ export function WorkspaceProvider({ children }) {
   }, [connected, user?.id, isHiringManager, revision]);
 
   // HM campaigns share one dataset: changing the selected group only filters locally.
-  const candidateScope = isHiringManager ? 'all' : job?.id;
+  const candidateScope = (isHiringManager || job?.id === 'all') ? 'all' : job?.id;
+  // True until candidates for the currently selected scope have arrived, so the list never shows empty while loading.
+  const candidatesPending = Boolean(candidateScope) && connected
+    && (candidatesLoading || loadedCandidateScope !== `${user?.id}:${candidateScope}`);
   const lastCandidateScope = useRef('');
   useEffect(() => {
     if (!connected || !candidateScope) {
       setLiveCandidates([]);
       setCandidatesLoading(false);
+      setLoadedCandidateScope('');
       lastCandidateScope.current = '';
       return undefined;
     }
@@ -127,7 +132,11 @@ export function WorkspaceProvider({ children }) {
         if (!controller.signal.aborted) setLiveCandidates(rows || []);
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
-      .finally(() => { if (!controller.signal.aborted) setCandidatesLoading(false); });
+      .finally(() => {
+        if (controller.signal.aborted) return;
+        setLoadedCandidateScope(scope);
+        setCandidatesLoading(false);
+      });
     return () => controller.abort();
   }, [connected, user?.id, candidateScope, revision]);
 
@@ -353,7 +362,7 @@ export function WorkspaceProvider({ children }) {
     selectedId: job?.id || '', selectJob,
     readManagerFeedback,
     senderFilter, setSenderFilter, senderOptions, isHiringManager,
-    loading, error, notice, notify: setNotice, refresh, revision, settingsOpen,
+    loading, candidatesPending, error, notice, notify: setNotice, refresh, revision, settingsOpen,
     setSettingsOpen, saveJob, uploadJob, changeJobStatus, deleteJob,
     loadCriteria, analyze, confirmCriteria, decision, detail, review, uploadResume,
     screen, attachResume, detachCandidate, updateInterviewScore, forwardApplication,
