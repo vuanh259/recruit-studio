@@ -157,5 +157,22 @@ export function getEvidenceHighlights(jdText, cvText, criterion) {
   if (!criterion) return { jd: [], cv: [] };
   const label = String(criterion.label || '');
   const quote = String(criterion.quote || '').replace(/^[“"']|[”"']$/g, '');
-  return { jd: bestLine(jdText, label, quote, 'jd'), cv: bestLine(cvText, label, quote, 'cv') };
+  const requirement = criterion.requirement || '';
+  const jdPhrase = criterion.jd_quote || requirement;
+  const jdMatches = findPhraseRanges(jdText, jdPhrase);
+  const jdLines = contentLines(jdText);
+  const exactJD = jdMatches.map(range => {
+    const line = jdLines.find(item => item.start <= range.start && item.end >= range.start);
+    const normalized = normalizedPhrase(line?.value || '');
+    const score = /\b(?:yeu cau|bat buoc|thanh thao|toi thieu|must|required|requirements)\b/u.test(normalized) ? 2 : 0;
+    return { range, score };
+  }).sort((a, b) => b.score - a.score || a.range.start - b.range.start).slice(0, 1).map(item => item.range);
+  const jd = exactJD.length ? exactJD : bestLine(jdText, requirement || label, quote, 'jd');
+  const cvMatches = criterion.precise ? findPhraseRanges(cvText, quote) : [];
+  const lineNumber = /^\d+$/.test(String(criterion.locator || '')) ? Number(criterion.locator) : null;
+  const sourceLine = lineNumber ? cvText.split('\n').slice(0, lineNumber - 1).join('\n').length + (lineNumber > 1 ? 1 : 0) : null;
+  const nextNewline = sourceLine !== null ? cvText.indexOf('\n', sourceLine) : -1;
+  const sourceLineEnd = nextNewline < 0 ? cvText.length : nextNewline;
+  const exactCV = cvMatches.length ? [cvMatches.find(range => sourceLine !== null && range.start >= sourceLine && range.start < sourceLineEnd) || cvMatches[0]] : [];
+  return { jd, cv: criterion.missing ? [] : exactCV.length ? exactCV : bestLine(cvText, label, quote, 'cv') };
 }

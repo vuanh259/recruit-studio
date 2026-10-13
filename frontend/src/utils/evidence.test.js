@@ -80,3 +80,29 @@ test('one generic shared word does not select an unrelated line', () => {
 test('does not mark a skill inside a different word', () => {
   assert.deepEqual(findPhraseRanges('NoSQL không phải SQL.', 'SQL').map(range => 'NoSQL không phải SQL.'.slice(range.start, range.end)), ['SQL']);
 });
+
+test('selecting a missing skill locates its JD requirement without highlighting CV', () => {
+  const jd = 'Python là lợi thế.\nYêu cầu bắt buộc SQL.';
+  const ranges = getEvidenceHighlights(jd, 'Kỹ năng Python, SQL', { label: 'Kỹ năng bắt buộc', requirement: 'SQL', missing: true, precise: true });
+  assert.equal(jd.slice(ranges.jd[0].start, ranges.jd[0].end), 'SQL');
+  assert.deepEqual(ranges.cv, []);
+});
+
+test('precise evidence preserves the entire multiline source quote', () => {
+  const cv = 'Giới thiệu\nXây dựng API\nbằng Python cho khách hàng.\nHọc vấn';
+  const ranges = getEvidenceHighlights('Yêu cầu Python.', cv, { label: 'Kỹ năng bắt buộc', requirement: 'Python', quote: 'Xây dựng API bằng Python cho khách hàng.', precise: true });
+  assert.equal(cv.slice(ranges.cv[0].start, ranges.cv[0].end), 'Xây dựng API\nbằng Python cho khách hàng.');
+});
+
+test('skill navigation prefers a requirement over an earlier incidental mention', () => {
+  const jd = 'Dự án Python hiện tại.\nYêu cầu bắt buộc: Python và SQL.';
+  const ranges = getEvidenceHighlights(jd, 'Dùng Python để xây API.', { label: 'Kỹ năng bắt buộc', requirement: 'Python', quote: 'Python', precise: true });
+  assert.ok(ranges.jd[0].start > jd.indexOf('\n'));
+  assert.equal(ranges.cv[0].start, 5);
+});
+
+test('a line locator disambiguates repeated CV evidence', () => {
+  const cv = 'Python\nKinh nghiệm\nPython';
+  const ranges = getEvidenceHighlights('Yêu cầu Python.', cv, { label: 'Python', quote: 'Python', precise: true, locator: '3' });
+  assert.equal(ranges.cv[0].start, cv.lastIndexOf('Python'));
+});
