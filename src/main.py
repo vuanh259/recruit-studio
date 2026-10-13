@@ -115,6 +115,9 @@ async def health():
 @app.get("/approved", include_in_schema=False)
 @app.get("/results", include_in_schema=False)
 @app.get("/pool", include_in_schema=False)
+@app.get("/guide", include_in_schema=False)
 async def frontend():
     # React is built with Vite into /static/dist; browser routes share its entry point.
-    return FileResponse(frontend_dir / "dist" / "index.html")
+    # no-cache makes browsers revalidate the entry page, so a new build shows up on the next load;
+    # the hashed assets it references can still be cached.
+    return FileResponse(frontend_dir / "dist" / "index.html", headers={"Cache-Control": "no-cache"})
