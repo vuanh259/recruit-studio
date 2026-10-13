@@ -13,6 +13,25 @@ app_port: 8000
 
 Backend sử dụng FastAPI, Pydantic và PostgreSQL/pgvector; frontend sử dụng React 19 và Vite. Các bước xử lý AI tích hợp OpenAI hoặc Google theo cấu hình.
 
+## Hồ sơ bàn giao dự án
+
+| Hạng mục | Tài liệu |
+|---|---|
+| Tổng quan, cài đặt và chạy thử | README này; [backend quickstart](docs/backend-frontend-quickstart.md) |
+| Kiến trúc hệ thống | [Architecture](ARCHITECTURE.md), [sơ đồ và luồng](docs/architecture_diagram.md), [SVG tổng thể](docs/architecture/system-overview.svg) |
+| Đặc tả và thiết kế | [Yêu cầu, nghiệp vụ, dữ liệu, API và nghiệm thu](docs/specification-and-design.md) |
+| Nhật ký tuần | [Weekly logs](docs/weekly-logs.md), [journal](JOURNAL.md), [worklog theo ngày](WORKLOG.md) |
+| Kiểm chứng chất lượng | [Benchmark và phạm vi đánh giá](benchmark/README.md), [CI](.github/workflows/ci.yml) |
+
+### Chức năng chính
+
+- Quản lý JD và xác nhận tiêu chí trước khi chấm; upload hoặc tái sử dụng CV PDF/DOCX.
+- Screening có Fit Score, bằng chứng đối chiếu từng yêu cầu và lịch sử phiên bản; HR review và quyết định.
+- Chuyển hồ sơ cho Hiring Manager, ghi phản hồi, phỏng vấn và scorecard.
+- Theo dõi campaign, analytics, kho CV và quản trị tài khoản theo vai trò.
+
+AI hỗ trợ phân tích và giải thích; điểm được tính bằng code, người dùng quyết định tuyển dụng. PostgreSQL/pgvector, storage và AI provider là các dịch vụ cần cấu hình riêng. Phạm vi và giới hạn chi tiết nằm trong tài liệu đặc tả.
+
 ## Setup instructions
 
 ### 1. Yêu cầu

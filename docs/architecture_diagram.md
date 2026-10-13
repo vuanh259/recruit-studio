@@ -5,6 +5,10 @@ sơ đồ thành phần và hai luồng chính. ERD nằm ở [database.md](data
 
 ## Thành phần hệ thống
 
+![Kiến trúc tổng thể Recruit Studio](architecture/system-overview.svg)
+
+Sơ đồ SVG xem được trực tiếp trên GitHub hoặc trình duyệt; Mermaid dưới đây là bản nguồn mô tả chi tiết.
+
 ```mermaid
 graph TB
     User([Recruiter / Admin / Hiring Manager]) --> UI[Frontend<br/>React 19 + Vite]
@@ -14,6 +18,10 @@ graph TB
     Services --> DB[(PostgreSQL + pgvector<br/>DATABASE_SCHEMA)]
     Services --> Storage[(Supabase Storage<br/>hoặc Google Drive)]
     Services --> AI[OpenAI hoặc Google<br/>LLM + embedding]
+    Services --> Outbox[(HM normalization outbox)]
+    Worker[Worker nền trong API process] -->|lease / SKIP LOCKED| Outbox
+    Worker --> AI
+    Worker --> DB
     API --> Chat[LangGraph /chat<br/>analyze → respond]
     Chat -. RAG_AGENT_ENABLED .-> DB
 ```
@@ -49,6 +57,22 @@ graph LR
 UI gửi `embed=true`, `use_embeddings=true`, `enhance_with_llm=true` và header `Idempotency-Key`.
 Điểm số do code xác định và có `SCORING_VERSION` trong `src/services/matching_service.py`.
 LLM chỉ viết giải thích và gợi ý phỏng vấn; không sửa điểm hoặc điểm từng tiêu chí.
+
+## Phản hồi HM và cập nhật tiêu chí
+
+```mermaid
+flowchart LR
+    HM[HM gửi quyết định] --> Tx[Transaction: quyết định + outbox]
+    Tx --> Queue[(hm_normalization_jobs)]
+    Queue --> Worker[Worker: lease và retry]
+    Worker --> AI[Chuẩn hóa lý do bằng AI]
+    AI --> Fence[Kiểm tra token và fingerprint]
+    Fence --> Flags[Cảnh báo để HR review]
+    Criteria[Thay JD / tiêu chí / trọng số] --> Stale[Kết quả cũ stale]
+    Stale --> Rerun[Chấm lại với key mới]
+```
+
+Worker chạy trong từng API process và phối hợp qua PostgreSQL; chưa có broker riêng. Xem [queue](hm-normalization-queue.md), [đặc tả/thiết kế](specification-and-design.md) và [ERD](database.md).
 
 ## Luồng chat (LangGraph)
 

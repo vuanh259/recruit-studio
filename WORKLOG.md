@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-10-13 — Hồ sơ bàn giao dự án
+
+| Người thực hiện | Công việc | Kết quả |
+|---|---|---|
+| Codex theo yêu cầu chủ repository | Hoàn thiện README và liên kết bốn hạng mục bàn giao | Tổng quan tính năng, setup hiện có và mục lục tài liệu |
+| Codex theo yêu cầu chủ repository | Bổ sung kiến trúc thành phần/worker | `docs/architecture/system-overview.svg`, cập nhật ARCHITECTURE và sơ đồ Mermaid |
+| Codex theo yêu cầu chủ repository | Viết đặc tả và thiết kế từ main `8b0aa44` | `docs/specification-and-design.md`: quyền, yêu cầu, nghiệm thu, dữ liệu, API, phục hồi và giới hạn |
+| Codex theo yêu cầu chủ repository | Tổng hợp nhật ký tuần từ Git/worklog | `docs/weekly-logs.md`, JOURNAL dẫn đến bản chính; ghi rõ tuần thiếu bằng chứng |
+
+Kiểm tra lượt này: sáu file Markdown có liên kết local hợp lệ; SVG parse XML thành công; `git diff --check` đạt. Không chạy lại application regression hoặc live benchmark vì chỉ thay đổi tài liệu. Chưa render PNG của SVG trong lượt này (môi trường không có CairoSVG). Làm trên worktree/nhánh riêng từ origin/main, không đưa file local chưa tracked vào commit.
+
+---
+
 ## 2026-10-08
 
 | Member | Task | Status | Output | Time |

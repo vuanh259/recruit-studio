@@ -6,6 +6,10 @@ Recruit Studio là ứng dụng tuyển dụng gồm giao diện React/Vite và 
 
 ## Architecture Diagram
 
+![Kiến trúc tổng thể](docs/architecture/system-overview.svg)
+
+Xem [các luồng và worker nền](docs/architecture_diagram.md), [đặc tả/thiết kế](docs/specification-and-design.md) và [ERD](docs/database.md). HM normalization dùng PostgreSQL outbox cùng transaction với quyết định; worker trong mỗi API process dùng lease, retry và token fencing, không cần broker riêng.
+
 ```mermaid
 graph TB
     subgraph Browser[Trình duyệt]
