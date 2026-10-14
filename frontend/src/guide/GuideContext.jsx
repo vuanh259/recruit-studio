@@ -112,7 +112,7 @@ export function GuideProvider({ children }) {
   const leaveScreen = useCallback(name => setScreen(current => current === name ? null : current), []);
 
   const value = useMemo(() => ({
-    role, pageKey, stepsKey, steps, nextPage, panelOpen, active,
+    role, pageKey, stepsKey, steps, nextPage, panelOpen, active, enterScreen, leaveScreen,
     hasUnseen: Boolean(stepsKey && !state.seen[stepsKey]),
     openPanel: () => setPanelOpen(true),
     closePanel: () => { setPanelOpen(false); setActive(null); },
@@ -125,7 +125,7 @@ export function GuideProvider({ children }) {
     goNextPage: () => { if (!nextPage) return; setActive(null); setAutoStart(nextPage); setPanelOpen(true); navigate(PAGE_ROUTES[nextPage]); },
     openWelcome: () => setWelcomeOpen(true),
     resetGuide: () => { update(() => ({ ...EMPTY })); setActive(null); setWelcomeOpen(true); },
-  }), [role, pageKey, stepsKey, steps, nextPage, panelOpen, active, state.seen, setPanelOpen, go, navigate, update]);
+  }), [role, pageKey, stepsKey, steps, nextPage, panelOpen, active, enterScreen, leaveScreen, state.seen, setPanelOpen, go, navigate, update]);
 
   function finishWelcome(openGuide) {
     update(() => ({ welcomeDone: true }));
