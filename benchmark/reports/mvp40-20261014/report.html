@@ -1,0 +1,12 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>Benchmark Recruit Studio</title>
+<style>body{font:17px system-ui;background:#edf3f7;color:#102a43;max-width:1100px;margin:40px auto;padding:20px} table{border-collapse:collapse;width:100%;background:white}td,th{padding:12px;border:1px solid #ccd9e2;text-align:left} h2{color:#086d77}.bar{display:block;background:#147f88;height:9px;margin-top:7px}</style>
+<h1>Benchmark Recruit Studio</h1><p>Precision/Recall chỉ tính trên output hợp lệ có nhãn. Luôn đọc cùng tỷ lệ thành công và độ phủ. N/A nghĩa là không đủ mẫu, không phải 0%.</p>
+<h2>run_20261014T044322_054018Z</h2>
+<p>Commit: c2d694567cb62ebf34a71a60e53b8034191f9db9 · Model: gemini-3.5-flash-lite · Nhãn: provisional</p>
+<table><tr><th>Phương pháp</th><th>Thành công</th><th>Precision</th><th>Recall</th><th>F1</th><th>P95 (s)</th><th>TP / FP / TN / FN</th></tr>
+<tr><td>llm_only</td><td>93.3%<span class="bar" style="width:93.3%"></span></td><td>67.4%<span class="bar" style="width:67.4%"></span></td><td>53.7%<span class="bar" style="width:53.7%"></span></td><td>59.8%<span class="bar" style="width:59.8%"></span></td><td>11.48</td><td>29 / 14 / 44 / 25</td></tr>
+<tr><td>recruit_studio</td><td>98.3%<span class="bar" style="width:98.3%"></span></td><td>100.0%<span class="bar" style="width:100.0%"></span></td><td>10.3%<span class="bar" style="width:10.3%"></span></td><td>18.8%<span class="bar" style="width:18.8%"></span></td><td>36.43</td><td>6 / 0 / 60 / 52</td></tr>
+<tr><td>rule_based</td><td>100.0%<span class="bar" style="width:100.0%"></span></td><td>83.3%<span class="bar" style="width:83.3%"></span></td><td>50.0%<span class="bar" style="width:50.0%"></span></td><td>62.5%<span class="bar" style="width:62.5%"></span></td><td>0.00</td><td>30 / 6 / 54 / 30</td></tr>
+</table>
+<p>Chi tiết kỹ năng, độ phủ, thời gian trung vị và từng JD nằm trong JSON đi kèm.</p>
+<p>Saved service pipeline outputs, not a new live or upload/UI benchmark. Provisional labels are not HR-validated hiring outcomes. Repeated attempts are correlated.</p></html>

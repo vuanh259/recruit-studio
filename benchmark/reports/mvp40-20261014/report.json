@@ -1,0 +1,808 @@
+{
+  "runs": [
+    {
+      "run": "run_20261014T044322_054018Z",
+      "commit": "c2d694567cb62ebf34a71a60e53b8034191f9db9",
+      "model": "gemini-3.5-flash-lite",
+      "label_status": "provisional",
+      "methods": {
+        "llm_only": {
+          "relevance_valid_only": {
+            "tp": 29,
+            "fp": 14,
+            "tn": 44,
+            "fn": 25,
+            "evaluated": 112,
+            "precision": 0.6744186046511628,
+            "recall": 0.5370370370370371,
+            "f1": 0.5979381443298969,
+            "accuracy": 0.6517857142857143
+          },
+          "relevance_evaluated_attempt_fraction": 0.9333333333333333,
+          "skills_assessed_only": {
+            "tp": 269,
+            "fp": 3,
+            "tn": 132,
+            "fn": 0,
+            "evaluated": 404,
+            "precision": 0.9889705882352942,
+            "recall": 1.0,
+            "f1": 0.9944547134935305,
+            "accuracy": 0.9925742574257426
+          },
+          "latency_median_all_attempts": 9.0721,
+          "latency_p95_all_attempts": 11.4847,
+          "latency_p95_successes": 11.4847,
+          "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall.",
+          "attempts": 120,
+          "success_rate": 0.9333333333333333,
+          "by_jd": {
+            "22bdaea269cf69b303e07e07c19c4cf016490131edb9e0f1d7e968564b426346": {
+              "relevance_valid_only": {
+                "tp": 5,
+                "fp": 6,
+                "tn": 3,
+                "fn": 0,
+                "evaluated": 14,
+                "precision": 0.45454545454545453,
+                "recall": 1.0,
+                "f1": 0.625,
+                "accuracy": 0.5714285714285714
+              },
+              "relevance_evaluated_attempt_fraction": 0.9333333333333333,
+              "skills_assessed_only": {
+                "tp": 33,
+                "fp": 0,
+                "tn": 23,
+                "fn": 0,
+                "evaluated": 56,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 7.7002,
+              "latency_p95_all_attempts": 11.4847,
+              "latency_p95_successes": 11.4847,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "27db257e9232f5dc98fd15950e399876d7beb0327ddea5ea1ca4b437b9d61dcb": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 6,
+                "tn": 0,
+                "fn": 8,
+                "evaluated": 14,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.0
+              },
+              "relevance_evaluated_attempt_fraction": 0.9333333333333333,
+              "skills_assessed_only": {
+                "tp": 30,
+                "fp": 3,
+                "tn": 3,
+                "fn": 0,
+                "evaluated": 36,
+                "precision": 0.9090909090909091,
+                "recall": 1.0,
+                "f1": 0.9523809523809523,
+                "accuracy": 0.9166666666666666
+              },
+              "latency_median_all_attempts": 9.8792,
+              "latency_p95_all_attempts": 10.4857,
+              "latency_p95_successes": 10.4857,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "6aa3df69e64e8bac2fcef8a957405e1dba0456a671ab63a0d214b0ecdac746af": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 5,
+                "fn": 8,
+                "evaluated": 13,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.38461538461538464
+              },
+              "relevance_evaluated_attempt_fraction": 0.8666666666666667,
+              "skills_assessed_only": {
+                "tp": 33,
+                "fp": 0,
+                "tn": 23,
+                "fn": 0,
+                "evaluated": 56,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 10.8612,
+              "latency_p95_all_attempts": 11.8824,
+              "latency_p95_successes": 11.8824,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "6fc8339b9929c592e60d7cef4f7322da7b78ff2cc9789ef3f05e45401ad4e630": {
+              "relevance_valid_only": {
+                "tp": 9,
+                "fp": 0,
+                "tn": 6,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 57,
+                "fp": 0,
+                "tn": 18,
+                "fn": 0,
+                "evaluated": 75,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 8.4477,
+              "latency_p95_all_attempts": 15.3534,
+              "latency_p95_successes": 15.3534,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "84943ef542471fd69e12ad0dea55992dccc1a7b1469245249c1691d428e1b7f6": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 9,
+                "fn": 6,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.6
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 9,
+                "fp": 0,
+                "tn": 6,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 10.0484,
+              "latency_p95_all_attempts": 10.936,
+              "latency_p95_successes": 10.936,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "932fe3c28ea34941b1254a7a1592a5d78fab198a8264317baa6bbee3e4641ab2": {
+              "relevance_valid_only": {
+                "tp": 1,
+                "fp": 0,
+                "tn": 8,
+                "fn": 3,
+                "evaluated": 12,
+                "precision": 1.0,
+                "recall": 0.25,
+                "f1": 0.4,
+                "accuracy": 0.75
+              },
+              "relevance_evaluated_attempt_fraction": 0.8,
+              "skills_assessed_only": {
+                "tp": 6,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "evaluated": 6,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 10.089,
+              "latency_p95_all_attempts": 17.408,
+              "latency_p95_successes": 17.408,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "9f305fae9dea22927fbfaee7077fed6f5bc53cee04d89e7f7fcf96e38d31a3fc": {
+              "relevance_valid_only": {
+                "tp": 9,
+                "fp": 0,
+                "tn": 6,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 60,
+                "fp": 0,
+                "tn": 30,
+                "fn": 0,
+                "evaluated": 90,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 8.1449,
+              "latency_p95_all_attempts": 9.8061,
+              "latency_p95_successes": 9.8061,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "c93916ef6ff8b6126ca02d2b652c930f12eabb76d4b35ac52c2f17553792fa1e": {
+              "relevance_valid_only": {
+                "tp": 5,
+                "fp": 2,
+                "tn": 7,
+                "fn": 0,
+                "evaluated": 14,
+                "precision": 0.7142857142857143,
+                "recall": 1.0,
+                "f1": 0.8333333333333334,
+                "accuracy": 0.8571428571428571
+              },
+              "relevance_evaluated_attempt_fraction": 0.9333333333333333,
+              "skills_assessed_only": {
+                "tp": 41,
+                "fp": 0,
+                "tn": 29,
+                "fn": 0,
+                "evaluated": 70,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 7.5922,
+              "latency_p95_all_attempts": 216.2203,
+              "latency_p95_successes": 10.4152,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            }
+          }
+        },
+        "recruit_studio": {
+          "relevance_valid_only": {
+            "tp": 6,
+            "fp": 0,
+            "tn": 60,
+            "fn": 52,
+            "evaluated": 118,
+            "precision": 1.0,
+            "recall": 0.10344827586206896,
+            "f1": 0.1875,
+            "accuracy": 0.559322033898305
+          },
+          "relevance_evaluated_attempt_fraction": 0.9833333333333333,
+          "skills_assessed_only": {
+            "tp": 280,
+            "fp": 0,
+            "tn": 158,
+            "fn": 0,
+            "evaluated": 438,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0
+          },
+          "latency_median_all_attempts": 15.4085,
+          "latency_p95_all_attempts": 36.4325,
+          "latency_p95_successes": 30.6541,
+          "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall.",
+          "attempts": 120,
+          "success_rate": 0.9833333333333333,
+          "by_jd": {
+            "22bdaea269cf69b303e07e07c19c4cf016490131edb9e0f1d7e968564b426346": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 9,
+                "fn": 6,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.6
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 36,
+                "fp": 0,
+                "tn": 24,
+                "fn": 0,
+                "evaluated": 60,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 16.5135,
+              "latency_p95_all_attempts": 38.5214,
+              "latency_p95_successes": 38.5214,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "27db257e9232f5dc98fd15950e399876d7beb0327ddea5ea1ca4b437b9d61dcb": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 6,
+                "fn": 9,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.4
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 43,
+                "fp": 0,
+                "tn": 15,
+                "fn": 0,
+                "evaluated": 58,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 14.4244,
+              "latency_p95_all_attempts": 41.5707,
+              "latency_p95_successes": 41.5707,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "6aa3df69e64e8bac2fcef8a957405e1dba0456a671ab63a0d214b0ecdac746af": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 6,
+                "fn": 9,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.4
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 39,
+                "fp": 0,
+                "tn": 36,
+                "fn": 0,
+                "evaluated": 75,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 14.72,
+              "latency_p95_all_attempts": 21.0626,
+              "latency_p95_successes": 21.0626,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "6fc8339b9929c592e60d7cef4f7322da7b78ff2cc9789ef3f05e45401ad4e630": {
+              "relevance_valid_only": {
+                "tp": 5,
+                "fp": 0,
+                "tn": 6,
+                "fn": 4,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 0.5555555555555556,
+                "f1": 0.7142857142857143,
+                "accuracy": 0.7333333333333333
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 57,
+                "fp": 0,
+                "tn": 18,
+                "fn": 0,
+                "evaluated": 75,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 15.4555,
+              "latency_p95_all_attempts": 41.1899,
+              "latency_p95_successes": 41.1899,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "84943ef542471fd69e12ad0dea55992dccc1a7b1469245249c1691d428e1b7f6": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 9,
+                "fn": 6,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.6
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 9,
+                "fp": 0,
+                "tn": 6,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 14.3207,
+              "latency_p95_all_attempts": 43.7248,
+              "latency_p95_successes": 43.7248,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "932fe3c28ea34941b1254a7a1592a5d78fab198a8264317baa6bbee3e4641ab2": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 9,
+                "fn": 6,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.6
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "evaluated": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null,
+                "accuracy": null
+              },
+              "latency_median_all_attempts": 14.762,
+              "latency_p95_all_attempts": 24.0073,
+              "latency_p95_successes": 24.0073,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "9f305fae9dea22927fbfaee7077fed6f5bc53cee04d89e7f7fcf96e38d31a3fc": {
+              "relevance_valid_only": {
+                "tp": 1,
+                "fp": 0,
+                "tn": 6,
+                "fn": 8,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 0.1111111111111111,
+                "f1": 0.2,
+                "accuracy": 0.4666666666666667
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 60,
+                "fp": 0,
+                "tn": 30,
+                "fn": 0,
+                "evaluated": 90,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 15.6087,
+              "latency_p95_all_attempts": 16.8585,
+              "latency_p95_successes": 16.8585,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "c93916ef6ff8b6126ca02d2b652c930f12eabb76d4b35ac52c2f17553792fa1e": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 9,
+                "fn": 4,
+                "evaluated": 13,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.6923076923076923
+              },
+              "relevance_evaluated_attempt_fraction": 0.8666666666666667,
+              "skills_assessed_only": {
+                "tp": 36,
+                "fp": 0,
+                "tn": 29,
+                "fn": 0,
+                "evaluated": 65,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 15.957,
+              "latency_p95_all_attempts": 223.7268,
+              "latency_p95_successes": 16.9807,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            }
+          }
+        },
+        "rule_based": {
+          "relevance_valid_only": {
+            "tp": 30,
+            "fp": 6,
+            "tn": 54,
+            "fn": 30,
+            "evaluated": 120,
+            "precision": 0.8333333333333334,
+            "recall": 0.5,
+            "f1": 0.625,
+            "accuracy": 0.7
+          },
+          "relevance_evaluated_attempt_fraction": 1.0,
+          "skills_assessed_only": {
+            "tp": 171,
+            "fp": 0,
+            "tn": 69,
+            "fn": 0,
+            "evaluated": 240,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0
+          },
+          "latency_median_all_attempts": 0.0013,
+          "latency_p95_all_attempts": 0.0036,
+          "latency_p95_successes": 0.0036,
+          "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall.",
+          "attempts": 120,
+          "success_rate": 1.0,
+          "by_jd": {
+            "22bdaea269cf69b303e07e07c19c4cf016490131edb9e0f1d7e968564b426346": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 9,
+                "fn": 6,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.6
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 27,
+                "fp": 0,
+                "tn": 18,
+                "fn": 0,
+                "evaluated": 45,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 0.0008,
+              "latency_p95_all_attempts": 0.0019,
+              "latency_p95_successes": 0.0019,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "27db257e9232f5dc98fd15950e399876d7beb0327ddea5ea1ca4b437b9d61dcb": {
+              "relevance_valid_only": {
+                "tp": 9,
+                "fp": 3,
+                "tn": 3,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 0.75,
+                "recall": 1.0,
+                "f1": 0.8571428571428571,
+                "accuracy": 0.8
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 27,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "evaluated": 30,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 0.0021,
+              "latency_p95_all_attempts": 0.0031,
+              "latency_p95_successes": 0.0031,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "6aa3df69e64e8bac2fcef8a957405e1dba0456a671ab63a0d214b0ecdac746af": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 6,
+                "fn": 9,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.4
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 36,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "evaluated": 45,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 0.0018,
+              "latency_p95_all_attempts": 0.0064,
+              "latency_p95_successes": 0.0064,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "6fc8339b9929c592e60d7cef4f7322da7b78ff2cc9789ef3f05e45401ad4e630": {
+              "relevance_valid_only": {
+                "tp": 9,
+                "fp": 0,
+                "tn": 6,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 36,
+                "fp": 0,
+                "tn": 9,
+                "fn": 0,
+                "evaluated": 45,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 0.0009,
+              "latency_p95_all_attempts": 0.0023,
+              "latency_p95_successes": 0.0023,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "84943ef542471fd69e12ad0dea55992dccc1a7b1469245249c1691d428e1b7f6": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 9,
+                "fn": 6,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.6
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 9,
+                "fp": 0,
+                "tn": 6,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 0.0016,
+              "latency_p95_all_attempts": 0.0089,
+              "latency_p95_successes": 0.0089,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "932fe3c28ea34941b1254a7a1592a5d78fab198a8264317baa6bbee3e4641ab2": {
+              "relevance_valid_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 9,
+                "fn": 6,
+                "evaluated": 15,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0,
+                "accuracy": 0.6
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 0,
+                "fp": 0,
+                "tn": 0,
+                "fn": 0,
+                "evaluated": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null,
+                "accuracy": null
+              },
+              "latency_median_all_attempts": 0.002,
+              "latency_p95_all_attempts": 0.003,
+              "latency_p95_successes": 0.003,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "9f305fae9dea22927fbfaee7077fed6f5bc53cee04d89e7f7fcf96e38d31a3fc": {
+              "relevance_valid_only": {
+                "tp": 9,
+                "fp": 3,
+                "tn": 3,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 0.75,
+                "recall": 1.0,
+                "f1": 0.8571428571428571,
+                "accuracy": 0.8
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 12,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 0.0007,
+              "latency_p95_all_attempts": 0.0028,
+              "latency_p95_successes": 0.0028,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            },
+            "c93916ef6ff8b6126ca02d2b652c930f12eabb76d4b35ac52c2f17553792fa1e": {
+              "relevance_valid_only": {
+                "tp": 3,
+                "fp": 0,
+                "tn": 9,
+                "fn": 3,
+                "evaluated": 15,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666,
+                "accuracy": 0.8
+              },
+              "relevance_evaluated_attempt_fraction": 1.0,
+              "skills_assessed_only": {
+                "tp": 24,
+                "fp": 0,
+                "tn": 21,
+                "fn": 0,
+                "evaluated": 45,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "accuracy": 1.0
+              },
+              "latency_median_all_attempts": 0.0011,
+              "latency_p95_all_attempts": 0.0107,
+              "latency_p95_successes": 0.0107,
+              "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall."
+            }
+          }
+        }
+      },
+      "scope": "Saved service pipeline outputs, not a new live or upload/UI benchmark. Provisional labels are not HR-validated hiring outcomes. Repeated attempts are correlated."
+    }
+  ]
+}

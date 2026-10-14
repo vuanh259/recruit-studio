@@ -1,5 +1,7 @@
 # Báo cáo Đánh giá Thực nghiệm Benchmark MVP40 (8 JD – 40 CV)
 
+> Đây là báo cáo sơ bộ lịch sử ngày 07/10. Xem [báo cáo hoàn tất ngày 14/10/2026](BAO_CAO_BENCHMARK_MVP40_20261014.md) cho run mới; model và protocol khác nhau nên không dùng hai báo cáo để suy ra hồi quy trực tiếp.
+
 > **Trạng thái:** Báo cáo tiến độ sơ bộ (Interim Report) — Đã hoàn thành **25 / 40 ca** (62.5%).  
 > **Bộ dữ liệu:** `benchmark/datasets/mvp40_8jd_40cv.json` (tên: `recruit-studio-mvp40-8jd-40cv-mixed-language-synthetic`).  
 > **Thời điểm cập nhật:** 07/10/2026 (UTC+7).

@@ -1,5 +1,7 @@
 # Benchmark đánh giá Recruit Studio
 
+Kết quả mới: [Benchmark MVP40 ngày 14/10/2026](BAO_CAO_BENCHMARK_MVP40_20261014.md), hoàn tất 360 lượt trên commit `c2d6945`. Báo cáo có dashboard, tỷ lệ thành công, Precision/Recall/F1 và giới hạn của bộ nhãn provisional.
+
 ## Fallback khi Gemini hết quota
 
 Ứng dụng hỗ trợ `AI_QUOTA_FALLBACK_ENABLED=true` và
