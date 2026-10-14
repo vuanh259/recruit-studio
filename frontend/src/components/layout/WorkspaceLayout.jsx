@@ -44,7 +44,6 @@ function WorkspaceShell() {
     ? [...groups, { title: 'QUẢN TRỊ', items: [['admin/users', 'Đội ngũ & phân quyền', Users]] }]
     : [...groups];
   const navGroups = [...baseNavGroups,
-    { title: 'SẢN PHẨM', items: [['usage', 'Mức độ sử dụng', ChartNoAxesColumn]] },
     { title: 'TRỢ GIÚP', items: [['guide', 'Hướng dẫn sử dụng', BookOpen]] }];
   const label = navGroups.flatMap(group => group.items).find(item => item[0] === page)?.[1] || 'Sàng lọc ứng viên';
 
