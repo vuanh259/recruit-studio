@@ -1,3 +1,4 @@
+import { completionEvent, trackUsage } from './usage.js';
 const TOKEN_KEY = 'recruit-studio-session';
 export const screeningOptions = Object.freeze({ embed: true, use_embeddings: true, enhance_with_llm: true });
 export const getToken = () => { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
@@ -25,6 +26,8 @@ export async function request(path, { method = 'GET', body, headers = {}, signal
     }
     throw error;
   }
+  const event = completionEvent(path, method);
+  if (event && response.status !== 202) void trackUsage(event);
   return payload;
 }
 

@@ -7,6 +7,7 @@ import Select from '../ui/Select.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import SettingsModal from '../workspace/SettingsModal.jsx';
 import { GuideProvider, useGuide } from '../../guide/GuideContext.jsx';
+import UsageTracker from '../workspace/UsageTracker.jsx';
 
 const groups = [
   { title: 'TUYỂN DỤNG', items: [['dashboard', 'Tổng quan', LayoutGrid], ['jds', 'Quản lý JD', FileText], ['candidates', 'Ứng viên', Users], ['approved', 'Hồ sơ đã duyệt', CircleCheck]] },
@@ -15,7 +16,7 @@ const groups = [
 ];
 
 export default function WorkspaceLayout() {
-  return <GuideProvider><WorkspaceShell /></GuideProvider>;
+  return <GuideProvider><UsageTracker /><WorkspaceShell /></GuideProvider>;
 }
 
 function HelpButton() {
@@ -25,6 +26,7 @@ function HelpButton() {
 
 function WorkspaceShell() {
   const { user, manager } = useAuth();
+  // The component mounts only inside the authenticated workspace.
   const isHiringManager = user?.role === 'HIRING_MANAGER';
   const workspace = useWorkspace();
   const {
@@ -36,12 +38,14 @@ function WorkspaceShell() {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const page = location.pathname.slice(1);
-  const navGroups = isHiringManager
+  const baseNavGroups = isHiringManager
     ? [{ title: 'ĐÁNH GIÁ ỨNG VIÊN', items: [['dashboard', 'Tổng quan', LayoutGrid], ['candidates', 'Hồ sơ chuyển tiếp', Users], ['approved', 'Hồ sơ đã duyệt', CircleCheck]] }]
     : manager
     ? [...groups, { title: 'QUẢN TRỊ', items: [['admin/users', 'Đội ngũ & phân quyền', Users]] }]
     : [...groups];
-  navGroups.push({ title: 'TRỢ GIÚP', items: [['guide', 'Hướng dẫn sử dụng', BookOpen]] });
+  const navGroups = [...baseNavGroups,
+    { title: 'SẢN PHẨM', items: [['usage', 'Mức độ sử dụng', ChartNoAxesColumn]] },
+    { title: 'TRỢ GIÚP', items: [['guide', 'Hướng dẫn sử dụng', BookOpen]] }];
   const label = navGroups.flatMap(group => group.items).find(item => item[0] === page)?.[1] || 'Sàng lọc ứng viên';
 
   useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [location.pathname]);

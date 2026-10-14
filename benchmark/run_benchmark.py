@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from benchmark.consistency import criterion_metrics, summarize_consistency
 from benchmark.metrics import METRIC_VERSION, evidence_items, quote_metrics, skill_metrics
+from benchmark.quality import quality_summary
 from benchmark.reliability import PacedLLM, ProviderPacer, decode_response
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights
 
@@ -68,6 +69,7 @@ def measurements(result: MatchAnalysisResponse, case: Case, threshold: float, me
         "explanation_present": bool(result.explanation.strip()),
         "recommendation": result.recommendation,
         "predicted_relevant": result.fit_score >= threshold,
+        "expected_relevant": case.expected_relevant,
         "relevance_correct": (result.fit_score >= threshold) == case.expected_relevant
         if case.expected_relevant is not None else None,
         "metric_version": METRIC_VERSION,
@@ -137,7 +139,7 @@ class LiveMethods:
                 "parsed_cv": cv.model_dump(mode="json"), "stage_timings": timings, "usage": None}
 
 
-async def run(dataset: Dataset, invoke, repetitions=3, timeout=180) -> list[dict]:
+async def run(dataset: Dataset, invoke, repetitions=3, timeout=180, on_record=None) -> list[dict]:
     records = []
     for repetition in range(repetitions):
         for case in dataset.cases:
@@ -168,6 +170,8 @@ async def run(dataset: Dataset, invoke, repetitions=3, timeout=180) -> list[dict
                 row["retry_count"] = sum(e["backoff_seconds"] > 0 for e in row["provider_events"])
                 row["latency_seconds"] = round(perf_counter() - started, 4)
                 records.append(row)
+                if on_record is not None:
+                    on_record(records)
     return records
 
 
@@ -207,6 +211,7 @@ def summarize(records: list[dict]) -> dict:
                                   "score_range": max(scores) - min(scores) if len(scores) > 1 else None,
                                   "distinct_recommendations": len({r["recommendation"] for r in case_rows})}
         summary[method] = {
+            **quality_summary(rows),
             "attempts": len(rows), "successes": len(valid),
             "schema_valid_rate": len(valid) / len(rows) if rows else None,
             "raw_schema_valid_rate": sum(r.get("raw_schema_valid", r["schema_valid"]) for r in rows) / len(rows) if rows else None,
@@ -235,7 +240,7 @@ def summarize(records: list[dict]) -> dict:
 
 
 def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: dict):
-    out.mkdir(parents=True, exist_ok=False)
+    out.mkdir(parents=True, exist_ok=True)
     summary = summarize(records)
     for name, value in (("raw_outputs.json", records), ("summary.json", summary), ("metadata.json", metadata),
                         ("dataset_snapshot.json", dataset.model_dump(mode="json"))):
@@ -352,8 +357,24 @@ def main():
                 "started_at": datetime.now(UTC).isoformat()}
     invoke = LiveMethods(dataset.weights, args.embeddings, args.enhance_with_llm,
                          args.request_interval, args.max_retries, args.retry_backoff)
-    records = asyncio.run(run(dataset, invoke, args.repetitions, args.timeout))
     out = args.output_root / datetime.now(UTC).strftime("run_%Y%m%dT%H%M%S_%fZ")
+    out.mkdir(parents=True, exist_ok=True)
+    metadata['worktree_dirty'] = bool(subprocess.run(
+        ['git', 'status', '--porcelain'], capture_output=True, text=True, check=False).stdout.strip())
+    metadata['code_sha256'] = {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+                               for folder in ('src', 'benchmark')
+                               for path in Path(folder).rglob('*.py')}
+    (out / 'metadata.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding='utf-8')
+    (out / 'dataset_snapshot.json').write_text(dataset.model_dump_json(indent=2), encoding='utf-8')
+    def checkpoint(records):
+        (out / 'raw_outputs.json').write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding='utf-8')
+        last = records[-1]
+        print(f"{len(records)}/{len(dataset.cases)*args.repetitions*len(METHODS)} "
+              f"{last['case_id']} {last['method']} "
+              f"{'OK' if last['schema_valid'] else last['error_type']} "
+              f"{last['latency_seconds']}s", flush=True)
+    print(f"Output: {out.resolve()}", flush=True)
+    records = asyncio.run(run(dataset, invoke, args.repetitions, args.timeout, checkpoint))
     write_reports(out, dataset, records, metadata)
     print(out.resolve())
     if any(not r["schema_valid"] for r in records):

@@ -5,6 +5,7 @@ import { Button, Alert, Loading, Badge } from '../ui/Primitives.jsx';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { api } from '../../services/api.js';
+import { trackUsage } from '../../services/usage.js';
 import Select from '../ui/Select.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { interviewReasonChoice, interviewReasonNote, interviewScoreReasons } from '../../data/interviewScoreReasons.js';
@@ -13,6 +14,7 @@ function QuestionEditor({ question, onSave, onVariant, busy, locked, readOnly = 
   const [score, setScore] = useState(question.score != null ? String(question.score) : '');
   const [notes, setNotes] = useState(question.notes || '');
   const [reasonChoice, setReasonChoice] = useState(() => interviewReasonChoice(question.notes));
+  const [copyStatus, setCopyStatus] = useState('');
 
   useEffect(() => {
     setScore(question.score != null ? String(question.score) : '');
@@ -40,6 +42,10 @@ function QuestionEditor({ question, onSave, onVariant, busy, locked, readOnly = 
       {!readOnly && <Button variant="text" busy={busy} disabled={locked || Boolean(question.score) || Boolean(question.notes)} onClick={() => onVariant(question)} title="Chỉ đổi câu hỏi chưa chấm điểm hoặc ghi chú"><RefreshCw size={14} />Đổi câu hỏi</Button>}
     </header>
     <h3>{question.question}</h3>
+    <Button variant="text" onClick={async () => {
+      try { await navigator.clipboard.writeText(question.question); setCopyStatus('Đã copy'); void trackUsage('question_copy'); }
+      catch { setCopyStatus('Không copy được. Bạn có thể chọn câu hỏi và copy thủ công.'); }
+    }}>Copy câu hỏi</Button><span role="status">{copyStatus}</span>
     {question.reason && <p><strong>Mục tiêu:</strong> {question.reason}</p>}
     {question.reason?.startsWith('Xác minh năng lực theo cấp bậc:') && !readOnly && <p className="muted">Gợi ý chấm: 1 — chưa nêu ví dụ cụ thể; 3 — nêu rõ hành động và kết quả; 5 — giải thích quyết định, đánh đổi và tác động đo được. Ghi lại bằng chứng từ câu trả lời.</p>}
     {readOnly ? (
