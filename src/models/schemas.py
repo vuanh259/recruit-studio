@@ -24,9 +24,10 @@ class WeightsConfig(BaseModel):
     """Khung trọng số linh hoạt tương thích với Step 2 trong Frontend."""
 
     required_skills: float = Field(0.40, ge=0.0, le=1.0, description="Kỹ năng bắt buộc")
-    relevant_experience: float = Field(0.30, ge=0.0, le=1.0, description="Kinh nghiệm liên quan")
-    education: float = Field(0.15, ge=0.0, le=1.0, description="Học vấn, chứng chỉ & ngoại ngữ")
-    preferred_projects: float = Field(0.15, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án")
+    relevant_experience: float = Field(0.25, ge=0.0, le=1.0, description="Kinh nghiệm liên quan")
+    education: float = Field(0.10, ge=0.0, le=1.0, description="Học vấn")
+    preferred_projects: float = Field(0.10, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án")
+    certifications: float = Field(0.15, ge=0.0, le=1.0, description="Chứng chỉ & ngoại ngữ")
 
     @model_validator(mode="before")
     @classmethod
@@ -34,7 +35,9 @@ class WeightsConfig(BaseModel):
         if isinstance(value, dict) and any(
             key in value for key in ("certifications", "languages", "behavioral_competencies")
         ):
-            return MatchWeights.model_validate(value).four_group_weights()
+            return MatchWeights.model_validate(value).scoring_weights()
+        if isinstance(value, dict) and value:
+            return {"certifications": 0.0, **value}
         return value
 
     @model_validator(mode="after")

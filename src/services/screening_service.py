@@ -15,8 +15,8 @@ from src.services.screening_engine import get_screening_engine
 LEGACY_GROUP_BY_CATEGORY = {
     "EXPERIENCE": "relevant_experience",
     "EDUCATION": "education",
-    "CERTIFICATION": "education",
-    "LANGUAGE": "education",
+    "CERTIFICATION": "certifications",
+    "LANGUAGE": "certifications",
 }
 
 
@@ -67,7 +67,7 @@ def adjustments(run_id, conn):
 
 def weighted_review_policy(policy: str) -> bool:
     """Policy travels with the result; upgrading scoring must not reinterpret old reviews."""
-    return policy == "weighted-contribution" or policy.startswith(("hybrid-fit-v14-", "hybrid-fit-v15-", "hybrid-fit-v16-"))
+    return policy == "weighted-contribution" or policy.startswith(("hybrid-fit-v14-", "hybrid-fit-v15-", "hybrid-fit-v16-", "hybrid-fit-v17-", "hybrid-fit-v18-"))
 
 
 def review_adjusted_score(score: float, criteria: list[dict], version: str) -> float:

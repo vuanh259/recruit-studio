@@ -1,5 +1,110 @@
 # Matching & AI Analysis
 
+## Hợp đồng 5 nhóm — v18
+
+Parser đang triển khai: `document-pipeline-v8-layout-quality`. Đọc thêm text box
+DOCX và bố cục PDF nhiều cột, giữ cảnh báo chất lượng riêng với verdict bảo mật.
+Upload, extractor và tải Drive dùng chung kiểm tra header PDF có giới hạn,
+chấp nhận khoảng trắng đầu file nhưng vẫn kiểm tra cấu trúc và injection.
+
+Mặc định: kỹ năng bắt buộc 40%, kinh nghiệm 25%, học vấn 10%, ưu tiên/dự án 10%,
+chứng chỉ/ngoại ngữ 15%. Chứng chỉ và ngoại ngữ không làm giảm điểm criterion học vấn.
+Các điều kiện chưa xác minh vẫn giữ `unknown`, `score_maximum` và điểm tạm thời.
+Sửa parser, guard injection, timeline/CEFR, phân bổ kỹ năng và bằng chứng được giữ nguyên.
+
+Code tạo job ghi rõ trọng số mặc định 5 nhóm, không phụ thuộc default DB và không
+UPDATE trọng số job đã lưu hoặc screening snapshot. Không cần migration bổ sung.
+Restart backend và rebuild frontend trước khi sử dụng UI năm thanh trọng số.
+Job cũ giữ cấu hình riêng; recruiter cần chủ động
+lưu trọng số mong muốn rồi chấm lại. Bộ benchmark hiện hành là MVP40 v3,
+hỗ trợ OpenAI/Gemini qua `.env`; kết quả v2 được đọc như snapshot tham khảo.
+
+## Danh sách kỹ năng CV và reference AND (16/10/2026)
+
+Parser hiện hành: `document-pipeline-v7-balanced-cv-skill-lists`. Bộ phục hồi kỹ năng
+tách danh sách theo ngoặc cân bằng, giữ nguyên `CI/CD`, `C++`, `C#`, `.NET` và đọc
+những công cụ đã có định danh trong registry và được nêu rõ trong nhóm.
+Tên lỗi như `jenkins)` được sửa khi CV có lời
+khai nguồn tương ứng; không sao chép số năm/trình độ của nhóm sang từng công cụ.
+Không đoán công cụ từ ngoặc sai; nhóm phủ định và CV mang nhãn INJECTION vẫn bị chặn.
+Bộ matching bỏ qua tên nhóm đã được tách đầy đủ khi lập chỉ mục, để không che
+Jenkins bằng `CI/CD (Gitlab, Jenkins)` hoặc truyền qualifier của nhóm sang công cụ.
+
+Người dùng chốt PostgreSQL **VÀ** MySQL ở JD vi-java là hai yêu cầu AND. Reference
+v3 được cập nhật từ annotation độc lập, không lấy điểm thực tế làm đáp án. Mẫu
+Tester–Java có 4/13 kỹ năng khớp, điểm tham chiếu **16,41**, thay cho 4/12 ở bộ trước.
+Các review khác vẫn pending. Alias assessment dùng đúng tên năng lực tiếng Việt
+trong JD, không đổi vote/evidence của model. Giữ nguyên snapshot/kết quả mọi run cũ.
+Restart backend; JD đã xác nhận cần phân tích/xác nhận lại nếu thay tiêu chí.
+Benchmark tiếp theo dùng phiên mới; không thêm migration hay sửa `.env`.
+
+## Đối chiếu parser JD với nguồn (15/10/2026)
+
+Parser hiện hành: `document-pipeline-v7-balanced-cv-skill-lists`. Sau một lần trích xuất
+LLM, parser đối chiếu heading/bullet/danh sách rõ ràng trong nguồn, khôi phục mục
+bị thiếu và toàn bộ lựa chọn OR. Không phụ thuộc tên công nghệ hay đáp án benchmark.
+AND/dấu phẩy thông thường giữ các yêu cầu riêng; không tự biến thành OR. Công cụ
+chỉ nêu làm ví dụ được giữ cùng năng lực và evidence, không thành nhiều điều kiện
+bắt buộc. Câu mơ hồ, logic lồng nhau, hoặc thông tin chưa được trích đủ được giữ
+nguyên văn trong `additional_sections` (section có `title=source_requirements_review`)
+để duyệt; không tự tạo bằng cấp/số năm/chứng chỉ.
+
+Không thêm lượt gọi AI, đổi trọng số/công thức điểm, sửa dữ liệu hay kết quả cũ.
+Parse đầy đủ hơn có thể đổi điểm vì số lượng/nội dung yêu cầu đầu vào thay đổi.
+Đây không phải bảo đảm mọi văn bản tự do đều trích đúng; cần người duyệt các mục
+review và cách diễn giải AND/OR trước khi chốt golden dataset. Guard injection,
+giới hạn schema và evidence nguyên văn vẫn áp dụng. Khởi động lại backend; run
+benchmark tiếp theo dùng thư mục mới vì fingerprint parser đã đổi.
+
+
+## Giữ mục kinh nghiệm CV khi model bỏ trống (15/10/2026)
+
+Parser: `document-pipeline-v7-balanced-cv-skill-lists`. Không đổi công thức điểm
+`hybrid-fit-v18-five-group-contract`; guard và cơ chế giữ bằng chứng vẫn áp dụng.
+
+- Prompt yêu cầu giữ mô tả công việc dù không có công ty, chức danh hoặc ngày tháng.
+- Khi model trả `work_experience=[]`, fallback đọc nguyên văn mục
+  `Experience`/`Work Experience`/`Kinh nghiệm`, dừng ở mục tiếp theo. Các mô tả
+  được giữ thành một khối chưa phân định công việc, kèm evidence từ CV; không
+  biến từng gạch đầu dòng thành một công việc hoặc suy ra số năm/chức danh.
+- Không ghi đè danh sách kinh nghiệm đã có, không chuyển mục dự án/học vấn
+  thành kinh nghiệm. Guard injection vẫn chạy trước provider và recovery.
+- Tách parser thành các hàm có type hints, docstring, tối đa 30 dòng/3 tham số.
+  Test offline tái hiện trường hợp Full Stack với ba mô tả bị bỏ sót.
+
+Version parser mới vô hiệu hóa cache cũ khi pipeline xử lý lại; không sửa trực
+tiếp snapshot DB hoặc kết quả benchmark lịch sử. Khởi động lại backend trước
+khi xử lý lại. Benchmark phải dùng thư mục phiên mới vì runtime code hash đổi.
+Runner benchmark có output budget riêng, cấu hình trong
+`benchmark/SINGLE_SESSION.md`; test hồi quy parser chạy offline.
+
+## Sửa điều kiện kinh nghiệm và benchmark identity (15/10/2026)
+
+Scoring hiện hành: `hybrid-fit-v18-five-group-contract`; parser:
+`document-pipeline-v7-balanced-cv-skill-lists`.
+
+- Parser đối chiếu cờ `required` của kinh nghiệm với heading/câu trích trong JD
+  nguồn, không tin tên section do model tự trả. Required và preferred rõ ràng được
+  giữ đúng; cùng câu xuất hiện ở ngữ cảnh mâu thuẫn không tự chọn lần xuất hiện đầu.
+  Điều kiện kinh nghiệm bắt buộc bị bỏ sót hoàn toàn được giữ lại từ nguồn dưới dạng
+  chưa rõ phạm vi; không tự suy số năm, vai trò từ chức danh hay ngành của công ty.
+- Điều kiện kinh nghiệm không có số năm/vai trò/domain không tự được 100 điểm:
+  điểm đã có căn cứ 0, maximum 100, state unknown, kết quả preliminary và cần xác minh.
+  Tổng số năm không thay cho số năm liên quan khi JD chưa xác định phạm vi liên quan.
+  Điều kiện tùy chọn vẫn không tham gia điểm; yêu cầu rõ 0 năm không phải unknown.
+- Benchmark metric v5 dùng tên nhóm/alias được khai báo trong reference. Nhóm OR
+  phải khớp nguyên tập phương án; không ghép subset/superset, không tách CI/CD,
+  không sửa vote/evidence hay tự chọn vote đúng với đáp án khi output mâu thuẫn.
+  Alias chỉ thuộc evaluator, không được gửi tới LLM hay dùng để nâng điểm app.
+- Bộ MVP40 v3 có metadata ánh xạ tên nhóm xuất hiện trong JD. Các ánh xạ và
+  đáp án/khoảng kỳ vọng cần người duyệt chốt trước khi kết luận chất lượng.
+
+Version mới làm kết quả cũ stale. Không UPDATE snapshot/DB lịch sử, không có migration
+mới. JD đã xác nhận chứa cờ sai cần quét/kiểm tra và xác nhận lại; không tự ghi đè
+quyết định của recruiter. Parser version đổi có thể khiến pipeline xử lý lại tài liệu.
+Benchmark đọc provider/model từ `.env`; xem cấu hình smoke và full trong
+`benchmark/SINGLE_SESSION.md`.
+
 ## Sửa chuẩn hóa ngày tháng và CEFR (15/10/2026)
 
 Scoring version: `hybrid-fit-v16-date-language-normalization`; giữ nguyên bốn nhóm
@@ -26,28 +131,20 @@ Các hàm thêm/sửa cho đợt này có docstring, type hints, tối đa 30 d�
 số; regression test kiểm tra quy tắc này qua AST. Khởi động lại backend rồi
 chấm lại hồ sơ; không có migration mới riêng cho đợt sửa ngày/CEFR.
 
-## Khôi phục 4 nhóm trọng số (15/10/2026)
+## Nhóm trọng số hiện hành
 
-Scoring version: `hybrid-fit-v15-four-group-contract`. Mặc định: kỹ năng bắt buộc
-**40%**, kinh nghiệm liên quan **30%**, học vấn/chứng chỉ/ngoại ngữ **15%**, kỹ năng
-bổ trợ/dự án **15%**. UI và API cấu hình đợt tuyển chỉ xuất bốn trọng số này.
-Chứng chỉ/ngoại ngữ vẫn được đối chiếu nhưng nằm trong criterion `education`,
-không có criterion hay thanh trọng số thứ năm. Nếu JD có cả yêu cầu bằng cấp và
-chứng chỉ/ngoại ngữ, lấy trung bình hai phần kiểm tra trong nhóm này; phần không
-được yêu cầu không tham gia điểm. Giữ nguyên các kiểm tra bằng chứng, hiệu lực
-chứng chỉ, mức ngoại ngữ và injection của v14.
+Mặc định: kỹ năng bắt buộc
+**40%**, kinh nghiệm liên quan **25%**, học vấn **10%**, kỹ năng bổ trợ/dự án
+**10%**, chứng chỉ/ngoại ngữ **15%**. UI và API xuất năm trọng số này.
+`education` và `certifications` là hai criterion riêng; chứng chỉ và ngoại ngữ
+cùng nằm trong `certifications`. Không chấm hành vi từ CV. Nhóm không áp dụng
+cho JD không tham gia tổng; các nhóm còn lại được chuẩn hóa. Bằng chứng, hiệu lực chứng chỉ, mức ngoại ngữ và guard
+injection được kiểm tra trước khi hoàn thành đánh giá.
 
-Đợt tuyển cũ có trọng số riêng cho chứng chỉ được đọc tương thích: cộng trọng số
-đó vào học vấn, giữ tỷ lệ các nhóm khác; loại trọng số hành vi khỏi điểm CV và
-chuẩn hóa phần còn lại. Không tự ghi đè trọng số tùy chỉnh hoặc kết quả lịch sử.
-Migration `021_restore_four_group_weights.sql` chỉ đổi default của đợt tuyển mới;
-chạy `python -m scripts.migrate`, rồi restart backend và rebuild frontend.
-Kết quả cũ cần chấm lại để có cách nhóm điểm mới.
-
-Dataset/kết quả benchmark MVP40 v2 vẫn giữ policy năm nhóm đã duyệt.
-Không tái sinh/ghi đè đáp án v2 theo default app mới.
-Không so trực tiếp MAE/criterion của v15 với gold năm nhóm; cần bản gold bốn nhóm
-riêng được duyệt trước lượt benchmark mới. Chưa chạy benchmark hoặc live AI.
+Không tự ghi đè trọng số tùy chỉnh hoặc kết quả đã lưu. Cập nhật database bằng
+`python -m scripts.migrate` theo hướng dẫn triển khai của dự án.
+Dataset tham chiếu: `benchmark/datasets/mvp40_8jd_40cv_v3.json`;
+review và hướng dẫn chạy nằm trong `benchmark/datasets/MVP40_V3.md`.
 
 ## Cập nhật v14 — hợp đồng JD và bằng chứng (15/10/2026)
 
@@ -95,10 +192,12 @@ benchmark đã lưu; chưa chạy lại benchmark/live AI cho phiên bản này.
 - Cache/fingerprint lưu provider/model, embedding provider/model, threshold,
   temperature cấu hình và các cờ pipeline. Thay cấu hình không được skip như kết
   quả còn mới. Vector cache hiện có tiếp tục tái sử dụng embedding của JD.
-- Hai worker cùng `run_key` dùng DB lease trước AI: worker sau nhận conflict và
-  retry cùng key, không gọi AI trùng. Lease 30 phút, invocation tối đa 25 phút,
-  cleanup khi hoàn tất/lỗi/cancel; không giữ row/session lock qua AI. Đây không
-  phải hàng đợi bền vững hay exactly-once cho các request dùng key khác nhau.
+- Worker cùng máy và cùng `SECURITY_STATE_PATH` dùng lease SQLite trước AI:
+  cùng `run_key` nhận conflict và retry, lease 30 phút, invocation tối đa 25 phút,
+  cleanup khi hoàn tất/lỗi/cancel; không giữ transaction PostgreSQL qua lease.
+  Khóa không điều phối nhiều máy/container có file riêng. Unique `run_key` trong
+  PostgreSQL ngăn lưu trùng, nhưng không ngăn gọi AI trùng giữa các máy đó.
+  Criterion dùng UUID ổn định theo JD snapshot và key, không cần column bổ sung.
 - Recruiter bác bỏ tiêu chí của v14: loại đúng `score × weight` của tiêu chí;
   không tự cộng điểm khi accepted. Run lịch sử giữ chính sách -6 cũ. Tier không
   giữ INTERVIEW/STRONG_MATCH khi điểm sau review xuống dưới ngưỡng tương ứng.
@@ -110,13 +209,9 @@ benchmark đã lưu; chưa chạy lại benchmark/live AI cho phiên bản này.
 ### Áp dụng trên máy
 
 1. Dừng backend đang chạy và sao lưu DB theo quy trình của nhóm.
-2. Dùng đúng `.env`/`DATABASE_SCHEMA`, chạy migration (chỉ thêm column/constraint
-   và bảng lease, không viết lại snapshot/kết quả cũ):
-
-   ```powershell
-   .\.venv\Scripts\python.exe -m scripts.migrate
-   ```
-
+2. Dùng đúng `.env`/`DATABASE_SCHEMA`; các worker cùng máy phải chia sẻ cùng
+   `SECURITY_STATE_PATH`. Đợt cập nhật này không cần migration bổ sung. Giữ nguyên
+   DB đã có và lịch sử migration; không DROP bảng/cột hay sửa snapshot cũ.
 3. Khởi động lại backend, rebuild/restart frontend như README của dự án.
 4. JD đã xác nhận bằng schema cũ có thể đã mất metadata: quét JD lại, kiểm tra và
    xác nhận tiêu chí trước khi chấm. Parser/scoring version đổi nên lần chấm đầu
@@ -129,8 +224,9 @@ benchmark đã lưu; chưa chạy lại benchmark/live AI cho phiên bản này.
 
 Regression cases độc lập ở `tests/test_services/test_matching_contract_regressions.py`
 không dùng benchmark labels hay gọi provider. Live DB contracts về tái sử dụng
-criteria và cạnh tranh lease ở `tests/live/test_live_matching_persistence.py` chỉ
-chạy khi chủ động bật live tests với `TEST_DATABASE_URL` disposable.
+criteria ở `tests/live/test_live_matching_persistence.py` chỉ chạy khi chủ động bật
+live tests với `TEST_DATABASE_URL` disposable. Test lease nhiều process chạy offline
+trong `tests/test_services/test_matching_persistence.py` với SQLite tạm.
 
 Validation bằng rule không chứng minh mọi metadata LLM trích là đúng. Chưa thêm
 global matching optimizer cho biểu thức logic lồng nhau, bộ calibration threshold,
@@ -213,7 +309,6 @@ Trọng số mặc định (`MatchWeights` trong `src/models/matching.py`; tổn
 | Education | 10% |
 | Preferred skills/projects | 10% |
 | Certifications và ngoại ngữ | 15% |
-| Behavioral competencies | 0%, không chấm từ CV |
 
 Năng lực hành vi được hỏi trong phỏng vấn, không tính vào Fit Score từ CV. Nếu JD không có một
 criterion, trọng số còn lại được chuẩn hóa lại về 100%.

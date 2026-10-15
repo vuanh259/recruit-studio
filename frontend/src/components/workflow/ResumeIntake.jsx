@@ -66,7 +66,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
       async function worker() {
         while (queue.length) {
           const item = queue.shift();
-          try { await api.preflightResume(item.file); }
+          try { const checked = await api.preflightResume(item.file); item.warnings = checked.warnings || []; }
           catch (err) { rejected.add(item.id); errors.push(`${item.file.name}: ${err.message}`); }
           finally { checkedCount++; setProgress(current => current && { ...current, completed: checkedCount, failed: rejected.size }); }
         }
@@ -78,6 +78,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
           id: item.id, file: item.file, hash: item.hash, source: 'file', label: item.file.name, known,
           status: item.duplicate ? 'duplicate' : known ? 'known' : 'ready',
           error: item.duplicate ? 'Tệp này đã có trong lượt hiện tại.' : '',
+          warnings: item.warnings || [],
         };
       });
       setEntries(current => [...current, ...accepted]);
@@ -245,6 +246,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
         {entry.source === 'drive' ? <LinkIcon size={21} /> : <FileText size={21} />}
         <div className="upload-row-main"><strong>{entry.label}</strong>{entry.source === 'drive' && <a className="cv-source-link" href={entry.url} target="_blank" rel="noreferrer">Xem tệp Drive <ExternalLink size={12} /></a>}{entry.known && <small className="cv-known">Đã lưu: {entry.known.candidate_name} · CV phiên bản {entry.known.cv_version}{entry.known.application_id ? ' · Đã có trong JD này' : ' · Sẽ dùng lại cho JD này'}</small>}{entry.upload && <small className="cv-known">{entry.upload.reused ? 'Dùng CV đã lưu' : 'Đã tải lên kho'} · Phiên bản {entry.upload.cv_version || entry.known?.cv_version || 1}</small>}
           {entry.error && <p className="text-error" role="alert">{entry.error}</p>}
+          {entry.warnings?.map(message => <p className="hint" role="status" key={message}>{message}</p>)}
         </div><Badge tone={['done', 'uploaded', 'known', 'duplicate'].includes(entry.status) ? 'green' : entry.status === 'error' ? 'red' : 'neutral'}>{entry.status === 'known' && entry.known?.application_id ? 'Đã có trong JD' : statuses[entry.status] || 'Sẵn sàng'}</Badge><button type="button" className="icon-button" aria-label={`Bỏ ${entry.label} khỏi danh sách`} onClick={() => setEntries(current => current.filter(row => row.id !== entry.id))}><X size={17} /></button>
       </article>)}</div>}
     </fieldset>

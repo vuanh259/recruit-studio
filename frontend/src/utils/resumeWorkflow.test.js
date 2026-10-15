@@ -1,11 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { webcrypto } from 'node:crypto';
 
 // Execute the component's actual coordinator with controlled API responses.
 const source = readFileSync(new URL('../components/workflow/ResumeIntake.jsx', import.meta.url), 'utf8');
 const body = source.slice(source.indexOf('  async function runPipeline(event) {'), source.indexOf('  function stopUpload()'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+test('preflight quality warnings stay with the accepted CV without blocking upload', async () => {
+  const addBody = source.slice(source.indexOf('  async function addFiles(files) {'), source.indexOf('  async function removeExisting(row) {'));
+  let entries = [], error = '';
+  const warning = 'PDF_IMAGE_TEXT: Chữ trong ảnh có thể chưa được đọc.';
+  const env = {
+    checking: false, busy: false, entries, job: { id: 'job' }, crypto: webcrypto,
+    PREFLIGHT_CONCURRENCY: 2, validateFile: () => {},
+    setError: value => { error = value; }, setChecking: () => {}, setProgress: () => {},
+    setEntries: update => { entries = update(entries); },
+    api: { checkResumes: async () => ({ items: [] }), preflightResume: async () => ({ valid: true, warnings: [warning] }) },
+    files: [{ name: 'cv.pdf', arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }],
+  };
+  await new AsyncFunction(...Object.keys(env), `${addBody}\nawait addFiles(files);`)(...Object.values(env));
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].status, 'ready');
+  assert.deepEqual(entries[0].warnings, [warning]);
+  assert.equal(error, '');
+  assert.match(source, /entry\.warnings\?\.map/);
+});
 
 async function run({ duplicate = false, failScreen = false, failRefresh = false, failUpload = false, stopped = false } = {}) {
   let entries = [{ id: 'one', label: 'CV one', source: 'file', file: {} },

@@ -21,7 +21,7 @@ from src.services.candidate_identity import UNKNOWN_NAME, injection_candidate_na
 from src.services.db_utils import rows
 from src.services.document_cache import cached_extract, remember_upload
 from src.services.document_classifier import classify_document
-from src.services.document_extractor import DocumentExtractionError
+from src.services.document_extractor import DocumentExtractionError, has_pdf_signature
 from src.services.document_processing import process_resume
 from src.services.drive_import import fetch_drive_document
 from src.services.storage_service import storage_service as drive_service
@@ -40,6 +40,7 @@ class ResumeHashCheck(BaseModel):
 
 
 def validate_document(file: UploadFile) -> tuple[bytes, str, str]:
+    """Validate bounded upload bytes using the same PDF header rule as extraction."""
     content = file.file.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
         raise HTTPException(413, "CV must not exceed 10 MiB")
@@ -50,7 +51,7 @@ def validate_document(file: UploadFile) -> tuple[bytes, str, str]:
     mime = {".pdf": PDF_MIME, ".docx": DOCX_MIME}.get(extension)
     if mime is None or file.content_type not in (mime, "application/octet-stream"):
         raise HTTPException(415, "Only PDF and DOCX files with matching MIME types are accepted")
-    if extension == ".pdf" and not content.startswith(b"%PDF-"):
+    if extension == ".pdf" and not has_pdf_signature(content):
         raise HTTPException(422, "Invalid PDF signature")
     if extension == ".docx":
         try:
@@ -66,7 +67,7 @@ def validate_document(file: UploadFile) -> tuple[bytes, str, str]:
 
 
 @router.post("/preflight")
-def preflight_cv(file: UploadFile = File(...)):
+def preflight_cv(file: UploadFile = File(...)) -> dict:
     """Reject a non-CV before the browser adds it to an upload batch."""
     content, name, _mime = validate_document(file)
     try:
@@ -80,7 +81,7 @@ def preflight_cv(file: UploadFile = File(...)):
     if classification.category != DocumentCategory.CV:
         message = "Tệp này là JD, hãy chọn CV ứng viên." if classification.category == DocumentCategory.JD else "Không nhận diện được nội dung CV trong tệp này."
         raise HTTPException(422, message)
-    return {"valid": True, "file_name": name}
+    return {"valid": True, "file_name": name, "warnings": extracted.warnings}
 
 
 def extract_candidate_metadata(content: bytes, mime: str, file_name: str) -> tuple[str, str]:

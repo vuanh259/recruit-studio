@@ -17,9 +17,6 @@ from src.services.document_processing_pipeline import (
 )
 from src.services.matching_persistence import (
     ParsedDocumentNotReadyError,
-    ScreeningRunConflictError,
-    _claim_run,
-    _release_run,
     run_and_persist_application_match,
 )
 
@@ -27,6 +24,13 @@ pytestmark = [pytest.mark.live, pytest.mark.live_db]
 
 
 def test_repeated_matching_reuses_immutable_criterion_identities(live_db):
+    """The base application schema suffices; no matching-specific DDL is needed."""
+    with live_db.cursor() as cur:
+        cur.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema=current_schema() "
+                    "AND table_name='jd_criteria' AND column_name='criterion_key'")
+        assert cur.fetchone()[0] == 0
+        cur.execute("SELECT to_regclass('screening_run_leases')")
+        assert cur.fetchone()[0] is None
     application_id = _seed_application(live_db)
     first = run_and_persist_application_match(live_db, application_id)
     second = run_and_persist_application_match(live_db, application_id)
@@ -37,23 +41,6 @@ def test_repeated_matching_reuses_immutable_criterion_identities(live_db):
         rows, identities = cur.fetchone()
     assert rows == 2 * len(first.result.criteria)
     assert identities == len(first.result.criteria)
-
-
-def test_run_lease_blocks_second_connection_and_is_released(live_db):
-    application_id = _seed_application(live_db)
-    run_key = uuid4()
-    owner = _claim_run(live_db, application_id, run_key)
-    other = psycopg2.connect(live_db.dsn)
-    try:
-        with pytest.raises(ScreeningRunConflictError):
-            _claim_run(other, application_id, run_key)
-        _release_run(live_db, run_key, owner)
-        second_owner = _claim_run(other, application_id, run_key)
-        assert second_owner != owner
-        _release_run(other, run_key, second_owner)
-    finally:
-        _release_run(live_db, run_key, owner)
-        other.close()
 
 
 CV_DATA = {

@@ -49,7 +49,7 @@ các tài khoản dùng chung workspace của một tổ chức. Vai trò và qu
 | Sửa JD | `PUT /jobs/{job_id}` | Cùng body JSON như tạo; body thay đổi tạo snapshot JD mới |
 | Đóng/tạm dừng JD | `PATCH /jobs/{job_id}/status` | DRAFT/OPEN/PAUSED/CLOSED; không xóa lịch sử |
 | Gợi ý tiêu chí | `POST /jobs/{job_id}/analyze` | Dùng LLM đã cấu hình để trích kỹ năng, kinh nghiệm, học vấn, trách nhiệm và gợi ý trọng số; HR xác nhận trước khi lưu |
-| Chỉnh trọng số | `PUT /jobs/{job_id}/weights` | 5 nhóm 0–1 tổng đúng 1, gồm năng lực hành vi theo cấp bậc |
+| Chỉnh trọng số | `PUT /jobs/{job_id}/weights` | 5 nhóm 0–1 tổng đúng 1: kỹ năng bắt buộc, kinh nghiệm, học vấn, kỹ năng ưu tiên/dự án, chứng chỉ/ngoại ngữ |
 | HR xác nhận tiêu chí | `POST /jobs/{job_id}/criteria` | Tạo structured_jd revision; xem ví dụ phía dưới |
 | Upload CV | `POST /resumes/upload` | Multipart candidate_name, candidate_email, job_id, file; trả resume_id và application_id |
 | Nhập CV từ Drive | `POST /resumes/import-drive` | JSON url, candidate_name, candidate_email, job_id; đọc file bằng service account, tạo bản sao quản lý riêng |
@@ -140,3 +140,12 @@ PostgreSQL service để không âm thầm bỏ qua integration tests.
 
 Transaction kết thúc trước khi trả response thành công bằng dependency scope="function".
 Tham chiếu: [FastAPI yield scope](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/).
+
+## 6. Đọc CV và cảnh báo chất lượng
+
+- DOCX: đọc paragraph, bảng lồng nhau, header/footer và text box Word; không đếm hai lần các nhánh modern/legacy của cùng một box. Kiểm tra bảo mật vẫn xét cả nhánh không hiển thị.
+- PDF: sắp xếp text layer theo tọa độ, ưu tiên đọc từng cột khi có khoảng cách cột rõ ràng; đây là heuristic, không bảo đảm mọi bảng/bố cục phức tạp.
+- Cảnh báo riêng cho văn bản quá ít, ký tự lỗi, trang có ảnh lớn nhưng ít text, chữ xoay/bố cục phức tạp và nội dung Word chưa hỗ trợ. Cảnh báo không phải nhãn INJECTION, không tự trừ điểm và không tự bổ sung năng lực.
+- Upload mới hiển thị cảnh báo từ preflight; sau sàng lọc, cảnh báo được lưu trong structured CV và hiện cùng cảnh báo ở phần kết quả đánh giá. Luồng Drive nhận cảnh báo khi xử lý/sàng lọc.
+- Chưa có OCR: chữ nằm trong ảnh vẫn không được đọc. Tệp hoàn toàn không có text dùng được tiếp tục bị từ chối.
+- Restart backend, refresh frontend (build lại nếu phục vụ bản production), rồi sàng lọc lại hoặc tải lại CV để áp dụng extractor mới. Bản snapshot/kết quả cũ không bị ghi đè tự động. Benchmark dùng text dataset không đo bước đọc PDF/DOCX; thay đổi code cần thư mục session mới.

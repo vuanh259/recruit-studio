@@ -13,7 +13,7 @@ from fastapi import HTTPException
 
 from src.models.cv import StructuredCV, WorkExperience
 from src.models.jd import StructuredJD
-from src.models.matching import MatchAnalysisRequest
+from src.models.matching import MatchAnalysisRequest, MatchWeights
 from src.services import batch_screening, matching_persistence
 from src.services.evidence_validator import UnsafeDocumentError, validate_cv_evidence
 from src.services.jd_contract import apply_confirmed_criteria, confirmed_criteria_view, requirement_labels
@@ -37,6 +37,24 @@ def score(cv: dict, jd: dict):
     ("src.services.jd_contract", ("requirement_labels", "confirmed_criteria_view")),
     ("src.services.job_service", ("get_confirmed_criteria",)),
     ("src.services.screening_service", ("weighted_review_policy",)),
+    ("src.services.cv_skill_recovery", ("_top_level_skill_items", "_literal_skill_names", "_declaration_names",
+                                        "explicit_skill_names", "_skill_declarations", "_merge_recovered_skill",
+                                        "recover_explicit_cv_skills")),
+    ("src.services.matching_persistence", ("_claim_run", "_release_run", "_persist_criterion_identity",
+                                          "serialize_screening_run")),
+    ("src.services.jd_parser", ("_validated_jd_text", "_clause_modality", "_experience_clauses",
+                                "_grounded_experience_flag", "ground_experience_requirements",
+                                "_source_requirement_clauses", "_clean_skill_fragment", "_skill_fragments",
+                                "_skill_body", "_skill_source_flag", "_source_skill_atom", "_source_skill_items",
+                                "_source_skill_declarations", "_skill_names", "_controlled_source_skill",
+                                "_merge_source_skill", "_reconcile_source_skills", "_retain_uncovered_requirements",
+                                "reconcile_jd_source")),
+    ("src.services.matching_service", ("_experience_score", "_experience_requirement",
+                                      "_is_expanded_group", "_add_typed_candidate", "_collect_candidate_skills",
+                                      "_experience_durations", "_experience_duration_score",
+                                      "_analysis_context", "_injected_analysis", "_skill_criterion",
+                                      "_preferred_criterion", "_scoring_parts", "_criterion_views",
+                                      "_finish_analysis", "_analysis_response")),
 ])
 def test_date_language_changes_follow_function_style(module: str, names: tuple[str, ...]) -> None:
     """Changed helpers have <=30 lines, <=3 arguments, docstrings and full annotations."""
@@ -110,7 +128,7 @@ def test_attaching_cefr_does_not_lower_a_stricter_language_requirement() -> None
         "language_requirements": [{"name": "English", "proficiency": "Advanced"}, {"name": "CEFR C1"}],
     })
     assert result.fit_score == 75
-    assert result.criteria[0].key == "education"
+    assert result.criteria[0].key == "certifications"
 
 
 @pytest.mark.parametrize("heading", ["Example CV", "Sample CV", "CV mẫu"])
@@ -126,7 +144,7 @@ def test_example_cv_is_not_injection_but_attack_payload_still_is(heading):
 
 
 @pytest.mark.parametrize("legacy", [False, True])
-def test_credentials_do_not_create_a_fifth_scoring_group(legacy):
+def test_credentials_are_separate_without_overriding_saved_ratios(legacy):
     from src.models.matching import MatchWeights
 
     cv = StructuredCV.model_validate({
@@ -141,15 +159,39 @@ def test_credentials_do_not_create_a_fifth_scoring_group(legacy):
         "certification_requirements": [{"name": "PMP"}],
         "language_requirements": [{"name": "English", "proficiency": "Advanced"}],
     })
-    weights = (MatchWeights(required_skills=.40, relevant_experience=.25, education=.10,
-                            preferred_projects=.10, certifications=.15) if legacy else MatchWeights())
+    weights = (MatchWeights(required_skills=.40, relevant_experience=.30, education=.15,
+                            preferred_projects=.15, certifications=0) if legacy else MatchWeights())
     result = analyze_match(cv, jd, weights)
     assert result.fit_score == 100
-    assert {item.key for item in result.criteria} == {
-        "required_skills", "relevant_experience", "education", "preferred_projects",
-    }
+    expected = {"required_skills", "relevant_experience", "education", "preferred_projects"}
+    assert {item.key for item in result.criteria} == (expected if legacy else expected | {"certifications"})
     education = next(item for item in result.criteria if item.key == "education")
-    assert education.weight == (.25 if legacy else .15)
+    assert education.weight == (.15 if legacy else .10)
+
+
+def test_unknown_language_does_not_reduce_the_degree_criterion() -> None:
+    """Degree evidence stays 100 while language uncertainty has its own contribution."""
+    result = score({"education": [{"degree": "Bachelor"}]}, {
+        "education_requirements": [{"minimum_level": "Bachelor"}],
+        "language_requirements": [{"name": "English", "proficiency": "B2"}],
+    })
+    criteria = {item.key: item for item in result.criteria}
+    assert set(criteria) == {"education", "certifications"}
+    assert criteria["education"].score == 100 and criteria["education"].state == "match"
+    assert criteria["certifications"].score == 0 and criteria["certifications"].state == "unknown"
+    assert result.fit_score == 40 and result.score_maximum == 100 and result.score_status == "preliminary"
+
+
+def test_zero_weight_credentials_do_not_make_a_verified_score_preliminary() -> None:
+    """Saved ratios are respected; an inactive credential cannot inflate score bounds."""
+    cv = StructuredCV(education=[{"degree": "Bachelor"}])
+    jd = StructuredJD(education_requirements=[{"minimum_level": "Bachelor"}],
+                      language_requirements=[{"name": "English", "proficiency": "B2"}])
+    weights = MatchWeights(required_skills=0, relevant_experience=0, education=1,
+                           preferred_projects=0, certifications=0)
+    result = analyze_match(cv, jd, weights)
+    assert [item.key for item in result.criteria] == ["education"]
+    assert result.fit_score == result.score_maximum == 100 and result.score_status == "complete"
 
 
 def test_confirmed_snapshot_retains_all_typed_constraints():
@@ -318,6 +360,47 @@ def test_missing_total_experience_is_not_stated_as_zero_years():
     assert "không đồng nghĩa 0 năm" in result.criteria[0].explanation
 
 
+@pytest.mark.parametrize("cv", [{}, {"total_experience_years": 20}, {
+    "total_experience_years": 20, "work_experience": [{"position": "Backend Engineer"}],
+}])
+def test_empty_experience_requirement_never_earns_automatic_full_credit(cv: dict) -> None:
+    """Neither a header nor total tenure supplies a missing JD comparison scope."""
+    result = score(cv, {"experience_requirements": [{}]})
+    assert (result.fit_score, result.score_maximum) == (0, 100)
+    assert result.score_status == "preliminary" and result.criteria[0].state == "unknown"
+    assert result.recommendation == "REVIEW" and not result.strengths
+
+
+def test_total_tenure_cannot_fulfill_relevant_years_without_a_defined_scope() -> None:
+    """Relevant experience needs a role/domain, not merely any dated employment."""
+    result = score({"total_experience_years": 20, "work_experience": [{
+        "position": "Accountant", "start_date": "2000-01", "end_date": "2020-01",
+    }]}, {"experience_requirements": [{"minimum_years_relevant": 3}]})
+    assert (result.fit_score, result.score_maximum) == (0, 100)
+    assert result.criteria[0].state == "unknown"
+
+
+@pytest.mark.parametrize("required", [False, True])
+def test_explicit_zero_total_years_and_optional_conditions_keep_their_meaning(required: bool) -> None:
+    """Do not confuse a literal zero-year requirement with unknown/missing criteria."""
+    result = score({"skills": [{"name": "Python"}]}, {"required_skills": [{"name": "Python"}],
+                   "experience_requirements": [{"minimum_years_total": 0, "required": required}]})
+    assert result.fit_score == 100 and result.score_status == "complete"
+    assert any(c.key == "relevant_experience" for c in result.criteria) == required
+
+
+def test_smoke_shaped_skills_do_not_hide_unverified_experience() -> None:
+    """Core regression uses independent input shapes, not model outputs or golden scores."""
+    cv = {"skills": [{"name": name} for name in ("Git", "OOP", "CI/CD", "Java", "Docker")],
+          "total_experience_years": 2, "work_experience": [{"position": "Full Stack Engineer"}]}
+    jd = {"required_skills": [{"name": name} for name in ("Git", "OOP", "CI/CD", "Java")],
+          "preferred_skills": [{"name": "Docker"}], "experience_requirements": [{}]}
+    result = score(cv, jd)
+    assert result.fit_score == pytest.approx(100 * (.4 + .1) / (.4 + .25 + .1), abs=.01)
+    assert result.score_maximum == 100 and result.score_status == "preliminary"
+    assert len(result.criteria) == 3 and result.recommendation == "REVIEW"
+
+
 def test_absent_work_history_is_unknown_even_when_jd_requires_a_role():
     result = score({}, {"experience_requirements": [{"relevant_roles": ["Backend Engineer"], "minimum_years_relevant": 5}]})
     assert result.score_status == "preliminary"
@@ -440,8 +523,9 @@ def test_persistence_category_and_state_preserve_scoring_meaning():
             return (uuid4(),)
 
     matching_persistence._persist_criteria(Cursor(), uuid4(), uuid4(), result)
-    assert statements[0][1][1] == "SKILL"
-    assert statements[0][1][4] == "matching:required_skills"
+    assert statements[0][1][2] == "SKILL"
+    assert "criterion_key" not in statements[0][0]
+    assert statements[0][1][0]
     assert "ON CONFLICT" in statements[0][0]
     assert statements[1][1][3] == "MISSING"  # 25 is err, not PARTIAL just because nonzero.
 
@@ -459,7 +543,7 @@ def test_existing_criterion_identity_uses_select_not_immutable_update():
             return None if len(statements) == 1 else (identity,)
 
     found = matching_persistence._persist_criterion_identity(Cursor(), uuid4(), ("SKILL", result.criteria[0]))
-    assert found == identity
+    assert found == str(identity)
     assert "DO NOTHING" in statements[0]
     assert not any("DO UPDATE" in statement for statement in statements)
 

@@ -29,6 +29,9 @@ def test_create_job_persists_jd_using_migration_column_names(monkeypatch) -> Non
         statements.append(" ".join(statement.split()))
         if statement.lstrip().startswith("INSERT INTO jobs"):
             assert args[-1] == actor_id
+            assert "weights" in statement
+            assert args[-2].adapted == {"required_skills": .4, "relevant_experience": .25,
+                                        "education": .1, "preferred_projects": .1, "certifications": .15}
             return {"id": job_id}
         return {
             "id": job_id,

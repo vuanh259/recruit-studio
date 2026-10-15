@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from contextvars import ContextVar
 from functools import wraps
 from time import perf_counter
-from uuid import UUID, uuid4
+from typing import Any
+from uuid import UUID, uuid4, uuid5
 
+from fastapi import HTTPException
+from psycopg2.extensions import connection, cursor
 from psycopg2.extras import Json
 
 from src.config import get_settings
@@ -26,6 +31,7 @@ from src.services.evidence_validator import (
 )
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.matching_service import _is_header_line, _role_matches
+from src.services.security_controls import acquire_lease, release_lease
 
 
 class ApplicationNotFoundError(LookupError):
@@ -44,43 +50,33 @@ _held_runs: ContextVar[frozenset[tuple[int, str]]] = ContextVar("held_screening_
 logger = logging.getLogger(__name__)
 
 
-def _claim_run(conn, application_id: UUID, run_key: UUID) -> str:
-    """Acquire an expiring DB lease in a short transaction, never a lock across AI calls."""
-    owner = str(uuid4())
-    with conn.cursor() as cur:
-        set_transaction_workspace(cur)
-        cur.execute(
-            "INSERT INTO screening_run_leases(run_key,application_id,owner,expires_at) "
-            "VALUES (%s,%s,%s,now()+interval '30 minutes') "
-            "ON CONFLICT (run_key) DO UPDATE SET owner=EXCLUDED.owner,expires_at=EXCLUDED.expires_at "
-            "WHERE screening_run_leases.expires_at<now() "
-            "AND screening_run_leases.application_id=EXCLUDED.application_id RETURNING owner",
-            (str(run_key), str(application_id), owner),
-        )
-        claimed = cur.fetchone()
-    conn.commit()
-    if claimed is None:
-        raise ScreeningRunConflictError("Screening run is already in progress; retry later with the same key")
-    return owner
+def _claim_run(run_key: UUID) -> str:
+    """Claim a same-host run using the existing shared security store, without SQL DDL."""
+    scope = f"{get_settings().DATABASE_SCHEMA}:{run_key}"
+    kind = "screening-run:" + hashlib.sha256(scope.encode()).hexdigest()
+    try:
+        return acquire_lease(kind, 1, 30 * 60)
+    except HTTPException as exc:
+        if exc.status_code != 429:
+            raise
+        raise ScreeningRunConflictError("Screening run is already in progress; retry later with the same key") from exc
 
 
-def _release_run(conn, run_key: UUID, owner: str) -> None:
-    rollback_quietly(conn)
-    with conn.cursor() as cur:
-        set_transaction_workspace(cur)
-        cur.execute("DELETE FROM screening_run_leases WHERE run_key=%s AND owner=%s", (str(run_key), owner))
-    conn.commit()
+def _release_run(owner: str) -> None:
+    """Release only this invocation's lease; stale owners cannot release a successor."""
+    release_lease(owner)
 
 
-def serialize_screening_run(function):
-    """Deduplicate same-key workers, including nested pipeline/persistence calls."""
+def serialize_screening_run(function: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+    """Deduplicate same-host workers sharing SECURITY_STATE_PATH, including nested calls."""
     @wraps(function)
-    async def guarded(conn, application_id, **kwargs):
+    async def guarded(conn: connection, application_id: UUID, **kwargs: Any) -> Any:
+        """Bound a run below its lease duration and release it even after cancellation."""
         run_key = kwargs.get("run_key")
         marker = (id(conn), str(run_key))
         if run_key is None or marker in _held_runs.get():
             return await function(conn, application_id, **kwargs)
-        owner = _claim_run(conn, application_id, run_key)
+        owner = _claim_run(run_key)
         token = _held_runs.set(_held_runs.get() | {marker})
         try:
             # Bound execution below the lease duration, so an expired lease is only recovery.
@@ -88,11 +84,11 @@ def serialize_screening_run(function):
                 return await function(conn, application_id, **kwargs)
         finally:
             _held_runs.reset(token)
+            rollback_quietly(conn)
             try:
-                _release_run(conn, run_key, owner)
+                _release_run(owner)
             except Exception:
-                # Preserve the scoring/cancellation error; a crashed DB lease expires.
-                rollback_quietly(conn)
+                # Preserve the scoring/cancellation error; the shared lease expires.
                 logger.warning("Could not release screening run lease; it will expire", exc_info=False)
     return guarded
 
@@ -176,6 +172,7 @@ def get_persisted_match_by_run_key(
     if run_key is None:
         return None
     with conn.cursor() as cur:
+        set_transaction_workspace(cur)
         cur.execute(
             "SELECT application_id,status,explanation,id FROM screening_results WHERE run_key=%s",
             (str(run_key),),
@@ -214,6 +211,7 @@ async def run_and_persist_application_match_ai(
 
     try:
         with conn.cursor() as cur:
+            set_transaction_workspace(cur)
             cur.execute(
                 """
                 SELECT a.resume_id, a.job_id,
@@ -277,10 +275,10 @@ async def run_and_persist_application_match_ai(
                 confirmed_jd_data,
             )
             effective_weights = weights or MatchWeights.model_validate(job_weights or {})
-            scoring_config = effective_weights.four_group_weights()
+            scoring_config = effective_weights.scoring_weights()
             # Preserve the original job config for freshness checks, including legacy
-            # keys. Criterion rows record the four effective weights actually used.
-            if job_weights and scoring_config == MatchWeights.model_validate(job_weights).four_group_weights():
+            # keys. Criterion rows record the effective weights actually used.
+            if job_weights and scoring_config == MatchWeights.model_validate(job_weights).scoring_weights():
                 scoring_config = job_weights
             retrieved_passages = None
             if document_embeddings and enhance_with_llm and cv.security.status != "INJECTION":
@@ -345,7 +343,7 @@ async def run_and_persist_application_match_ai(
                 ) VALUES (
                     %s, %s, %s, %s, %s, %s, %s, 'RUNNING',
                     %s, %s, %s, %s, %s, %s, %s, now()
-                ) RETURNING id
+                ) ON CONFLICT (run_key) DO NOTHING RETURNING id
                 """,
                 (
                     str(application_id),
@@ -364,7 +362,14 @@ async def run_and_persist_application_match_ai(
                     Json([item.model_dump(mode="json") for item in result.interview_questions]),
                 ),
             )
-            screening_result_id = cur.fetchone()[0]
+            inserted = cur.fetchone()
+            if inserted is None:
+                conn.rollback()
+                existing = get_persisted_match_by_run_key(conn, application_id, actual_run_key)
+                if existing is None:
+                    raise ScreeningRunConflictError("Concurrent screening result is unavailable; retry with the same key")
+                return existing
+            screening_result_id = inserted[0]
             _persist_criteria(cur, screening_result_id, structured_jd_id, result)
             cur.execute("UPDATE screening_results SET status='COMPLETED' WHERE id=%s", (screening_result_id,))
         conn.commit()
@@ -413,22 +418,23 @@ def _persist_criteria(cur, screening_result_id, structured_jd_id, result: MatchA
         )
 
 
-def _persist_criterion_identity(cur, structured_jd_id, definition: tuple) -> str:
-    """Reuse immutable source criteria without issuing even a no-op UPDATE."""
+def _persist_criterion_identity(cur: cursor, structured_jd_id: UUID | str, definition: tuple) -> str:
+    """Use the existing primary key for stable identities; never alter immutable criteria."""
     category, criterion = definition
-    key = "matching:" + criterion.key
+    identity = str(uuid5(UUID(str(structured_jd_id)), "matching:" + criterion.key))
     cur.execute(
-        "INSERT INTO jd_criteria(structured_jd_id,category,description,weight,criterion_key,required) "
-        "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (structured_jd_id,criterion_key) DO NOTHING RETURNING id",
-        (structured_jd_id, category, criterion.label, criterion.weight, key, criterion.key != "preferred_projects"),
+        "INSERT INTO jd_criteria(id,structured_jd_id,category,description,weight,required) "
+        "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (id) DO NOTHING RETURNING id",
+        (identity, structured_jd_id, category, criterion.label, criterion.weight, criterion.key != "preferred_projects"),
     )
     row = cur.fetchone()
     if row is None:
-        cur.execute("SELECT id FROM jd_criteria WHERE structured_jd_id=%s AND criterion_key=%s", (structured_jd_id, key))
+        cur.execute("SELECT id FROM jd_criteria WHERE id=%s AND structured_jd_id=%s AND category=%s",
+                    (identity, structured_jd_id, category))
         row = cur.fetchone()
     if row is None:
         raise RuntimeError("Could not resolve the immutable criterion identity")
-    return row[0]
+    return str(row[0])
 
 
 def _apply_confirmed_jd_criteria(jd: StructuredJD, confirmed: dict | None) -> StructuredJD:

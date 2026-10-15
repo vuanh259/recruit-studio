@@ -8,8 +8,9 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 
 from src.models.common import LanguageSkill, SourceEvidence
-from src.models.cv import StructuredCV
-from src.models.jd import SkillRequirement, StructuredJD
+from src.models.cv import CVSkill, StructuredCV
+from src.models.document import DocumentSecurity
+from src.models.jd import ExperienceRequirement, SkillRequirement, StructuredJD
 from src.models.matching import (
     CriterionAssessment,
     InterviewQuestionSuggestion,
@@ -20,7 +21,7 @@ from src.models.matching import (
     RankingCandidate,
     SkillAssessment,
 )
-from src.services.cv_skill_recovery import recover_explicit_cv_skills
+from src.services.cv_skill_recovery import explicit_skill_names, recover_explicit_cv_skills
 from src.services.evidence_validator import inspect_cv_security
 from src.services.skill_matching_policy import (
     canonical_term,
@@ -31,9 +32,9 @@ from src.services.skill_matching_policy import (
     skill_identity,
     skill_profile,
 )
-from src.services.text_normalizer import normalize_structured_jd, skill_requirement_options
+from src.services.text_normalizer import normalize_skill_name, normalize_structured_jd, skill_requirement_options
 
-SCORING_VERSION = "hybrid-fit-v16-date-language-normalization"
+SCORING_VERSION = "hybrid-fit-v18-five-group-contract"
 
 
 @dataclass(frozen=True)
@@ -145,6 +146,33 @@ def _lexical_similarity(left: _LexicalTerm, right: _LexicalTerm) -> float:
     return max(jaccard, sequence * 0.9)
 
 
+@dataclass(frozen=True)
+class _AnalysisOptions:
+    weights: MatchWeights | None
+    threshold: float
+    overrides: dict[str, SemanticOverride] | None
+
+
+@dataclass(frozen=True)
+class _AnalysisContext:
+    cv: StructuredCV
+    jd: StructuredJD
+    weights: MatchWeights
+    candidates: _CandidateSkillIndex
+    required: list[SkillAssessment]
+    preferred: list[SkillAssessment]
+    threshold: float
+
+
+@dataclass(frozen=True)
+class _ScoringPart:
+    key: str
+    label: str
+    category: str
+    weight: float
+    result: _CriterionScore
+
+
 def analyze_match(
     cv: StructuredCV,
     jd: StructuredJD,
@@ -152,20 +180,26 @@ def analyze_match(
     semantic_threshold: float = 0.76,
     semantic_overrides: dict[str, SemanticOverride] | None = None,
 ) -> MatchAnalysisResponse:
-    """Produce an explainable, deterministic Fit Score from parsed CV/JD data.
-
-    Exact and alias matches are evaluated first. Optional embedding matches can
-    be supplied through ``semantic_overrides`` by the async orchestration layer.
-    """
+    """Produce deterministic professional scores while retaining the public call contract."""
     security = inspect_cv_security(cv)
     if security.status == "INJECTION":
-        return MatchAnalysisResponse(
-            security=security, scoring_version=SCORING_VERSION,
-            fit_score=0, match_tier="INJECTION", recommendation="INJECTION",
-            required_skills_coverage=0,
-            explanation="INJECTION: CV có dấu hiệu chỉ dẫn độc hại hoặc nội dung bị che giấu. Điểm tự động bằng 0; không gửi CV tới LLM/embedding. Cần kiểm tra thủ công và tải lại CV sạch.",
-            gaps=["INJECTION: " + ", ".join(security.reasons)],
-        )
+        return _injected_analysis(security)
+    context = _analysis_context(cv, jd, _AnalysisOptions(weights, semantic_threshold, semantic_overrides))
+    return _finish_analysis(context, _scoring_parts(context))
+
+
+def _injected_analysis(security: DocumentSecurity) -> MatchAnalysisResponse:
+    """Keep the local zero-score quarantine ahead of matching and provider work."""
+    return MatchAnalysisResponse(
+        security=security, scoring_version=SCORING_VERSION, fit_score=0,
+        match_tier="INJECTION", recommendation="INJECTION", required_skills_coverage=0,
+        explanation="INJECTION: CV có dấu hiệu chỉ dẫn độc hại hoặc nội dung bị che giấu. Điểm tự động bằng 0; không gửi CV tới LLM/embedding. Cần kiểm tra thủ công và tải lại CV sạch.",
+        gaps=["INJECTION: " + ", ".join(security.reasons)],
+    )
+
+
+def _analysis_context(cv: StructuredCV, jd: StructuredJD, options: _AnalysisOptions) -> _AnalysisContext:
+    """Validate the JD and assign skills before applying professional weights."""
     from src.services.evidence_validator import require_safe_jd
 
     require_safe_jd(jd)
@@ -174,144 +208,97 @@ def analyze_match(
     except ValueError as exc:
         raise MatchingInputError(str(exc)) from exc
     cv = recover_explicit_cv_skills(cv)
-    weights = (weights or MatchWeights()).for_scoring()
-    candidate_index = _index_candidate_skills(_collect_candidate_skills(cv))
-    overrides = semantic_overrides or {}
-
+    candidates = _index_candidate_skills(_collect_candidate_skills(cv))
     required, preferred = _assess_skills(
-        jd.required_skills, jd.preferred_skills, candidate_index, semantic_threshold, overrides,
+        jd.required_skills, jd.preferred_skills, candidates, options.threshold, options.overrides or {},
     )
+    return _AnalysisContext(cv, jd, (options.weights or MatchWeights()).for_scoring(),
+                            candidates, required, preferred, options.threshold)
 
-    criteria_inputs: list[tuple[str, str, str, float, float, str, list[SourceEvidence]]] = []
-    unknown_keys, maximum_scores = set(), {}
-    if required:
-        score = _average_similarity(required)
-        if any(item.qualification_status == "unknown" for item in required):
-            unknown_keys.add("required_skills")
-        maximum_scores["required_skills"] = _average_similarity(required, optimistic=True)
-        criteria_inputs.append(
-            (
-                "required_skills",
-                "Kỹ năng bắt buộc",
-                "skills",
-                weights.required_skills,
-                score,
-                _coverage_explanation(required, "kỹ năng bắt buộc"),
-                _assessment_evidence(required),
-            )
-        )
 
-    experience = _experience_score(cv, jd)
-    if experience is not None:
-        score, explanation, evidence = experience
-        if getattr(experience, "unknown", False):
-            unknown_keys.add("relevant_experience")
-        maximum_scores["relevant_experience"] = experience.maximum if experience.maximum is not None else score
-        criteria_inputs.append(
-            (
-                "relevant_experience",
-                "Kinh nghiệm liên quan",
-                "experience",
-                weights.relevant_experience,
-                score,
-                explanation,
-                evidence,
-            )
-        )
+def _skill_criterion(items: list[SkillAssessment], label: str) -> _CriterionScore | None:
+    """Preserve skill coverage and optimistic bounds without treating unknown as passed."""
+    if not items:
+        return None
+    return _CriterionScore(_average_similarity(items), _coverage_explanation(items, label),
+                           _assessment_evidence(items),
+                           any(item.qualification_status == "unknown" for item in items),
+                           _average_similarity(items, optimistic=True))
 
-    education = _education_and_credentials_score(cv, jd, semantic_threshold)
-    if education is not None:
-        score, explanation, evidence = education
-        if getattr(education, "unknown", False):
-            unknown_keys.add("education")
-        maximum_scores["education"] = education.maximum if education.maximum is not None else score
-        criteria_inputs.append(
-            (
-                "education",
-                "Học vấn, chứng chỉ & ngoại ngữ",
-                "education",
-                weights.education,
-                score,
-                explanation,
-                evidence,
-            )
-        )
 
-    preferred_score = _preferred_and_projects_score(cv, jd, preferred, candidate_index, required, semantic_threshold)
-    if preferred_score is not None:
-        score, explanation, evidence = preferred_score
-        if any(item.qualification_status == "unknown" for item in preferred):
-            unknown_keys.add("preferred_projects")
-        maximum_scores["preferred_projects"] = _average_similarity(preferred, optimistic=True) if preferred else score
-        criteria_inputs.append(
-            (
-                "preferred_projects",
-                "Kỹ năng ưu tiên và dự án",
-                "preferred",
-                weights.preferred_projects,
-                score,
-                explanation,
-                evidence,
-            )
-        )
+def _preferred_criterion(context: _AnalysisContext) -> _CriterionScore | None:
+    """Keep the existing preferred-skill/project score and its qualification bounds."""
+    value = _preferred_and_projects_score(context.cv, context.jd, context.preferred,
+                                         context.candidates, context.required, context.threshold)
+    if value is None:
+        return None
+    return _CriterionScore(*value,
+                           unknown=any(item.qualification_status == "unknown" for item in context.preferred),
+                           maximum=_average_similarity(context.preferred, optimistic=True)
+                           if context.preferred else value[0])
 
-    criteria_inputs = [item for item in criteria_inputs if item[3] > 0]
-    unknown_keys.intersection_update(item[0] for item in criteria_inputs)
-    if not criteria_inputs:
+
+def _scoring_parts(context: _AnalysisContext) -> list[_ScoringPart]:
+    """Build five independent groups, omitting absent or zero-weight requirements."""
+    cv, jd = context.cv, context.jd
+    records = [
+        ("required_skills", "Kỹ năng bắt buộc", "skills", _skill_criterion(context.required, "kỹ năng bắt buộc")),
+        ("relevant_experience", "Kinh nghiệm liên quan", "experience", _experience_score(cv, jd)),
+        ("education", "Học vấn", "education", _education_score(cv, jd)),
+        ("preferred_projects", "Kỹ năng ưu tiên và dự án", "preferred", _preferred_criterion(context)),
+        ("certifications", "Chứng chỉ & ngoại ngữ", "certification", _credential_score(cv, jd, context.threshold)),
+    ]
+    return [_ScoringPart(key, label, category, getattr(context.weights, key), result)
+            for key, label, category, result in records
+            if result is not None and getattr(context.weights, key) > 0]
+
+
+def _criterion_views(parts: list[_ScoringPart]) -> list[CriterionAssessment]:
+    """Expose normalized contributions and independent uncertainty per group."""
+    total = sum(part.weight for part in parts)
+    return [CriterionAssessment(
+        key=part.key, label=part.label, category=part.category, weight=round(part.weight / total, 4),
+        score=round(part.result.score, 2),
+        state="unknown" if part.result.unknown else _score_state(part.result.score),
+        explanation=part.result.explanation, evidence=part.result.evidence[:5], reason_source="deterministic",
+        score_maximum=round(part.result.maximum if part.result.maximum is not None else part.result.score, 2),
+    ) for part in parts]
+
+
+def _finish_analysis(context: _AnalysisContext, parts: list[_ScoringPart]) -> MatchAnalysisResponse:
+    """Sum grounded contributions; a new rubric must not erase uncertainty or hard gates."""
+    if not parts:
         raise MatchingInputError("JD does not contain any scoreable requirement")
-
-    active_weight = sum(item[3] for item in criteria_inputs)
-    if active_weight <= 0:
-        raise MatchingInputError("At least one active matching weight must be greater than zero")
-
-    criteria = []
-    fit_score = 0.0
-    for key, label, category, configured_weight, score, explanation, evidence in criteria_inputs:
-        effective_weight = configured_weight / active_weight
-        fit_score += effective_weight * score
-        criteria.append(
-            CriterionAssessment(
-                key=key,
-                label=label,
-                category=category,
-                weight=round(effective_weight, 4),
-                score=round(score, 2),
-                state="unknown" if key in unknown_keys else _score_state(score),
-                explanation=explanation,
-                evidence=evidence[:5],
-                reason_source="deterministic",
-                score_maximum=round(maximum_scores.get(key, score), 2),
-            )
-        )
-
-    fit_score = round(max(0.0, min(100.0, fit_score)), 2)
-    strengths, gaps = _strengths_and_gaps(required, preferred, criteria)
-    score_maximum = round(sum(weight / active_weight * maximum_scores.get(key, score)
-                              for key, _, _, weight, score, _, _ in criteria_inputs), 2)
-    tier, recommendation = _recommendation(fit_score, required)
-    if (unknown_keys and score_maximum >= 55) or any(item.hard_required and (
-        not item.matched or item.qualification_status != "supported") for item in required
+    total = sum(part.weight for part in parts)
+    fit = round(max(0.0, min(100.0, sum(part.weight / total * part.result.score for part in parts))), 2)
+    maximum = round(sum(part.weight / total * (part.result.maximum if part.result.maximum is not None
+                                              else part.result.score) for part in parts), 2)
+    unknown = any(part.result.unknown for part in parts)
+    criteria = _criterion_views(parts)
+    strengths, gaps = _strengths_and_gaps(context.required, context.preferred, criteria)
+    tier, recommendation = _recommendation(fit, context.required)
+    if (unknown and maximum >= 55) or any(item.hard_required and (
+        not item.matched or item.qualification_status != "supported") for item in context.required
     ):
         tier, recommendation = "tier-potential", "REVIEW"
-    questions = build_interview_questions(gaps, strengths)
-    required_coverage = _average_similarity(required) if required else 100.0
+    summary = dict(fit_score=fit, score_maximum=min(100.0, max(fit, maximum)),
+                   score_status="preliminary" if unknown else "complete", match_tier=tier,
+                   recommendation=recommendation, strengths=strengths, gaps=gaps)
+    return _analysis_response(context, criteria, summary)
 
+
+def _analysis_response(
+    context: _AnalysisContext, criteria: list[CriterionAssessment], summary: dict,
+) -> MatchAnalysisResponse:
+    """Assemble the unchanged API response and deterministic interview suggestions."""
+    coverage = _average_similarity(context.required) if context.required else 100.0
     return MatchAnalysisResponse(
-        scoring_version=SCORING_VERSION,
-        fit_score=fit_score,
-        match_tier=tier,
-        recommendation=recommendation,
-        required_skills_coverage=round(required_coverage, 2),
-        skill_assessments=[*required, *preferred],
-        criteria=criteria,
-        strengths=strengths,
-        gaps=gaps,
-        explanation=_overall_explanation(fit_score, criteria, required),
-        interview_questions=questions,
-        seniority_level=jd.seniority_level,
-        score_maximum=min(100.0, max(fit_score, score_maximum)),
-        score_status="preliminary" if unknown_keys else "complete",
-        review_policy="weighted-contribution",
+        **summary, scoring_version=SCORING_VERSION, required_skills_coverage=round(coverage, 2),
+        skill_assessments=[*context.required, *context.preferred], criteria=criteria,
+        explanation=_overall_explanation(summary["fit_score"], criteria, context.required),
+        interview_questions=build_interview_questions(summary["gaps"], summary["strengths"]),
+        seniority_level=context.jd.seniority_level, review_policy="weighted-contribution",
+        narrative_warnings=list(context.cv.extraction_warnings),
     )
 
 
@@ -420,21 +407,35 @@ def _add_certification(collected: dict[str, _CandidateSkill], certification) -> 
             _add_candidate(collected, word, certification.evidence)
 
 
-def _collect_candidate_skills(cv: StructuredCV) -> list[_CandidateSkill]:
-    collected: dict[str, _CandidateSkill] = {}
-    for skill in cv.skills:
-        if skill.evidence_status == "rejected":
-            continue
-        _add_candidate(collected, skill.name, skill.evidence)
-        identity = skill_identity(skill.name)
-        if identity in collected:
-            from src.services.matching_facts import proficiency_rank
+def _is_expanded_group(skill: CVSkill, atomic_names: set[str]) -> bool:
+    """A safely expanded group must not hide its literal tools or supply their qualifications."""
+    declared = {normalize_skill_name(name) for name in explicit_skill_names(skill.name)}
+    return bool(declared and normalize_skill_name(skill.name) not in declared and declared <= atomic_names)
 
-            previous = collected[identity]
-            years = [value for value in (previous.years, skill.years_experience) if value is not None]
-            levels = [value for value in (previous.proficiency, skill.proficiency) if value]
-            collected[identity] = replace(previous, years=max(years) if years else None,
-                proficiency=max(levels, key=lambda value: proficiency_rank(value) or 0, default=None))
+
+def _add_typed_candidate(collected: dict[str, _CandidateSkill], skill: CVSkill) -> None:
+    """Merge independently declared qualifiers for one literal identity, preserving existing semantics."""
+    from src.services.matching_facts import proficiency_rank
+
+    _add_candidate(collected, skill.name, skill.evidence)
+    identity = skill_identity(skill.name)
+    if identity not in collected:
+        return
+    previous = collected[identity]
+    years = [value for value in (previous.years, skill.years_experience) if value is not None]
+    levels = [value for value in (previous.proficiency, skill.proficiency) if value]
+    collected[identity] = replace(previous, years=max(years) if years else None,
+        proficiency=max(levels, key=lambda value: proficiency_rank(value) or 0, default=None))
+
+
+def _collect_candidate_skills(cv: StructuredCV) -> list[_CandidateSkill]:
+    """Index recovered atomic claims; retain group text in the CV without double-counting it."""
+    cv = recover_explicit_cv_skills(cv)
+    collected: dict[str, _CandidateSkill] = {}
+    atomic_names = {normalize_skill_name(skill.name) for skill in cv.skills if skill.evidence_status != "rejected"}
+    for skill in cv.skills:
+        if skill.evidence_status != "rejected" and not _is_expanded_group(skill, atomic_names):
+            _add_typed_candidate(collected, skill)
     for experience in cv.work_experience:
         for technology in experience.technologies:
             _add_candidate(collected, technology, _evidence_mentioning(experience.evidence, technology))
@@ -726,6 +727,7 @@ def drop_company_lines(evidence: list[SourceEvidence], company: str | None) -> l
 
 
 def _experience_score(cv: StructuredCV, jd: StructuredJD) -> _CriterionScore | None:
+    """Keep each mandatory experience condition, including unresolved generic ones."""
     requirements = [item for item in jd.experience_requirements if item.required]
     if not requirements:
         return None
@@ -739,9 +741,13 @@ def _experience_score(cv: StructuredCV, jd: StructuredJD) -> _CriterionScore | N
     )
 
 
-def _experience_requirement(cv: StructuredCV, requirement) -> _CriterionScore:
+def _experience_requirement(cv: StructuredCV, requirement: ExperienceRequirement) -> _CriterionScore:
+    """Score explicit experience constraints, retaining unknown when scope is absent."""
     terms = {_experience_text(value) for value in [*requirement.relevant_roles, *requirement.relevant_domains]
              if normalize_term(value)}
+    if not terms and requirement.minimum_years_total is None and requirement.minimum_years_relevant is None:
+        return _CriterionScore(0, "JD nêu kinh nghiệm nhưng chưa có phạm vi/số năm cụ thể để đối chiếu; cần xác minh.",
+                               [], True, 100)
     work = [item for item in cv.work_experience
             if (not requirement.relevant_roles or any(_entry_role_match(role, item) for role in requirement.relevant_roles))
             and (not requirement.relevant_domains or any(_entry_role_match(domain, item) for domain in requirement.relevant_domains))]
@@ -763,17 +769,27 @@ def _experience_requirement(cv: StructuredCV, requirement) -> _CriterionScore:
     return _experience_duration_score(cv, requirement, (terms, work, relevance, evidence))
 
 
-def _experience_duration_score(cv: StructuredCV, requirement, context: tuple) -> _CriterionScore:
-    from src.services.matching_facts import complete_timeline, timeline_years
+def _experience_durations(cv: StructuredCV, context: tuple) -> tuple[float | None, float | None, bool, bool]:
+    """Reuse total tenure only when every work entry has the explicitly requested scope."""
+    from src.services.matching_facts import timeline_years
 
-    terms, work, relevance, evidence = context
+    terms, work, _, _ = context
     dated_total = any(item.start_date or item.end_date for item in cv.work_experience)
     dated_related = any(item.start_date or item.end_date for item in work)
     total = timeline_years(cv.work_experience)
     total = cv.total_experience_years if total is None and not dated_total else total
-    related = timeline_years(work) if terms else total
-    if related is None and not dated_related and work and len(work) == len(cv.work_experience):
+    related = timeline_years(work) if terms else None
+    if terms and related is None and not dated_related and work and len(work) == len(cv.work_experience):
         related = cv.total_experience_years
+    return total, related, dated_total, dated_related
+
+
+def _experience_duration_score(cv: StructuredCV, requirement: ExperienceRequirement, context: tuple) -> _CriterionScore:
+    """Do not substitute total tenure for unspecified relevant scope."""
+    from src.services.matching_facts import complete_timeline
+
+    terms, work, relevance, evidence = context
+    total, related, dated_total, dated_related = _experience_durations(cv, context)
     ratios, upper, unknown, notes = [], [], False, []
     for minimum, actual, label, incomplete in (
         (requirement.minimum_years_total, total, "tổng", dated_total and not complete_timeline(cv.work_experience)),
@@ -797,24 +813,6 @@ def _experience_duration_score(cv: StructuredCV, requirement, context: tuple) ->
     explanation = f"Khớp vai trò/lĩnh vực {relevance:g}/100"
     explanation += "; " + "; ".join(notes) if notes else "."
     return _CriterionScore(round(score, 2), explanation, evidence, unknown, round(maximum, 2))
-
-
-def _education_and_credentials_score(
-    cv: StructuredCV, jd: StructuredJD, semantic_threshold: float,
-) -> _CriterionScore | None:
-    """Keep degree and credential checks within one of the original four groups."""
-    parts = [part for part in (
-        _education_score(cv, jd), _credential_score(cv, jd, semantic_threshold),
-    ) if part is not None]
-    if not parts:
-        return None
-    return _CriterionScore(
-        score=round(sum(part.score for part in parts) / len(parts), 2),
-        explanation="; ".join(part.explanation for part in parts),
-        evidence=[quote for part in parts for quote in part.evidence],
-        unknown=any(part.unknown for part in parts),
-        maximum=round(sum(part.maximum if part.maximum is not None else part.score for part in parts) / len(parts), 2),
-    )
 
 
 def _credential_score(

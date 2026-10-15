@@ -8,26 +8,28 @@ from src.models.matching import MatchWeights
 from src.models.schemas import WeightsConfig
 
 
-def test_default_weights_restore_the_original_four_groups() -> None:
-    expected = {"required_skills": .40, "relevant_experience": .30, "education": .15, "preferred_projects": .15}
+def test_default_weights_use_five_professional_groups() -> None:
+    expected = {"required_skills": .40, "relevant_experience": .25, "education": .10,
+                "preferred_projects": .10, "certifications": .15}
     assert WeightsConfig().model_dump() == expected
-    assert MatchWeights().four_group_weights() == expected
-    assert MatchWeights().certifications == 0
+    assert MatchWeights().scoring_weights() == expected
+    assert MatchWeights().certifications == .15
     assert set(WeightsConfig.model_json_schema()["properties"]) == set(expected)
 
 
 @pytest.mark.parametrize("extra", ["certifications", "languages", "behavioral_competencies"])
-def test_saved_legacy_weights_are_adapted_to_four_without_mutation(extra: str) -> None:
+def test_saved_weights_preserve_credential_ratios_without_mutation(extra: str) -> None:
     original = {"required_skills": .40, "relevant_experience": .25, "education": .10,
                 "preferred_projects": .10, extra: .15}
     before = dict(original)
     output = WeightsConfig.model_validate(original).model_dump()
     assert original == before
-    assert len(output) == 4 and sum(output.values()) == pytest.approx(1)
+    assert len(output) == 5 and sum(output.values()) == pytest.approx(1)
     if extra == "behavioral_competencies":
         assert output["education"] == pytest.approx(.10 / .85)
     else:
-        assert output == {"required_skills": .40, "relevant_experience": .25, "education": .25, "preferred_projects": .10}
+        assert output == {"required_skills": .40, "relevant_experience": .25, "education": .10,
+                          "preferred_projects": .10, "certifications": .15}
 
 
 @pytest.mark.parametrize("weights", [
@@ -35,7 +37,7 @@ def test_saved_legacy_weights_are_adapted_to_four_without_mutation(extra: str) -
     {"required_skills": .40, "relevant_experience": .25, "education": .10, "preferred_projects": .10, "certifications": .20},
     {"required_skills": 0, "relevant_experience": 0, "education": 0, "preferred_projects": 0, "behavioral_competencies": 1},
 ])
-def test_restoring_four_groups_does_not_accept_invalid_totals(weights: dict) -> None:
+def test_five_groups_do_not_accept_invalid_totals(weights: dict) -> None:
     with pytest.raises(ValidationError):
         WeightsConfig.model_validate(weights)
 

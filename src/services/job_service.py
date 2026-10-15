@@ -94,6 +94,7 @@ def resolve_hiring_manager_id(conn, raw_value):
 
 
 def create_job(payload, conn, actor_id, org_id=None, drive_file_id=None):
+    """Create a job with explicit scoring defaults, independent of historical DB defaults."""
     require_safe_jd(payload)
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(422, "Job title and body cannot be blank")
@@ -101,9 +102,10 @@ def create_job(payload, conn, actor_id, org_id=None, drive_file_id=None):
     hm_id = resolve_hiring_manager_id(conn, hm_target)
     row = one(
         conn,
-        "INSERT INTO jobs(title,department,hiring_manager,hiring_manager_id,org_id,status,recruiter_id) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
-        (payload.title.strip(), payload.department, payload.hiring_manager, hm_id, org_id, payload.status, actor_id),
+        "INSERT INTO jobs(title,department,hiring_manager,hiring_manager_id,org_id,status,weights,recruiter_id) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+        (payload.title.strip(), payload.department, payload.hiring_manager, hm_id, org_id, payload.status,
+         Json(WeightsConfig().model_dump()), actor_id),
     )
     execute(
         conn,
@@ -224,12 +226,12 @@ def confirm_criteria(job_id, payload, conn):
         "preferred_skills": "preferred_projects",
         "experience_requirements": "relevant_experience",
         "education_requirements": "education",
-        "certification_requirements": "education",
-        "language_requirements": "education",
+        "certification_requirements": "certifications",
+        "language_requirements": "certifications",
         "behavioral_requirements": "behavioral_competencies",
     }
     weights = job.weights.model_dump()
-    # Degree, certification and language rows share the original education weight.
+    # Certification and language rows share one credential weight, separate from degrees.
     rows_by_weight: dict[str, list[tuple[str, str, bool]]] = {}
     for key, category, required in groups:
         if key == "behavioral_requirements":
