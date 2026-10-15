@@ -35,7 +35,7 @@ from src.services.evidence_validator import inspect_cv_security, inspect_documen
 from src.services.jd_parser import JDParser, JDParsingError
 from src.services.llm import get_llm
 
-PARSER_VERSION = "document-pipeline-v2-security"
+PARSER_VERSION = "document-pipeline-v3-grounded-contract"
 EMBEDDING_REVISION = "1"
 DEFAULT_CHUNK_SIZE = 1200
 DEFAULT_CHUNK_OVERLAP = 150

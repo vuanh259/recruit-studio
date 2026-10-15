@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from src.models.common import AdditionalSection, LanguageSkill, SourceEvidence
@@ -24,6 +26,7 @@ class CVSkill(BaseModel):
     normalized_name: str | None = None
     proficiency: str | None = None
     years_experience: float | None = Field(default=None, ge=0.0)
+    evidence_status: Literal["unverified", "supported", "rejected"] = "unverified"
     evidence: list[SourceEvidence] = Field(default_factory=list)
 
 

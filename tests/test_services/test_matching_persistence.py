@@ -80,7 +80,7 @@ async def test_persistence_recovers_mlops_from_existing_source_snapshot(monkeypa
             if "FROM job_applications" in self.query:
                 row = (str(uuid4()), str(uuid4()), str(uuid4()), cv_data, line,
                        str(uuid4()), str(uuid4()), jd_data)
-                return (*row, None, {}) if ai else row
+                return (*row, None, {})
             return (str(uuid4()),)
 
     class Connection:

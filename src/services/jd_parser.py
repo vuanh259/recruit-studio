@@ -29,8 +29,13 @@ Quy tắc bắt buộc:
 - Chỉ sử dụng thông tin xuất hiện trong JD, tuyệt đối không suy đoán hoặc bịa thêm.
 - Thông tin không có phải để null hoặc danh sách rỗng.
 - Phân biệt required_skills và preferred_skills dựa trên cách diễn đạt trong JD.
+- Kỹ năng nối AND/và là các yêu cầu riêng. OR/hoặc là MỘT yêu cầu với alternatives; không biến OR thành nhiều điều kiện bắt buộc. CI/CD là một kỹ năng, không tách thành CI và CD.
+- Giữ minimum_years và proficiency của từng kỹ năng. hard_required mặc định false; chỉ true khi JD nói rõ đây là điều kiện loại trực tiếp/knockout, không suy từ chữ "required".
+- Giữ required=false cho học vấn, chứng chỉ, ngoại ngữ và kinh nghiệm chỉ mang tính ưu tiên.
+- Với học vấn, tách minimum_level khỏi fields_of_study; các chuyên ngành được chấp nhận là lựa chọn thay thế trên cùng một bằng cấp.
 - Không tự thêm số năm kinh nghiệm, bằng cấp hoặc chứng chỉ nếu JD không nêu rõ.
 - Với experience_requirements, trích cả số năm (nếu có) VÀ vai trò/lĩnh vực/công việc liên quan được JD nêu rõ; đừng chỉ trả về số năm.
+- Tách minimum_years_total và minimum_years_relevant; không tự coi tổng số năm là số năm làm đúng vai trò/lĩnh vực.
 - Chỉ đặt seniority_level khi JD nói rõ Intern, Junior, Middle hoặc Senior; không suy từ số năm hay chức danh mơ hồ.
 - Tách responsibilities khỏi requirements.
 - Với dữ liệu quan trọng, thêm evidence là đoạn trích ngắn, nguyên văn từ JD.

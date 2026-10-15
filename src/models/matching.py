@@ -61,11 +61,14 @@ class SkillAssessment(BaseModel):
     matched: bool = False
     evidence: list[SourceEvidence] = Field(default_factory=list)
     match_reason: str | None = None
+    qualification_status: Literal["supported", "unknown", "not_met"] = "supported"
+    credit: float | None = Field(default=None, ge=0.0, le=1.0)
+    hard_required: bool = False
 
     @computed_field
     @property
     def assessment_status(self) -> Literal["supported", "needs_verification"]:
-        return "supported" if self.matched else "needs_verification"
+        return "supported" if self.matched and self.qualification_status == "supported" and self.evidence else "needs_verification"
 
 
 class CriterionAssessment(BaseModel):
@@ -79,6 +82,8 @@ class CriterionAssessment(BaseModel):
     evidence: list[SourceEvidence] = Field(default_factory=list)
     # Plain-language reason written by the LLM; never changes ``score``.
     ai_reason: str | None = None
+    reason_source: Literal["llm", "deterministic"] | None = None
+    score_maximum: float | None = Field(default=None, ge=0.0, le=100.0)
 
 
 class InterviewQuestionSuggestion(BaseModel):
@@ -104,6 +109,12 @@ class MatchAnalysisResponse(BaseModel):
     seniority_level: str | None = None
     overall_narrative: str | None = None
     interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list)
+    score_maximum: float | None = Field(default=None, ge=0.0, le=100.0)
+    score_status: Literal["complete", "preliminary"] = "complete"
+    narrative_status: Literal["not_requested", "complete", "degraded"] = "not_requested"
+    narrative_warnings: list[str] = Field(default_factory=list)
+    execution_config: dict = Field(default_factory=dict)
+    review_policy: Literal["legacy-fixed-6", "weighted-contribution"] = "legacy-fixed-6"
 
 
 class MatchAnalysisRequest(BaseModel):

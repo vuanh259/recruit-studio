@@ -30,6 +30,8 @@ Quy tắc bắt buộc:
 - Tách project cá nhân/học tập khỏi kinh nghiệm làm việc chính thức.
 - Giữ nguyên nội dung ngày tháng nếu CV không cung cấp định dạng chuẩn.
 - Chỉ tính total_experience_years khi có đủ mốc thời gian để suy ra hợp lý.
+- years_experience/proficiency của một kỹ năng phải có căn cứ riêng trong CV; không sao chép tổng số năm hay suy trình độ từ chức danh Senior. Thiếu dữ liệu thì để null.
+- Không ghi kỹ năng thành năng lực đã có nếu CV nói "chưa biết", "never used", "đang muốn học"; không coi một chứng chỉ đã hết hạn là chứng chỉ hiện hành.
 - Với dữ liệu quan trọng, thêm evidence là đoạn trích ngắn, nguyên văn từ CV.
 - Khi CV liệt kê một nhóm kỹ năng (ví dụ "Full MLOps Stack: Kubeflow, MLflow, Wandb, DVC, Terraform, K8s"), giữ cả năng lực MLOps và từng công cụ thành các skills riêng, kèm trích dẫn dòng gốc. Không suy ra MLOps nếu CV chỉ liệt kê công cụ mà không nói MLOps.
 - Không chấm điểm ứng viên và không so sánh với JD trong bước này.

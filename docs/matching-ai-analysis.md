@@ -1,5 +1,104 @@
 # Matching & AI Analysis
 
+## Cập nhật v14 — hợp đồng JD và bằng chứng (15/10/2026)
+
+Scoring version: `hybrid-fit-v14-grounded-contract`. Parser version:
+`document-pipeline-v3-grounded-contract`. Không sửa dataset, đáp án hoặc kết quả
+benchmark đã lưu; chưa chạy lại benchmark/live AI cho phiên bản này.
+
+### Thay đổi
+
+- UI xác nhận JD gửi kèm `structured_jd`, giữ số năm, proficiency, chuyên ngành,
+  vai trò/domain, điều kiện bắt buộc/ưu tiên. Label không sửa giữ dữ liệu typed;
+  label đã sửa được parse lại, không giữ điều kiện cũ một cách âm thầm.
+- AND/và/danh sách kỹ năng đơn giản tách thành điều kiện riêng; OR/hoặc thành một
+  nhóm lựa chọn. Giữ nguyên CI/CD. Biểu thức lồng nhau/phức tạp chưa có expression
+  evaluator: cần recruiter viết lại thành điều kiện rõ ràng, không suy đoán.
+- Số năm và proficiency của kỹ năng tham gia điểm; thiếu dữ liệu không được coi
+  là đủ điều kiện. OR ưu tiên lựa chọn đáp ứng qualification. Điều kiện lặp cùng
+  kỹ năng giữ ràng buộc chặt nhất. Không nới taxonomy, negative pairs hay ngưỡng
+  embedding để làm đẹp điểm.
+- Khi có text nguồn, skill và technologies trong work/project phải truy lại
+  được tên/alias trong câu khẳng định; quote bịa, không liên quan hoặc phủ định
+  không chứng minh kỹ năng. API nhận structured JSON không kèm text nguồn chỉ
+  đối chiếu các khai báo được cung cấp, không xác thực độc lập toàn bộ sự thật.
+- Timeline dùng hợp các khoảng làm việc, không cộng trùng việc đồng thời. Tổng
+  kinh nghiệm không thay cho kinh nghiệm liên quan. Vai trò và domain phải phù
+  hợp trên cùng work entry để tính thời lượng liên quan; role không khớp substring
+  như Java/JavaScript. Ngày thiếu/không đọc được không mặc nhiên là 0 năm.
+- Bậc học và chuyên ngành đối chiếu trên cùng bằng cấp. Ngoại ngữ dùng mức cao
+  nhất ghi nhận; chứng chỉ hết hạn không chứng minh yêu cầu hiện hành.
+- Giữ toàn bộ semantic score matrix đến bước phân bổ: required trước preferred,
+  exact/alias trước fuzzy, một identity CV không bị preferred chiếm trước required.
+  Quan hệ công cụ hỗ trợ capability đã được whitelist vẫn giữ chính sách riêng.
+- `score_status=preliminary`, `score_maximum` và state `unknown` biểu thị điều kiện
+  chưa xác minh. `fit_score` là phần điểm đã có căn cứ theo các rule; khoảng tới
+  `score_maximum` là cận giả định, **không phải xác suất/khoảng tin cậy thống kê**.
+  Unknown có khả năng thay đổi quyết định đưa về REVIEW; `hard_required` chưa đạt
+  cũng đưa về REVIEW. Không tự coi tất cả required skills là điều kiện loại trực tiếp.
+- Lỗi/JSON rỗng ở bước viết nhận xét AI giữ điểm và giải thích deterministic,
+  kèm `narrative_status=degraded`/warnings; thiếu reason chỉ fallback tiêu chí đó.
+  Lỗi quota HTTP và chặn security vẫn được trả ra, không bị che bởi fallback.
+  Lỗi embedding chấm kỹ năng vẫn báo lỗi, không lặng lẽ đổi mode.
+- Persistence giữ đúng category/state, tái sử dụng immutable criterion identities
+  bằng INSERT/DO NOTHING + SELECT (không UPDATE snapshot). Mỗi run giữ weight riêng.
+  API detail trả cả `ai_reason`, provenance và các thông tin uncertainty.
+- Cache/fingerprint lưu provider/model, embedding provider/model, threshold,
+  temperature cấu hình và các cờ pipeline. Thay cấu hình không được skip như kết
+  quả còn mới. Vector cache hiện có tiếp tục tái sử dụng embedding của JD.
+- Hai worker cùng `run_key` dùng DB lease trước AI: worker sau nhận conflict và
+  retry cùng key, không gọi AI trùng. Lease 30 phút, invocation tối đa 25 phút,
+  cleanup khi hoàn tất/lỗi/cancel; không giữ row/session lock qua AI. Đây không
+  phải hàng đợi bền vững hay exactly-once cho các request dùng key khác nhau.
+- Recruiter bác bỏ tiêu chí của v14: loại đúng `score × weight` của tiêu chí;
+  không tự cộng điểm khi accepted. Run lịch sử giữ chính sách -6 cũ. Tier không
+  giữ INTERVIEW/STRONG_MATCH khi điểm sau review xuống dưới ngưỡng tương ứng.
+- Pipeline, ranking deterministic và hai persistence adapters dùng chung scoring
+  core. API legacy `POST /applications/{id}/screening` vẫn giữ plugin contract,
+  được đánh dấu deprecated và trả `scoring_mode=legacy-adapter`; không dùng kết
+  quả legacy để khẳng định tương đương pipeline có embeddings.
+
+### Áp dụng trên máy
+
+1. Dừng backend đang chạy và sao lưu DB theo quy trình của nhóm.
+2. Dùng đúng `.env`/`DATABASE_SCHEMA`, chạy migration (chỉ thêm column/constraint
+   và bảng lease, không viết lại snapshot/kết quả cũ):
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m scripts.migrate
+   ```
+
+3. Khởi động lại backend, rebuild/restart frontend như README của dự án.
+4. JD đã xác nhận bằng schema cũ có thể đã mất metadata: quét JD lại, kiểm tra và
+   xác nhận tiêu chí trước khi chấm. Parser/scoring version đổi nên lần chấm đầu
+   có thể parse lại CV/JD và dùng thêm quota. Đừng tự sửa version của snapshot cũ.
+5. Chấm lại một số hồ sơ đã biết; giữ embeddings theo cấu hình pipeline hiện tại.
+   Run cũ không bị ghi đè. Chưa có bằng chứng mới rằng precision/recall tăng cho
+   đến khi chạy đánh giá riêng trên dataset đã chốt.
+
+### Kiểm thử và giới hạn
+
+Regression cases độc lập ở `tests/test_services/test_matching_contract_regressions.py`
+không dùng benchmark labels hay gọi provider. Live DB contracts về tái sử dụng
+criteria và cạnh tranh lease ở `tests/live/test_live_matching_persistence.py` chỉ
+chạy khi chủ động bật live tests với `TEST_DATABASE_URL` disposable.
+
+Validation bằng rule không chứng minh mọi metadata LLM trích là đúng. Chưa thêm
+global matching optimizer cho biểu thức logic lồng nhau, bộ calibration threshold,
+durable queue hay retry độc lập chỉ cho narrative. Không đổi trọng số mặc định
+hoặc các ngưỡng recommendation để nâng recall một cách cơ học. Security guard
+INJECTION vẫn đứng trước provider và giữ quy tắc 0 điểm/không gọi AI cho CV bị chặn.
+
+Kết quả kiểm tra local: 847 tests Python pass khi tách 2 test frontend-router cũ
+khỏi lượt xác nhận; 78 tests có điều kiện DB/live được skip. Chạy nguyên suite
+cho thấy 2 lỗi không thuộc matching: test còn đòi title `Recruit Studio` trong khi
+source đã dùng `HireBrief`, và test đòi `/analytics` trong khi backend không có
+route đó. Không sửa các file router/test này trong lượt nâng cấp matching.
+Frontend: 67 tests utility/workflow và 4 tests API-session pass; production build
+thành công. Ruff phần code thay đổi pass; toàn repo còn lỗi import-order có sẵn
+ở `tests/test_services/test_quota_fallback.py` (đã đối chiếu với HEAD).
+Migration mới và live DB contracts **chưa được chạy trên DB thật**.
+
 Module này nối dữ liệu `StructuredCV`/`StructuredJD` từ document-processing với
 backend tuyển dụng và tạo Fit Score có thể giải thích.
 
@@ -18,7 +117,7 @@ Structured CV + Structured JD
 ```
 
 Điểm số được tính bằng code xác định và có version trong `SCORING_VERSION`
-(`src/services/matching_service.py`). LLM chỉ được phép viết lại giải thích/câu hỏi,
+(`src/services/matching_service.py`). LLM chỉ được phép viết lại giải thích,
 không được sửa Fit Score hoặc criterion score.
 
 Hai nhóm endpoint có mặc định khác nhau. `POST /api/v1/matching/analyze` mặc định

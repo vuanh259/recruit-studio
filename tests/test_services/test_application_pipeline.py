@@ -44,6 +44,8 @@ class FakeCursor:
     def execute(self, statement, params=None):
         if "FROM job_applications" in statement:
             self.row = ("resume-1", "storage-file-1", "jd-1", "OPEN")
+        elif "INSERT INTO screening_run_leases" in statement:
+            self.row = (params[2],)
 
     def fetchone(self):
         return self.row
@@ -52,6 +54,12 @@ class FakeCursor:
 class FakeConnection:
     def cursor(self):
         return FakeCursor()
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
 
 
 class Dumpable:

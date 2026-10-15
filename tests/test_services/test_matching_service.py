@@ -402,9 +402,12 @@ async def test_llm_explanation_receives_rag_passage_without_changing_score():
 
     assert captured["retrieved_source_passages"][0]["content"] == "Built Python APIs"
     assert "personal_info" not in captured["cv"]
-    assert captured["cv"]["skills"] == ["Python"]
+    assert [item["name"] for item in captured["cv"]["skills"]] == ["Python"]
+    assert "years_experience" in captured["cv"]["skills"][0]
+    assert "skill_assessments" in captured
     assert captured["cv"]["verified_evidence"] == ["Built Python APIs"]
-    assert captured["jd"]["required_skills"] == ["Python"]
+    assert [item["name"] for item in captured["jd"]["required_skills"]] == ["Python"]
+    assert "minimum_years" in captured["jd"]["required_skills"][0]
     assert enhanced.fit_score == baseline.fit_score
 
 
@@ -484,14 +487,14 @@ def test_language_test_listed_under_certifications_counts_as_language_evidence()
     cv = make_cv(skills=[CVSkill(name="Python")], certifications=[ielts])
     jd = StructuredJD(
         required_skills=[SkillRequirement(name="Python")],
-        language_requirements=[LanguageRequirement(name="Tiếng Anh", proficiency="Đọc hiểu tài liệu kỹ thuật")],
+        language_requirements=[LanguageRequirement(name="Tiếng Anh", proficiency="IELTS 6.0")],
     )
 
     result = analyze_match(cv, jd)
     scores = {item.key: item for item in result.criteria}
 
     assert scores["certifications"].score == 100
-    assert "khớp 1/1 ngoại ngữ" in scores["certifications"].explanation
+    assert "mức cao nhất" in scores["certifications"].explanation
     assert any(source.text.startswith("📜 IELTS 6.5") for source in scores["certifications"].evidence)
 
 
@@ -519,7 +522,9 @@ def test_unreadable_education_level_is_not_credited_as_a_pass():
         education_requirements=[EducationRequirement(minimum_level="Chứng chỉ AWS")],
     )
 
-    assert "education" not in {item.key for item in analyze_match(cv, jd).criteria}
+    criterion = next(item for item in analyze_match(cv, jd).criteria if item.key == "education")
+    assert criterion.state == "unknown"
+    assert criterion.score == 0
 
 
 def test_legacy_weights_leave_certifications_and_languages_out_of_fit():
@@ -576,7 +581,7 @@ def test_reviewed_backend_role_domain_equivalence(position, expected):
     assert criterion.evidence == [source]
 
 
-@pytest.mark.parametrize("degree,expected", [("Bachelor of Computer Science", 100), ("Bachelor of Accounting", 82), ("Bachelor", 82)])
+@pytest.mark.parametrize("degree,expected", [("Bachelor of Computer Science", 100), ("Bachelor of Accounting", 70), ("Bachelor", 70)])
 def test_explicit_field_in_degree_without_separate_field(degree, expected):
     cv = make_cv()
     cv.education = [Education(degree=degree)]

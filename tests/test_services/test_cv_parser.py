@@ -178,8 +178,9 @@ async def test_parse_cv_normalizes_skills_and_filters_evidence() -> None:
     result = await CVParser(llm=FakeLLM(runnable)).parse(_valid_cv_text())
 
     assert result.skills[0].normalized_name == "react"
-    assert len(result.skills[0].evidence) == 1
-    assert "Technical skills" in result.skills[0].evidence[0].text
+    # A verbatim quote about Python does not prove React.
+    assert result.skills[0].evidence == []
+    assert result.skills[0].evidence_status == "rejected"
 
 
 @pytest.mark.asyncio

@@ -214,8 +214,43 @@ def validate_cv_evidence(
     _validate_items(validated.education, "education", source_text, issues)
     _validate_items(validated.certifications, "certifications", source_text, issues)
     _validate_items(validated.languages, "languages", source_text, issues)
+    _ground_skill_claims(validated, source_text)
+    _ground_technologies(validated, source_text)
 
     return validated, issues
+
+
+def _ground_skill_claims(cv: StructuredCV, source_text: str) -> None:
+    from src.services.matching_facts import affirmative_quote
+    from src.services.skill_matching_policy import canonical_term, normalize_term, skill_identity
+    from src.services.text_normalizer import SKILL_ALIASES, normalize_skill_name
+
+    lines = [line.strip() for line in source_text.splitlines() if line.strip()]
+    for skill in cv.skills:
+        names = {canonical_term(skill.name),
+                 skill_identity(skill.name), normalize_term(skill.name)}
+        names.update(normalize_term(alias) for alias, canonical in SKILL_ALIASES.items()
+                     if normalize_skill_name(canonical) == normalize_skill_name(skill.name))
+        sources = [line for line in lines if affirmative_quote(line) and any(
+            re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", canonical_term(line)) for name in names if name
+        )]
+        # Keep supported verbatim quotes only; a valid but unrelated quote is not proof.
+        skill.evidence = [quote for quote in skill.evidence if affirmative_quote(quote.text) and any(
+            re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", canonical_term(quote.text)) for name in names if name
+        )]
+        if not skill.evidence and sources:
+            skill.evidence = [SourceEvidence(text=sources[0], section="skills")]
+        skill.evidence_status = "supported" if skill.evidence else "rejected"
+
+
+def _ground_technologies(cv: StructuredCV, source_text: str) -> None:
+    """Work/project metadata must not reintroduce a skill rejected against source text."""
+    from src.models.cv import CVSkill
+
+    for item in [*cv.work_experience, *cv.projects]:
+        claims = StructuredCV(skills=[CVSkill(name=name) for name in item.technologies])
+        _ground_skill_claims(claims, source_text)
+        item.technologies = [skill.name for skill in claims.skills if skill.evidence_status == "supported"]
 
 
 def validate_jd_evidence(

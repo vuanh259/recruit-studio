@@ -61,7 +61,8 @@ def recover_explicit_cv_skills(cv: StructuredCV, source_text: str = "") -> Struc
     """
     declarations: list[tuple[list[str], list[SourceEvidence]]] = []
     for skill in cv.skills:
-        declarations.append((_declaration_names(skill.name), skill.evidence))
+        if skill.evidence_status != "rejected":
+            declarations.append((_declaration_names(skill.name), skill.evidence))
     for line in source_text.splitlines():
         names = _declaration_names(line)
         if names:
@@ -89,4 +90,7 @@ def recover_explicit_cv_skills(cv: StructuredCV, source_text: str = "") -> Struc
                     existing.evidence.append(quote.model_copy(deep=True))
                     quote_keys.add(quote.model_dump_json())
                     changed = True
+            if evidence and existing.evidence_status != "supported":
+                existing.evidence_status = "supported"
+                changed = True
     return recovered if changed else cv

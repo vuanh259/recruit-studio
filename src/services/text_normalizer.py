@@ -3,7 +3,7 @@ import unicodedata
 from collections.abc import Iterable
 
 from src.models.cv import StructuredCV
-from src.models.jd import StructuredJD
+from src.models.jd import SkillRequirement, StructuredJD
 
 # Alias được khai báo theo dạng đã qua `_normalize_lookup_key`.
 # Danh sách này chỉ chứa các tên phổ biến và có thể mở rộng dần từ dữ liệu thật.
@@ -131,13 +131,88 @@ def normalize_structured_jd(jd: StructuredJD) -> StructuredJD:
     """Trả một bản sao JD với required/preferred skill đã có canonical name."""
     normalized_jd = jd.model_copy(deep=True)
 
-    for skill in normalized_jd.required_skills:
-        skill.normalized_name = normalize_skill_name(skill.name)
-
-    for skill in normalized_jd.preferred_skills:
-        skill.normalized_name = normalize_skill_name(skill.name)
+    normalized_jd.required_skills = _normalize_requirements(normalized_jd.required_skills)
+    normalized_jd.preferred_skills = _normalize_requirements(normalized_jd.preferred_skills)
 
     return normalized_jd
+
+
+_ATOMIC_COMPOSITES = ("CI/CD", "UI/UX", "QA/QC", "TCP/IP", "I/O", "Weights & Biases", "Weights and Biases")
+
+
+def _protect_skill_names(value: str) -> tuple[str, dict[str, str]]:
+    protected = {}
+    for i, name in enumerate(_ATOMIC_COMPOSITES):
+        token = f"SKILLTOKEN{i}"
+        pattern = re.escape(name).replace("/", r"\s*/\s*")
+        if re.search(pattern, value, re.IGNORECASE):
+            protected[token] = name
+            value = re.sub(pattern, token, value, flags=re.IGNORECASE)
+    return value, protected
+
+
+def _restore_skill_names(value: str, protected: dict[str, str]) -> str:
+    for token, name in protected.items():
+        value = value.replace(token, name)
+    return value.strip()
+
+
+def skill_requirement_options(name: str) -> list[str]:
+    """Parse simple explicit alternatives; leave nested/ambiguous prose intact."""
+    value, protected = _protect_skill_names(name.strip())
+    if value.startswith("(") and value.endswith(")"):
+        value = value[1:-1].strip()
+    if "(" in value or ")" in value or re.search(r"\band\b|\bvà\b|[,;&]", value, re.IGNORECASE):
+        return [name]
+    parts = re.split(r"\s*(?:\band/or\b|/|\bor\b|\bhoặc\b)\s*", value, flags=re.IGNORECASE)
+    return list(dict.fromkeys(_restore_skill_names(part, protected) for part in parts if part.strip())) or [name]
+
+
+def _requirement_parts(requirement: SkillRequirement) -> list[str]:
+    if requirement.alternatives:
+        return [requirement.name]
+    value, protected = _protect_skill_names(requirement.name)
+    value = re.sub(r"\band/or\b", "/", value, flags=re.IGNORECASE)
+    ambiguous = (re.search(r"\([^)]*(?:\band\b|\bvà\b|[,;&])[^)]*\)", value, re.IGNORECASE)
+                 or re.search(r"\bor\s*\(|\bhoặc\s*\(", value, re.IGNORECASE)
+                 or (re.search(r"\bor\b|\bhoặc\b", value, re.IGNORECASE)
+                     and re.search(r"\band\b|\bvà\b|&", value, re.IGNORECASE)))
+    parts = [value] if ambiguous else re.split(r"\s*(?:,|;|&|\band\b|\bvà\b)\s*", value, flags=re.IGNORECASE)
+    return [_restore_skill_names(part, protected) for part in parts if part.strip()]
+
+
+def _normalize_requirements(requirements: list[SkillRequirement]) -> list[SkillRequirement]:
+    result, seen = [], {}
+    for requirement in requirements:
+        for name in _requirement_parts(requirement):
+            options = requirement.alternatives or skill_requirement_options(name)
+            key = frozenset(normalize_skill_name(option) for option in options)
+            if key in seen:
+                index = seen[key]
+                result[index] = _merge_skill_constraints(result[index], requirement)
+                continue
+            seen[key] = len(result)
+            result.append(requirement.model_copy(update={
+                "name": " / ".join(options) if len(options) > 1 else name,
+                "normalized_name": normalize_skill_name(name),
+                "alternatives": options if len(options) > 1 else [],
+            }))
+    if len(result) > 128 or any(len(item.name) > 500 for item in result):
+        raise ValueError("Expanded JD is too large; confirm shorter, atomic requirements")
+    return result
+
+
+def _merge_skill_constraints(left: SkillRequirement, right: SkillRequirement) -> SkillRequirement:
+    """Repeated AND requirements keep the strictest declared constraints, not whichever appears first."""
+    from src.services.matching_facts import proficiency_rank
+
+    years = [value for value in (left.minimum_years, right.minimum_years) if value is not None]
+    levels = [value for value in (left.proficiency, right.proficiency) if value]
+    level = next((value for value in levels if proficiency_rank(value) is None), None)
+    level = level or max(levels, key=lambda value: proficiency_rank(value) or 0, default=None)
+    return left.model_copy(update={"minimum_years": max(years) if years else None, "proficiency": level,
+                                   "hard_required": left.hard_required or right.hard_required,
+                                   "evidence": list({item.model_dump_json(): item for item in [*left.evidence, *right.evidence]}.values())})
 
 
 def _normalize_lookup_key(name: str) -> str:

@@ -95,8 +95,10 @@ export default function ScoreExplanation({ info, onSelectEvidence }) {
       </div>
     </header>
 
+    {info?.score_status === 'preliminary' && <div className="score-adjustment"><Info size={16} /><span>Điểm sơ bộ: {display(info.fit_score, 1)}–{display(info.score_maximum, 1)}/100. Một số điều kiện cần xác minh; đây không phải khoảng tin cậy thống kê.</span></div>}
+    {info?.narrative_warnings?.map(message => <div className="score-adjustment" key={message}><Info size={16} /><span>{message}</span></div>)}
     {legacyBehaviorScoring && <div className="score-adjustment"><Info size={16} /><span>Lần sàng lọc này dùng cách tính cũ, có thể đã cộng điểm hành vi từ CV. Hãy sàng lọc lại để áp dụng cách tính hiện tại.</span></div>}
-    {breakdown.adjustment !== 0 && <div className="score-adjustment"><Info size={16} /><span>Điểm AI ban đầu <b>{display(breakdown.base, 0)}</b>. Recruiter đã bác bỏ bằng chứng nên điểm thay đổi <b>{display(breakdown.adjustment, 0)}</b> (mỗi bằng chứng bị bác bỏ trừ 6 điểm).</span></div>}
+    {breakdown.adjustment !== 0 && <div className="score-adjustment"><Info size={16} /><span>Điểm hệ thống ban đầu <b>{display(breakdown.base, 0)}</b>. Recruiter đã bác bỏ bằng chứng nên điểm thay đổi <b>{display(breakdown.adjustment, 0)}</b> {info?.review_policy === 'weighted-contribution' ? '(loại phần điểm đóng góp của tiêu chí bị bác bỏ).' : '(chính sách cũ: mỗi tiêu chí bị bác bỏ trừ 6 điểm).'}</span></div>}
 
     {info?.hm_learned_guidelines?.guidelines?.top_rejection_reasons?.length > 0 && (
       <div className="note-panel" style={{ background: '#f8fafc', borderLeft: '4px solid var(--accent, #936c18)', margin: '1rem 0', borderRadius: '4px' }}>

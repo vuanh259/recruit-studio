@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 from src.models.document import DocumentSecurity
-from src.models.jd import BehavioralRequirement
+from src.models.jd import BehavioralRequirement, StructuredJD
 
 
 # --- Chat & Agent Models ---
@@ -107,6 +107,7 @@ class JDAnalysisResponse(BaseModel):
     responsibilities: list[str]
     suggested_weights: WeightsConfig
     criteria_count: int
+    structured_jd: StructuredJD | None = None
 
 
 # --- Candidate & Application Pipeline Models ---
@@ -263,6 +264,9 @@ class CriterionEvidence(BaseModel):
     recruiter_review: str | None = None  # None, "accepted", "rejected"
     review_note: str | None = None
     explanation: str | None = None
+    ai_reason: str | None = None
+    reason_source: Literal["llm", "deterministic"] | None = None
+    score_maximum: float | None = None
     requirement: str | None = None
     candidate_skill: str | None = None
     evidence: list[dict] = Field(default_factory=list)
@@ -297,6 +301,11 @@ class ScreeningDetailResponse(BaseModel):
     skill_assessments: list[dict] = Field(default_factory=list)
     seniority_level: str | None = None
     overall_narrative: str | None = None
+    score_maximum: float | None = None
+    score_status: str = "complete"
+    narrative_status: str = "not_requested"
+    narrative_warnings: list[str] = Field(default_factory=list)
+    review_policy: Literal["legacy-fixed-6", "weighted-contribution"] = "legacy-fixed-6"
     hm_rejection_risk: dict | None = None
     hm_learned_guidelines: dict | None = None
     manager_rejection_reasons: list[ManagerRejectionReason] = Field(default_factory=list)
@@ -446,6 +455,7 @@ class ConfirmedCriteria(BaseModel):
     language_requirements: list[str] = Field(default_factory=list, max_length=32)
     seniority_level: Literal["intern", "junior", "middle", "senior"] | None = None
     behavioral_requirements: list[BehavioralRequirement] = Field(default_factory=list, max_length=10)
+    structured_jd: StructuredJD | None = None
 
     @model_validator(mode="after")
     def validate_criteria(self):

@@ -10,7 +10,7 @@ from src.services import screening_service
 router = APIRouter(prefix="/applications", tags=["Screening & Evidence Verification"])
 
 
-@router.post("/{application_id}/screening")
+@router.post("/{application_id}/screening", deprecated=True)
 def run_application_screening(
     application_id: UUID, idempotency_key: UUID | None = Header(None), conn=Depends(get_db, scope="function")
 ):
