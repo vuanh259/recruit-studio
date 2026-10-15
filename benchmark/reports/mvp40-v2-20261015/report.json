@@ -1,0 +1,3144 @@
+{
+  "source": "benchmark/runs/mvp40_v2_gemini_two_projects",
+  "dataset": "mvp40-8jd-40cv-v2-reference-proposal",
+  "reference_status": "reviewed",
+  "all_checks_passed": true,
+  "code_sources_checked": 124,
+  "part_counts": {
+    "1": 180,
+    "2": 180
+  },
+  "segment_counts": {
+    "7fa41ca13858494da63e4bd9717665cb": 180,
+    "e9482b54e1344520b5a25e1324687625": 66,
+    "da1a085e6b174d15a20a14fa2bddd1a8": 114
+  },
+  "config": {
+    "model": "gemini-3.5-flash-lite",
+    "provider": "google",
+    "embedding_model": "gemini-embedding-001",
+    "embedding_provider": "google",
+    "temperature": 0.7,
+    "thinking_level": "low",
+    "interval": 20,
+    "repetitions": 3,
+    "sdk_retries": 0,
+    "output_token_limit": 4096,
+    "provider_timeout": 120,
+    "prompt_version": "benchmark-direct-v4",
+    "metric_version": "benchmark-metrics-v4"
+  },
+  "git_head_at_audit": "f4056bbbd5ebe34b9e9acb007a93954aaa9a3496",
+  "methods": {
+    "rule_based": {
+      "attempts": 120,
+      "valid": 120,
+      "tp": 21,
+      "tn": 75,
+      "fp": 15,
+      "fn": 9,
+      "precision": 0.5833333333333334,
+      "recall": 0.7,
+      "f1": 0.6363636363636364,
+      "accuracy": 0.8,
+      "correct_all_attempts": 0.8,
+      "metrics": {
+        "relevance_evaluated_attempt_fraction": 1,
+        "latency_median_all_attempts": 0.0012,
+        "latency_p95_all_attempts": 0.0032,
+        "latency_p95_successes": 0.0032,
+        "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall.",
+        "reference_point_count": 81,
+        "reference_interval_count": 39,
+        "score_mae": 27.45604814814815,
+        "score_within_tolerance_rate": 0.14814814814814814,
+        "score_interval_compatibility_rate": 0.2,
+        "attempts": 120,
+        "successes": 120,
+        "schema_valid_rate": 1,
+        "raw_schema_valid_rate": 1,
+        "retries": 0,
+        "relevance_accuracy_valid_only": 0.8,
+        "skill_accuracy_valid_only": 0.2638888888888889,
+        "skill_assessment_coverage": 0.2638888888888889,
+        "skill_accuracy_assessed_only": 1,
+        "skill_missing_count": 795,
+        "skill_conflict_count": 0,
+        "cv_quote_count": 171,
+        "jd_quote_count": 0,
+        "jd_quote_presence_rate": null,
+        "quote_presence_rate": 1,
+        "mean_latency_all_attempts": 0.0016141666666666667,
+        "mean_latency_successes": 0.0016141666666666667,
+        "criterion_accuracy_valid_only": 0,
+        "criterion_assessment_coverage": 0,
+        "cost_usd": null,
+        "question_levels_complete_rate": 0
+      },
+      "score_bias_point_only": -4.2622222222222215,
+      "within_tolerance_count": 12,
+      "interval_only_count": 39,
+      "interval_only_compatible": 12,
+      "markdown_fence_removed": 0,
+      "language": {
+        "vi": {
+          "attempts": 60,
+          "valid": 60,
+          "tp": 0,
+          "tn": 48,
+          "fp": 12,
+          "fn": 0,
+          "precision": 0,
+          "recall": null,
+          "f1": 0,
+          "accuracy": 0.8,
+          "correct_all_attempts": 0.8
+        },
+        "en": {
+          "attempts": 60,
+          "valid": 60,
+          "tp": 21,
+          "tn": 27,
+          "fp": 3,
+          "fn": 9,
+          "precision": 0.875,
+          "recall": 0.7,
+          "f1": 0.7777777777777778,
+          "accuracy": 0.8,
+          "correct_all_attempts": 0.8
+        }
+      },
+      "part": {
+        "1": {
+          "attempts": 60,
+          "valid": 60,
+          "tp": 12,
+          "tn": 36,
+          "fp": 6,
+          "fn": 6,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666,
+          "accuracy": 0.8,
+          "correct_all_attempts": 0.8
+        },
+        "2": {
+          "attempts": 60,
+          "valid": 60,
+          "tp": 9,
+          "tn": 39,
+          "fp": 9,
+          "fn": 3,
+          "precision": 0.5,
+          "recall": 0.75,
+          "f1": 0.6,
+          "accuracy": 0.8,
+          "correct_all_attempts": 0.8
+        }
+      },
+      "equivalent": {
+        "pair_count": 9,
+        "successful_pair_count": 9,
+        "failed_pair_count": 0,
+        "recommendation_change_rate": 0,
+        "max_score_delta": 0,
+        "threshold_disagreement_count": 0
+      },
+      "max_repeat_range": 0,
+      "cases_threshold_flip": 0,
+      "cases_three_successes": 40,
+      "criterion_errors": {},
+      "case_scores": [
+        {
+          "case_id": "vi-java-r00040-match-format-a",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 17.78,
+          "minimum": 17.78,
+          "maximum": 17.78,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            60,
+            60,
+            60
+          ],
+          "mean": 60,
+          "range": 0,
+          "point_mae": 42.22,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00040-match-format-b",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 17.78,
+          "minimum": 17.78,
+          "maximum": 17.78,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            60,
+            60,
+            60
+          ],
+          "mean": 60,
+          "range": 0,
+          "point_mae": 42.22,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00904-match",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 13.33,
+          "minimum": 13.33,
+          "maximum": 13.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            60,
+            60,
+            60
+          ],
+          "mean": 60,
+          "range": 0,
+          "point_mae": 46.67,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00050-hard-neighbor",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 13.33,
+          "minimum": 13.33,
+          "maximum": 13.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            40,
+            40,
+            40
+          ],
+          "mean": 40,
+          "range": 0,
+          "point_mae": 26.67,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00703-mismatch",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 8.89,
+          "minimum": 8.89,
+          "maximum": 8.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            20,
+            20,
+            20
+          ],
+          "mean": 20,
+          "range": 0,
+          "point_mae": 11.11,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00718-match",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": 41.38,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00069-match",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            50,
+            50,
+            50
+          ],
+          "mean": 50,
+          "range": 0,
+          "point_mae": 8.62,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00727-hard-neighbor",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": 41.38,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00379-mismatch",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 8.2,
+          "minimum": 8.2,
+          "maximum": 8.2,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            50,
+            50,
+            50
+          ],
+          "mean": 50,
+          "range": 0,
+          "point_mae": 41.8,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00782-mismatch",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 8.2,
+          "minimum": 8.2,
+          "maximum": 8.2,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            50,
+            50,
+            50
+          ],
+          "mean": 50,
+          "range": 0,
+          "point_mae": 41.8,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004343-match-format-a",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "vi-data-R_004343-match-format-b",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "vi-data-R_004223-match",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "vi-data-R_004984-hard-neighbor",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 43.33,
+          "maximum": 53.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "vi-data-R_002347-mismatch",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 18.33,
+          "maximum": 53.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            50,
+            50,
+            50
+          ],
+          "mean": 50,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00278-match",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 69.22,
+          "minimum": 69.22,
+          "maximum": 69.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": 69.22,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00962-match",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 63.51,
+          "minimum": 63.51,
+          "maximum": 63.51,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": 63.51,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00834-hard-neighbor",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 48.57,
+          "maximum": 61.9,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00150-mismatch",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 20.95,
+          "minimum": 20.95,
+          "maximum": 20.95,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": 20.95,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00118-mismatch",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 53.98,
+          "minimum": 53.98,
+          "maximum": 53.98,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": 53.98,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008183-match-format-a",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": 0,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008183-match-format-b",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": 0,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_007527-match",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": 0,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008398-hard-neighbor",
+          "jd_id": "en-fullstack",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 26.67,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.66666666666667,
+            66.66666666666667,
+            66.66666666666667
+          ],
+          "mean": 66.66666666666667,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_007455-mismatch",
+          "jd_id": "en-fullstack",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 26.67,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            33.333333333333336,
+            33.333333333333336,
+            33.333333333333336
+          ],
+          "mean": 33.333333333333336,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_005403-match",
+          "jd_id": "en-backend",
+          "expected_relevant": true,
+          "expected_score": 82.22,
+          "minimum": 82.22,
+          "maximum": 82.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.66666666666667,
+            66.66666666666667,
+            66.66666666666667
+          ],
+          "mean": 66.66666666666667,
+          "range": 0,
+          "point_mae": 15.5533,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_008123-match",
+          "jd_id": "en-backend",
+          "expected_relevant": true,
+          "expected_score": 82.22,
+          "minimum": 82.22,
+          "maximum": 82.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.66666666666667,
+            66.66666666666667,
+            66.66666666666667
+          ],
+          "mean": 66.66666666666667,
+          "range": 0,
+          "point_mae": 15.5533,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_007723-hard-neighbor",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            33.333333333333336,
+            33.333333333333336,
+            33.333333333333336
+          ],
+          "mean": 33.333333333333336,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_005658-mismatch",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.66666666666667,
+            66.66666666666667,
+            66.66666666666667
+          ],
+          "mean": 66.66666666666667,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_000314-mismatch",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.66666666666667,
+            66.66666666666667,
+            66.66666666666667
+          ],
+          "mean": 66.66666666666667,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_007126-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 89.33,
+          "minimum": 89.33,
+          "maximum": 89.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": 10.67,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_003274-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 89.33,
+          "minimum": 89.33,
+          "maximum": 89.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": 10.67,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_003594-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 76,
+          "minimum": 76,
+          "maximum": 76,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": 24,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_009863-hard-neighbor",
+          "jd_id": "en-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 32,
+          "maximum": 65.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "en-j_000029-R_007869-mismatch",
+          "jd_id": "en-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 32,
+          "maximum": 65.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_008146-match",
+          "jd_id": "en-software",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": 0,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_001893-match",
+          "jd_id": "en-software",
+          "expected_relevant": true,
+          "expected_score": 86.67,
+          "minimum": 86.67,
+          "maximum": 86.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.66666666666667,
+            66.66666666666667,
+            66.66666666666667
+          ],
+          "mean": 66.66666666666667,
+          "range": 0,
+          "point_mae": 20.0033,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_007503-hard-neighbor",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            33.333333333333336,
+            33.333333333333336,
+            33.333333333333336
+          ],
+          "mean": 33.333333333333336,
+          "range": 0,
+          "point_mae": 26.6667,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_001385-mismatch",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            0,
+            0,
+            0
+          ],
+          "mean": 0,
+          "range": 0,
+          "point_mae": 60,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_004286-mismatch",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.66666666666667,
+            66.66666666666667,
+            66.66666666666667
+          ],
+          "mean": 66.66666666666667,
+          "range": 0,
+          "point_mae": 6.6667,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        }
+      ],
+      "skill_counts": {
+        "labeled": 1080,
+        "correct": 285,
+        "assessed": 285,
+        "missing": 795
+      },
+      "max_score": 100
+    },
+    "llm_only": {
+      "attempts": 120,
+      "valid": 112,
+      "tp": 29,
+      "tn": 65,
+      "fp": 17,
+      "fn": 1,
+      "precision": 0.6304347826086957,
+      "recall": 0.9666666666666667,
+      "f1": 0.7631578947368421,
+      "accuracy": 0.8392857142857143,
+      "correct_all_attempts": 0.7833333333333333,
+      "metrics": {
+        "relevance_evaluated_attempt_fraction": 0.9333333333333333,
+        "latency_median_all_attempts": 23.1984,
+        "latency_p95_all_attempts": 26.7313,
+        "latency_p95_successes": 26.4009,
+        "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall.",
+        "reference_point_count": 76,
+        "reference_interval_count": 36,
+        "score_mae": 13.660789473684211,
+        "score_within_tolerance_rate": 0.2236842105263158,
+        "score_interval_compatibility_rate": 0.2767857142857143,
+        "attempts": 120,
+        "successes": 112,
+        "schema_valid_rate": 0.9333333333333333,
+        "raw_schema_valid_rate": 0.4583333333333333,
+        "retries": 2,
+        "relevance_accuracy_valid_only": 0.8392857142857143,
+        "skill_accuracy_valid_only": 0.5474747474747474,
+        "skill_assessment_coverage": 0.5747474747474748,
+        "skill_accuracy_assessed_only": 0.9525483304042179,
+        "skill_missing_count": 421,
+        "skill_conflict_count": 0,
+        "cv_quote_count": 823,
+        "jd_quote_count": 0,
+        "jd_quote_presence_rate": null,
+        "quote_presence_rate": 0.9805589307411907,
+        "mean_latency_all_attempts": 24.492070833333333,
+        "mean_latency_successes": 24.627108035714286,
+        "criterion_accuracy_valid_only": 0.6132075471698113,
+        "criterion_assessment_coverage": 0.9088050314465409,
+        "cost_usd": null,
+        "question_levels_complete_rate": 1
+      },
+      "score_bias_point_only": 11.471052631578948,
+      "within_tolerance_count": 17,
+      "interval_only_count": 36,
+      "interval_only_compatible": 14,
+      "markdown_fence_removed": 57,
+      "language": {
+        "vi": {
+          "attempts": 60,
+          "valid": 54,
+          "tp": 0,
+          "tn": 48,
+          "fp": 6,
+          "fn": 0,
+          "precision": 0,
+          "recall": null,
+          "f1": 0,
+          "accuracy": 0.8888888888888888,
+          "correct_all_attempts": 0.8
+        },
+        "en": {
+          "attempts": 60,
+          "valid": 58,
+          "tp": 29,
+          "tn": 17,
+          "fp": 11,
+          "fn": 1,
+          "precision": 0.725,
+          "recall": 0.9666666666666667,
+          "f1": 0.8285714285714286,
+          "accuracy": 0.7931034482758621,
+          "correct_all_attempts": 0.7666666666666667
+        }
+      },
+      "part": {
+        "1": {
+          "attempts": 60,
+          "valid": 56,
+          "tp": 17,
+          "tn": 33,
+          "fp": 5,
+          "fn": 1,
+          "precision": 0.7727272727272727,
+          "recall": 0.9444444444444444,
+          "f1": 0.85,
+          "accuracy": 0.8928571428571429,
+          "correct_all_attempts": 0.8333333333333334
+        },
+        "2": {
+          "attempts": 60,
+          "valid": 56,
+          "tp": 12,
+          "tn": 32,
+          "fp": 12,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666,
+          "accuracy": 0.7857142857142857,
+          "correct_all_attempts": 0.7333333333333333
+        }
+      },
+      "equivalent": {
+        "pair_count": 9,
+        "successful_pair_count": 8,
+        "failed_pair_count": 1,
+        "recommendation_change_rate": 1,
+        "max_score_delta": 6.75,
+        "threshold_disagreement_count": 0
+      },
+      "max_repeat_range": 13,
+      "cases_threshold_flip": 5,
+      "cases_three_successes": 33,
+      "criterion_errors": {
+        "certifications": {
+          "count": 13,
+          "mae": 41.92307692307692
+        },
+        "education": {
+          "count": 12,
+          "mae": 0
+        },
+        "preferred_projects": {
+          "count": 72,
+          "mae": 21.38888888888889
+        },
+        "relevant_experience": {
+          "count": 80,
+          "mae": 19.393
+        },
+        "required_skills": {
+          "count": 112,
+          "mae": 12.884732142857143
+        }
+      },
+      "case_scores": [
+        {
+          "case_id": "vi-java-r00040-match-format-a",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 17.78,
+          "minimum": 17.78,
+          "maximum": 17.78,
+          "tolerance": 2,
+          "successes": 2,
+          "scores": [
+            60.5,
+            53.75
+          ],
+          "mean": 57.125,
+          "range": 6.75,
+          "point_mae": 39.345,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00040-match-format-b",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 17.78,
+          "minimum": 17.78,
+          "maximum": 17.78,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            52.25,
+            53.75,
+            48
+          ],
+          "mean": 51.333333333333336,
+          "range": 5.75,
+          "point_mae": 33.553333333333335,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00904-match",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 13.33,
+          "minimum": 13.33,
+          "maximum": 13.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            62.5,
+            60.5,
+            53
+          ],
+          "mean": 58.666666666666664,
+          "range": 9.5,
+          "point_mae": 45.336666666666666,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00050-hard-neighbor",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 13.33,
+          "minimum": 13.33,
+          "maximum": 13.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            52.25,
+            53.75,
+            53.75
+          ],
+          "mean": 53.25,
+          "range": 1.5,
+          "point_mae": 39.92,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00703-mismatch",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 8.89,
+          "minimum": 8.89,
+          "maximum": 8.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            38.25,
+            38.25,
+            30.5
+          ],
+          "mean": 35.666666666666664,
+          "range": 7.75,
+          "point_mae": 26.776666666666667,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00718-match",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 2,
+          "scores": [
+            53,
+            62.25
+          ],
+          "mean": 57.625,
+          "range": 9.25,
+          "point_mae": 16.245,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00069-match",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 2,
+          "scores": [
+            62.5,
+            62
+          ],
+          "mean": 62.25,
+          "range": 0.5,
+          "point_mae": 20.87,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00727-hard-neighbor",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            62.5,
+            64,
+            68.25
+          ],
+          "mean": 64.91666666666667,
+          "range": 5.75,
+          "point_mae": 23.53666666666667,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00379-mismatch",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 8.2,
+          "minimum": 8.2,
+          "maximum": 8.2,
+          "tolerance": 2,
+          "successes": 2,
+          "scores": [
+            15,
+            19.25
+          ],
+          "mean": 17.125,
+          "range": 4.25,
+          "point_mae": 8.925,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00782-mismatch",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 8.2,
+          "minimum": 8.2,
+          "maximum": 8.2,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            11,
+            14.5,
+            19.3
+          ],
+          "mean": 14.933333333333334,
+          "range": 8.3,
+          "point_mae": 6.733333333333333,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004343-match-format-a",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            52.25,
+            53.75,
+            58.5
+          ],
+          "mean": 54.833333333333336,
+          "range": 6.25,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004343-match-format-b",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            52.25,
+            53,
+            58.5
+          ],
+          "mean": 54.583333333333336,
+          "range": 6.25,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004223-match",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            53.75,
+            53,
+            53
+          ],
+          "mean": 53.25,
+          "range": 0.75,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004984-hard-neighbor",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 43.33,
+          "maximum": 53.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            75,
+            75.5,
+            75
+          ],
+          "mean": 75.16666666666667,
+          "range": 0.5,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "vi-data-R_002347-mismatch",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 18.33,
+          "maximum": 53.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            75,
+            67.5,
+            75
+          ],
+          "mean": 72.5,
+          "range": 7.5,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 2
+        },
+        {
+          "case_id": "vi-qa-r00278-match",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 69.22,
+          "minimum": 69.22,
+          "maximum": 69.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            67.5,
+            75,
+            62
+          ],
+          "mean": 68.16666666666667,
+          "range": 13,
+          "point_mae": 4.906666666666666,
+          "false_negative_count": 0,
+          "false_positive_count": 1
+        },
+        {
+          "case_id": "vi-qa-r00962-match",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 63.51,
+          "minimum": 63.51,
+          "maximum": 63.51,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            62.25,
+            60.5,
+            62.5
+          ],
+          "mean": 61.75,
+          "range": 2,
+          "point_mae": 1.76,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00834-hard-neighbor",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 48.57,
+          "maximum": 61.9,
+          "tolerance": 2,
+          "successes": 1,
+          "scores": [
+            62.5
+          ],
+          "mean": 62.5,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00150-mismatch",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 20.95,
+          "minimum": 20.95,
+          "maximum": 20.95,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            41.5,
+            45,
+            40.5
+          ],
+          "mean": 42.333333333333336,
+          "range": 4.5,
+          "point_mae": 21.383333333333333,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00118-mismatch",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 53.98,
+          "minimum": 53.98,
+          "maximum": 53.98,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            63.5,
+            62.5,
+            68.25
+          ],
+          "mean": 64.75,
+          "range": 5.75,
+          "point_mae": 10.77,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008183-match-format-a",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            97.5,
+            100,
+            100
+          ],
+          "mean": 99.16666666666667,
+          "range": 2.5,
+          "point_mae": 0.8333333333333334,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008183-match-format-b",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            93.75
+          ],
+          "mean": 97.91666666666667,
+          "range": 6.25,
+          "point_mae": 2.0833333333333335,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_007527-match",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            100,
+            100,
+            100
+          ],
+          "mean": 100,
+          "range": 0,
+          "point_mae": 0,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008398-hard-neighbor",
+          "jd_id": "en-fullstack",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 26.67,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            45,
+            52.5,
+            53.75
+          ],
+          "mean": 50.416666666666664,
+          "range": 8.75,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_007455-mismatch",
+          "jd_id": "en-fullstack",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 26.67,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            68.75,
+            68.75,
+            62.5
+          ],
+          "mean": 66.66666666666667,
+          "range": 6.25,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_005403-match",
+          "jd_id": "en-backend",
+          "expected_relevant": true,
+          "expected_score": 82.22,
+          "minimum": 82.22,
+          "maximum": 82.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            75,
+            75,
+            75
+          ],
+          "mean": 75,
+          "range": 0,
+          "point_mae": 7.22,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_008123-match",
+          "jd_id": "en-backend",
+          "expected_relevant": true,
+          "expected_score": 82.22,
+          "minimum": 82.22,
+          "maximum": 82.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            90,
+            93.75,
+            93.75
+          ],
+          "mean": 92.5,
+          "range": 3.75,
+          "point_mae": 10.28,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_007723-hard-neighbor",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            75,
+            75,
+            75
+          ],
+          "mean": 75,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "en-j_000025-R_005658-mismatch",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            77.5,
+            77.5,
+            75
+          ],
+          "mean": 76.66666666666667,
+          "range": 2.5,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "en-j_000025-R_000314-mismatch",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 2,
+          "scores": [
+            75,
+            68.75
+          ],
+          "mean": 71.875,
+          "range": 6.25,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 1
+        },
+        {
+          "case_id": "en-j_000029-R_007126-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 89.33,
+          "minimum": 89.33,
+          "maximum": 89.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            90,
+            90,
+            90
+          ],
+          "mean": 90,
+          "range": 0,
+          "point_mae": 0.67,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_003274-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 89.33,
+          "minimum": 89.33,
+          "maximum": 89.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            90,
+            90,
+            85
+          ],
+          "mean": 88.33333333333333,
+          "range": 5,
+          "point_mae": 1.8900000000000001,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_003594-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 76,
+          "minimum": 76,
+          "maximum": 76,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            62.5,
+            75,
+            75
+          ],
+          "mean": 70.83333333333333,
+          "range": 12.5,
+          "point_mae": 5.166666666666667,
+          "false_negative_count": 1,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_009863-hard-neighbor",
+          "jd_id": "en-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 32,
+          "maximum": 65.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            68.75,
+            68.75,
+            67.5
+          ],
+          "mean": 68.33333333333333,
+          "range": 1.25,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_007869-mismatch",
+          "jd_id": "en-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 32,
+          "maximum": 65.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            67.5,
+            68.75,
+            68.75
+          ],
+          "mean": 68.33333333333333,
+          "range": 1.25,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_008146-match",
+          "jd_id": "en-software",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            93.75,
+            93.75,
+            93.75
+          ],
+          "mean": 93.75,
+          "range": 0,
+          "point_mae": 6.25,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_001893-match",
+          "jd_id": "en-software",
+          "expected_relevant": true,
+          "expected_score": 86.67,
+          "minimum": 86.67,
+          "maximum": 86.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            93.75,
+            93.75,
+            96
+          ],
+          "mean": 94.5,
+          "range": 2.25,
+          "point_mae": 7.83,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_007503-hard-neighbor",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            77.5,
+            77.5,
+            75
+          ],
+          "mean": 76.66666666666667,
+          "range": 2.5,
+          "point_mae": 16.666666666666668,
+          "false_negative_count": 0,
+          "false_positive_count": 3
+        },
+        {
+          "case_id": "en-j_000033-R_001385-mismatch",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 2,
+          "scores": [
+            67.5,
+            67.5
+          ],
+          "mean": 67.5,
+          "range": 0,
+          "point_mae": 7.5,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_004286-mismatch",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            68,
+            68.75,
+            75
+          ],
+          "mean": 70.58333333333333,
+          "range": 7,
+          "point_mae": 10.583333333333334,
+          "false_negative_count": 0,
+          "false_positive_count": 1
+        }
+      ],
+      "skill_counts": {
+        "labeled": 990,
+        "correct": 542,
+        "assessed": 569,
+        "missing": 421
+      },
+      "max_score": 100
+    },
+    "recruit_studio": {
+      "attempts": 120,
+      "valid": 120,
+      "tp": 6,
+      "tn": 90,
+      "fp": 0,
+      "fn": 24,
+      "precision": 1,
+      "recall": 0.2,
+      "f1": 0.3333333333333333,
+      "accuracy": 0.8,
+      "correct_all_attempts": 0.8,
+      "metrics": {
+        "relevance_evaluated_attempt_fraction": 1,
+        "latency_median_all_attempts": 73.5838,
+        "latency_p95_all_attempts": 119.6364,
+        "latency_p95_successes": 119.6364,
+        "metric_scope": "Per attempt, not independent candidates. Classification excludes errors/missing labels. Read coverage and success rate alongside precision/recall.",
+        "reference_point_count": 81,
+        "reference_interval_count": 39,
+        "score_mae": 21.291604938271604,
+        "score_within_tolerance_rate": 0.037037037037037035,
+        "score_interval_compatibility_rate": 0.26666666666666666,
+        "attempts": 120,
+        "successes": 120,
+        "schema_valid_rate": 1,
+        "raw_schema_valid_rate": 1,
+        "retries": 8,
+        "relevance_accuracy_valid_only": 0.8,
+        "skill_accuracy_valid_only": 0.687962962962963,
+        "skill_assessment_coverage": 0.6898148148148148,
+        "skill_accuracy_assessed_only": 0.9973154362416108,
+        "skill_missing_count": 335,
+        "skill_conflict_count": 0,
+        "cv_quote_count": 860,
+        "jd_quote_count": 781,
+        "jd_quote_presence_rate": 1,
+        "quote_presence_rate": 1,
+        "mean_latency_all_attempts": 72.29115833333333,
+        "mean_latency_successes": 72.29115833333333,
+        "criterion_accuracy_valid_only": 0.7905604719764012,
+        "criterion_assessment_coverage": 0.9941002949852508,
+        "cost_usd": null,
+        "question_levels_complete_rate": 1
+      },
+      "score_bias_point_only": -21.206172839506173,
+      "within_tolerance_count": 3,
+      "interval_only_count": 39,
+      "interval_only_compatible": 29,
+      "markdown_fence_removed": 0,
+      "language": {
+        "vi": {
+          "attempts": 60,
+          "valid": 60,
+          "tp": 0,
+          "tn": 60,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1,
+          "correct_all_attempts": 1
+        },
+        "en": {
+          "attempts": 60,
+          "valid": 60,
+          "tp": 6,
+          "tn": 30,
+          "fp": 0,
+          "fn": 24,
+          "precision": 1,
+          "recall": 0.2,
+          "f1": 0.3333333333333333,
+          "accuracy": 0.6,
+          "correct_all_attempts": 0.6
+        }
+      },
+      "part": {
+        "1": {
+          "attempts": 60,
+          "valid": 60,
+          "tp": 4,
+          "tn": 42,
+          "fp": 0,
+          "fn": 14,
+          "precision": 1,
+          "recall": 0.2222222222222222,
+          "f1": 0.36363636363636365,
+          "accuracy": 0.7666666666666667,
+          "correct_all_attempts": 0.7666666666666667
+        },
+        "2": {
+          "attempts": 60,
+          "valid": 60,
+          "tp": 2,
+          "tn": 48,
+          "fp": 0,
+          "fn": 10,
+          "precision": 1,
+          "recall": 0.16666666666666666,
+          "f1": 0.2857142857142857,
+          "accuracy": 0.8333333333333334,
+          "correct_all_attempts": 0.8333333333333334
+        }
+      },
+      "equivalent": {
+        "pair_count": 9,
+        "successful_pair_count": 9,
+        "failed_pair_count": 0,
+        "recommendation_change_rate": 0.2222222222222222,
+        "max_score_delta": 16.659999999999997,
+        "threshold_disagreement_count": 2
+      },
+      "max_repeat_range": 21.33,
+      "cases_threshold_flip": 3,
+      "cases_three_successes": 40,
+      "criterion_errors": {
+        "certifications": {
+          "count": 15,
+          "mae": 0
+        },
+        "education": {
+          "count": 12,
+          "mae": 18
+        },
+        "preferred_projects": {
+          "count": 105,
+          "mae": 3.1745714285714284
+        },
+        "relevant_experience": {
+          "count": 85,
+          "mae": 55.51270588235294
+        },
+        "required_skills": {
+          "count": 120,
+          "mae": 6.44675
+        }
+      },
+      "case_scores": [
+        {
+          "case_id": "vi-java-r00040-match-format-a",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 17.78,
+          "minimum": 17.78,
+          "maximum": 17.78,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            10,
+            13.33,
+            13.33
+          ],
+          "mean": 12.22,
+          "range": 3.33,
+          "point_mae": 5.5600000000000005,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00040-match-format-b",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 17.78,
+          "minimum": 17.78,
+          "maximum": 17.78,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            13.33,
+            13.33,
+            10
+          ],
+          "mean": 12.22,
+          "range": 3.33,
+          "point_mae": 5.5600000000000005,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00904-match",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 13.33,
+          "minimum": 13.33,
+          "maximum": 13.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            10,
+            10,
+            10
+          ],
+          "mean": 10,
+          "range": 0,
+          "point_mae": 3.33,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00050-hard-neighbor",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 13.33,
+          "minimum": 13.33,
+          "maximum": 13.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            10,
+            10,
+            10
+          ],
+          "mean": 10,
+          "range": 0,
+          "point_mae": 3.33,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-java-r00703-mismatch",
+          "jd_id": "vi-java",
+          "expected_relevant": false,
+          "expected_score": 8.89,
+          "minimum": 8.89,
+          "maximum": 8.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            6.67,
+            6.67,
+            6.67
+          ],
+          "mean": 6.67,
+          "range": 0,
+          "point_mae": 2.22,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00718-match",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            37.43,
+            38.18,
+            38.18
+          ],
+          "mean": 37.93,
+          "range": 0.75,
+          "point_mae": 3.45,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00069-match",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            43.03,
+            43.03,
+            41.54
+          ],
+          "mean": 42.53333333333333,
+          "range": 1.490000000000002,
+          "point_mae": 1.1533333333333333,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00727-hard-neighbor",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 41.38,
+          "minimum": 41.38,
+          "maximum": 41.38,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            24.85,
+            24.85,
+            24.85
+          ],
+          "mean": 24.85,
+          "range": 0,
+          "point_mae": 16.53,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00379-mismatch",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 8.2,
+          "minimum": 8.2,
+          "maximum": 8.2,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            4.85,
+            4.85,
+            4.85
+          ],
+          "mean": 4.85,
+          "range": 0,
+          "point_mae": 3.35,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-frontend-r00782-mismatch",
+          "jd_id": "vi-frontend",
+          "expected_relevant": false,
+          "expected_score": 8.2,
+          "minimum": 8.2,
+          "maximum": 8.2,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            4.85,
+            4.85,
+            4.85
+          ],
+          "mean": 4.85,
+          "range": 0,
+          "point_mae": 3.35,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004343-match-format-a",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            30.5,
+            30.5,
+            30.5
+          ],
+          "mean": 30.5,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004343-match-format-b",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            30.5,
+            34.7,
+            30.5
+          ],
+          "mean": 31.900000000000002,
+          "range": 4.200000000000003,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004223-match",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 31.67,
+          "maximum": 66.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            33,
+            18.24,
+            33
+          ],
+          "mean": 28.08,
+          "range": 14.760000000000002,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_004984-hard-neighbor",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 43.33,
+          "maximum": 53.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            22.5,
+            26.7,
+            21.67
+          ],
+          "mean": 23.623333333333335,
+          "range": 5.029999999999998,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-data-R_002347-mismatch",
+          "jd_id": "vi-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 18.33,
+          "maximum": 53.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            14.5,
+            14.5,
+            12.34
+          ],
+          "mean": 13.78,
+          "range": 2.16,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00278-match",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 69.22,
+          "minimum": 69.22,
+          "maximum": 69.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            9.65,
+            9.65,
+            9.65
+          ],
+          "mean": 9.65,
+          "range": 0,
+          "point_mae": 59.57,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00962-match",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 63.51,
+          "minimum": 63.51,
+          "maximum": 63.51,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            9.65,
+            9.65,
+            9.65
+          ],
+          "mean": 9.65,
+          "range": 0,
+          "point_mae": 53.86,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00834-hard-neighbor",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 48.57,
+          "maximum": 61.9,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            1.41,
+            1.41,
+            1.41
+          ],
+          "mean": 1.41,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00150-mismatch",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 20.95,
+          "minimum": 20.95,
+          "maximum": 20.95,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            9.65,
+            9.65,
+            9.65
+          ],
+          "mean": 9.65,
+          "range": 0,
+          "point_mae": 11.3,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "vi-qa-r00118-mismatch",
+          "jd_id": "vi-qa",
+          "expected_relevant": false,
+          "expected_score": 53.98,
+          "minimum": 53.98,
+          "maximum": 53.98,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            9.65,
+            9.65,
+            9.65
+          ],
+          "mean": 9.65,
+          "range": 0,
+          "point_mae": 44.33,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008183-match-format-a",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.67,
+            66.67,
+            83.33
+          ],
+          "mean": 72.22333333333333,
+          "range": 16.659999999999997,
+          "point_mae": 27.776666666666667,
+          "false_negative_count": 2,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008183-match-format-b",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            83.33,
+            83.33,
+            83.33
+          ],
+          "mean": 83.33,
+          "range": 0,
+          "point_mae": 16.67,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_007527-match",
+          "jd_id": "en-fullstack",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.67,
+            66.67,
+            66.67
+          ],
+          "mean": 66.67,
+          "range": 0,
+          "point_mae": 33.33,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_008398-hard-neighbor",
+          "jd_id": "en-fullstack",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 26.67,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            26.67,
+            26.67,
+            26.67
+          ],
+          "mean": 26.67,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000003-R_007455-mismatch",
+          "jd_id": "en-fullstack",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 26.67,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            26.67,
+            26.67,
+            26.67
+          ],
+          "mean": 26.67,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_005403-match",
+          "jd_id": "en-backend",
+          "expected_relevant": true,
+          "expected_score": 82.22,
+          "minimum": 82.22,
+          "maximum": 82.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            48.89,
+            48.89,
+            48.89
+          ],
+          "mean": 48.89,
+          "range": 0,
+          "point_mae": 33.33,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_008123-match",
+          "jd_id": "en-backend",
+          "expected_relevant": true,
+          "expected_score": 82.22,
+          "minimum": 82.22,
+          "maximum": 82.22,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            65.56,
+            65.56,
+            65.56
+          ],
+          "mean": 65.56,
+          "range": 0,
+          "point_mae": 16.66,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_007723-hard-neighbor",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            35.56,
+            35.56,
+            35.56
+          ],
+          "mean": 35.56,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_005658-mismatch",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            35.56,
+            35.56,
+            35.56
+          ],
+          "mean": 35.56,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000025-R_000314-mismatch",
+          "jd_id": "en-backend",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 35.56,
+          "maximum": 68.89,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            35.56,
+            35.56,
+            35.56
+          ],
+          "mean": 35.56,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_007126-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 89.33,
+          "minimum": 89.33,
+          "maximum": 89.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            56,
+            56,
+            56
+          ],
+          "mean": 56,
+          "range": 0,
+          "point_mae": 33.33,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_003274-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 89.33,
+          "minimum": 89.33,
+          "maximum": 89.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            56,
+            56,
+            72.67
+          ],
+          "mean": 61.556666666666665,
+          "range": 16.67,
+          "point_mae": 27.773333333333333,
+          "false_negative_count": 2,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_003594-match",
+          "jd_id": "en-data",
+          "expected_relevant": true,
+          "expected_score": 76,
+          "minimum": 76,
+          "maximum": 76,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            64,
+            64,
+            42.67
+          ],
+          "mean": 56.89,
+          "range": 21.33,
+          "point_mae": 19.11,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_009863-hard-neighbor",
+          "jd_id": "en-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 32,
+          "maximum": 65.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            32,
+            32,
+            32
+          ],
+          "mean": 32,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000029-R_007869-mismatch",
+          "jd_id": "en-data",
+          "expected_relevant": false,
+          "expected_score": null,
+          "minimum": 32,
+          "maximum": 65.33,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            32,
+            32,
+            32
+          ],
+          "mean": 32,
+          "range": 0,
+          "point_mae": null,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_008146-match",
+          "jd_id": "en-software",
+          "expected_relevant": true,
+          "expected_score": 100,
+          "minimum": 100,
+          "maximum": 100,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            66.67,
+            66.67,
+            83.33
+          ],
+          "mean": 72.22333333333333,
+          "range": 16.659999999999997,
+          "point_mae": 27.776666666666667,
+          "false_negative_count": 2,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_001893-match",
+          "jd_id": "en-software",
+          "expected_relevant": true,
+          "expected_score": 86.67,
+          "minimum": 86.67,
+          "maximum": 86.67,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            53.33,
+            53.33,
+            53.33
+          ],
+          "mean": 53.33,
+          "range": 0,
+          "point_mae": 33.34,
+          "false_negative_count": 3,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_007503-hard-neighbor",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            26.67,
+            26.67,
+            26.67
+          ],
+          "mean": 26.67,
+          "range": 0,
+          "point_mae": 33.33,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_001385-mismatch",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            26.67,
+            26.67,
+            26.67
+          ],
+          "mean": 26.67,
+          "range": 0,
+          "point_mae": 33.33,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        },
+        {
+          "case_id": "en-j_000033-R_004286-mismatch",
+          "jd_id": "en-software",
+          "expected_relevant": false,
+          "expected_score": 60,
+          "minimum": 60,
+          "maximum": 60,
+          "tolerance": 2,
+          "successes": 3,
+          "scores": [
+            43.33,
+            43.33,
+            26.67
+          ],
+          "mean": 37.776666666666664,
+          "range": 16.659999999999997,
+          "point_mae": 22.223333333333333,
+          "false_negative_count": 0,
+          "false_positive_count": 0
+        }
+      ],
+      "skill_counts": {
+        "labeled": 1080,
+        "correct": 743,
+        "assessed": 745,
+        "missing": 335
+      },
+      "max_score": 83.33
+    }
+  },
+  "errors": [
+    {
+      "case_id": "vi-java-r00040-match-format-a",
+      "method": "llm_only",
+      "repetition": 1,
+      "part": 1,
+      "type": "ValidationError",
+      "details": [
+        {
+          "loc": [],
+          "type": "json_invalid",
+          "msg": "Invalid JSON: control character (\\u0000-\\u001F) found while parsing a string at line 139 column 0"
+        }
+      ]
+    },
+    {
+      "case_id": "vi-frontend-r00069-match",
+      "method": "llm_only",
+      "repetition": 1,
+      "part": 1,
+      "type": "ValidationError",
+      "details": [
+        {
+          "loc": [],
+          "type": "json_invalid",
+          "msg": "Invalid JSON: invalid escape at line 1 column 2640"
+        }
+      ]
+    },
+    {
+      "case_id": "en-j_000033-R_001385-mismatch",
+      "method": "llm_only",
+      "repetition": 1,
+      "part": 1,
+      "type": "ValidationError",
+      "details": [
+        {
+          "loc": [],
+          "type": "json_invalid",
+          "msg": "Invalid JSON: key must be a string at line 90 column 11"
+        }
+      ]
+    },
+    {
+      "case_id": "vi-frontend-r00379-mismatch",
+      "method": "llm_only",
+      "repetition": 3,
+      "part": 1,
+      "type": "ValidationError",
+      "details": [
+        {
+          "loc": [
+            "explanation"
+          ],
+          "type": "missing",
+          "msg": "Field required"
+        }
+      ]
+    },
+    {
+      "case_id": "vi-qa-r00834-hard-neighbor",
+      "method": "llm_only",
+      "repetition": 1,
+      "part": 2,
+      "type": "ValidationError",
+      "details": [
+        {
+          "loc": [
+            "explanation"
+          ],
+          "type": "missing",
+          "msg": "Field required"
+        }
+      ]
+    },
+    {
+      "case_id": "vi-frontend-r00718-match",
+      "method": "llm_only",
+      "repetition": 2,
+      "part": 2,
+      "type": "ValidationError",
+      "details": [
+        {
+          "loc": [],
+          "type": "json_invalid",
+          "msg": "Invalid JSON: invalid escape at line 2 column 0"
+        }
+      ]
+    },
+    {
+      "case_id": "vi-qa-r00834-hard-neighbor",
+      "method": "llm_only",
+      "repetition": 2,
+      "part": 2,
+      "type": "ValidationError",
+      "details": [
+        {
+          "loc": [],
+          "type": "json_invalid",
+          "msg": "Invalid JSON: invalid escape at line 1 column 2029"
+        }
+      ]
+    },
+    {
+      "case_id": "en-j_000025-R_000314-mismatch",
+      "method": "llm_only",
+      "repetition": 3,
+      "part": 2,
+      "type": "ValidationError",
+      "details": [
+        {
+          "loc": [],
+          "type": "json_invalid",
+          "msg": "Invalid JSON: invalid escape at line 1 column 3564"
+        }
+      ]
+    }
+  ],
+  "parsing_summary": {
+    "cv": {
+      "expected": 1005,
+      "recovered": 980,
+      "predicted": 993
+    },
+    "jd_required": {
+      "expected": 915,
+      "recovered": 625,
+      "predicted": 809
+    },
+    "jd_preferred": {
+      "expected": 165,
+      "recovered": 120,
+      "predicted": 288
+    },
+    "years_exact": {
+      "count": 117,
+      "denominator": 120
+    },
+    "jd_distinct_parse_variants": {
+      "vi-java": 15,
+      "vi-frontend": 15,
+      "vi-data": 15,
+      "vi-qa": 15,
+      "en-fullstack": 4,
+      "en-backend": 7,
+      "en-data": 12,
+      "en-software": 11
+    },
+    "frequent_jd_required_missing": [
+      [
+        "ai-assisted development",
+        30
+      ],
+      [
+        "api integration",
+        15
+      ],
+      [
+        "ci/cd",
+        15
+      ],
+      [
+        "css3",
+        15
+      ],
+      [
+        "frontend security",
+        15
+      ],
+      [
+        "git",
+        15
+      ],
+      [
+        "pinia",
+        15
+      ],
+      [
+        "scss",
+        15
+      ],
+      [
+        "vuejs",
+        15
+      ],
+      [
+        "vuex",
+        15
+      ],
+      [
+        "statistics",
+        15
+      ],
+      [
+        "automation testing",
+        15
+      ],
+      [
+        "css",
+        15
+      ],
+      [
+        "databases",
+        15
+      ],
+      [
+        "html",
+        15
+      ]
+    ],
+    "frequent_cv_missing": [
+      [
+        "automation testing",
+        9
+      ],
+      [
+        "ci/cd",
+        6
+      ],
+      [
+        "jenkins",
+        3
+      ],
+      [
+        "android development",
+        2
+      ],
+      [
+        "gitlab",
+        1
+      ],
+      [
+        "java",
+        1
+      ],
+      [
+        "kotlin",
+        1
+      ],
+      [
+        "ios development",
+        1
+      ],
+      [
+        "objective-c",
+        1
+      ]
+    ]
+  },
+  "review": {
+    "evidence_review.csv": {
+      "rows": 2635,
+      "reviewed_cells": 0,
+      "total_cells": 2635
+    },
+    "narrative_review.csv": {
+      "rows": 1048,
+      "reviewed_cells": 0,
+      "total_cells": 3144
+    }
+  },
+  "provider_attempts_logged": 555,
+  "provider_event_error_types": {
+    "GoogleAPIError": 10
+  },
+  "provider_event_status_codes": {
+    "None": 10
+  },
+  "retry_backoff_total": 726.682,
+  "audit_protocol": "offline audit v1; no provider calls; no response/score/gold correction",
+  "audited_on": "2026-10-15",
+  "review_bundle": "benchmark/runs/mvp40_v2_gemini_two_projects_review_20261015",
+  "offline_tests": {
+    "command": "python -m pytest benchmark/tests -q",
+    "passed": 81
+  },
+  "limitations": [
+    "Forty case texts are not 360 independent candidates; three equivalent layout pairs mean 37 source CVs.",
+    "Reference was accepted by Dat after directly reading about half of the review; not a fully independent HR gold dataset.",
+    "All 20 Vietnamese cases are negative at threshold 70 under the approved rubric.",
+    "Reference has 27 point scores and 13 uncertainty intervals; unknown is never replaced by zero or midpoint.",
+    "Skill parsing comparisons use the existing limited skill_key aliases on full names, not semantic field-level accuracy.",
+    "Quote presence is not semantic support. Human output annotations remain empty; no human review is invented.",
+    "Latency includes pacing/quota/retries; full pipeline token usage and costs are unavailable.",
+    "Project slots are operator declarations, not API-verified Google project IDs.",
+    "No code change, re-run, gold modification, or comparison claiming causal improvement over 14 October."
+  ],
+  "review_status": {
+    "human_annotations_complete": false,
+    "output_review_pending": true,
+    "reference_review_not_output_review": true
+  }
+}

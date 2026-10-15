@@ -25,10 +25,11 @@ _vector_cache_lock = Lock()
 class EmbeddingSkillMatcher:
     """Semantic matcher backed by the configured live embeddings provider."""
 
-    def __init__(self, embeddings: Any | None = None) -> None:
+    def __init__(self, embeddings: Any | None = None, *, cache_namespace: str | None = None) -> None:
         settings = get_settings()
         self._cache_model = f"{settings.active_embedding_provider}:{settings.active_embedding_model}" if embeddings is None else None
         if embeddings is not None:
+            self._cache_model = cache_namespace
             self._embeddings = embeddings
             return
         try:

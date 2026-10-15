@@ -1,5 +1,6 @@
 from functools import lru_cache
 from threading import Lock
+from typing import Any
 
 from src.config import get_settings
 from src.services.ai_provider import AIProviderConfigurationError
@@ -9,9 +10,12 @@ _embeddings_cache: dict[tuple, object] = {}
 _embeddings_cache_lock = Lock()
 
 
-def get_embeddings():
+def get_embeddings(*, max_retries: int | None = None) -> Any:
     """Return a process-wide embeddings client per configuration (see get_llm)."""
     settings = get_settings()
+    if max_retries is not None:
+        # Benchmark owns retries and pacing; normal application settings stay unchanged.
+        settings = settings.model_copy(update={"llm_max_retries": max_retries})
     key = (settings.active_embedding_provider, settings.active_embedding_model, settings.openai_api_key,
            settings.openai_base_url, settings.openai_embedding_base_url, settings.google_api_key,
            settings.llm_timeout_seconds, settings.llm_max_retries)
