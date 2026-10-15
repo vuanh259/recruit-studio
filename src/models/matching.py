@@ -23,11 +23,11 @@ class MatchWeights(BaseModel):
     """Weights used by the explainable Fit Score pipeline; criteria absent from the JD are excluded."""
 
     required_skills: float = Field(default=0.40, ge=0.0, le=1.0)
-    relevant_experience: float = Field(default=0.25, ge=0.0, le=1.0)
-    education: float = Field(default=0.10, ge=0.0, le=1.0)
-    preferred_projects: float = Field(default=0.10, ge=0.0, le=1.0)
-    # Certifications and languages are one criterion: both are credentials the JD asks for.
-    certifications: float = Field(default=0.15, ge=0.0, le=1.0)
+    relevant_experience: float = Field(default=0.30, ge=0.0, le=1.0)
+    education: float = Field(default=0.15, ge=0.0, le=1.0)
+    preferred_projects: float = Field(default=0.15, ge=0.0, le=1.0)
+    # Read legacy five-group inputs, but fold credentials into education when scoring.
+    certifications: float = Field(default=0.0, ge=0.0, le=1.0)
     # Kept at 0 for compatibility: behavioral competencies are asked in interviews, not scored from CV.
     behavioral_competencies: float = Field(default=0.0, ge=0.0, le=1.0)
 
@@ -49,7 +49,26 @@ class MatchWeights(BaseModel):
         total = sum(self.model_dump().values())
         if abs(total - 1.0) > 0.001:
             raise ValueError("Matching weights must add up to 1.0")
+        if total - self.behavioral_competencies <= 0:
+            raise ValueError("At least one CV scoring group must have positive weight")
         return self
+
+    def four_group_weights(self) -> dict[str, float]:
+        """Preserve saved ratios, merging credentials into education and dropping behavior."""
+        weights = {
+            "required_skills": self.required_skills,
+            "relevant_experience": self.relevant_experience,
+            "education": self.education + self.certifications,
+            "preferred_projects": self.preferred_projects,
+        }
+        total = sum(weights.values())
+        if total <= 0:
+            raise ValueError("At least one of the four CV scoring groups must have positive weight")
+        return {key: weight / total for key, weight in weights.items()}
+
+    def for_scoring(self) -> MatchWeights:
+        """Return the four-group configuration used by the scoring core."""
+        return MatchWeights(**self.four_group_weights())
 
 
 class SkillAssessment(BaseModel):

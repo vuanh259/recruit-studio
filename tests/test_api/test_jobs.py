@@ -84,10 +84,9 @@ def test_create_update_and_read_job(api, pg_db):
 
 def test_weights_persist_and_validate(api, workflow):
     url = f"/api/v1/jobs/{workflow['job']['id']}"
-    weights = {"required_skills": 0.4, "relevant_experience": 0.2, "education": 0.15, "preferred_projects": 0.1,
-               "certifications": 0.15}
+    weights = {"required_skills": 0.4, "relevant_experience": 0.3, "education": 0.15, "preferred_projects": 0.15}
     assert api.put(url + "/weights", json=weights).status_code == 200
-    assert api.get(url).json()["weights"] == {**weights, "behavioral_competencies": 0.0}
+    assert api.get(url).json()["weights"] == weights
     weights["education"] = 0.8
     assert api.put(url + "/weights", json=weights).status_code == 422
 

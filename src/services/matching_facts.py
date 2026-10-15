@@ -6,22 +6,55 @@ from datetime import date
 
 from src.models.cv import Certification, WorkExperience
 
+_MONTHS = (
+    "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+)
+_MONTH_NUMBERS = {name: number for number, name in enumerate(_MONTHS, 1)}
+_MONTH_NUMBERS.update({name[:3]: number for number, name in enumerate(_MONTHS, 1)})
+_MONTH_NUMBERS["sept"] = 9
+_NAMED_DATE_PATTERNS = (
+    r"(?P<month>[a-z]+)\.?\s+(?:(?P<day>\d{1,2})(?:st|nd|rd|th)?,?\s+)?(?P<year>\d{4})",
+    r"(?P<day>\d{1,2})(?:st|nd|rd|th)?\s+(?P<month>[a-z]+)\.?\s+(?P<year>\d{4})",
+)
+
+
+def _named_date_parts(value: str) -> tuple[int, int, int] | None:
+    """Read explicit English month names without depending on the OS locale."""
+    for pattern in _NAMED_DATE_PATTERNS:
+        match = re.fullmatch(pattern, value, re.IGNORECASE)
+        if match and (month := _MONTH_NUMBERS.get(match["month"].casefold())):
+            return int(match["year"]), month, int(match["day"] or 1)
+    match = re.fullmatch(
+        r"(?:tháng|thang|t\.?)\s*(\d{1,2})(?:\s*(?:năm|nam)\s*|\s*[-/.]\s*|\s+)(\d{4})",
+        value, re.IGNORECASE,
+    )
+    return (int(match[2]), int(match[1]), 1) if match else None
+
+
+def _date_parts(value: str, *, start: bool) -> tuple[int, int, int] | None:
+    """Parse bounded, whole date fields; full local numeric dates use day/month/year."""
+    iso = re.fullmatch(r"(\d{4})([-/.])(\d{1,2})(?:\2(\d{1,2}))?", value)
+    if iso:
+        return int(iso[1]), int(iso[3]), int(iso[4] or 1)
+    local = re.fullmatch(r"(?:(\d{1,2})([-/.]))?(\d{1,2})([-/.])(\d{4})", value)
+    if local:
+        if local[2] and local[2] != local[4]:
+            return None
+        return int(local[5]), int(local[3]), int(local[1] or 1)
+    if re.fullmatch(r"\d{4}", value):
+        return int(value), (12 if start else 1), 1
+    return _named_date_parts(value)
+
 
 def date_month(value: str | None, *, start: bool, as_of: date) -> int | None:
-    """Parse numeric dates conservatively; year-only dates give a lower bound."""
+    """Read numeric/named dates conservatively; retain unknown and future-date guards."""
     if not value:
         return None
-    value = value.strip()
-    iso = re.fullmatch(r"(\d{4})[-/](\d{1,2})(?:-(\d{2}))?", value)
-    local = re.fullmatch(r"(\d{1,2})/(\d{4})", value)
-    if iso:
-        year, month, day = int(iso[1]), int(iso[2]), int(iso[3] or 1)
-    elif local:
-        year, month, day = int(local[2]), int(local[1]), 1
-    elif re.fullmatch(r"\d{4}", value):
-        year, month, day = int(value), (12 if start else 1), 1
-    else:
+    parts = _date_parts(value.strip(), start=start)
+    if parts is None:
         return None
+    year, month, day = parts
     try:
         actual = date(year, month, day)
     except ValueError:

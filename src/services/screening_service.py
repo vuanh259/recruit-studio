@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.config import get_settings
+from src.models.schemas import WeightsConfig
 from src.services.candidate_identity import injection_candidate_name
 from src.services.db_utils import execute, one, rows
 from src.services.document_engine import get_document_engine
@@ -14,8 +15,8 @@ from src.services.screening_engine import get_screening_engine
 LEGACY_GROUP_BY_CATEGORY = {
     "EXPERIENCE": "relevant_experience",
     "EDUCATION": "education",
-    "CERTIFICATION": "certifications",
-    "LANGUAGE": "certifications",
+    "CERTIFICATION": "education",
+    "LANGUAGE": "education",
 }
 
 
@@ -66,7 +67,7 @@ def adjustments(run_id, conn):
 
 def weighted_review_policy(policy: str) -> bool:
     """Policy travels with the result; upgrading scoring must not reinterpret old reviews."""
-    return policy == "weighted-contribution" or policy.startswith("hybrid-fit-v14-")
+    return policy == "weighted-contribution" or policy.startswith(("hybrid-fit-v14-", "hybrid-fit-v15-", "hybrid-fit-v16-"))
 
 
 def review_adjusted_score(score: float, criteria: list[dict], version: str) -> float:
@@ -386,8 +387,7 @@ def run_screening(application_id, conn, run_key=None):
         else:
             group = LEGACY_GROUP_BY_CATEGORY[criterion["category"]]
         groups.setdefault(group, []).append(criterion)
-    # Jobs saved before these groups existed keep their old scores: the new groups weigh 0.
-    weights = {"certifications": 0.0, **job["weights"]}
+    weights = WeightsConfig.model_validate(job["weights"]).model_dump()
     total = sum(weights[key] for key in groups)
     if total <= 0:
         raise HTTPException(409, "Confirmed criteria must have positive weights")

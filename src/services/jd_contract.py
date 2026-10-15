@@ -50,6 +50,7 @@ def requirement_label(item: Requirement) -> str:
 
 def requirement_labels(jd: StructuredJD) -> dict[str, list[str]]:
     """Export legacy UI labels alongside the lossless structured snapshot."""
+    jd = normalize_structured_jd(jd)
     return {key: [requirement_label(item) for item in getattr(jd, key)] for key in GROUP_MODELS}
 
 
@@ -128,3 +129,9 @@ def apply_confirmed_criteria(jd: StructuredJD, confirmed: dict | None) -> Struct
             base[key] = getattr(source, key)
     result = StructuredJD.model_validate({**base, **updates})
     return normalize_structured_jd(result)
+
+
+def confirmed_criteria_view(data: dict) -> dict:
+    """Repair the read-time UI contract without updating immutable saved snapshots."""
+    normalized = apply_confirmed_criteria(StructuredJD(), data)
+    return {**data, **requirement_labels(normalized), "structured_jd": normalized.model_dump(mode="json")}

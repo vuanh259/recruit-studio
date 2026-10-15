@@ -33,7 +33,7 @@ from src.services.skill_matching_policy import (
 )
 from src.services.text_normalizer import normalize_structured_jd, skill_requirement_options
 
-SCORING_VERSION = "hybrid-fit-v14-grounded-contract"
+SCORING_VERSION = "hybrid-fit-v16-date-language-normalization"
 
 
 @dataclass(frozen=True)
@@ -174,7 +174,7 @@ def analyze_match(
     except ValueError as exc:
         raise MatchingInputError(str(exc)) from exc
     cv = recover_explicit_cv_skills(cv)
-    weights = weights or MatchWeights()
+    weights = (weights or MatchWeights()).for_scoring()
     candidate_index = _index_candidate_skills(_collect_candidate_skills(cv))
     overrides = semantic_overrides or {}
 
@@ -219,7 +219,7 @@ def analyze_match(
             )
         )
 
-    education = _education_score(cv, jd)
+    education = _education_and_credentials_score(cv, jd, semantic_threshold)
     if education is not None:
         score, explanation, evidence = education
         if getattr(education, "unknown", False):
@@ -228,7 +228,7 @@ def analyze_match(
         criteria_inputs.append(
             (
                 "education",
-                "Học vấn",
+                "Học vấn, chứng chỉ & ngoại ngữ",
                 "education",
                 weights.education,
                 score,
@@ -254,15 +254,6 @@ def analyze_match(
                 evidence,
             )
         )
-
-    credentials = _credential_score(cv, jd, semantic_threshold)
-    if credentials is not None and weights.certifications > 0:
-        score, explanation, evidence = credentials
-        if getattr(credentials, "unknown", False):
-            unknown_keys.add("certifications")
-        maximum_scores["certifications"] = credentials.maximum if credentials.maximum is not None else score
-        criteria_inputs.append(("certifications", "Chứng chỉ & ngoại ngữ", "certification", weights.certifications,
-                                score, explanation, evidence))
 
     criteria_inputs = [item for item in criteria_inputs if item[3] > 0]
     unknown_keys.intersection_update(item[0] for item in criteria_inputs)
@@ -806,6 +797,24 @@ def _experience_duration_score(cv: StructuredCV, requirement, context: tuple) ->
     explanation = f"Khớp vai trò/lĩnh vực {relevance:g}/100"
     explanation += "; " + "; ".join(notes) if notes else "."
     return _CriterionScore(round(score, 2), explanation, evidence, unknown, round(maximum, 2))
+
+
+def _education_and_credentials_score(
+    cv: StructuredCV, jd: StructuredJD, semantic_threshold: float,
+) -> _CriterionScore | None:
+    """Keep degree and credential checks within one of the original four groups."""
+    parts = [part for part in (
+        _education_score(cv, jd), _credential_score(cv, jd, semantic_threshold),
+    ) if part is not None]
+    if not parts:
+        return None
+    return _CriterionScore(
+        score=round(sum(part.score for part in parts) / len(parts), 2),
+        explanation="; ".join(part.explanation for part in parts),
+        evidence=[quote for part in parts for quote in part.evidence],
+        unknown=any(part.unknown for part in parts),
+        maximum=round(sum(part.maximum if part.maximum is not None else part.score for part in parts) / len(parts), 2),
+    )
 
 
 def _credential_score(

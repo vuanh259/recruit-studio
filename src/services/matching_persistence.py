@@ -277,6 +277,11 @@ async def run_and_persist_application_match_ai(
                 confirmed_jd_data,
             )
             effective_weights = weights or MatchWeights.model_validate(job_weights or {})
+            scoring_config = effective_weights.four_group_weights()
+            # Preserve the original job config for freshness checks, including legacy
+            # keys. Criterion rows record the four effective weights actually used.
+            if job_weights and scoring_config == MatchWeights.model_validate(job_weights).four_group_weights():
+                scoring_config = job_weights
             retrieved_passages = None
             if document_embeddings and enhance_with_llm and cv.security.status != "INJECTION":
                 query = " ".join([
@@ -352,7 +357,7 @@ async def run_and_persist_application_match_ai(
                     str(actual_run_key),
                     result.fit_score,
                     result.scoring_version,
-                    Json(effective_weights.model_dump(mode="json")),
+                    Json(scoring_config),
                     analyzer_model,
                     prompt_version,
                     Json(result.model_dump(mode="json")),

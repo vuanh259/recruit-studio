@@ -3,7 +3,7 @@ import unicodedata
 from collections.abc import Iterable
 
 from src.models.cv import StructuredCV
-from src.models.jd import SkillRequirement, StructuredJD
+from src.models.jd import LanguageRequirement, SkillRequirement, StructuredJD
 
 # Alias được khai báo theo dạng đã qua `_normalize_lookup_key`.
 # Danh sách này chỉ chứa các tên phổ biến và có thể mở rộng dần từ dữ liệu thật.
@@ -128,13 +128,74 @@ def normalize_structured_cv(cv: StructuredCV) -> StructuredCV:
 
 
 def normalize_structured_jd(jd: StructuredJD) -> StructuredJD:
-    """Trả một bản sao JD với required/preferred skill đã có canonical name."""
+    """Normalize skill identities and unambiguous language levels without mutating the JD."""
     normalized_jd = jd.model_copy(deep=True)
 
     normalized_jd.required_skills = _normalize_requirements(normalized_jd.required_skills)
     normalized_jd.preferred_skills = _normalize_requirements(normalized_jd.preferred_skills)
+    normalized_jd.language_requirements = normalize_language_requirements(normalized_jd.language_requirements)
 
     return normalized_jd
+
+
+def _cefr_level(value: str) -> str | None:
+    """Recognize a whole CEFR level field, never arbitrary text containing a level."""
+    match = re.fullmatch(r"\s*(?:CEFR\s*:?\s*)?([ABC][12]\+?)\s*", value, re.IGNORECASE)
+    return match[1].upper() if match else None
+
+
+def _inline_language_requirement(item: LanguageRequirement) -> LanguageRequirement:
+    """Separate explicitly labelled inline levels while preserving every source quote."""
+    result = item.model_copy(deep=True)
+    if _cefr_level(result.name):
+        return result
+    name, separator, level = result.name.partition(":")
+    if not separator:
+        match = re.fullmatch(r"(.+?)\s*\(((?:CEFR\s*:?\s*)?[ABC][12]\+?)\)", result.name, re.IGNORECASE)
+        if not match:
+            return result
+        name, level = match[1], match[2]
+    if name.strip() and level.strip():
+        result.name = name.strip()
+        result.proficiency = ", ".join(dict.fromkeys(filter(None, [result.proficiency, level.strip()])))
+    return result
+
+
+def _can_attach_language_level(target: LanguageRequirement, fragment: LanguageRequirement) -> bool:
+    """Do not turn optional criteria into required ones or override conflicting evidence."""
+    if target.required != fragment.required:
+        return False
+    pattern = r"(?<!\w)" + re.escape(normalize_text(target.name)) + r"(?!\w)"
+    return all(re.search(pattern, normalize_text(quote.text)) for quote in fragment.evidence)
+
+
+def _attach_language_level(target: LanguageRequirement, fragment: LanguageRequirement) -> LanguageRequirement:
+    """Join explicit constraints and evidence, without inventing or lowering a level."""
+    level = _cefr_level(fragment.name)
+    if level is None:
+        raise ValueError("A language-level fragment must contain a complete CEFR level")
+    evidence = {quote.model_dump_json(): quote for quote in [*target.evidence, *fragment.evidence]}
+    return target.model_copy(update={
+        "proficiency": ", ".join(dict.fromkeys(filter(None, [target.proficiency, "CEFR " + level]))),
+        "evidence": list(evidence.values()),
+    })
+
+
+def normalize_language_requirements(items: list[LanguageRequirement]) -> list[LanguageRequirement]:
+    """Repair split CEFR fields only when one explicit language provides unique context."""
+    normalized = [_inline_language_requirement(item) for item in items]
+    named = [index for index, item in enumerate(normalized) if not _cefr_level(item.name)]
+    if len(named) != 1:
+        return normalized  # Multiple languages or an orphan level require human clarification.
+    target_index = named[0]
+    removed: set[int] = set()
+    for index, item in enumerate(normalized):
+        if index == target_index or not _cefr_level(item.name) or item.proficiency:
+            continue
+        if _can_attach_language_level(normalized[target_index], item):
+            normalized[target_index] = _attach_language_level(normalized[target_index], item)
+            removed.add(index)
+    return [item for index, item in enumerate(normalized) if index not in removed]
 
 
 _ATOMIC_COMPOSITES = ("CI/CD", "UI/UX", "QA/QC", "TCP/IP", "I/O", "Weights & Biases", "Weights and Biases")

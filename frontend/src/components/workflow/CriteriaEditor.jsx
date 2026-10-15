@@ -9,13 +9,14 @@ import { levelRubric } from '../../data/levelRubric.js';
 import TargetProfilePanel from './TargetProfilePanel.jsx';
 import Term from '../../guide/Term.jsx';
 
-const defaultWeights = [.40, .25, .10, .10, .15];
+const defaultWeights = [.40, .30, .15, .15];
 const fields = [['required_skills', 'Kỹ năng bắt buộc', 'Python, SQL, RAG'], ['preferred_skills', 'Kỹ năng bổ trợ', 'Docker, PostgreSQL'], ['experience_requirements', 'Kinh nghiệm liên quan', 'Xây dựng API'], ['education_requirements', 'Học vấn', 'Cử nhân Khoa học Máy tính'], ['certification_requirements', 'Chứng chỉ', 'AWS Solutions Architect, PMP'], ['language_requirements', 'Ngoại ngữ', 'Tiếng Anh: nâng cao']];
-const weightFields = [['required_skills', 'Kỹ năng bắt buộc'], ['relevant_experience', 'Kinh nghiệm liên quan'], ['education', 'Học vấn'], ['preferred_projects', 'Kỹ năng bổ trợ & dự án'], ['certifications', 'Chứng chỉ & ngoại ngữ']];
-const weightIndex = { required_skills: 0, preferred_skills: 3, experience_requirements: 1, education_requirements: 2, certification_requirements: 4, language_requirements: 4 };
+const weightFields = [['required_skills', 'Kỹ năng bắt buộc'], ['relevant_experience', 'Kinh nghiệm liên quan'], ['education', 'Học vấn & chứng chỉ'], ['preferred_projects', 'Kỹ năng bổ trợ & dự án']];
+const weightIndex = { required_skills: 0, preferred_skills: 3, experience_requirements: 1, education_requirements: 2, certification_requirements: 2, language_requirements: 2 };
 
 function weightsFromJob(config = {}) {
-  const saved = ['required_skills', 'relevant_experience', 'education', 'preferred_projects', 'certifications'].map((key, i) => Number(config[key] ?? defaultWeights[i]));
+  const saved = weightFields.map(([key], i) => Number(config[key] ?? defaultWeights[i]));
+  saved[2] += Number(config.certifications ?? 0) + Number(config.languages ?? 0);
   const total = saved.reduce((sum, value) => sum + value, 0);
   return integerPercent((total > 0 ? saved.map(value => value / total) : defaultWeights).map(value => value * 100));
 }

@@ -1,4 +1,7 @@
+from uuid import UUID
+
 from fastapi import HTTPException
+from psycopg2.extensions import connection
 from psycopg2.extras import Json
 
 from src.models.schemas import JDAnalysisResponse, JobResponse, WeightsConfig
@@ -221,12 +224,12 @@ def confirm_criteria(job_id, payload, conn):
         "preferred_skills": "preferred_projects",
         "experience_requirements": "relevant_experience",
         "education_requirements": "education",
-        "certification_requirements": "certifications",
-        "language_requirements": "certifications",
+        "certification_requirements": "education",
+        "language_requirements": "education",
         "behavioral_requirements": "behavioral_competencies",
     }
     weights = job.weights.model_dump()
-    # Rows that share one weight (certifications + languages) split that weight between them.
+    # Degree, certification and language rows share the original education weight.
     rows_by_weight: dict[str, list[tuple[str, str, bool]]] = {}
     for key, category, required in groups:
         if key == "behavioral_requirements":
@@ -237,10 +240,10 @@ def confirm_criteria(job_id, payload, conn):
             typed = StructuredJD.model_validate(data["structured_jd"])
             values = [(requirement_label(item), getattr(item, "required", required)) for item in getattr(typed, key)]
         rows_by_weight.setdefault(mapping[key], []).extend((category, label, flag) for label, flag in values)
-    active_total = sum(weights[key] for key, rows in rows_by_weight.items() if rows)
+    active_total = sum(weights.get(key, 0.0) for key, rows in rows_by_weight.items() if rows)
     if active_total <= 0:
         raise HTTPException(422, "Populated criteria groups must have positive weights")
-    scoreable_weight = sum(weights[key] for key, rows in rows_by_weight.items()
+    scoreable_weight = sum(weights.get(key, 0.0) for key, rows in rows_by_weight.items()
                            if rows and key != "behavioral_competencies")
     if scoreable_weight <= 0:
         raise HTTPException(422, "At least one scored criteria group needs a positive weight")
@@ -249,7 +252,7 @@ def confirm_criteria(job_id, payload, conn):
             execute(
                 conn,
                 "INSERT INTO jd_criteria(structured_jd_id,category,description,required,weight) VALUES (%s,%s,%s,%s,%s)",
-                (parsed["id"], category, label, required, weights[key] / active_total / len(criteria_rows)),
+                (parsed["id"], category, label, required, weights.get(key, 0.0) / active_total / len(criteria_rows)),
             )
     return {"jd_id": str(job.jd_id), "structured_jd_id": str(parsed["id"]), "revision": revision}
 
@@ -259,7 +262,10 @@ def jd_changed_since_confirmation(source_version, current_version):
     return source_version is not None and current_version is not None and source_version != current_version
 
 
-def get_confirmed_criteria(job_id, conn):
+def get_confirmed_criteria(job_id: UUID | str, conn: connection) -> dict:
+    """Read confirmed criteria with a normalized view, preserving the stored snapshot."""
+    from src.services.jd_contract import confirmed_criteria_view
+
     job = get_job(job_id, conn)
     found = rows(
         conn,
@@ -271,7 +277,7 @@ def get_confirmed_criteria(job_id, conn):
         return {"confirmed": False, "criteria": None, "rubric": LEVEL_RUBRIC, "jd_changed": False}
     latest = found[0]
     source_version = (latest["data"] or {}).get("source_jd_version")
-    return {"confirmed": True, "criteria": latest["data"], "revision": latest["revision"],
+    return {"confirmed": True, "criteria": confirmed_criteria_view(latest["data"] or {}), "revision": latest["revision"],
             "structured_jd_id": str(latest["id"]),
             "rubric": LEVEL_RUBRIC,
             "jd_changed": jd_changed_since_confirmation(source_version, job.jd_version)}

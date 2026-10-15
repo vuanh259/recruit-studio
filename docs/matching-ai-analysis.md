@@ -1,5 +1,54 @@
 # Matching & AI Analysis
 
+## Sửa chuẩn hóa ngày tháng và CEFR (15/10/2026)
+
+Scoring version: `hybrid-fit-v16-date-language-normalization`; giữ nguyên bốn nhóm
+trọng số của v15. Không sửa `.env`, snapshot DB hay kết quả/đáp án benchmark cũ.
+
+- Bộ đọc ngày hỗ trợ tên tháng tiếng Anh đầy đủ/viết tắt (`October 2022`,
+  `Sept. 2026`), tháng tiếng Việt (`Tháng 10 năm 2022`) và định dạng số thông dụng.
+  Ngày số đầy đủ theo ngày/tháng/năm hoặc ISO; không tự đoán kiểu tháng/ngày/năm.
+  Giữ kiểm tra ngày không hợp lệ/tương lai, cận dưới khi chỉ biết năm, ngày kết
+  thúc chưa xác định và hợp các khoảng làm việc để không cộng trùng thời lượng.
+- CEFR là mức ngoại ngữ, không phải một ngoại ngữ khác. Các mảnh bị tách như
+  `English: Advanced level` + `CEFR B2` được gộp khi chỉ có một ngôn ngữ làm ngữ
+  cảnh và không mâu thuẫn required/optional hoặc bằng chứng. Nhiều ngôn ngữ,
+  thiếu ngữ cảnh hoặc bằng chứng mâu thuẫn vẫn cần xác minh; không tự gán English.
+  Giữ toàn bộ mức trình độ và evidence; không hạ yêu cầu CEFR cao hơn.
+- Áp dụng cho JD mới, JD đã xác nhận (cả labels cũ và snapshot typed), matching
+  và view tiêu chí trả về UI. Chuẩn hóa trên bản sao khi đọc, không UPDATE dữ
+  liệu lịch sử. Form đã giữ dấu phẩy trong từng dòng từ v14.
+- Scoring version mới khiến kết quả cũ được đánh dấu cần chấm lại. Không bắt buộc
+  gọi parser/LLM lại chỉ để chuyển hai định dạng này; các bước AI tùy chọn của
+  luồng sàng lọc vẫn theo cấu hình thông thường.
+
+Các hàm thêm/sửa cho đợt này có docstring, type hints, tối đa 30 dòng và 3 tham
+số; regression test kiểm tra quy tắc này qua AST. Khởi động lại backend rồi
+chấm lại hồ sơ; không có migration mới riêng cho đợt sửa ngày/CEFR.
+
+## Khôi phục 4 nhóm trọng số (15/10/2026)
+
+Scoring version: `hybrid-fit-v15-four-group-contract`. Mặc định: kỹ năng bắt buộc
+**40%**, kinh nghiệm liên quan **30%**, học vấn/chứng chỉ/ngoại ngữ **15%**, kỹ năng
+bổ trợ/dự án **15%**. UI và API cấu hình đợt tuyển chỉ xuất bốn trọng số này.
+Chứng chỉ/ngoại ngữ vẫn được đối chiếu nhưng nằm trong criterion `education`,
+không có criterion hay thanh trọng số thứ năm. Nếu JD có cả yêu cầu bằng cấp và
+chứng chỉ/ngoại ngữ, lấy trung bình hai phần kiểm tra trong nhóm này; phần không
+được yêu cầu không tham gia điểm. Giữ nguyên các kiểm tra bằng chứng, hiệu lực
+chứng chỉ, mức ngoại ngữ và injection của v14.
+
+Đợt tuyển cũ có trọng số riêng cho chứng chỉ được đọc tương thích: cộng trọng số
+đó vào học vấn, giữ tỷ lệ các nhóm khác; loại trọng số hành vi khỏi điểm CV và
+chuẩn hóa phần còn lại. Không tự ghi đè trọng số tùy chỉnh hoặc kết quả lịch sử.
+Migration `021_restore_four_group_weights.sql` chỉ đổi default của đợt tuyển mới;
+chạy `python -m scripts.migrate`, rồi restart backend và rebuild frontend.
+Kết quả cũ cần chấm lại để có cách nhóm điểm mới.
+
+Dataset/kết quả benchmark MVP40 v2 vẫn giữ policy năm nhóm đã duyệt.
+Không tái sinh/ghi đè đáp án v2 theo default app mới.
+Không so trực tiếp MAE/criterion của v15 với gold năm nhóm; cần bản gold bốn nhóm
+riêng được duyệt trước lượt benchmark mới. Chưa chạy benchmark hoặc live AI.
+
 ## Cập nhật v14 — hợp đồng JD và bằng chứng (15/10/2026)
 
 Scoring version: `hybrid-fit-v14-grounded-contract`. Parser version:

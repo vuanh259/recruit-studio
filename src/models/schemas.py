@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from src.models.document import DocumentSecurity
 from src.models.jd import BehavioralRequirement, StructuredJD
+from src.models.matching import MatchWeights
 
 
 # --- Chat & Agent Models ---
@@ -23,21 +24,17 @@ class WeightsConfig(BaseModel):
     """Khung trọng số linh hoạt tương thích với Step 2 trong Frontend."""
 
     required_skills: float = Field(0.40, ge=0.0, le=1.0, description="Kỹ năng bắt buộc")
-    relevant_experience: float = Field(0.25, ge=0.0, le=1.0, description="Kinh nghiệm liên quan")
-    education: float = Field(0.10, ge=0.0, le=1.0, description="Học vấn")
-    preferred_projects: float = Field(0.10, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án")
-    certifications: float = Field(0.15, ge=0.0, le=1.0, description="Chứng chỉ & ngoại ngữ")
-    behavioral_competencies: float = Field(0.0, ge=0.0, le=1.0, description="Giữ để tương thích với dữ liệu cũ; không chấm từ CV")
+    relevant_experience: float = Field(0.30, ge=0.0, le=1.0, description="Kinh nghiệm liên quan")
+    education: float = Field(0.15, ge=0.0, le=1.0, description="Học vấn, chứng chỉ & ngoại ngữ")
+    preferred_projects: float = Field(0.15, ge=0.0, le=1.0, description="Kỹ năng bổ trợ & Dự án")
 
     @model_validator(mode="before")
     @classmethod
     def keep_legacy_weights_compatible(cls, value):
-        if isinstance(value, dict) and value:
-            value = dict(value)
-            if "languages" in value:
-                value["certifications"] = float(value.get("certifications", 0.0)) + float(value.pop("languages"))
-            legacy = {"behavioral_competencies": 0.0, "certifications": 0.0}
-            value = {**{key: item for key, item in legacy.items() if key not in value}, **value}
+        if isinstance(value, dict) and any(
+            key in value for key in ("certifications", "languages", "behavioral_competencies")
+        ):
+            return MatchWeights.model_validate(value).four_group_weights()
         return value
 
     @model_validator(mode="after")

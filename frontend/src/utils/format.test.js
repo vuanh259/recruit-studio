@@ -15,8 +15,9 @@ test('experience criteria keep commas inside one requirement', () => {
   assert.deepEqual(splitCriteriaLines('2 năm Backend, hệ thống thanh toán\n1 năm API'), ['2 năm Backend, hệ thống thanh toán', '1 năm API']);
 });
 test('weights must be valid and total exactly 100 percent', () => {
-  assert.deepEqual(weightsPayload([35, 25, 13, 12, 15]), { required_skills: .35, relevant_experience: .25, education: .13, preferred_projects: .12, certifications: .15 });
-  assert.throws(() => weightsPayload([35, 25, 13, 12, 14]), /100%/);
+  assert.deepEqual(weightsPayload([40, 30, 15, 15]), { required_skills: .40, relevant_experience: .30, education: .15, preferred_projects: .15 });
+  assert.throws(() => weightsPayload([40, 30, 15, 14]), /100%/);
+  assert.throws(() => weightsPayload([40, 25, 10, 10, 15]), /100%/);
 });
 
 test('confirmed criteria preserve typed qualifiers and comma-containing labels without mutation', () => {

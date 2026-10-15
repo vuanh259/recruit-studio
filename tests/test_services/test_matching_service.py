@@ -461,7 +461,7 @@ def test_certification_proves_the_technology_it_names():
     assert result.required_skills_coverage == 100
 
 
-def test_required_certification_and_language_share_one_credentials_criterion():
+def test_required_certification_and_language_share_the_education_criterion():
     cv = make_cv(
         skills=[CVSkill(name="Python")],
         certifications=[Certification(name="PMP")],
@@ -475,7 +475,8 @@ def test_required_certification_and_language_share_one_credentials_criterion():
 
     criteria = {item.key: item for item in analyze_match(cv, jd).criteria}
 
-    assert criteria["certifications"].score == 100
+    assert criteria["education"].score == 100
+    assert "certifications" not in criteria
     assert "languages" not in criteria
 
 
@@ -493,9 +494,9 @@ def test_language_test_listed_under_certifications_counts_as_language_evidence()
     result = analyze_match(cv, jd)
     scores = {item.key: item for item in result.criteria}
 
-    assert scores["certifications"].score == 100
-    assert "mức cao nhất" in scores["certifications"].explanation
-    assert any(source.text.startswith("📜 IELTS 6.5") for source in scores["certifications"].evidence)
+    assert scores["education"].score == 100
+    assert "mức cao nhất" in scores["education"].explanation
+    assert any(source.text.startswith("📜 IELTS 6.5") for source in scores["education"].evidence)
 
 
 def test_missing_certification_and_lower_language_level_reduce_their_criteria():
@@ -512,7 +513,7 @@ def test_missing_certification_and_lower_language_level_reduce_their_criteria():
     scores = {item.key: item.score for item in analyze_match(cv, jd).criteria}
 
     # Certificate missing (0) and language partial (33.33) average into one credentials score.
-    assert scores["certifications"] == pytest.approx(16.67, abs=0.01)
+    assert scores["education"] == pytest.approx(16.67, abs=0.01)
 
 
 def test_unreadable_education_level_is_not_credited_as_a_pass():
@@ -527,7 +528,7 @@ def test_unreadable_education_level_is_not_credited_as_a_pass():
     assert criterion.score == 0
 
 
-def test_legacy_weights_leave_certifications_and_languages_out_of_fit():
+def test_four_group_weights_include_certifications_under_education():
     legacy = MatchWeights.model_validate({
         "required_skills": 0.4, "relevant_experience": 0.3, "education": 0.15, "preferred_projects": 0.15,
     })
@@ -541,6 +542,7 @@ def test_legacy_weights_leave_certifications_and_languages_out_of_fit():
 
     assert legacy.certifications == 0
     assert "certifications" not in keys
+    assert "education" in keys
 
 
 @pytest.mark.asyncio

@@ -16,7 +16,7 @@ export function validateFile(file) {
   if (!file.size) throw new Error('Tệp đang trống. Vui lòng chọn lại.');
 }
 export function weightsPayload(values) {
-  if (values.length !== 5 || values.some(v => !Number.isFinite(v) || v < 0 || v > 100) || Math.abs(values.reduce((a, b) => a + b, 0) - 100) > 0.001) throw new Error('Tổng trọng số phải bằng 100%.');
-  const keys = ['required_skills', 'relevant_experience', 'education', 'preferred_projects', 'certifications'];
+  if (values.length !== 4 || values.some(v => !Number.isFinite(v) || v < 0 || v > 100) || Math.abs(values.reduce((a, b) => a + b, 0) - 100) > 0.001) throw new Error('Tổng trọng số phải bằng 100%.');
+  const keys = ['required_skills', 'relevant_experience', 'education', 'preferred_projects'];
   return Object.fromEntries(keys.map((key, i) => [key, values[i] / 100]));
 }
