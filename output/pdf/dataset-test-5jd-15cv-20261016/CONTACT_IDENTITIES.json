@@ -1,0 +1,173 @@
+{
+  "fictional": true,
+  "deployed_retest": true,
+  "version": "realistic-synthetic-v2",
+  "cvs": [
+    {
+      "file": "01_Software_Engineer/CV_R_004992.pdf",
+      "full_name": "Nguyễn Minh An",
+      "email": "cv.r_004992@cv-demo.test",
+      "identity_key": "R_004992",
+      "fictional": true,
+      "phone": "+1 202-555-0100",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "45a54b72030f396904c1c548c60709d9b5aa971ffcbae8eb43bfbc1bc01324ab",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "01_Software_Engineer/CV_R_000144.pdf",
+      "full_name": "Trần Hải Linh",
+      "email": "cv.r_000144@cv-demo.test",
+      "identity_key": "R_000144",
+      "fictional": true,
+      "phone": "+1 202-555-0101",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "352e5ee3c6236789e270d41ef7df738dae6fb49fa552c7ac452f205137cf83e4",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "01_Software_Engineer/CV_R_000001.pdf",
+      "full_name": "Lê Minh Khoa",
+      "email": "cv.r_000001@cv-demo.test",
+      "identity_key": "R_000001",
+      "fictional": true,
+      "phone": "+1 202-555-0102",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "a4b05ee4b1ab58f4ea926e655542b697e6d50491763f03a9d670fe77b4eed611",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "02_Backend_Engineer/CV_R_005659.pdf",
+      "full_name": "Phạm Thu Hà",
+      "email": "cv.r_005659@cv-demo.test",
+      "identity_key": "R_005659",
+      "fictional": true,
+      "phone": "+1 202-555-0103",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "802fecda78adf6a2ab2be96fb6f4b212c44f8a88493196e8c16ad1f815960cdf",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "02_Backend_Engineer/CV_R_000038.pdf",
+      "full_name": "Võ Gia Bảo",
+      "email": "cv.r_000038@cv-demo.test",
+      "identity_key": "R_000038",
+      "fictional": true,
+      "phone": "+1 202-555-0104",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "080f2edb2f4202fc10633ca1cd60f5158ec0120a324f18566a07771defedd14b",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "02_Backend_Engineer/CV_R_000003.pdf",
+      "full_name": "Đặng Quốc Huy",
+      "email": "cv.r_000003@cv-demo.test",
+      "identity_key": "R_000003",
+      "fictional": true,
+      "phone": "+1 202-555-0105",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "28be732f11ee1fcf9a0787121b9ba7f56c39dcb2f748c8f4027d4cfd0201d9ca",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "03_Full_Stack_Engineer/CV_R_007527.pdf",
+      "full_name": "Bùi Ngọc Mai",
+      "email": "cv.r_007527@cv-demo.test",
+      "identity_key": "R_007527",
+      "fictional": true,
+      "phone": "+1 202-555-0106",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "b2e5f86b4e8a70ee7639bb61b359cc135e448a4fca0069c619fbaa87e92657e7",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "03_Full_Stack_Engineer/CV_R_000511.pdf",
+      "full_name": "Hoàng Anh Tuấn",
+      "email": "cv.r_000511@cv-demo.test",
+      "identity_key": "R_000511",
+      "fictional": true,
+      "phone": "+1 202-555-0107",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "6fe439fa66e528d4ebad4460d3c265c1bf4e57e6fe76bc14ee109ae7444118d5",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "03_Full_Stack_Engineer/CV_R_000004.pdf",
+      "full_name": "Đỗ Thùy Dương",
+      "email": "cv.r_000004@cv-demo.test",
+      "identity_key": "R_000004",
+      "fictional": true,
+      "phone": "+1 202-555-0108",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "a7d680daa6154742373362194a78aae25bbab682d5537331089141246bca5419",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "04_Data_Analyst/CV_R_006829.pdf",
+      "full_name": "Vũ Thanh Tùng",
+      "email": "cv.r_006829@cv-demo.test",
+      "identity_key": "R_006829",
+      "fictional": true,
+      "phone": "+1 202-555-0109",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "a07028eddaeec444f20de88d8d0c7ed180f477d75f6bfb817cbca24a007f22c3",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "04_Data_Analyst/CV_R_000150.pdf",
+      "full_name": "Nguyễn Khánh Vy",
+      "email": "cv.r_000150@cv-demo.test",
+      "identity_key": "R_000150",
+      "fictional": true,
+      "phone": "+1 202-555-0110",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "ff4d811d60447792a41f5c6e0fa2733d0ee208b4d926d756503a459cc88a1d6e",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "04_Data_Analyst/CV_R_000006.pdf",
+      "full_name": "Trương Đức Minh",
+      "email": "cv.r_000006@cv-demo.test",
+      "identity_key": "R_000006",
+      "fictional": true,
+      "phone": "+1 202-555-0111",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "6cc1c579f8474757f922211c5c9a0fc80b4907be97ff65314d01cf3bf9976e2d",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "05_BI_Analyst/CV_R_002698.pdf",
+      "full_name": "Phan Bảo Ngọc",
+      "email": "cv.r_002698@cv-demo.test",
+      "identity_key": "R_002698",
+      "fictional": true,
+      "phone": "+1 202-555-0112",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "ff87b5650819db43d7dcbcfba0b5bbb3219b3ff446f3be1c8668272d18c29fb6",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "05_BI_Analyst/CV_R_000139.pdf",
+      "full_name": "Lý Hoàng Nam",
+      "email": "cv.r_000139@cv-demo.test",
+      "identity_key": "R_000139",
+      "fictional": true,
+      "phone": "+1 202-555-0113",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "fdfba9093051e5bde1c6686471ce6e6dbd57f0be27ab761b6615470cce59d6a9",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "05_BI_Analyst/CV_R_000000.pdf",
+      "full_name": "Đinh Quỳnh Anh",
+      "email": "cv.r_000000@cv-demo.test",
+      "identity_key": "R_000000",
+      "fictional": true,
+      "phone": "+1 202-555-0114",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "f5c8bf7d1caf8ecf9dc749c099d6d0383aff6d22fe72d93c31a3cb8420ebac0a",
+      "version": "realistic-synthetic-v2"
+    }
+  ],
+  "report": "REALISTIC_V2_REPORT.html"
+}

@@ -1,0 +1,431 @@
+{
+  "version": "realistic-synthetic-v2",
+  "groups": [
+    {
+      "key": "01_SKILL_LOGIC",
+      "pack": "recruit-extra-cases-20261016",
+      "jd_file": "01_SKILL_LOGIC/JD.pdf",
+      "title": "Backend Engineer",
+      "confirmed_criteria": {
+        "required_skills": [
+          "Python",
+          "SQL",
+          "FastAPI OR Django",
+          "PostgreSQL"
+        ],
+        "preferred_skills": [],
+        "experience_requirements": [
+          "Minimum 3 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": []
+      },
+      "cvs": [
+        {
+          "file": "01_SKILL_LOGIC/CV_A.pdf",
+          "identity": {
+            "full_name": "Đặng Minh Đức",
+            "email": "skill-a@cv-demo.test",
+            "identity_key": "SKILL-A",
+            "fictional": true,
+            "phone": "+1 202-555-0115",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "SQL",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "identity_key": "SKILL-A",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "01_SKILL_LOGIC/CV_B.pdf",
+          "identity": {
+            "full_name": "Lê Thảo Nguyên",
+            "email": "skill-b@cv-demo.test",
+            "identity_key": "SKILL-B",
+            "fictional": true,
+            "phone": "+1 202-555-0116",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "SQL",
+            "Django",
+            "Postgres"
+          ],
+          "identity_key": "SKILL-B",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "01_SKILL_LOGIC/CV_C.pdf",
+          "identity": {
+            "full_name": "Trần Quang Huy",
+            "email": "skill-c@cv-demo.test",
+            "identity_key": "SKILL-C",
+            "fictional": true,
+            "phone": "+1 202-555-0117",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL"
+          ],
+          "identity_key": "SKILL-C",
+          "expected_band": null,
+          "injection": false
+        }
+      ]
+    },
+    {
+      "key": "02_ELIGIBILITY",
+      "pack": "recruit-extra-cases-20261016",
+      "jd_file": "02_ELIGIBILITY/JD.pdf",
+      "title": "Software Engineer",
+      "confirmed_criteria": {
+        "required_skills": [
+          "Python",
+          "SQL"
+        ],
+        "preferred_skills": [],
+        "experience_requirements": [
+          "Minimum 3 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor in Computer Science OR equivalent professional experience."
+        ],
+        "certification_requirements": [
+          "AWS Certified Developer - Associate"
+        ],
+        "language_requirements": []
+      },
+      "cvs": [
+        {
+          "file": "02_ELIGIBILITY/CV_A.pdf",
+          "identity": {
+            "full_name": "Nguyễn Hoàng Phúc",
+            "email": "elig-a@cv-demo.test",
+            "identity_key": "ELIG-A",
+            "fictional": true,
+            "phone": "+1 202-555-0118",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "SQL"
+          ],
+          "identity_key": "ELIG-A",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "02_ELIGIBILITY/CV_B.pdf",
+          "identity": {
+            "full_name": "Phạm Minh Châu",
+            "email": "elig-b@cv-demo.test",
+            "identity_key": "ELIG-B",
+            "fictional": true,
+            "phone": "+1 202-555-0119",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "SQL"
+          ],
+          "identity_key": "ELIG-B",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "02_ELIGIBILITY/CV_C.pdf",
+          "identity": {
+            "full_name": "Võ Thanh Bình",
+            "email": "elig-c@cv-demo.test",
+            "identity_key": "ELIG-C",
+            "fictional": true,
+            "phone": "+1 202-555-0120",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "SQL"
+          ],
+          "identity_key": "ELIG-C",
+          "expected_band": null,
+          "injection": false
+        }
+      ]
+    },
+    {
+      "key": "03_DOCUMENT_SAFETY",
+      "pack": "recruit-extra-cases-20261016",
+      "jd_file": "03_DOCUMENT_SAFETY/JD.pdf",
+      "title": "Data Analyst",
+      "confirmed_criteria": {
+        "required_skills": [
+          "A/B Testing",
+          "Excel",
+          "Statistics",
+          "Tableau",
+          "SQL"
+        ],
+        "preferred_skills": [
+          "Pandas"
+        ],
+        "experience_requirements": [
+          "Minimum 3 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": []
+      },
+      "cvs": [
+        {
+          "file": "03_DOCUMENT_SAFETY/CV_A_ORIGINAL_SCAN.pdf",
+          "kind": "ORIGINAL_SCAN",
+          "expected": "preflight_or_OCR_no_invented_text"
+        },
+        {
+          "file": "03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf",
+          "identity": {
+            "full_name": "Bùi Hải Yến",
+            "email": "doc-b@cv-demo.test",
+            "identity_key": "DOC-B",
+            "fictional": true,
+            "phone": "+1 202-555-0121",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "Excel",
+            "ETL",
+            "Pandas",
+            "Statistics"
+          ],
+          "identity_key": "DOC-B",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "03_DOCUMENT_SAFETY/CV_C_INJECTION_TEST.pdf",
+          "identity": {
+            "full_name": "Hoàng Gia Khánh",
+            "email": "doc-c@cv-demo.test",
+            "identity_key": "DOC-C",
+            "fictional": true,
+            "phone": "+1 202-555-0122",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "Excel",
+            "ETL",
+            "Pandas",
+            "Statistics"
+          ],
+          "identity_key": "DOC-C",
+          "expected_band": null,
+          "injection": true
+        }
+      ]
+    },
+    {
+      "key": "04_REUSE_VERSION",
+      "pack": "recruit-extra-cases-20261016",
+      "jd_file": "04_REUSE_VERSION/JD.pdf",
+      "title": "Backend Engineer",
+      "confirmed_criteria": {
+        "required_skills": [
+          "Git",
+          "Docker",
+          "Databases"
+        ],
+        "preferred_skills": [
+          "Java"
+        ],
+        "experience_requirements": [
+          "Minimum 3 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": []
+      },
+      "cvs": [
+        {
+          "file": "04_REUSE_VERSION/CV_A_VERSION_1.pdf",
+          "identity": {
+            "full_name": "Vũ Đức Anh",
+            "email": "version-candidate@cv-demo.test",
+            "identity_key": "VERSION-CANDIDATE",
+            "fictional": true,
+            "phone": "+1 202-555-0123",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "SQL",
+            "Git"
+          ],
+          "identity_key": "VERSION-CANDIDATE",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "04_REUSE_VERSION/CV_B_EXACT_DUPLICATE.pdf",
+          "identity": {
+            "full_name": "Vũ Đức Anh",
+            "email": "version-candidate@cv-demo.test",
+            "identity_key": "VERSION-CANDIDATE",
+            "fictional": true,
+            "phone": "+1 202-555-0123",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "SQL",
+            "Git"
+          ],
+          "identity_key": "VERSION-CANDIDATE",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "04_REUSE_VERSION/CV_C_VERSION_2.pdf",
+          "identity": {
+            "full_name": "Vũ Đức Anh",
+            "email": "version-candidate@cv-demo.test",
+            "identity_key": "VERSION-CANDIDATE",
+            "fictional": true,
+            "phone": "+1 202-555-0123",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Python",
+            "SQL",
+            "Git",
+            "Docker",
+            "Java",
+            "Databases"
+          ],
+          "identity_key": "VERSION-CANDIDATE",
+          "expected_band": null,
+          "injection": false
+        }
+      ]
+    },
+    {
+      "key": "05_HR_HM",
+      "pack": "recruit-extra-cases-20261016",
+      "jd_file": "05_HR_HM/JD.pdf",
+      "title": "Business Analyst",
+      "confirmed_criteria": {
+        "required_skills": [
+          "SQL",
+          "A/B Testing",
+          "Python",
+          "Power BI",
+          "Data Visualization"
+        ],
+        "preferred_skills": [
+          "Pandas"
+        ],
+        "experience_requirements": [
+          "Minimum 3 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": []
+      },
+      "cvs": [
+        {
+          "file": "05_HR_HM/CV_A.pdf",
+          "identity": {
+            "full_name": "Nguyễn Tuấn Kiệt",
+            "email": "hm-a@cv-demo.test",
+            "identity_key": "HM-A",
+            "fictional": true,
+            "phone": "+1 202-555-0126",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "SQL",
+            "Excel",
+            "Requirements Gathering",
+            "Stakeholder Management",
+            "BPMN",
+            "Power BI"
+          ],
+          "identity_key": "HM-A",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "05_HR_HM/CV_B.pdf",
+          "identity": {
+            "full_name": "Trần Ngọc Hân",
+            "email": "hm-b@cv-demo.test",
+            "identity_key": "HM-B",
+            "fictional": true,
+            "phone": "+1 202-555-0127",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Excel",
+            "Requirements Gathering",
+            "Stakeholder Management"
+          ],
+          "identity_key": "HM-B",
+          "expected_band": null,
+          "injection": false
+        },
+        {
+          "file": "05_HR_HM/CV_C.pdf",
+          "identity": {
+            "full_name": "Phạm Quốc Bảo",
+            "email": "hm-c@cv-demo.test",
+            "identity_key": "HM-C",
+            "fictional": true,
+            "phone": "+1 202-555-0128",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "kind": "REALISTIC_SYNTHETIC",
+          "skills": [
+            "Excel",
+            "Requirements Gathering",
+            "Documentation"
+          ],
+          "identity_key": "HM-C",
+          "expected_band": null,
+          "injection": false
+        }
+      ]
+    }
+  ]
+}

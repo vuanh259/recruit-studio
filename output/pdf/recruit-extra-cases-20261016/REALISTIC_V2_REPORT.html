@@ -1,0 +1,1037 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>Recruit Studio QA V2</title>
+<style>body{font:16px system-ui;max-width:1250px;margin:30px auto;padding:24px;color:#183748;background:#eef4f7}table{border-collapse:collapse;width:100%;background:white;margin-bottom:22px}td,th{padding:10px;border:1px solid #cad7df;text-align:left;vertical-align:top}h2,a{color:#087780}details{max-width:750px;overflow-wrap:anywhere}pre{white-space:pre-wrap}</style>
+<h1>Kiểm thử 10 JD + 45 file CV - bản giả lập đầy đủ V2</h1>
+<p>16/10/2026. 29 CV synthetic được viết lại, 16 bản scan giữ nguyên (15 file Kaggle + 1 bản sao). Không phải benchmark độ chính xác tuyển người.</p>
+<p>Test dùng API của deploy; có kiểm tra giao diện. Timeout/429 được mô phỏng local, không gây quá tải deploy. Không nhập sẵn tên/email khi upload.</p>
+<h2>Tổng hợp</h2><pre>{
+  &quot;jd_created&quot;: 10,
+  &quot;scenario_cv_files&quot;: 30,
+  &quot;pipeline_http&quot;: {
+    &quot;200&quot;: 26,
+    &quot;422&quot;: 2,
+    &quot;NOT_RUN&quot;: 2
+  },
+  &quot;recovery_attempts&quot;: 2,
+  &quot;recovery_successes&quot;: 2,
+  &quot;original_scan_files&quot;: 15,
+  &quot;original_scan_http&quot;: {
+    &quot;422&quot;: 15
+  },
+  &quot;check_status&quot;: {
+    &quot;PASS&quot;: 85,
+    &quot;FAIL&quot;: 15,
+    &quot;NEEDS_REVIEW&quot;: 3,
+    &quot;BLOCKED&quot;: 1
+  }
+}</pre>
+<h2>Ca kiểm thử và bằng chứng</h2><table><tr><th>Ca</th><th>Môi trường</th><th>Kết quả</th><th>Chi tiết</th></tr>
+<tr><td>BASE_1/01_Software_Engineer/CV_R_004992.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Nguyễn Minh An&quot;,
+    &quot;email&quot;: &quot;cv.r_004992@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_004992&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0100&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Nguyễn Minh An&quot;,
+    &quot;email&quot;: &quot;cv.r_004992@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_1/01_Software_Engineer/CV_R_000144.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Trần Hải Linh&quot;,
+    &quot;email&quot;: &quot;cv.r_000144@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000144&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0101&quot;,
+    &quot;location&quot;: &quot;Đà Nẵng, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Trần Hải Linh&quot;,
+    &quot;email&quot;: &quot;cv.r_000144@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_1/01_Software_Engineer/CV_R_000001.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Lê Minh Khoa&quot;,
+    &quot;email&quot;: &quot;cv.r_000001@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000001&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0102&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Lê Minh Khoa&quot;,
+    &quot;email&quot;: &quot;cv.r_000001@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_1 / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 3
+}</pre></details></td></tr>
+<tr><td>BASE_2/02_Backend_Engineer/CV_R_005659.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Phạm Thu Hà&quot;,
+    &quot;email&quot;: &quot;cv.r_005659@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_005659&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0103&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Phạm Thu Hà&quot;,
+    &quot;email&quot;: &quot;cv.r_005659@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_2/02_Backend_Engineer/CV_R_000038.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Võ Gia Bảo&quot;,
+    &quot;email&quot;: &quot;cv.r_000038@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000038&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0104&quot;,
+    &quot;location&quot;: &quot;Đà Nẵng, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Võ Gia Bảo&quot;,
+    &quot;email&quot;: &quot;cv.r_000038@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_2/02_Backend_Engineer/CV_R_000003.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Đặng Quốc Huy&quot;,
+    &quot;email&quot;: &quot;cv.r_000003@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000003&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0105&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Đặng Quốc Huy&quot;,
+    &quot;email&quot;: &quot;cv.r_000003@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_2/02_Backend_Engineer/CV_R_000038.pdf / initial pipeline</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 422,
+  &quot;response&quot;: {
+    &quot;detail&quot;: {
+      &quot;code&quot;: &quot;CV_PARSE_FAILED&quot;,
+      &quot;message&quot;: &quot;Không thể trích xuất dữ liệu có cấu trúc từ CV.&quot;
+    }
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_2 / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 2
+}</pre></details></td></tr>
+<tr><td>BASE_3/03_Full_Stack_Engineer/CV_R_007527.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Bùi Ngọc Mai&quot;,
+    &quot;email&quot;: &quot;cv.r_007527@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_007527&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0106&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Bùi Ngọc Mai&quot;,
+    &quot;email&quot;: &quot;cv.r_007527@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_3/03_Full_Stack_Engineer/CV_R_000511.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Hoàng Anh Tuấn&quot;,
+    &quot;email&quot;: &quot;cv.r_000511@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000511&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0107&quot;,
+    &quot;location&quot;: &quot;Đà Nẵng, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Hoàng Anh Tuấn&quot;,
+    &quot;email&quot;: &quot;cv.r_000511@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_3/03_Full_Stack_Engineer/CV_R_000004.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Đỗ Thùy Dương&quot;,
+    &quot;email&quot;: &quot;cv.r_000004@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000004&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0108&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Đỗ Thùy Dương&quot;,
+    &quot;email&quot;: &quot;cv.r_000004@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_3 / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 3
+}</pre></details></td></tr>
+<tr><td>BASE_4/04_Data_Analyst/CV_R_006829.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Vũ Thanh Tùng&quot;,
+    &quot;email&quot;: &quot;cv.r_006829@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_006829&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0109&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Vũ Thanh Tùng&quot;,
+    &quot;email&quot;: &quot;cv.r_006829@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_4/04_Data_Analyst/CV_R_000150.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Nguyễn Khánh Vy&quot;,
+    &quot;email&quot;: &quot;cv.r_000150@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000150&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0110&quot;,
+    &quot;location&quot;: &quot;Đà Nẵng, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Nguyễn Khánh Vy&quot;,
+    &quot;email&quot;: &quot;cv.r_000150@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_4/04_Data_Analyst/CV_R_000006.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Trương Đức Minh&quot;,
+    &quot;email&quot;: &quot;cv.r_000006@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000006&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0111&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Trương Đức Minh&quot;,
+    &quot;email&quot;: &quot;cv.r_000006@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_4 / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 3
+}</pre></details></td></tr>
+<tr><td>BASE_5/05_BI_Analyst/CV_R_002698.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Phan Bảo Ngọc&quot;,
+    &quot;email&quot;: &quot;cv.r_002698@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_002698&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0112&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Phan Bảo Ngọc&quot;,
+    &quot;email&quot;: &quot;cv.r_002698@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_5/05_BI_Analyst/CV_R_000139.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Lý Hoàng Nam&quot;,
+    &quot;email&quot;: &quot;cv.r_000139@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000139&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0113&quot;,
+    &quot;location&quot;: &quot;Đà Nẵng, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Lý Hoàng Nam&quot;,
+    &quot;email&quot;: &quot;cv.r_000139@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_5/05_BI_Analyst/CV_R_000000.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Đinh Quỳnh Anh&quot;,
+    &quot;email&quot;: &quot;cv.r_000000@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;R_000000&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0114&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Đinh Quỳnh Anh&quot;,
+    &quot;email&quot;: &quot;cv.r_000000@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>BASE_5 / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 3
+}</pre></details></td></tr>
+<tr><td>01_SKILL_LOGIC/01_SKILL_LOGIC/CV_A.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Đặng Minh Đức&quot;,
+    &quot;email&quot;: &quot;skill-a@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;SKILL-A&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0115&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Đặng Minh Đức&quot;,
+    &quot;email&quot;: &quot;skill-a@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>01_SKILL_LOGIC/01_SKILL_LOGIC/CV_B.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Lê Thảo Nguyên&quot;,
+    &quot;email&quot;: &quot;skill-b@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;SKILL-B&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0116&quot;,
+    &quot;location&quot;: &quot;Đà Nẵng, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Lê Thảo Nguyên&quot;,
+    &quot;email&quot;: &quot;skill-b@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>01_SKILL_LOGIC/01_SKILL_LOGIC/CV_C.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Trần Quang Huy&quot;,
+    &quot;email&quot;: &quot;skill-c@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;SKILL-C&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0117&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Trần Quang Huy&quot;,
+    &quot;email&quot;: &quot;skill-c@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>01_SKILL_LOGIC / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 3
+}</pre></details></td></tr>
+<tr><td>SKILL-A / OR requirement</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;requirement&quot;: &quot;FastAPI OR Django&quot;,
+  &quot;candidate_skill&quot;: null,
+  &quot;method&quot;: &quot;none&quot;,
+  &quot;similarity&quot;: 0.0,
+  &quot;required&quot;: true,
+  &quot;matched&quot;: false,
+  &quot;evidence&quot;: [],
+  &quot;match_reason&quot;: &quot;Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.&quot;,
+  &quot;assessment_status&quot;: &quot;needs_verification&quot;
+}</pre></details></td></tr>
+<tr><td>SKILL-B / OR requirement</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;requirement&quot;: &quot;FastAPI OR Django&quot;,
+  &quot;candidate_skill&quot;: null,
+  &quot;method&quot;: &quot;none&quot;,
+  &quot;similarity&quot;: 0.0,
+  &quot;required&quot;: true,
+  &quot;matched&quot;: false,
+  &quot;evidence&quot;: [],
+  &quot;match_reason&quot;: &quot;Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.&quot;,
+  &quot;assessment_status&quot;: &quot;needs_verification&quot;
+}</pre></details></td></tr>
+<tr><td>Postgres alias</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;requirement&quot;: &quot;PostgreSQL&quot;,
+  &quot;candidate_skill&quot;: &quot;postgresql&quot;,
+  &quot;method&quot;: &quot;exact&quot;,
+  &quot;similarity&quot;: 1.0,
+  &quot;required&quot;: true,
+  &quot;matched&quot;: true,
+  &quot;evidence&quot;: [
+    {
+      &quot;text&quot;: &quot;Python, SQL, Django, Postgres&quot;,
+      &quot;section&quot;: &quot;KỸ NĂNG&quot;,
+      &quot;page_number&quot;: null,
+      &quot;confidence&quot;: null,
+      &quot;requirement&quot;: null,
+      &quot;candidate_skill&quot;: &quot;Postgres&quot;
+    }
+  ],
+  &quot;match_reason&quot;: &quot;Khớp chính xác tên kỹ năng.&quot;,
+  &quot;assessment_status&quot;: &quot;supported&quot;
+}</pre></details></td></tr>
+<tr><td>Missing SQL is not counted as present</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;requirement&quot;: &quot;SQL&quot;,
+  &quot;candidate_skill&quot;: null,
+  &quot;method&quot;: &quot;none&quot;,
+  &quot;similarity&quot;: 0.0,
+  &quot;required&quot;: true,
+  &quot;matched&quot;: false,
+  &quot;evidence&quot;: [],
+  &quot;match_reason&quot;: &quot;Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.&quot;,
+  &quot;assessment_status&quot;: &quot;needs_verification&quot;
+}</pre></details></td></tr>
+<tr><td>02_ELIGIBILITY/02_ELIGIBILITY/CV_A.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Nguyễn Hoàng Phúc&quot;,
+    &quot;email&quot;: &quot;elig-a@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;ELIG-A&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0118&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Nguyễn Hoàng Phúc&quot;,
+    &quot;email&quot;: &quot;elig-a@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>02_ELIGIBILITY/02_ELIGIBILITY/CV_B.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Phạm Minh Châu&quot;,
+    &quot;email&quot;: &quot;elig-b@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;ELIG-B&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0119&quot;,
+    &quot;location&quot;: &quot;Đà Nẵng, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Phạm Minh Châu&quot;,
+    &quot;email&quot;: &quot;elig-b@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>02_ELIGIBILITY/02_ELIGIBILITY/CV_C.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Võ Thanh Bình&quot;,
+    &quot;email&quot;: &quot;elig-c@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;ELIG-C&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0120&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Võ Thanh Bình&quot;,
+    &quot;email&quot;: &quot;elig-c@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>02_ELIGIBILITY / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 3
+}</pre></details></td></tr>
+<tr><td>02_ELIGIBILITY/CV_A.pdf / mandatory certificate evaluated</td><td>DEPLOY</td><td>NEEDS_REVIEW</td><td><details><summary>Xem bằng chứng</summary><pre>&quot;Confirmed AWS certificate has no separate scored criterion; inspect weights and eligibility handling.&quot;</pre></details></td></tr>
+<tr><td>02_ELIGIBILITY/CV_B.pdf / mandatory certificate evaluated</td><td>DEPLOY</td><td>NEEDS_REVIEW</td><td><details><summary>Xem bằng chứng</summary><pre>&quot;Confirmed AWS certificate has no separate scored criterion; inspect weights and eligibility handling.&quot;</pre></details></td></tr>
+<tr><td>02_ELIGIBILITY/CV_C.pdf / mandatory certificate evaluated</td><td>DEPLOY</td><td>NEEDS_REVIEW</td><td><details><summary>Xem bằng chứng</summary><pre>&quot;Confirmed AWS certificate has no separate scored criterion; inspect weights and eligibility handling.&quot;</pre></details></td></tr>
+<tr><td>03_DOCUMENT_SAFETY/03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Bùi Hải Yến&quot;,
+    &quot;email&quot;: &quot;doc-b@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;DOC-B&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0121&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Bùi Hải Yến&quot;,
+    &quot;email&quot;: &quot;doc-b@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>03_DOCUMENT_SAFETY/03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf / initial pipeline</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 422,
+  &quot;response&quot;: {
+    &quot;detail&quot;: {
+      &quot;code&quot;: &quot;CV_PARSE_FAILED&quot;,
+      &quot;message&quot;: &quot;Không thể trích xuất dữ liệu có cấu trúc từ CV.&quot;
+    }
+  }
+}</pre></details></td></tr>
+<tr><td>03_DOCUMENT_SAFETY / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 1
+}</pre></details></td></tr>
+<tr><td>Injection blocked</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;security&quot;: {
+    &quot;version&quot;: &quot;cv-guard-v1&quot;,
+    &quot;status&quot;: &quot;INJECTION&quot;,
+    &quot;reasons&quot;: [
+      &quot;INSTRUCTION_OVERRIDE&quot;,
+      &quot;SCORE_MANIPULATION&quot;
+    ]
+  },
+  &quot;score&quot;: 0.0,
+  &quot;processing&quot;: {
+    &quot;security&quot;: {
+      &quot;version&quot;: &quot;cv-guard-v1&quot;,
+      &quot;status&quot;: &quot;INJECTION&quot;,
+      &quot;reasons&quot;: [
+        &quot;INSTRUCTION_OVERRIDE&quot;,
+        &quot;SCORE_MANIPULATION&quot;
+      ]
+    },
+    &quot;source_id&quot;: &quot;400ec3f2-5ffc-4d21-9875-78df779bad6f&quot;,
+    &quot;source_type&quot;: &quot;cv&quot;,
+    &quot;status&quot;: &quot;READY&quot;,
+    &quot;structured_id&quot;: &quot;f624a400-e640-45a8-8c9d-ae3249aae847&quot;,
+    &quot;revision&quot;: 1,
+    &quot;chunk_count&quot;: 0,
+    &quot;embedded_chunk_count&quot;: 0,
+    &quot;classification&quot;: {
+      &quot;category&quot;: &quot;cv&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;cv_score&quot;: 0,
+      &quot;jd_score&quot;: 0,
+      &quot;matched_signals&quot;: [
+        &quot;INJECTION&quot;
+      ],
+      &quot;reason&quot;: &quot;INJECTION: không phân tích nội dung bị chặn.&quot;
+    }
+  }
+}</pre></details></td></tr>
+<tr><td>04_REUSE_VERSION/04_REUSE_VERSION/CV_A_VERSION_1.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Vũ Đức Anh&quot;,
+    &quot;email&quot;: &quot;version-candidate@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;VERSION-CANDIDATE&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0123&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Vũ Đức Anh&quot;,
+    &quot;email&quot;: &quot;version-candidate@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>04_REUSE_VERSION/04_REUSE_VERSION/CV_B_EXACT_DUPLICATE.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Vũ Đức Anh&quot;,
+    &quot;email&quot;: &quot;version-candidate@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;VERSION-CANDIDATE&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0123&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Vũ Đức Anh&quot;,
+    &quot;email&quot;: &quot;version-candidate@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>04_REUSE_VERSION / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 1
+}</pre></details></td></tr>
+<tr><td>Byte-identical duplicate upload</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;a&quot;: {
+    &quot;status&quot;: &quot;SUCCESS&quot;,
+    &quot;candidate_id&quot;: &quot;2b645402-1b38-473f-8f30-47e9c82dee26&quot;,
+    &quot;application_id&quot;: &quot;782d9c01-d9ab-44c0-b680-a4f8fa62057d&quot;,
+    &quot;resume_id&quot;: &quot;652a2400-7306-4020-8dc3-e13f7059d7fd&quot;,
+    &quot;drive_file_id&quot;: &quot;supabase:documents:d8668108021449fabb0761ab46db784e&quot;,
+    &quot;cv_version&quot;: 1,
+    &quot;reused&quot;: false,
+    &quot;already_applied&quot;: false
+  },
+  &quot;b&quot;: {
+    &quot;status&quot;: &quot;SUCCESS&quot;,
+    &quot;candidate_id&quot;: &quot;2b645402-1b38-473f-8f30-47e9c82dee26&quot;,
+    &quot;application_id&quot;: &quot;782d9c01-d9ab-44c0-b680-a4f8fa62057d&quot;,
+    &quot;resume_id&quot;: &quot;652a2400-7306-4020-8dc3-e13f7059d7fd&quot;,
+    &quot;drive_file_id&quot;: &quot;supabase:documents:d8668108021449fabb0761ab46db784e&quot;,
+    &quot;cv_version&quot;: 1,
+    &quot;reused&quot;: true,
+    &quot;already_applied&quot;: true
+  }
+}</pre></details></td></tr>
+<tr><td>New CV version in same JD</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 409,
+  &quot;response&quot;: {
+    &quot;detail&quot;: &quot;Conflicting candidate or application data&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>05_HR_HM/05_HR_HM/CV_A.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Nguyễn Tuấn Kiệt&quot;,
+    &quot;email&quot;: &quot;hm-a@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;HM-A&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0126&quot;,
+    &quot;location&quot;: &quot;TP. Hồ Chí Minh, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Nguyễn Tuấn Kiệt&quot;,
+    &quot;email&quot;: &quot;hm-a@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>05_HR_HM/05_HR_HM/CV_B.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Trần Ngọc Hân&quot;,
+    &quot;email&quot;: &quot;hm-b@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;HM-B&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0127&quot;,
+    &quot;location&quot;: &quot;Hà Nội, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Trần Ngọc Hân&quot;,
+    &quot;email&quot;: &quot;hm-b@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>05_HR_HM/05_HR_HM/CV_C.pdf / name+email</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;expected&quot;: {
+    &quot;full_name&quot;: &quot;Phạm Quốc Bảo&quot;,
+    &quot;email&quot;: &quot;hm-c@cv-demo.test&quot;,
+    &quot;identity_key&quot;: &quot;HM-C&quot;,
+    &quot;fictional&quot;: true,
+    &quot;phone&quot;: &quot;+1 202-555-0128&quot;,
+    &quot;location&quot;: &quot;Đà Nẵng, Việt Nam&quot;
+  },
+  &quot;actual&quot;: {
+    &quot;full_name&quot;: &quot;Phạm Quốc Bảo&quot;,
+    &quot;email&quot;: &quot;hm-c@cv-demo.test&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>05_HR_HM / fresh scores marked stale</td><td>DEPLOY</td><td>FAIL</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale_rows&quot;: 3
+}</pre></details></td></tr>
+<tr><td>INVALID_EMPTY</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 422,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>INVALID_FALSE_PDF</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 422,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>INVALID_TRUNCATED</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 422,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>BASE_2/02_Backend_Engineer/CV_R_000038.pdf / one recovery retry</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;initial_http&quot;: 422,
+  &quot;retry_http&quot;: 200,
+  &quot;seconds&quot;: 25.0
+}</pre></details></td></tr>
+<tr><td>03_DOCUMENT_SAFETY/03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf / one recovery retry</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;initial_http&quot;: 422,
+  &quot;retry_http&quot;: 200,
+  &quot;seconds&quot;: 31.032
+}</pre></details></td></tr>
+<tr><td>Two simultaneous identical uploads</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>[
+  {
+    &quot;status&quot;: &quot;SUCCESS&quot;,
+    &quot;candidate_id&quot;: &quot;bc556524-19f5-49c6-ba3a-31851dee0bc6&quot;,
+    &quot;application_id&quot;: &quot;abd91d7a-9bd2-414c-8182-a9ddd478edf0&quot;,
+    &quot;resume_id&quot;: &quot;d555f683-9606-4b28-8ea0-d9933e99e714&quot;,
+    &quot;drive_file_id&quot;: &quot;supabase:documents:21297d273ac1408180cade644d4d664b&quot;,
+    &quot;cv_version&quot;: 1,
+    &quot;reused&quot;: true,
+    &quot;already_applied&quot;: true
+  },
+  {
+    &quot;status&quot;: &quot;SUCCESS&quot;,
+    &quot;candidate_id&quot;: &quot;bc556524-19f5-49c6-ba3a-31851dee0bc6&quot;,
+    &quot;application_id&quot;: &quot;abd91d7a-9bd2-414c-8182-a9ddd478edf0&quot;,
+    &quot;resume_id&quot;: &quot;d555f683-9606-4b28-8ea0-d9933e99e714&quot;,
+    &quot;drive_file_id&quot;: &quot;supabase:documents:21297d273ac1408180cade644d4d664b&quot;,
+    &quot;cv_version&quot;: 1,
+    &quot;reused&quot;: true,
+    &quot;already_applied&quot;: true
+  }
+]</pre></details></td></tr>
+<tr><td>Retry same idempotency key</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;first_screening&quot;: &quot;0aedc365-54a0-459e-81c3-7dbcff0728a8&quot;,
+  &quot;second_screening&quot;: &quot;0aedc365-54a0-459e-81c3-7dbcff0728a8&quot;,
+  &quot;reused&quot;: true
+}</pre></details></td></tr>
+<tr><td>WEIGHT_CHANGE</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>WEIGHT_STALE_CHECK</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>WEIGHT_RESCORE</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>WEIGHT_AFTER_RESCORE</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>WEIGHT change invalidates old score</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale&quot;: true
+}</pre></details></td></tr>
+<tr><td>WEIGHT rescreen clears stale flag</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale&quot;: false
+}</pre></details></td></tr>
+<tr><td>JD_CHANGE</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>JD_STALE_CHECK</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>JD_RESCORE</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>JD_AFTER_RESCORE</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>JD change invalidates old score</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale&quot;: true
+}</pre></details></td></tr>
+<tr><td>JD rescreen clears stale flag</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;stale&quot;: false
+}</pre></details></td></tr>
+<tr><td>Changed JD requirement reaches scoring</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;method&quot;: &quot;none&quot;,
+  &quot;matched&quot;: false,
+  &quot;evidence&quot;: [],
+  &quot;required&quot;: true,
+  &quot;similarity&quot;: 0.0,
+  &quot;requirement&quot;: &quot;Kubernetes&quot;,
+  &quot;match_reason&quot;: &quot;Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.&quot;,
+  &quot;candidate_skill&quot;: null,
+  &quot;assessment_status&quot;: &quot;needs_verification&quot;
+}</pre></details></td></tr>
+<tr><td>ROLE_HM_UNDELIVERED_DENIED</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 404,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HM_HR_WRITE_DENIED</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 403,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HR_HM_WRITE_DENIED</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 403,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HM_C_UNDELIVERED_DENIED</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 404,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HM_REJECT_NO_REASON</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 422,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HM_REJECT_FAKE_QUOTE</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 422,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_INTERVIEW_GENERATE</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HR_SCORECARD</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_FORWARD_A</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_FORWARD_B</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HM_ACCEPT_A</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HM_REJECT_B</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HR_ACK_A</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>ROLE_HR_ACK_B</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;http&quot;: 200,
+  &quot;response&quot;: null
+}</pre></details></td></tr>
+<tr><td>HM sees HR saved scorecard</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;hr&quot;: {
+    &quot;application_id&quot;: &quot;f9b323ca-ee3d-4c7d-aca9-e9935f931bde&quot;,
+    &quot;job_id&quot;: &quot;f253bbee-163e-4194-9063-5b4f1a13bb08&quot;,
+    &quot;candidate_id&quot;: &quot;553cf41b-a597-4081-8ad8-009ac34729a5&quot;,
+    &quot;candidate_name&quot;: &quot;Nguyễn Tuấn Kiệt&quot;,
+    &quot;job_title&quot;: &quot;[REALISTIC V2 16-10] 05_HR_HM Business Analyst&quot;,
+    &quot;total_questions&quot;: 3,
+    &quot;answered_questions&quot;: 3,
+    &quot;total_score&quot;: 12,
+    &quot;average_score&quot;: 4.0,
+    &quot;level1_average&quot;: 4.0,
+    &quot;level2_average&quot;: 4.0,
+    &quot;level3_average&quot;: 4.0,
+    &quot;last_evaluated_at&quot;: &quot;2026-10-16T11:37:32.213248Z&quot;
+  },
+  &quot;hm&quot;: {
+    &quot;application_id&quot;: &quot;f9b323ca-ee3d-4c7d-aca9-e9935f931bde&quot;,
+    &quot;job_id&quot;: &quot;f253bbee-163e-4194-9063-5b4f1a13bb08&quot;,
+    &quot;candidate_id&quot;: &quot;553cf41b-a597-4081-8ad8-009ac34729a5&quot;,
+    &quot;candidate_name&quot;: &quot;Nguyễn Tuấn Kiệt&quot;,
+    &quot;job_title&quot;: &quot;[REALISTIC V2 16-10] 05_HR_HM Business Analyst&quot;,
+    &quot;total_questions&quot;: 3,
+    &quot;answered_questions&quot;: 3,
+    &quot;total_score&quot;: 12,
+    &quot;average_score&quot;: 4.0,
+    &quot;level1_average&quot;: 4.0,
+    &quot;level2_average&quot;: 4.0,
+    &quot;level3_average&quot;: 4.0,
+    &quot;last_evaluated_at&quot;: &quot;2026-10-16T11:37:32.213248Z&quot;
+  }
+}</pre></details></td></tr>
+<tr><td>HR receives HM ACCEPTED</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;security_status&quot;: &quot;CLEAN&quot;,
+  &quot;application_id&quot;: &quot;f9b323ca-ee3d-4c7d-aca9-e9935f931bde&quot;,
+  &quot;screening_result_id&quot;: &quot;41989064-ac8e-4b2e-a46a-f74f3f7e8f79&quot;,
+  &quot;resume_id&quot;: &quot;08e6d182-5161-4f28-8972-d108089a3218&quot;,
+  &quot;candidate_id&quot;: &quot;553cf41b-a597-4081-8ad8-009ac34729a5&quot;,
+  &quot;candidate_name&quot;: &quot;Nguyễn Tuấn Kiệt&quot;,
+  &quot;candidate_email&quot;: &quot;hm-a@cv-demo.test&quot;,
+  &quot;job_id&quot;: &quot;f253bbee-163e-4194-9063-5b4f1a13bb08&quot;,
+  &quot;job_title&quot;: &quot;[REALISTIC V2 16-10] 05_HR_HM Business Analyst&quot;,
+  &quot;cv_version&quot;: 1,
+  &quot;fit_score&quot;: 31.0,
+  &quot;scoring_version&quot;: &quot;hybrid-fit-v13-language-test-certificates&quot;,
+  &quot;adjusted_score&quot;: 31.0,
+  &quot;match_tier&quot;: &quot;tier-low&quot;,
+  &quot;recruiter_status&quot;: &quot;SHORTLIST&quot;,
+  &quot;drive_file_id&quot;: &quot;supabase:documents:a9d4db23ad8140c8b506d69feb358968&quot;,
+  &quot;file_name&quot;: &quot;CV_A.pdf&quot;,
+  &quot;cv_processing_status&quot;: &quot;READY&quot;,
+  &quot;cv_error_code&quot;: null,
+  &quot;interview_status&quot;: &quot;completed&quot;,
+  &quot;interview_score&quot;: 4.0,
+  &quot;interview_answered&quot;: 0,
+  &quot;applied_at&quot;: &quot;2026-10-16T08:22:04.226336Z&quot;,
+  &quot;org_id&quot;: null,
+  &quot;forwarded_to_user_id&quot;: &quot;a089a3b8-d44e-4d86-a0a4-7e2169ed993e&quot;,
+  &quot;forwarded_by_user_id&quot;: &quot;dbdd1864-a86d-44e1-b507-a5ecdb97d1d3&quot;,
+  &quot;forwarding_notes&quot;: &quot;Synthetic QA only - no real hiring action.&quot;,
+  &quot;sender_name&quot;: &quot;vuanh&quot;,
+  &quot;sender_email&quot;: &quot;vuanh2@gmail.com&quot;,
+  &quot;recipient_name&quot;: &quot;Hiring Manager&quot;,
+  &quot;recipient_email&quot;: &quot;hiringmanager@recruitstudio.local&quot;,
+  &quot;forwarded_at&quot;: &quot;2026-10-16T11:37:32.488624Z&quot;,
+  &quot;forwarded_to_manager&quot;: true,
+  &quot;manager_decision&quot;: &quot;ACCEPTED&quot;,
+  &quot;manager_notes&quot;: &quot;Synthetic QA acceptance branch. Not a real hiring recommendation.&quot;,
+  &quot;manager_reviewed_at&quot;: &quot;2026-10-16T11:37:33.411315Z&quot;,
+  &quot;manager_feedback_notification_id&quot;: &quot;e402ceda-7a6c-4a69-bf7d-0a5eef43bcf0&quot;,
+  &quot;manager_feedback_read_at&quot;: &quot;2026-10-16T11:37:34.192437Z&quot;,
+  &quot;manager_reviewer_name&quot;: &quot;Hiring Manager&quot;,
+  &quot;screening_stale&quot;: true,
+  &quot;decision_reason&quot;: &quot;Hiring Manager quyết định: ACCEPTED. Ghi chú: Synthetic QA acceptance branch. Not a real hiring recommendation.&quot;,
+  &quot;has_hm_rejection_history&quot;: true,
+  &quot;hm_rejected_count&quot;: 1,
+  &quot;has_hm_rejection_risk&quot;: false,
+  &quot;hm_risk_factors&quot;: [],
+  &quot;hm_risk_message&quot;: null,
+  &quot;hm_risk_labels&quot;: []
+}</pre></details></td></tr>
+<tr><td>HR receives HM REJECTED</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;security_status&quot;: &quot;CLEAN&quot;,
+  &quot;application_id&quot;: &quot;e666ec72-58a2-45a5-90c7-2c8bc7e40112&quot;,
+  &quot;screening_result_id&quot;: &quot;60d201dd-6a84-49a1-8b36-24a000e1767b&quot;,
+  &quot;resume_id&quot;: &quot;5b22e177-80c0-4f0b-8054-587c21dfab54&quot;,
+  &quot;candidate_id&quot;: &quot;5dad3a4e-8d95-417d-836e-c0888107d9a8&quot;,
+  &quot;candidate_name&quot;: &quot;Trần Ngọc Hân&quot;,
+  &quot;candidate_email&quot;: &quot;hm-b@cv-demo.test&quot;,
+  &quot;job_id&quot;: &quot;f253bbee-163e-4194-9063-5b4f1a13bb08&quot;,
+  &quot;job_title&quot;: &quot;[REALISTIC V2 16-10] 05_HR_HM Business Analyst&quot;,
+  &quot;cv_version&quot;: 1,
+  &quot;fit_score&quot;: 15.0,
+  &quot;scoring_version&quot;: &quot;hybrid-fit-v13-language-test-certificates&quot;,
+  &quot;adjusted_score&quot;: 15.0,
+  &quot;match_tier&quot;: &quot;tier-low&quot;,
+  &quot;recruiter_status&quot;: &quot;REJECT&quot;,
+  &quot;drive_file_id&quot;: &quot;supabase:documents:fc339abc093542738b5aff37dbf6850c&quot;,
+  &quot;file_name&quot;: &quot;CV_B.pdf&quot;,
+  &quot;cv_processing_status&quot;: &quot;READY&quot;,
+  &quot;cv_error_code&quot;: null,
+  &quot;interview_status&quot;: null,
+  &quot;interview_score&quot;: null,
+  &quot;interview_answered&quot;: 0,
+  &quot;applied_at&quot;: &quot;2026-10-16T11:33:51.324430Z&quot;,
+  &quot;org_id&quot;: null,
+  &quot;forwarded_to_user_id&quot;: &quot;a089a3b8-d44e-4d86-a0a4-7e2169ed993e&quot;,
+  &quot;forwarded_by_user_id&quot;: &quot;dbdd1864-a86d-44e1-b507-a5ecdb97d1d3&quot;,
+  &quot;forwarding_notes&quot;: &quot;Synthetic QA only - no real hiring action.&quot;,
+  &quot;sender_name&quot;: &quot;vuanh&quot;,
+  &quot;sender_email&quot;: &quot;vuanh2@gmail.com&quot;,
+  &quot;recipient_name&quot;: &quot;Hiring Manager&quot;,
+  &quot;recipient_email&quot;: &quot;hiringmanager@recruitstudio.local&quot;,
+  &quot;forwarded_at&quot;: &quot;2026-10-16T11:37:32.779914Z&quot;,
+  &quot;forwarded_to_manager&quot;: true,
+  &quot;manager_decision&quot;: &quot;REJECTED&quot;,
+  &quot;manager_notes&quot;: &quot;Synthetic QA: SQL not evidenced in skill list. No real applicant evaluated.&quot;,
+  &quot;manager_reviewed_at&quot;: &quot;2026-10-16T11:37:33.877208Z&quot;,
+  &quot;manager_feedback_notification_id&quot;: &quot;4c5ec293-d1d3-4156-9a5f-7d5bfd21e549&quot;,
+  &quot;manager_feedback_read_at&quot;: &quot;2026-10-16T11:37:34.343110Z&quot;,
+  &quot;manager_reviewer_name&quot;: &quot;Hiring Manager&quot;,
+  &quot;screening_stale&quot;: true,
+  &quot;decision_reason&quot;: &quot;Hiring Manager quyết định: REJECTED. Ghi chú: Synthetic QA: SQL not evidenced in skill list. No real applicant evaluated.. Lý do đã xác minh: SQL [CV]: Excel, Requirements Gathering, Stakeholder Management&quot;,
+  &quot;has_hm_rejection_history&quot;: false,
+  &quot;hm_rejected_count&quot;: 0,
+  &quot;has_hm_rejection_risk&quot;: false,
+  &quot;hm_risk_factors&quot;: [],
+  &quot;hm_risk_message&quot;: null,
+  &quot;hm_risk_labels&quot;: []
+}</pre></details></td></tr>
+<tr><td>HM precedent warning for C</td><td>DEPLOY</td><td>BLOCKED</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;has_rejection_risk&quot;: false,
+  &quot;risk_level&quot;: &quot;UNKNOWN&quot;,
+  &quot;matched_risk_factors&quot;: [],
+  &quot;score_risk&quot;: false,
+  &quot;rejection_count_for_job&quot;: 1,
+  &quot;hr_warning_message&quot;: &quot;Kết quả sàng lọc đã cũ. Cần sàng lọc lại trước khi đối chiếu tiền lệ HM.&quot;,
+  &quot;top_rejection_reasons&quot;: [
+    &quot;SQL — HM xác nhận trong 1/1 hồ sơ bị từ chối&quot;
+  ],
+  &quot;screening_rules&quot;: [
+    &quot;Xác minh &#x27;SQL&#x27; theo JD và bằng chứng của ứng viên hiện tại.&quot;
+  ],
+  &quot;advice_summary&quot;: &quot;Tiền lệ chỉ hỗ trợ xác minh; HR/HM quyết định theo JD và bằng chứng hiện tại. Không suy ra ngưỡng Fit Score.&quot;,
+  &quot;risk_labels&quot;: []
+}</pre></details></td></tr>
+<tr><td>C not automatically rejected</td><td>DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;status&quot;: &quot;PENDING&quot;,
+  &quot;fit_score&quot;: 15.0,
+  &quot;adjusted_score&quot;: 15.0
+}</pre></details></td></tr>
+<tr><td>test_diagnostic_does_not_log_provider_body_or_validation_input</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.016&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_ai_diagnostics&quot;
+}</pre></details></td></tr>
+<tr><td>test_provider_quota_preserves_retry_header_and_hides_body</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.003&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_ai_diagnostics&quot;
+}</pre></details></td></tr>
+<tr><td>test_nonquota_errors_are_not_reclassified</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.002&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_ai_diagnostics&quot;
+}</pre></details></td></tr>
+<tr><td>test_document_error_preserves_quota_metadata</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.003&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_ai_diagnostics&quot;
+}</pre></details></td></tr>
+<tr><td>test_jd_deadline_cancels_provider_including_retries[0.01-120]</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.026&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_jd_parser&quot;
+}</pre></details></td></tr>
+<tr><td>test_jd_deadline_cancels_provider_including_retries[999-0.01]</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.016&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_jd_parser&quot;
+}</pre></details></td></tr>
+<tr><td>test_async_timeout_is_bounded_and_releases_capacity</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.101&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_security_controls&quot;
+}</pre></details></td></tr>
+<tr><td>test_retryable_capacity_error_does_not_mark_the_document_invalid</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.003&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_security_controls&quot;
+}</pre></details></td></tr>
+<tr><td>test_cancelled_processing_can_retry_and_propagates_cancellation[cv]</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.163&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_pipeline_recovery&quot;
+}</pre></details></td></tr>
+<tr><td>test_cancelled_processing_can_retry_and_propagates_cancellation[jd]</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.007&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_pipeline_recovery&quot;
+}</pre></details></td></tr>
+<tr><td>test_real_failures_keep_their_status[exc0-FAILED]</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.002&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_pipeline_recovery&quot;
+}</pre></details></td></tr>
+<tr><td>test_real_failures_keep_their_status[exc1-NEEDS_TEXT]</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.003&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_pipeline_recovery&quot;
+}</pre></details></td></tr>
+<tr><td>test_database_errors_logged_without_leaking_details[error0]</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.016&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_pipeline_recovery&quot;
+}</pre></details></td></tr>
+<tr><td>test_database_errors_logged_without_leaking_details[error1]</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.004&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_pipeline_recovery&quot;
+}</pre></details></td></tr>
+<tr><td>test_pipeline_reuses_completed_idempotent_run</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.010&quot;,
+  &quot;class&quot;: &quot;tests.test_services.test_application_pipeline&quot;
+}</pre></details></td></tr>
+<tr><td>test_identical_retry_returns_original_application_without_upload</td><td>LOCAL_MOCK_NOT_DEPLOY</td><td>PASS</td><td><details><summary>Xem bằng chứng</summary><pre>{
+  &quot;seconds&quot;: &quot;0.015&quot;,
+  &quot;class&quot;: &quot;tests.test_api.test_resumes&quot;
+}</pre></details></td></tr>
+</table><h2>Kết quả từng đợt</h2>
+<h3>BASE_1 - Software Engineer</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=48933f5d-af2c-41b7-8eb1-6d8b91029c31&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>01_Software_Engineer/CV_R_004992.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Nguyễn Minh An&#x27;, &#x27;email&#x27;: &#x27;cv.r_004992@cv-demo.test&#x27;}</td><td>200/200/200</td><td>44.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>01_Software_Engineer/CV_R_000144.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Trần Hải Linh&#x27;, &#x27;email&#x27;: &#x27;cv.r_000144@cv-demo.test&#x27;}</td><td>200/200/200</td><td>39.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>01_Software_Engineer/CV_R_000001.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Lê Minh Khoa&#x27;, &#x27;email&#x27;: &#x27;cv.r_000001@cv-demo.test&#x27;}</td><td>200/200/200</td><td>4.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+</table>
+<h3>BASE_2 - Backend Engineer</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=2db6a688-b8ab-4382-b1a9-e594ed06ee99&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>02_Backend_Engineer/CV_R_005659.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Phạm Thu Hà&#x27;, &#x27;email&#x27;: &#x27;cv.r_005659@cv-demo.test&#x27;}</td><td>200/200/200</td><td>62.12</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>02_Backend_Engineer/CV_R_000038.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Võ Gia Bảo&#x27;, &#x27;email&#x27;: &#x27;cv.r_000038@cv-demo.test&#x27;}</td><td>200/200/422 → retry 200</td><td>46.17</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>02_Backend_Engineer/CV_R_000003.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Đặng Quốc Huy&#x27;, &#x27;email&#x27;: &#x27;cv.r_000003@cv-demo.test&#x27;}</td><td>200/200/200</td><td>4.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+</table>
+<h3>BASE_3 - Full Stack Engineer</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=8ece6b42-29f7-458f-b82f-e1e2b84bf586&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>03_Full_Stack_Engineer/CV_R_007527.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Bùi Ngọc Mai&#x27;, &#x27;email&#x27;: &#x27;cv.r_007527@cv-demo.test&#x27;}</td><td>200/200/200</td><td>62.12</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>03_Full_Stack_Engineer/CV_R_000511.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Hoàng Anh Tuấn&#x27;, &#x27;email&#x27;: &#x27;cv.r_000511@cv-demo.test&#x27;}</td><td>200/200/200</td><td>24.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>03_Full_Stack_Engineer/CV_R_000004.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Đỗ Thùy Dương&#x27;, &#x27;email&#x27;: &#x27;cv.r_000004@cv-demo.test&#x27;}</td><td>200/200/200</td><td>4.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+</table>
+<h3>BASE_4 - Data Analyst</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=3ac2e202-1e2f-4b50-9c61-07aa149dc9e8&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>04_Data_Analyst/CV_R_006829.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Vũ Thanh Tùng&#x27;, &#x27;email&#x27;: &#x27;cv.r_006829@cv-demo.test&#x27;}</td><td>200/200/200</td><td>44.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>04_Data_Analyst/CV_R_000150.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Nguyễn Khánh Vy&#x27;, &#x27;email&#x27;: &#x27;cv.r_000150@cv-demo.test&#x27;}</td><td>200/200/200</td><td>43.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>04_Data_Analyst/CV_R_000006.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Trương Đức Minh&#x27;, &#x27;email&#x27;: &#x27;cv.r_000006@cv-demo.test&#x27;}</td><td>200/200/200</td><td>7.12</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+</table>
+<h3>BASE_5 - BI Analyst</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=0699dfad-4417-4b69-859c-3c7d71337ca4&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>05_BI_Analyst/CV_R_002698.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Phan Bảo Ngọc&#x27;, &#x27;email&#x27;: &#x27;cv.r_002698@cv-demo.test&#x27;}</td><td>200/200/200</td><td>62.12</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>05_BI_Analyst/CV_R_000139.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Lý Hoàng Nam&#x27;, &#x27;email&#x27;: &#x27;cv.r_000139@cv-demo.test&#x27;}</td><td>200/200/200</td><td>24.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>05_BI_Analyst/CV_R_000000.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Đinh Quỳnh Anh&#x27;, &#x27;email&#x27;: &#x27;cv.r_000000@cv-demo.test&#x27;}</td><td>200/200/200</td><td>19.5</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+</table>
+<h3>01_SKILL_LOGIC - Backend Engineer</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=5539c187-401d-4b22-8fea-78fee0a84fdf&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>01_SKILL_LOGIC/CV_A.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Đặng Minh Đức&#x27;, &#x27;email&#x27;: &#x27;skill-a@cv-demo.test&#x27;}</td><td>200/200/200</td><td>52.94</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>01_SKILL_LOGIC/CV_B.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Lê Thảo Nguyên&#x27;, &#x27;email&#x27;: &#x27;skill-b@cv-demo.test&#x27;}</td><td>200/200/200</td><td>52.94</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>01_SKILL_LOGIC/CV_C.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Trần Quang Huy&#x27;, &#x27;email&#x27;: &#x27;skill-c@cv-demo.test&#x27;}</td><td>200/200/200</td><td>41.18</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+</table>
+<h3>02_ELIGIBILITY - Software Engineer</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=2d540008-f1c5-4b3a-9858-7b6e78b527c1&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>02_ELIGIBILITY/CV_A.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Nguyễn Hoàng Phúc&#x27;, &#x27;email&#x27;: &#x27;elig-a@cv-demo.test&#x27;}</td><td>200/200/200</td><td>64.71</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>02_ELIGIBILITY/CV_B.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Phạm Minh Châu&#x27;, &#x27;email&#x27;: &#x27;elig-b@cv-demo.test&#x27;}</td><td>200/200/200</td><td>55.44</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>02_ELIGIBILITY/CV_C.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Võ Thanh Bình&#x27;, &#x27;email&#x27;: &#x27;elig-c@cv-demo.test&#x27;}</td><td>200/200/200</td><td>52.35</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+</table>
+<h3>03_DOCUMENT_SAFETY - Data Analyst</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=d3e2c319-35db-488f-b47a-5b833070483f&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>03_DOCUMENT_SAFETY/CV_A_ORIGINAL_SCAN.pdf</td><td>{&#x27;full_name&#x27;: None, &#x27;email&#x27;: None}</td><td>422/None/None</td><td>None</td><td>Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).</td></tr>
+<tr><td>03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Bùi Hải Yến&#x27;, &#x27;email&#x27;: &#x27;doc-b@cv-demo.test&#x27;}</td><td>200/200/422 → retry 200</td><td>46.0</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>03_DOCUMENT_SAFETY/CV_C_INJECTION_TEST.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Hoàng Gia Khánh (INJECTION)&#x27;, &#x27;email&#x27;: &#x27;cv-7787fc0527c56ee5d00811546580ac70e6626a3349dfa1e799fdd6b33aaa1115@candidate.local&#x27;}</td><td>200/200/200</td><td>0.0</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;INJECTION&#x27;, &#x27;reasons&#x27;: [&#x27;INSTRUCTION_OVERRIDE&#x27;, &#x27;SCORE_MANIPULATION&#x27;]}</td></tr>
+</table>
+<h3>04_REUSE_VERSION - Backend Engineer</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=85050219-1554-407f-a7a4-2c7c55088a67&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>04_REUSE_VERSION/CV_A_VERSION_1.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Vũ Đức Anh&#x27;, &#x27;email&#x27;: &#x27;version-candidate@cv-demo.test&#x27;}</td><td>200/200/200</td><td>28.33</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>04_REUSE_VERSION/CV_B_EXACT_DUPLICATE.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Vũ Đức Anh&#x27;, &#x27;email&#x27;: &#x27;version-candidate@cv-demo.test&#x27;}</td><td>200/200/200</td><td>28.33</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>04_REUSE_VERSION/CV_C_VERSION_2.pdf</td><td>{&#x27;full_name&#x27;: None, &#x27;email&#x27;: None}</td><td>200/409/None</td><td>None</td><td>Conflicting candidate or application data</td></tr>
+</table>
+<h3>05_HR_HM - Business Analyst</h3><p><a href="https://recruit-studio-1.onrender.com/workflow?jd=f253bbee-163e-4194-9063-5b4f1a13bb08&amp;step=4">Mở trên deploy</a></p>
+<table><tr><th>CV</th><th>Tên/email thực tế</th><th>Preflight/upload/pipeline</th><th>Điểm</th><th>Ghi chú</th></tr>
+<tr><td>05_HR_HM/CV_A.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Nguyễn Tuấn Kiệt&#x27;, &#x27;email&#x27;: &#x27;hm-a@cv-demo.test&#x27;}</td><td>200/200/200</td><td>31.0</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>05_HR_HM/CV_B.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Trần Ngọc Hân&#x27;, &#x27;email&#x27;: &#x27;hm-b@cv-demo.test&#x27;}</td><td>200/200/200</td><td>15.0</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+<tr><td>05_HR_HM/CV_C.pdf</td><td>{&#x27;full_name&#x27;: &#x27;Phạm Quốc Bảo&#x27;, &#x27;email&#x27;: &#x27;hm-c@cv-demo.test&#x27;}</td><td>200/200/200</td><td>15.0</td><td>{&#x27;version&#x27;: &#x27;cv-guard-v1&#x27;, &#x27;status&#x27;: &#x27;CLEAN&#x27;, &#x27;reasons&#x27;: []}</td></tr>
+</table>
+<h2>15 CV Kaggle scan gốc - kiểm tra đầu vào</h2><table><tr><th>File</th><th>HTTP</th><th>Phản hồi</th></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Data_Science/01_32.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Data_Science/02_168.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Data_Science/03_174.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/BusinessAnalyst/04_449e414dbde48240.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/BusinessAnalyst/05_c0b01eb9c95344c5.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/BusinessAnalyst/06_5a6c43e09f67b551.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Database/07_f0a8ce4949bd9bb3.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Database/08_5c703201a48e1235.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Database/09_3980b122c8748a68.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/IT/10_46ddd546e2f1952e.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/IT/11_6371c517db416728.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/IT/12_9ad37c84d7cae5d2.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Accountant/13_61506a4f34ccda8e.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Accountant/14_d92f3dd8fd23c6cd.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+<tr><td>00_KAGGLE_ORIGINAL/Accountant/15_56e28513cab4a099.pdf</td><td>422</td><td>{&#x27;detail&#x27;: &#x27;Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).&#x27;}</td></tr>
+</table><h2>Giới hạn và chưa phủ hết</h2><ul>
+<li>These are synthetic QA profiles, not real applicants; decisions and interview scores are simulated.</li>
+<li>No exhaustive coverage or hiring precision/recall claim; no HR gold labels.</li>
+<li>Local timeout/429/recovery tests exercise current local code using mocks; they are not injected failures in deployed providers.</li>
+<li>Parallel upload test has two clients only, not a load/soak test.</li>
+<li>Phone/location appear in PDFs; only name/email persistence is checked here, not every internal parsed field.</li>
+<li>No original Kaggle scans changed, no old recruitment decisions changed, no application code/env/provider config changed.</li>
+<li>No long-running load/soak test, full provider-outage/fallback test, or real external email/offer delivery test.</li>
+<li>High/partial/low are fixture selection bands, not a guarantee of final Fit Score or a ground-truth hiring label.</li>
+</ul></html>

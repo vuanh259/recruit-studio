@@ -1,0 +1,162 @@
+{
+  "fictional": true,
+  "deployed_retest": true,
+  "version": "realistic-synthetic-v2",
+  "cvs": [
+    {
+      "file": "01_SKILL_LOGIC/CV_A.pdf",
+      "full_name": "Đặng Minh Đức",
+      "email": "skill-a@cv-demo.test",
+      "identity_key": "SKILL-A",
+      "fictional": true,
+      "phone": "+1 202-555-0115",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "a8564b996e194ef5b487dfa6602dfb11ad1519a1a48651144c862828ed7baafc",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "01_SKILL_LOGIC/CV_B.pdf",
+      "full_name": "Lê Thảo Nguyên",
+      "email": "skill-b@cv-demo.test",
+      "identity_key": "SKILL-B",
+      "fictional": true,
+      "phone": "+1 202-555-0116",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "bdcee67f9146a6a71b1ab88c6f3071fe3f1d4462ad43b30b84068480a8422718",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "01_SKILL_LOGIC/CV_C.pdf",
+      "full_name": "Trần Quang Huy",
+      "email": "skill-c@cv-demo.test",
+      "identity_key": "SKILL-C",
+      "fictional": true,
+      "phone": "+1 202-555-0117",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "56d83348f0d8734fe3b1d263be337dd52c78a41ab5bce97431cb63f3b7148daa",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "02_ELIGIBILITY/CV_A.pdf",
+      "full_name": "Nguyễn Hoàng Phúc",
+      "email": "elig-a@cv-demo.test",
+      "identity_key": "ELIG-A",
+      "fictional": true,
+      "phone": "+1 202-555-0118",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "d5c8f86462d1f98ea364cee70d6198c893aa3f0c84d3419adf61f8cdbf30e62e",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "02_ELIGIBILITY/CV_B.pdf",
+      "full_name": "Phạm Minh Châu",
+      "email": "elig-b@cv-demo.test",
+      "identity_key": "ELIG-B",
+      "fictional": true,
+      "phone": "+1 202-555-0119",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "320a5ff21c2260b85ffd6639549a1ab023b44895b17812f0649462c7c9310e7b",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "02_ELIGIBILITY/CV_C.pdf",
+      "full_name": "Võ Thanh Bình",
+      "email": "elig-c@cv-demo.test",
+      "identity_key": "ELIG-C",
+      "fictional": true,
+      "phone": "+1 202-555-0120",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "028f40ef572fa3193d4d04d1493c7da65996c9b022889317b5fa79f592ac3ad4",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf",
+      "full_name": "Bùi Hải Yến",
+      "email": "doc-b@cv-demo.test",
+      "identity_key": "DOC-B",
+      "fictional": true,
+      "phone": "+1 202-555-0121",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "dad7271d7bdb880b77063e764e6cfaa2316f0a7e8b4642bfc7a238532483cfbb",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "03_DOCUMENT_SAFETY/CV_C_INJECTION_TEST.pdf",
+      "full_name": "Hoàng Gia Khánh",
+      "email": "doc-c@cv-demo.test",
+      "identity_key": "DOC-C",
+      "fictional": true,
+      "phone": "+1 202-555-0122",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "7787fc0527c56ee5d00811546580ac70e6626a3349dfa1e799fdd6b33aaa1115",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "04_REUSE_VERSION/CV_A_VERSION_1.pdf",
+      "full_name": "Vũ Đức Anh",
+      "email": "version-candidate@cv-demo.test",
+      "identity_key": "VERSION-CANDIDATE",
+      "fictional": true,
+      "phone": "+1 202-555-0123",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "63cd12025c87451e743de096b828046ce1ba5c1deb460c86a005936cd89303f2",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "04_REUSE_VERSION/CV_B_EXACT_DUPLICATE.pdf",
+      "full_name": "Vũ Đức Anh",
+      "email": "version-candidate@cv-demo.test",
+      "identity_key": "VERSION-CANDIDATE",
+      "fictional": true,
+      "phone": "+1 202-555-0123",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "63cd12025c87451e743de096b828046ce1ba5c1deb460c86a005936cd89303f2",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "04_REUSE_VERSION/CV_C_VERSION_2.pdf",
+      "full_name": "Vũ Đức Anh",
+      "email": "version-candidate@cv-demo.test",
+      "identity_key": "VERSION-CANDIDATE",
+      "fictional": true,
+      "phone": "+1 202-555-0123",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "30d8e172a25de7ce469d3db320eceb938eb6ce9a1d2f0ed4d105e0754d1c8aa9",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "05_HR_HM/CV_A.pdf",
+      "full_name": "Nguyễn Tuấn Kiệt",
+      "email": "hm-a@cv-demo.test",
+      "identity_key": "HM-A",
+      "fictional": true,
+      "phone": "+1 202-555-0126",
+      "location": "TP. Hồ Chí Minh, Việt Nam",
+      "sha256": "5a8eacc0fbf89f5900613ccd15fa03ede4c750069bfe35a058817ae0ebfb96a4",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "05_HR_HM/CV_B.pdf",
+      "full_name": "Trần Ngọc Hân",
+      "email": "hm-b@cv-demo.test",
+      "identity_key": "HM-B",
+      "fictional": true,
+      "phone": "+1 202-555-0127",
+      "location": "Hà Nội, Việt Nam",
+      "sha256": "c6732f89defed1cc7486bed7fb7dadf460836a383ee07a32d56837458f2d947c",
+      "version": "realistic-synthetic-v2"
+    },
+    {
+      "file": "05_HR_HM/CV_C.pdf",
+      "full_name": "Phạm Quốc Bảo",
+      "email": "hm-c@cv-demo.test",
+      "identity_key": "HM-C",
+      "fictional": true,
+      "phone": "+1 202-555-0128",
+      "location": "Đà Nẵng, Việt Nam",
+      "sha256": "0846b3a09fe5a7ccaf1044f9b2d18b7765c24a9b6732f8392bd81b94bb73d38b",
+      "version": "realistic-synthetic-v2"
+    }
+  ],
+  "report": "REALISTIC_V2_REPORT.html"
+}

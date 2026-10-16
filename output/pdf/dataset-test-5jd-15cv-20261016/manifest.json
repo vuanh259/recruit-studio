@@ -1,0 +1,2282 @@
+{
+  "dataset": "michaelozon/candidate-matching-synthetic",
+  "revision": "178ab864dcad9910c5670d43e4bdbbb901a11f18",
+  "license": "MIT",
+  "source_url": "https://huggingface.co/datasets/michaelozon/candidate-matching-synthetic",
+  "note": "Full synthetic background, company names, dates, project details and contact data authored with user approval. Not verbatim original dataset records. Original Kaggle scans untouched.",
+  "groups": [
+    {
+      "source_job_id": "J_000033",
+      "title": "Software Engineer",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\01_Software_Engineer\\JD_J_000033.pdf",
+      "jd_text": "Position\nJob title: Software Engineer\nSeniority: Mid\nIndustry: Travel\nOverview\nWe are hiring a Software Engineer to support teams in Travel.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nOOP\nPython\nGit\nUnit Testing\nNice-to-have skills\nDocker\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000033",
+        "job_title": "Software Engineer",
+        "seniority": "Mid",
+        "industry": "Travel",
+        "must_have_skills": [
+          "OOP",
+          "Python",
+          "Git",
+          "Unit Testing"
+        ],
+        "nice_to_have_skills": [
+          "Docker"
+        ],
+        "description": "We are hiring a Software Engineer to support teams in Travel.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_004992",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\01_Software_Engineer\\CV_R_004992.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_004992",
+            "role": "Software Engineer",
+            "seniority": "Mid",
+            "years_experience": 5,
+            "industry": "Travel",
+            "education": "MBA",
+            "skills": [
+              "Git",
+              "JavaScript",
+              "Python",
+              "OOP",
+              "CI/CD",
+              "REST APIs",
+              "Databases",
+              "Unit Testing"
+            ],
+            "summary": "Software Engineer with 5 years of experience in Travel.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Nguyễn Minh An",
+            "email": "cv.r_004992@cv-demo.test",
+            "identity_key": "R_004992",
+            "fictional": true
+          },
+          "sha256": "45a54b72030f396904c1c548c60709d9b5aa971ffcbae8eb43bfbc1bc01324ab",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Nguyễn Minh An",
+              "email": "cv.r_004992@cv-demo.test",
+              "identity_key": "R_004992",
+              "fictional": true,
+              "phone": "+1 202-555-0100",
+              "location": "Hà Nội, Việt Nam"
+            },
+            "role": "Software Engineer",
+            "skills": [
+              "Git",
+              "JavaScript",
+              "Python",
+              "OOP",
+              "CI/CD",
+              "REST APIs",
+              "Databases",
+              "Unit Testing"
+            ],
+            "years": 5,
+            "education": "MBA",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Software Engineer. Có 5 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Git, JavaScript, Python, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Git, JavaScript, Python, OOP, CI/CD, REST APIs, Databases, Unit Testing"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Software Engineer | An Phát Digital Demo (công ty giả lập) | 09/2021 - 09/2026",
+                  "Thời gian làm việc: 5 năm. Trực tiếp sử dụng Git, JavaScript, Python trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Git, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Software Engineer. Công cụ sử dụng: Git, JavaScript, Python.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "MBA | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2017 - 2021"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000144",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\01_Software_Engineer\\CV_R_000144.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.5,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000144",
+            "role": "Software Engineer",
+            "seniority": "Mid",
+            "years_experience": 2,
+            "industry": "Retail",
+            "education": "MBA",
+            "skills": [
+              "JavaScript",
+              "Databases",
+              "Python",
+              "Unit Testing",
+              "CI/CD",
+              "Docker"
+            ],
+            "summary": "Software Engineer with 2 years of experience in Retail.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Trần Hải Linh",
+            "email": "cv.r_000144@cv-demo.test",
+            "identity_key": "R_000144",
+            "fictional": true
+          },
+          "sha256": "352e5ee3c6236789e270d41ef7df738dae6fb49fa552c7ac452f205137cf83e4",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Trần Hải Linh",
+              "email": "cv.r_000144@cv-demo.test",
+              "identity_key": "R_000144",
+              "fictional": true,
+              "phone": "+1 202-555-0101",
+              "location": "Đà Nẵng, Việt Nam"
+            },
+            "role": "Software Engineer",
+            "skills": [
+              "JavaScript",
+              "Databases",
+              "Python",
+              "Unit Testing",
+              "CI/CD",
+              "Docker"
+            ],
+            "years": 2,
+            "education": "MBA",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Software Engineer. Có 2 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với JavaScript, Databases, Python, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "JavaScript, Databases, Python, Unit Testing, CI/CD, Docker"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Software Engineer | Bắc Minh Analytics Demo (công ty giả lập) | 09/2024 - 09/2026",
+                  "Thời gian làm việc: 2 năm. Trực tiếp sử dụng JavaScript, Databases, Python trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng JavaScript, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Software Engineer. Công cụ sử dụng: JavaScript, Databases, Python.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "MBA | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2020 - 2024"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000001",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\01_Software_Engineer\\CV_R_000001.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000001",
+            "role": "Marketing Manager",
+            "seniority": "Junior",
+            "years_experience": 2,
+            "industry": "E-commerce",
+            "education": "BSc",
+            "skills": [
+              "Content Marketing",
+              "Meta Ads",
+              "Conversion Optimization",
+              "SEO",
+              "Landing Pages"
+            ],
+            "summary": "Marketing Manager with 2 years of experience in E-commerce.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Lê Minh Khoa",
+            "email": "cv.r_000001@cv-demo.test",
+            "identity_key": "R_000001",
+            "fictional": true
+          },
+          "sha256": "a4b05ee4b1ab58f4ea926e655542b697e6d50491763f03a9d670fe77b4eed611",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Lê Minh Khoa",
+              "email": "cv.r_000001@cv-demo.test",
+              "identity_key": "R_000001",
+              "fictional": true,
+              "phone": "+1 202-555-0102",
+              "location": "TP. Hồ Chí Minh, Việt Nam"
+            },
+            "role": "Marketing Manager",
+            "skills": [
+              "Content Marketing",
+              "Meta Ads",
+              "Conversion Optimization",
+              "SEO",
+              "Landing Pages"
+            ],
+            "years": 2,
+            "education": "BSc",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Marketing Manager. Có 2 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Content Marketing, Meta Ads, Conversion Optimization, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Content Marketing, Meta Ads, Conversion Optimization, SEO, Landing Pages"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Marketing Manager | Hải Đăng Technology Demo (công ty giả lập) | 09/2024 - 09/2026",
+                  "Thời gian làm việc: 2 năm. Trực tiếp sử dụng Content Marketing, Meta Ads, Conversion Optimization trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Content Marketing, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Marketing Manager. Công cụ sử dụng: Content Marketing, Meta Ads, Conversion Optimization.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "BSc | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2020 - 2024"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        }
+      ],
+      "realistic_jd": {
+        "title": "Software Engineer",
+        "sections": [
+          [
+            "THÔNG TIN VỊ TRÍ",
+            [
+              "Công ty: Minh Hải Digital Demo 01 (giả lập). Bộ phận: Engineering.",
+              "Địa điểm: Hà Nội, Việt Nam. Hình thức: full-time, hybrid. Mức lương: trao đổi theo năng lực.",
+              "Cấp bậc: Mid. Lĩnh vực dự án: Travel."
+            ]
+          ],
+          [
+            "MỤC TIÊU VÀ TRÁCH NHIỆM",
+            [
+              "Tham gia vị trí Software Engineer, làm rõ yêu cầu, thực hiện đầu việc và bàn giao kết quả có thể kiểm tra.",
+              "Deliver high-quality work aligned with goals and timelines",
+              "Collaborate with stakeholders and communicate progress clearly",
+              "Improve processes and contribute to measurable outcomes"
+            ]
+          ],
+          [
+            "KỸ NĂNG BẮT BUỘC",
+            [
+              "OOP",
+              "Python",
+              "Git",
+              "Unit Testing"
+            ]
+          ],
+          [
+            "KINH NGHIỆM VÀ HỌC VẤN",
+            [
+              "Minimum 3 years of relevant professional experience.",
+              "Bachelor degree in a relevant field OR equivalent practical experience."
+            ]
+          ],
+          [
+            "YÊU CẦU ƯU TIÊN",
+            [
+              "Docker"
+            ]
+          ],
+          [
+            "CHỨNG CHỈ",
+            [
+              "Không yêu cầu chứng chỉ bắt buộc."
+            ]
+          ],
+          [
+            "QUY TRÌNH VÀ QUYỀN LỢI",
+            [
+              "Sàng lọc hồ sơ, phỏng vấn có cấu trúc, HR bàn giao nhận xét cho Hiring Manager.",
+              "Quyền lợi giả lập: thiết bị làm việc, đào tạo nội bộ, lịch làm việc 5 ngày/tuần. Không phải thư mời tuyển dụng."
+            ]
+          ]
+        ],
+        "required_skills": [
+          "OOP",
+          "Python",
+          "Git",
+          "Unit Testing"
+        ],
+        "preferred_skills": [
+          "Docker"
+        ],
+        "experience_requirements": [
+          "Minimum 3 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": [],
+        "contact_email": "hr.jd01@recruit-demo.test",
+        "synthetic": true
+      }
+    },
+    {
+      "source_job_id": "J_000028",
+      "title": "Backend Engineer",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\02_Backend_Engineer\\JD_J_000028.pdf",
+      "jd_text": "Position\nJob title: Backend Engineer\nSeniority: Senior\nIndustry: FinTech\nOverview\nWe are hiring a Backend Engineer to support teams in FinTech.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nDatabases\nJava\nDocker\nNice-to-have skills\nGit\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000028",
+        "job_title": "Backend Engineer",
+        "seniority": "Senior",
+        "industry": "FinTech",
+        "must_have_skills": [
+          "Databases",
+          "Java",
+          "Docker"
+        ],
+        "nice_to_have_skills": [
+          "Git"
+        ],
+        "description": "We are hiring a Backend Engineer to support teams in FinTech.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_005659",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\02_Backend_Engineer\\CV_R_005659.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_005659",
+            "role": "Backend Engineer",
+            "seniority": "Senior",
+            "years_experience": 12,
+            "industry": "FinTech",
+            "education": "High School",
+            "skills": [
+              "Docker",
+              "Git",
+              "Databases",
+              "CI/CD",
+              "OOP",
+              "Java",
+              "Unit Testing",
+              "REST APIs"
+            ],
+            "summary": "Backend Engineer with 12 years of experience in FinTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Phạm Thu Hà",
+            "email": "cv.r_005659@cv-demo.test",
+            "identity_key": "R_005659",
+            "fictional": true
+          },
+          "sha256": "802fecda78adf6a2ab2be96fb6f4b212c44f8a88493196e8c16ad1f815960cdf",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Phạm Thu Hà",
+              "email": "cv.r_005659@cv-demo.test",
+              "identity_key": "R_005659",
+              "fictional": true,
+              "phone": "+1 202-555-0103",
+              "location": "Hà Nội, Việt Nam"
+            },
+            "role": "Backend Engineer",
+            "skills": [
+              "Docker",
+              "Git",
+              "Databases",
+              "CI/CD",
+              "OOP",
+              "Java",
+              "Unit Testing",
+              "REST APIs"
+            ],
+            "years": 12,
+            "education": "High School",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Backend Engineer. Có 12 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Docker, Git, Databases, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Docker, Git, Databases, CI/CD, OOP, Java, Unit Testing, REST APIs"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Backend Engineer | An Phát Digital Demo (công ty giả lập) | 09/2014 - 09/2026",
+                  "Thời gian làm việc: 12 năm. Trực tiếp sử dụng Docker, Git, Databases trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Docker, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Backend Engineer. Công cụ sử dụng: Docker, Git, Databases.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "High School | Trường THPT Minh Tri Demo (giả lập)",
+                  "2010 - 2014"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000038",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\02_Backend_Engineer\\CV_R_000038.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.6666666666666666,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000038",
+            "role": "Backend Engineer",
+            "seniority": "Senior",
+            "years_experience": 7,
+            "industry": "Travel",
+            "education": "BA",
+            "skills": [
+              "Java",
+              "REST APIs",
+              "Git",
+              "JavaScript",
+              "Unit Testing",
+              "Databases",
+              "Python",
+              "CI/CD"
+            ],
+            "summary": "Backend Engineer with 7 years of experience in Travel.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Võ Gia Bảo",
+            "email": "cv.r_000038@cv-demo.test",
+            "identity_key": "R_000038",
+            "fictional": true
+          },
+          "sha256": "080f2edb2f4202fc10633ca1cd60f5158ec0120a324f18566a07771defedd14b",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Võ Gia Bảo",
+              "email": "cv.r_000038@cv-demo.test",
+              "identity_key": "R_000038",
+              "fictional": true,
+              "phone": "+1 202-555-0104",
+              "location": "Đà Nẵng, Việt Nam"
+            },
+            "role": "Backend Engineer",
+            "skills": [
+              "Java",
+              "REST APIs",
+              "Git",
+              "JavaScript",
+              "Unit Testing",
+              "Databases",
+              "Python",
+              "CI/CD"
+            ],
+            "years": 7,
+            "education": "BA",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Backend Engineer. Có 7 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Java, REST APIs, Git, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Java, REST APIs, Git, JavaScript, Unit Testing, Databases, Python, CI/CD"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Backend Engineer | Bắc Minh Analytics Demo (công ty giả lập) | 09/2019 - 09/2026",
+                  "Thời gian làm việc: 7 năm. Trực tiếp sử dụng Java, REST APIs, Git trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Java, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Backend Engineer. Công cụ sử dụng: Java, REST APIs, Git.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "BA | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2015 - 2019"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000003",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\02_Backend_Engineer\\CV_R_000003.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000003",
+            "role": "Data Analyst",
+            "seniority": "Junior",
+            "years_experience": 0,
+            "industry": "Healthcare",
+            "education": "BSc",
+            "skills": [
+              "Excel",
+              "A/B Testing",
+              "Tableau",
+              "Pandas",
+              "Power BI",
+              "Data Visualization"
+            ],
+            "summary": "Data Analyst with 0 years of experience in Healthcare.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Đặng Quốc Huy",
+            "email": "cv.r_000003@cv-demo.test",
+            "identity_key": "R_000003",
+            "fictional": true
+          },
+          "sha256": "28be732f11ee1fcf9a0787121b9ba7f56c39dcb2f748c8f4027d4cfd0201d9ca",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Đặng Quốc Huy",
+              "email": "cv.r_000003@cv-demo.test",
+              "identity_key": "R_000003",
+              "fictional": true,
+              "phone": "+1 202-555-0105",
+              "location": "TP. Hồ Chí Minh, Việt Nam"
+            },
+            "role": "Data Analyst",
+            "skills": [
+              "Excel",
+              "A/B Testing",
+              "Tableau",
+              "Pandas",
+              "Power BI",
+              "Data Visualization"
+            ],
+            "years": 0,
+            "education": "BSc",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Data Analyst. Có 0 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Excel, A/B Testing, Tableau, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Excel, A/B Testing, Tableau, Pandas, Power BI, Data Visualization"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Chưa có kinh nghiệm làm việc toàn thời gian; kinh nghiệm thực hành nằm trong mục dự án học tập."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Báo cáo hoạt động và đối soát dữ liệu | 01/2026 - 06/2026",
+                  "Vai trò: Data Analyst. Công cụ sử dụng: Excel, A/B Testing, Tableau.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "BSc | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2022 - 2026"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        }
+      ],
+      "realistic_jd": {
+        "title": "Backend Engineer",
+        "sections": [
+          [
+            "THÔNG TIN VỊ TRÍ",
+            [
+              "Công ty: Minh Hải Digital Demo 02 (giả lập). Bộ phận: Engineering.",
+              "Địa điểm: Hà Nội, Việt Nam. Hình thức: full-time, hybrid. Mức lương: trao đổi theo năng lực.",
+              "Cấp bậc: Senior. Lĩnh vực dự án: FinTech."
+            ]
+          ],
+          [
+            "MỤC TIÊU VÀ TRÁCH NHIỆM",
+            [
+              "Tham gia vị trí Backend Engineer, làm rõ yêu cầu, thực hiện đầu việc và bàn giao kết quả có thể kiểm tra.",
+              "Deliver high-quality work aligned with goals and timelines",
+              "Collaborate with stakeholders and communicate progress clearly",
+              "Improve processes and contribute to measurable outcomes"
+            ]
+          ],
+          [
+            "KỸ NĂNG BẮT BUỘC",
+            [
+              "Databases",
+              "Java",
+              "Docker"
+            ]
+          ],
+          [
+            "KINH NGHIỆM VÀ HỌC VẤN",
+            [
+              "Minimum 5 years of relevant professional experience.",
+              "Bachelor degree in a relevant field OR equivalent practical experience."
+            ]
+          ],
+          [
+            "YÊU CẦU ƯU TIÊN",
+            [
+              "Git"
+            ]
+          ],
+          [
+            "CHỨNG CHỈ",
+            [
+              "Không yêu cầu chứng chỉ bắt buộc."
+            ]
+          ],
+          [
+            "QUY TRÌNH VÀ QUYỀN LỢI",
+            [
+              "Sàng lọc hồ sơ, phỏng vấn có cấu trúc, HR bàn giao nhận xét cho Hiring Manager.",
+              "Quyền lợi giả lập: thiết bị làm việc, đào tạo nội bộ, lịch làm việc 5 ngày/tuần. Không phải thư mời tuyển dụng."
+            ]
+          ]
+        ],
+        "required_skills": [
+          "Databases",
+          "Java",
+          "Docker"
+        ],
+        "preferred_skills": [
+          "Git"
+        ],
+        "experience_requirements": [
+          "Minimum 5 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": [],
+        "contact_email": "hr.jd02@recruit-demo.test",
+        "synthetic": true
+      }
+    },
+    {
+      "source_job_id": "J_000003",
+      "title": "Full Stack Engineer",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\03_Full_Stack_Engineer\\JD_J_000003.pdf",
+      "jd_text": "Position\nJob title: Full Stack Engineer\nSeniority: Junior\nIndustry: Cybersecurity\nOverview\nWe are hiring a Full Stack Engineer to support teams in Cybersecurity.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nGit\nOOP\nCI/CD\nJava\nNice-to-have skills\nDocker\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000003",
+        "job_title": "Full Stack Engineer",
+        "seniority": "Junior",
+        "industry": "Cybersecurity",
+        "must_have_skills": [
+          "Git",
+          "OOP",
+          "CI/CD",
+          "Java"
+        ],
+        "nice_to_have_skills": [
+          "Docker"
+        ],
+        "description": "We are hiring a Full Stack Engineer to support teams in Cybersecurity.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_007527",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\03_Full_Stack_Engineer\\CV_R_007527.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_007527",
+            "role": "Full Stack Engineer",
+            "seniority": "Junior",
+            "years_experience": 1,
+            "industry": "Gaming",
+            "education": "High School",
+            "skills": [
+              "Databases",
+              "OOP",
+              "Docker",
+              "Java",
+              "Git",
+              "CI/CD",
+              "REST APIs",
+              "Unit Testing"
+            ],
+            "summary": "Full Stack Engineer with 1 years of experience in Gaming.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Bùi Ngọc Mai",
+            "email": "cv.r_007527@cv-demo.test",
+            "identity_key": "R_007527",
+            "fictional": true
+          },
+          "sha256": "b2e5f86b4e8a70ee7639bb61b359cc135e448a4fca0069c619fbaa87e92657e7",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Bùi Ngọc Mai",
+              "email": "cv.r_007527@cv-demo.test",
+              "identity_key": "R_007527",
+              "fictional": true,
+              "phone": "+1 202-555-0106",
+              "location": "Hà Nội, Việt Nam"
+            },
+            "role": "Full Stack Engineer",
+            "skills": [
+              "Databases",
+              "OOP",
+              "Docker",
+              "Java",
+              "Git",
+              "CI/CD",
+              "REST APIs",
+              "Unit Testing"
+            ],
+            "years": 1,
+            "education": "High School",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Full Stack Engineer. Có 1 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Databases, OOP, Docker, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Databases, OOP, Docker, Java, Git, CI/CD, REST APIs, Unit Testing"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Full Stack Engineer | An Phát Digital Demo (công ty giả lập) | 09/2025 - 09/2026",
+                  "Thời gian làm việc: 1 năm. Trực tiếp sử dụng Databases, OOP, Docker trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Databases, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Full Stack Engineer. Công cụ sử dụng: Databases, OOP, Docker.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "High School | Trường THPT Minh Tri Demo (giả lập)",
+                  "2021 - 2025"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000511",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\03_Full_Stack_Engineer\\CV_R_000511.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.5,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000511",
+            "role": "Full Stack Engineer",
+            "seniority": "Junior",
+            "years_experience": 0,
+            "industry": "FinTech",
+            "education": "MSc",
+            "skills": [
+              "CI/CD",
+              "JavaScript",
+              "Java",
+              "Unit Testing",
+              "Python"
+            ],
+            "summary": "Full Stack Engineer with 0 years of experience in FinTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Hoàng Anh Tuấn",
+            "email": "cv.r_000511@cv-demo.test",
+            "identity_key": "R_000511",
+            "fictional": true
+          },
+          "sha256": "6fe439fa66e528d4ebad4460d3c265c1bf4e57e6fe76bc14ee109ae7444118d5",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Hoàng Anh Tuấn",
+              "email": "cv.r_000511@cv-demo.test",
+              "identity_key": "R_000511",
+              "fictional": true,
+              "phone": "+1 202-555-0107",
+              "location": "Đà Nẵng, Việt Nam"
+            },
+            "role": "Full Stack Engineer",
+            "skills": [
+              "CI/CD",
+              "JavaScript",
+              "Java",
+              "Unit Testing",
+              "Python"
+            ],
+            "years": 0,
+            "education": "MSc",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Full Stack Engineer. Có 0 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với CI/CD, JavaScript, Java, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "CI/CD, JavaScript, Java, Unit Testing, Python"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Chưa có kinh nghiệm làm việc toàn thời gian; kinh nghiệm thực hành nằm trong mục dự án học tập."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Full Stack Engineer. Công cụ sử dụng: CI/CD, JavaScript, Java.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "MSc | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2022 - 2026"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000004",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\03_Full_Stack_Engineer\\CV_R_000004.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000004",
+            "role": "BI Analyst",
+            "seniority": "Junior",
+            "years_experience": 0,
+            "industry": "Gaming",
+            "education": "BA",
+            "skills": [
+              "Statistics",
+              "SQL",
+              "Power BI",
+              "Pandas",
+              "Excel"
+            ],
+            "summary": "BI Analyst with 0 years of experience in Gaming.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Đỗ Thùy Dương",
+            "email": "cv.r_000004@cv-demo.test",
+            "identity_key": "R_000004",
+            "fictional": true
+          },
+          "sha256": "a7d680daa6154742373362194a78aae25bbab682d5537331089141246bca5419",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Đỗ Thùy Dương",
+              "email": "cv.r_000004@cv-demo.test",
+              "identity_key": "R_000004",
+              "fictional": true,
+              "phone": "+1 202-555-0108",
+              "location": "TP. Hồ Chí Minh, Việt Nam"
+            },
+            "role": "BI Analyst",
+            "skills": [
+              "Statistics",
+              "SQL",
+              "Power BI",
+              "Pandas",
+              "Excel"
+            ],
+            "years": 0,
+            "education": "BA",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí BI Analyst. Có 0 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Statistics, SQL, Power BI, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Statistics, SQL, Power BI, Pandas, Excel"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Chưa có kinh nghiệm làm việc toàn thời gian; kinh nghiệm thực hành nằm trong mục dự án học tập."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Báo cáo hoạt động và đối soát dữ liệu | 01/2026 - 06/2026",
+                  "Vai trò: BI Analyst. Công cụ sử dụng: Statistics, SQL, Power BI.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "BA | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2022 - 2026"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        }
+      ],
+      "realistic_jd": {
+        "title": "Full Stack Engineer",
+        "sections": [
+          [
+            "THÔNG TIN VỊ TRÍ",
+            [
+              "Công ty: Minh Hải Digital Demo 03 (giả lập). Bộ phận: Engineering.",
+              "Địa điểm: Hà Nội, Việt Nam. Hình thức: full-time, hybrid. Mức lương: trao đổi theo năng lực.",
+              "Cấp bậc: Junior. Lĩnh vực dự án: Cybersecurity."
+            ]
+          ],
+          [
+            "MỤC TIÊU VÀ TRÁCH NHIỆM",
+            [
+              "Tham gia vị trí Full Stack Engineer, làm rõ yêu cầu, thực hiện đầu việc và bàn giao kết quả có thể kiểm tra.",
+              "Deliver high-quality work aligned with goals and timelines",
+              "Collaborate with stakeholders and communicate progress clearly",
+              "Improve processes and contribute to measurable outcomes"
+            ]
+          ],
+          [
+            "KỸ NĂNG BẮT BUỘC",
+            [
+              "Git",
+              "OOP",
+              "CI/CD",
+              "Java"
+            ]
+          ],
+          [
+            "KINH NGHIỆM VÀ HỌC VẤN",
+            [
+              "Minimum 1 years of relevant professional experience.",
+              "Bachelor degree in a relevant field OR equivalent practical experience."
+            ]
+          ],
+          [
+            "YÊU CẦU ƯU TIÊN",
+            [
+              "Docker"
+            ]
+          ],
+          [
+            "CHỨNG CHỈ",
+            [
+              "Không yêu cầu chứng chỉ bắt buộc."
+            ]
+          ],
+          [
+            "QUY TRÌNH VÀ QUYỀN LỢI",
+            [
+              "Sàng lọc hồ sơ, phỏng vấn có cấu trúc, HR bàn giao nhận xét cho Hiring Manager.",
+              "Quyền lợi giả lập: thiết bị làm việc, đào tạo nội bộ, lịch làm việc 5 ngày/tuần. Không phải thư mời tuyển dụng."
+            ]
+          ]
+        ],
+        "required_skills": [
+          "Git",
+          "OOP",
+          "CI/CD",
+          "Java"
+        ],
+        "preferred_skills": [
+          "Docker"
+        ],
+        "experience_requirements": [
+          "Minimum 1 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": [],
+        "contact_email": "hr.jd03@recruit-demo.test",
+        "synthetic": true
+      }
+    },
+    {
+      "source_job_id": "J_000123",
+      "title": "Data Analyst",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\04_Data_Analyst\\JD_J_000123.pdf",
+      "jd_text": "Position\nJob title: Data Analyst\nSeniority: Senior\nIndustry: EdTech\nOverview\nWe are hiring a Data Analyst to support teams in EdTech.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nPython\nExcel\nETL\nPandas\nStatistics\nNice-to-have skills\nA/B Testing\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000123",
+        "job_title": "Data Analyst",
+        "seniority": "Senior",
+        "industry": "EdTech",
+        "must_have_skills": [
+          "Python",
+          "Excel",
+          "ETL",
+          "Pandas",
+          "Statistics"
+        ],
+        "nice_to_have_skills": [
+          "A/B Testing"
+        ],
+        "description": "We are hiring a Data Analyst to support teams in EdTech.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_006829",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\04_Data_Analyst\\CV_R_006829.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_006829",
+            "role": "Data Analyst",
+            "seniority": "Senior",
+            "years_experience": 11,
+            "industry": "Healthcare",
+            "education": "MSc",
+            "skills": [
+              "Statistics",
+              "Power BI",
+              "Python",
+              "Excel",
+              "ETL",
+              "Tableau",
+              "Pandas",
+              "SQL"
+            ],
+            "summary": "Data Analyst with 11 years of experience in Healthcare.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Vũ Thanh Tùng",
+            "email": "cv.r_006829@cv-demo.test",
+            "identity_key": "R_006829",
+            "fictional": true
+          },
+          "sha256": "a07028eddaeec444f20de88d8d0c7ed180f477d75f6bfb817cbca24a007f22c3",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Vũ Thanh Tùng",
+              "email": "cv.r_006829@cv-demo.test",
+              "identity_key": "R_006829",
+              "fictional": true,
+              "phone": "+1 202-555-0109",
+              "location": "Hà Nội, Việt Nam"
+            },
+            "role": "Data Analyst",
+            "skills": [
+              "Statistics",
+              "Power BI",
+              "Python",
+              "Excel",
+              "ETL",
+              "Tableau",
+              "Pandas",
+              "SQL"
+            ],
+            "years": 11,
+            "education": "MSc",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Data Analyst. Có 11 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Statistics, Power BI, Python, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Statistics, Power BI, Python, Excel, ETL, Tableau, Pandas, SQL"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Data Analyst | An Phát Digital Demo (công ty giả lập) | 09/2015 - 09/2026",
+                  "Thời gian làm việc: 11 năm. Trực tiếp sử dụng Statistics, Power BI, Python trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Statistics, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Báo cáo hoạt động và đối soát dữ liệu | 01/2026 - 06/2026",
+                  "Vai trò: Data Analyst. Công cụ sử dụng: Statistics, Power BI, Python.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "MSc | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2011 - 2015"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000150",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\04_Data_Analyst\\CV_R_000150.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.6,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000150",
+            "role": "Data Analyst",
+            "seniority": "Senior",
+            "years_experience": 9,
+            "industry": "SaaS",
+            "education": "BSc",
+            "skills": [
+              "Pandas",
+              "Power BI",
+              "Statistics",
+              "Tableau",
+              "Python",
+              "A/B Testing",
+              "Data Visualization"
+            ],
+            "summary": "Data Analyst with 9 years of experience in SaaS.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Nguyễn Khánh Vy",
+            "email": "cv.r_000150@cv-demo.test",
+            "identity_key": "R_000150",
+            "fictional": true
+          },
+          "sha256": "ff4d811d60447792a41f5c6e0fa2733d0ee208b4d926d756503a459cc88a1d6e",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Nguyễn Khánh Vy",
+              "email": "cv.r_000150@cv-demo.test",
+              "identity_key": "R_000150",
+              "fictional": true,
+              "phone": "+1 202-555-0110",
+              "location": "Đà Nẵng, Việt Nam"
+            },
+            "role": "Data Analyst",
+            "skills": [
+              "Pandas",
+              "Power BI",
+              "Statistics",
+              "Tableau",
+              "Python",
+              "A/B Testing",
+              "Data Visualization"
+            ],
+            "years": 9,
+            "education": "BSc",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Data Analyst. Có 9 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Pandas, Power BI, Statistics, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Pandas, Power BI, Statistics, Tableau, Python, A/B Testing, Data Visualization"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Data Analyst | Bắc Minh Analytics Demo (công ty giả lập) | 09/2017 - 09/2026",
+                  "Thời gian làm việc: 9 năm. Trực tiếp sử dụng Pandas, Power BI, Statistics trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Pandas, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Báo cáo hoạt động và đối soát dữ liệu | 01/2026 - 06/2026",
+                  "Vai trò: Data Analyst. Công cụ sử dụng: Pandas, Power BI, Statistics.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "BSc | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2013 - 2017"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000006",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\04_Data_Analyst\\CV_R_000006.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000006",
+            "role": "Sales Representative",
+            "seniority": "Junior",
+            "years_experience": 0,
+            "industry": "Retail",
+            "education": "High School",
+            "skills": [
+              "Discovery Calls",
+              "Account Management",
+              "Prospecting",
+              "Negotiation",
+              "CRM",
+              "Closing",
+              "Pipeline Management"
+            ],
+            "summary": "Sales Representative with 0 years of experience in Retail.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Trương Đức Minh",
+            "email": "cv.r_000006@cv-demo.test",
+            "identity_key": "R_000006",
+            "fictional": true
+          },
+          "sha256": "6cc1c579f8474757f922211c5c9a0fc80b4907be97ff65314d01cf3bf9976e2d",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Trương Đức Minh",
+              "email": "cv.r_000006@cv-demo.test",
+              "identity_key": "R_000006",
+              "fictional": true,
+              "phone": "+1 202-555-0111",
+              "location": "TP. Hồ Chí Minh, Việt Nam"
+            },
+            "role": "Sales Representative",
+            "skills": [
+              "Discovery Calls",
+              "Account Management",
+              "Prospecting",
+              "Negotiation",
+              "CRM",
+              "Closing",
+              "Pipeline Management"
+            ],
+            "years": 0,
+            "education": "High School",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Sales Representative. Có 0 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Discovery Calls, Account Management, Prospecting, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Discovery Calls, Account Management, Prospecting, Negotiation, CRM, Closing, Pipeline Management"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Chưa có kinh nghiệm làm việc toàn thời gian; kinh nghiệm thực hành nằm trong mục dự án học tập."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Sales Representative. Công cụ sử dụng: Discovery Calls, Account Management, Prospecting.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "High School | Trường THPT Minh Tri Demo (giả lập)",
+                  "2022 - 2026"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        }
+      ],
+      "realistic_jd": {
+        "title": "Data Analyst",
+        "sections": [
+          [
+            "THÔNG TIN VỊ TRÍ",
+            [
+              "Công ty: Minh Hải Digital Demo 04 (giả lập). Bộ phận: Data & Business.",
+              "Địa điểm: Hà Nội, Việt Nam. Hình thức: full-time, hybrid. Mức lương: trao đổi theo năng lực.",
+              "Cấp bậc: Senior. Lĩnh vực dự án: EdTech."
+            ]
+          ],
+          [
+            "MỤC TIÊU VÀ TRÁCH NHIỆM",
+            [
+              "Tham gia vị trí Data Analyst, làm rõ yêu cầu, thực hiện đầu việc và bàn giao kết quả có thể kiểm tra.",
+              "Deliver high-quality work aligned with goals and timelines",
+              "Collaborate with stakeholders and communicate progress clearly",
+              "Improve processes and contribute to measurable outcomes"
+            ]
+          ],
+          [
+            "KỸ NĂNG BẮT BUỘC",
+            [
+              "Python",
+              "Excel",
+              "ETL",
+              "Pandas",
+              "Statistics"
+            ]
+          ],
+          [
+            "KINH NGHIỆM VÀ HỌC VẤN",
+            [
+              "Minimum 5 years of relevant professional experience.",
+              "Bachelor degree in a relevant field OR equivalent practical experience."
+            ]
+          ],
+          [
+            "YÊU CẦU ƯU TIÊN",
+            [
+              "A/B Testing"
+            ]
+          ],
+          [
+            "CHỨNG CHỈ",
+            [
+              "Không yêu cầu chứng chỉ bắt buộc."
+            ]
+          ],
+          [
+            "QUY TRÌNH VÀ QUYỀN LỢI",
+            [
+              "Sàng lọc hồ sơ, phỏng vấn có cấu trúc, HR bàn giao nhận xét cho Hiring Manager.",
+              "Quyền lợi giả lập: thiết bị làm việc, đào tạo nội bộ, lịch làm việc 5 ngày/tuần. Không phải thư mời tuyển dụng."
+            ]
+          ]
+        ],
+        "required_skills": [
+          "Python",
+          "Excel",
+          "ETL",
+          "Pandas",
+          "Statistics"
+        ],
+        "preferred_skills": [
+          "A/B Testing"
+        ],
+        "experience_requirements": [
+          "Minimum 5 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": [],
+        "contact_email": "hr.jd04@recruit-demo.test",
+        "synthetic": true
+      }
+    },
+    {
+      "source_job_id": "J_000054",
+      "title": "BI Analyst",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\05_BI_Analyst\\JD_J_000054.pdf",
+      "jd_text": "Position\nJob title: BI Analyst\nSeniority: Junior\nIndustry: Cybersecurity\nOverview\nWe are hiring a BI Analyst to support teams in Cybersecurity.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nPower BI\nExcel\nSQL\nStatistics\nNice-to-have skills\nPython\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000054",
+        "job_title": "BI Analyst",
+        "seniority": "Junior",
+        "industry": "Cybersecurity",
+        "must_have_skills": [
+          "Power BI",
+          "Excel",
+          "SQL",
+          "Statistics"
+        ],
+        "nice_to_have_skills": [
+          "Python"
+        ],
+        "description": "We are hiring a BI Analyst to support teams in Cybersecurity.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_002698",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\05_BI_Analyst\\CV_R_002698.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_002698",
+            "role": "BI Analyst",
+            "seniority": "Junior",
+            "years_experience": 1,
+            "industry": "EdTech",
+            "education": "High School",
+            "skills": [
+              "Tableau",
+              "Python",
+              "Statistics",
+              "SQL",
+              "Excel",
+              "Data Visualization",
+              "Power BI",
+              "A/B Testing"
+            ],
+            "summary": "BI Analyst with 1 years of experience in EdTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Phan Bảo Ngọc",
+            "email": "cv.r_002698@cv-demo.test",
+            "identity_key": "R_002698",
+            "fictional": true
+          },
+          "sha256": "ff87b5650819db43d7dcbcfba0b5bbb3219b3ff446f3be1c8668272d18c29fb6",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Phan Bảo Ngọc",
+              "email": "cv.r_002698@cv-demo.test",
+              "identity_key": "R_002698",
+              "fictional": true,
+              "phone": "+1 202-555-0112",
+              "location": "Hà Nội, Việt Nam"
+            },
+            "role": "BI Analyst",
+            "skills": [
+              "Tableau",
+              "Python",
+              "Statistics",
+              "SQL",
+              "Excel",
+              "Data Visualization",
+              "Power BI",
+              "A/B Testing"
+            ],
+            "years": 1,
+            "education": "High School",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí BI Analyst. Có 1 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Tableau, Python, Statistics, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Tableau, Python, Statistics, SQL, Excel, Data Visualization, Power BI, A/B Testing"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "BI Analyst | An Phát Digital Demo (công ty giả lập) | 09/2025 - 09/2026",
+                  "Thời gian làm việc: 1 năm. Trực tiếp sử dụng Tableau, Python, Statistics trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Tableau, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Báo cáo hoạt động và đối soát dữ liệu | 01/2026 - 06/2026",
+                  "Vai trò: BI Analyst. Công cụ sử dụng: Tableau, Python, Statistics.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "High School | Trường THPT Minh Tri Demo (giả lập)",
+                  "2021 - 2025"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000139",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\05_BI_Analyst\\CV_R_000139.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.5,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000139",
+            "role": "BI Analyst",
+            "seniority": "Junior",
+            "years_experience": 1,
+            "industry": "EdTech",
+            "education": "BSc",
+            "skills": [
+              "Excel",
+              "A/B Testing",
+              "Tableau",
+              "Data Visualization",
+              "SQL"
+            ],
+            "summary": "BI Analyst with 1 years of experience in EdTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Lý Hoàng Nam",
+            "email": "cv.r_000139@cv-demo.test",
+            "identity_key": "R_000139",
+            "fictional": true
+          },
+          "sha256": "fdfba9093051e5bde1c6686471ce6e6dbd57f0be27ab761b6615470cce59d6a9",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Lý Hoàng Nam",
+              "email": "cv.r_000139@cv-demo.test",
+              "identity_key": "R_000139",
+              "fictional": true,
+              "phone": "+1 202-555-0113",
+              "location": "Đà Nẵng, Việt Nam"
+            },
+            "role": "BI Analyst",
+            "skills": [
+              "Excel",
+              "A/B Testing",
+              "Tableau",
+              "Data Visualization",
+              "SQL"
+            ],
+            "years": 1,
+            "education": "BSc",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí BI Analyst. Có 1 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với Excel, A/B Testing, Tableau, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "Excel, A/B Testing, Tableau, Data Visualization, SQL"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "BI Analyst | Bắc Minh Analytics Demo (công ty giả lập) | 09/2025 - 09/2026",
+                  "Thời gian làm việc: 1 năm. Trực tiếp sử dụng Excel, A/B Testing, Tableau trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng Excel, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Báo cáo hoạt động và đối soát dữ liệu | 01/2026 - 06/2026",
+                  "Vai trò: BI Analyst. Công cụ sử dụng: Excel, A/B Testing, Tableau.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "BSc | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2021 - 2025"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        },
+        {
+          "source_resume_id": "R_000000",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\05_BI_Analyst\\CV_R_000000.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000000",
+            "role": "Software Engineer",
+            "seniority": "Senior",
+            "years_experience": 12,
+            "industry": "EdTech",
+            "education": "BSc",
+            "skills": [
+              "OOP",
+              "Databases",
+              "Git",
+              "Docker",
+              "Python",
+              "Unit Testing",
+              "Java"
+            ],
+            "summary": "Software Engineer with 12 years of experience in EdTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          },
+          "test_identity": {
+            "full_name": "Đinh Quỳnh Anh",
+            "email": "cv.r_000000@cv-demo.test",
+            "identity_key": "R_000000",
+            "fictional": true
+          },
+          "sha256": "f5c8bf7d1caf8ecf9dc749c099d6d0383aff6d22fe72d93c31a3cb8420ebac0a",
+          "realistic_profile": {
+            "identity": {
+              "full_name": "Đinh Quỳnh Anh",
+              "email": "cv.r_000000@cv-demo.test",
+              "identity_key": "R_000000",
+              "fictional": true,
+              "phone": "+1 202-555-0114",
+              "location": "TP. Hồ Chí Minh, Việt Nam"
+            },
+            "role": "Software Engineer",
+            "skills": [
+              "OOP",
+              "Databases",
+              "Git",
+              "Docker",
+              "Python",
+              "Unit Testing",
+              "Java"
+            ],
+            "years": 12,
+            "education": "BSc",
+            "sections": [
+              [
+                "GIỚI THIỆU",
+                [
+                  "Ứng tuyển vị trí Software Engineer. Có 12 năm kinh nghiệm toàn thời gian.",
+                  "Mong muốn tiếp tục làm việc với OOP, Databases, Git, chú trọng kiểm tra kết quả và phối hợp trong nhóm."
+                ]
+              ],
+              [
+                "KỸ NĂNG",
+                [
+                  "OOP, Databases, Git, Docker, Python, Unit Testing, Java"
+                ]
+              ],
+              [
+                "KINH NGHIỆM LÀM VIỆC",
+                [
+                  "Software Engineer | Hải Đăng Technology Demo (công ty giả lập) | 09/2014 - 09/2026",
+                  "Thời gian làm việc: 12 năm. Trực tiếp sử dụng OOP, Databases, Git trong các đầu việc của nhóm.",
+                  "Phụ trách yêu cầu nghiệp vụ, thực hiện phần việc bằng OOP, kiểm tra kết quả và bàn giao tài liệu.",
+                  "Phối hợp với 4 thành viên; xử lý phản hồi trong các đợt bàn giao hai tuần một lần."
+                ]
+              ],
+              [
+                "DỰ ÁN",
+                [
+                  "Dự án: Ứng dụng quản lý yêu cầu nội bộ | 01/2026 - 06/2026",
+                  "Vai trò: Software Engineer. Công cụ sử dụng: OOP, Databases, Git.",
+                  "Thực hiện 6 hạng mục nhỏ, ghi lại cách kiểm tra và trình bày kết quả cho nhóm. Số liệu là dữ liệu demo."
+                ]
+              ],
+              [
+                "HỌC VẤN",
+                [
+                  "BSc | Trường Đại học Minh Tri Demo (giả lập)",
+                  "2010 - 2014"
+                ]
+              ],
+              [
+                "CHỨNG CHỈ",
+                [
+                  "Chưa cung cấp chứng chỉ nghề nghiệp."
+                ]
+              ],
+              [
+                "NGOẠI NGỮ VÀ THÔNG TIN BỔ SUNG",
+                [
+                  "Tiếng Anh: đọc tài liệu kỹ thuật ở mức B1 (tự đánh giá).",
+                  "Hình thức làm việc mong muốn: toàn thời gian hoặc hybrid. Có thể trao đổi lịch bắt đầu trong buổi phỏng vấn."
+                ]
+              ]
+            ],
+            "synthetic": true,
+            "not_a_source_verbatim_cv": true
+          }
+        }
+      ],
+      "realistic_jd": {
+        "title": "BI Analyst",
+        "sections": [
+          [
+            "THÔNG TIN VỊ TRÍ",
+            [
+              "Công ty: Minh Hải Digital Demo 05 (giả lập). Bộ phận: Data & Business.",
+              "Địa điểm: Hà Nội, Việt Nam. Hình thức: full-time, hybrid. Mức lương: trao đổi theo năng lực.",
+              "Cấp bậc: Junior. Lĩnh vực dự án: Cybersecurity."
+            ]
+          ],
+          [
+            "MỤC TIÊU VÀ TRÁCH NHIỆM",
+            [
+              "Tham gia vị trí BI Analyst, làm rõ yêu cầu, thực hiện đầu việc và bàn giao kết quả có thể kiểm tra.",
+              "Deliver high-quality work aligned with goals and timelines",
+              "Collaborate with stakeholders and communicate progress clearly",
+              "Improve processes and contribute to measurable outcomes"
+            ]
+          ],
+          [
+            "KỸ NĂNG BẮT BUỘC",
+            [
+              "Power BI",
+              "Excel",
+              "SQL",
+              "Statistics"
+            ]
+          ],
+          [
+            "KINH NGHIỆM VÀ HỌC VẤN",
+            [
+              "Minimum 1 years of relevant professional experience.",
+              "Bachelor degree in a relevant field OR equivalent practical experience."
+            ]
+          ],
+          [
+            "YÊU CẦU ƯU TIÊN",
+            [
+              "Python"
+            ]
+          ],
+          [
+            "CHỨNG CHỈ",
+            [
+              "Không yêu cầu chứng chỉ bắt buộc."
+            ]
+          ],
+          [
+            "QUY TRÌNH VÀ QUYỀN LỢI",
+            [
+              "Sàng lọc hồ sơ, phỏng vấn có cấu trúc, HR bàn giao nhận xét cho Hiring Manager.",
+              "Quyền lợi giả lập: thiết bị làm việc, đào tạo nội bộ, lịch làm việc 5 ngày/tuần. Không phải thư mời tuyển dụng."
+            ]
+          ]
+        ],
+        "required_skills": [
+          "Power BI",
+          "Excel",
+          "SQL",
+          "Statistics"
+        ],
+        "preferred_skills": [
+          "Python"
+        ],
+        "experience_requirements": [
+          "Minimum 1 years of relevant professional experience."
+        ],
+        "education_requirements": [
+          "Bachelor degree in a relevant field OR equivalent practical experience."
+        ],
+        "certification_requirements": [],
+        "language_requirements": [],
+        "contact_email": "hr.jd05@recruit-demo.test",
+        "synthetic": true
+      }
+    }
+  ],
+  "contact_update": {
+    "date": "2026-10-16",
+    "version": "fictional-contacts-v1",
+    "deployed_retest": false
+  },
+  "realistic_update": {
+    "version": "realistic-synthetic-v2",
+    "date": "2026-10-16",
+    "deployed_retest": true,
+    "notice": "Full synthetic background, company names, dates, project details and contact data authored with user approval. Not verbatim original dataset records. Original Kaggle scans untouched.",
+    "report": "REALISTIC_V2_REPORT.html",
+    "test_outcomes": {
+      "jd_created": 10,
+      "scenario_cv_files": 30,
+      "pipeline_http": {
+        "200": 26,
+        "422": 2,
+        "NOT_RUN": 2
+      },
+      "recovery_attempts": 2,
+      "recovery_successes": 2,
+      "original_scan_files": 15,
+      "original_scan_http": {
+        "422": 15
+      },
+      "check_status": {
+        "PASS": 85,
+        "FAIL": 15,
+        "NEEDS_REVIEW": 3,
+        "BLOCKED": 1
+      }
+    }
+  }
+}

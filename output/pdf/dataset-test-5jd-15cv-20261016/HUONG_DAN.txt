@@ -1,0 +1,4 @@
+Bộ 5 JD + 15 CV synthetic. Tên và email trong CV là giả lập, tên miền cv-demo.test không dùng để liên hệ.
+Kỹ năng, kinh nghiệm, học vấn giữ nguyên nguồn; xem manifest.json để đối chiếu.
+Báo cáo KET_QUA_TEST là lịch sử trước khi thêm liên hệ; chưa chấm lại các PDF mới.
+Không nhập sẵn tên/email khi upload nếu muốn test khả năng app tự trích xuất.

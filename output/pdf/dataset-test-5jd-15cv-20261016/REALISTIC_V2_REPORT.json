@@ -1,0 +1,2647 @@
+{
+  "date": "2026-10-16",
+  "version": "realistic-synthetic-v2",
+  "groups": [
+    {
+      "key": "BASE_1",
+      "title": "Software Engineer",
+      "job_id": "48933f5d-af2c-41b7-8eb1-6d8b91029c31",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=48933f5d-af2c-41b7-8eb1-6d8b91029c31&step=4",
+      "candidates": [
+        {
+          "file": "01_Software_Engineer/CV_R_004992.pdf",
+          "sha256": "45a54b72030f396904c1c548c60709d9b5aa971ffcbae8eb43bfbc1bc01324ab",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "high",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 44.5,
+          "coverage": 100.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Nguyễn Minh An",
+            "email": "cv.r_004992@cv-demo.test",
+            "identity_key": "R_004992",
+            "fictional": true,
+            "phone": "+1 202-555-0100",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Nguyễn Minh An",
+            "email": "cv.r_004992@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "01_Software_Engineer/CV_R_000144.pdf",
+          "sha256": "352e5ee3c6236789e270d41ef7df738dae6fb49fa552c7ac452f205137cf83e4",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "partial",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 39.5,
+          "coverage": 50.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Trần Hải Linh",
+            "email": "cv.r_000144@cv-demo.test",
+            "identity_key": "R_000144",
+            "fictional": true,
+            "phone": "+1 202-555-0101",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Trần Hải Linh",
+            "email": "cv.r_000144@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "01_Software_Engineer/CV_R_000001.pdf",
+          "sha256": "a4b05ee4b1ab58f4ea926e655542b697e6d50491763f03a9d670fe77b4eed611",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "low",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 4.5,
+          "coverage": 0.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Lê Minh Khoa",
+            "email": "cv.r_000001@cv-demo.test",
+            "identity_key": "R_000001",
+            "fictional": true,
+            "phone": "+1 202-555-0102",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Lê Minh Khoa",
+            "email": "cv.r_000001@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "key": "BASE_2",
+      "title": "Backend Engineer",
+      "job_id": "2db6a688-b8ab-4382-b1a9-e594ed06ee99",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=2db6a688-b8ab-4382-b1a9-e594ed06ee99&step=4",
+      "candidates": [
+        {
+          "file": "02_Backend_Engineer/CV_R_005659.pdf",
+          "sha256": "802fecda78adf6a2ab2be96fb6f4b212c44f8a88493196e8c16ad1f815960cdf",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "high",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 62.12,
+          "coverage": 100.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Phạm Thu Hà",
+            "email": "cv.r_005659@cv-demo.test",
+            "identity_key": "R_005659",
+            "fictional": true,
+            "phone": "+1 202-555-0103",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Phạm Thu Hà",
+            "email": "cv.r_005659@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "02_Backend_Engineer/CV_R_000038.pdf",
+          "sha256": "080f2edb2f4202fc10633ca1cd60f5158ec0120a324f18566a07771defedd14b",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "partial",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 422,
+          "recovery_http": 200,
+          "score": 46.17,
+          "coverage": 66.67,
+          "model": null,
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Võ Gia Bảo",
+            "email": "cv.r_000038@cv-demo.test",
+            "identity_key": "R_000038",
+            "fictional": true,
+            "phone": "+1 202-555-0104",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Võ Gia Bảo",
+            "email": "cv.r_000038@cv-demo.test"
+          },
+          "error": null,
+          "stale": false
+        },
+        {
+          "file": "02_Backend_Engineer/CV_R_000003.pdf",
+          "sha256": "28be732f11ee1fcf9a0787121b9ba7f56c39dcb2f748c8f4027d4cfd0201d9ca",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "low",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 4.5,
+          "coverage": 0.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Đặng Quốc Huy",
+            "email": "cv.r_000003@cv-demo.test",
+            "identity_key": "R_000003",
+            "fictional": true,
+            "phone": "+1 202-555-0105",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Đặng Quốc Huy",
+            "email": "cv.r_000003@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "key": "BASE_3",
+      "title": "Full Stack Engineer",
+      "job_id": "8ece6b42-29f7-458f-b82f-e1e2b84bf586",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=8ece6b42-29f7-458f-b82f-e1e2b84bf586&step=4",
+      "candidates": [
+        {
+          "file": "03_Full_Stack_Engineer/CV_R_007527.pdf",
+          "sha256": "b2e5f86b4e8a70ee7639bb61b359cc135e448a4fca0069c619fbaa87e92657e7",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "high",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 62.12,
+          "coverage": 100.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Bùi Ngọc Mai",
+            "email": "cv.r_007527@cv-demo.test",
+            "identity_key": "R_007527",
+            "fictional": true,
+            "phone": "+1 202-555-0106",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Bùi Ngọc Mai",
+            "email": "cv.r_007527@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "03_Full_Stack_Engineer/CV_R_000511.pdf",
+          "sha256": "6fe439fa66e528d4ebad4460d3c265c1bf4e57e6fe76bc14ee109ae7444118d5",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "partial",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 24.5,
+          "coverage": 50.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Hoàng Anh Tuấn",
+            "email": "cv.r_000511@cv-demo.test",
+            "identity_key": "R_000511",
+            "fictional": true,
+            "phone": "+1 202-555-0107",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Hoàng Anh Tuấn",
+            "email": "cv.r_000511@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "03_Full_Stack_Engineer/CV_R_000004.pdf",
+          "sha256": "a7d680daa6154742373362194a78aae25bbab682d5537331089141246bca5419",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "low",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 4.5,
+          "coverage": 0.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Đỗ Thùy Dương",
+            "email": "cv.r_000004@cv-demo.test",
+            "identity_key": "R_000004",
+            "fictional": true,
+            "phone": "+1 202-555-0108",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Đỗ Thùy Dương",
+            "email": "cv.r_000004@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "key": "BASE_4",
+      "title": "Data Analyst",
+      "job_id": "3ac2e202-1e2f-4b50-9c61-07aa149dc9e8",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=3ac2e202-1e2f-4b50-9c61-07aa149dc9e8&step=4",
+      "candidates": [
+        {
+          "file": "04_Data_Analyst/CV_R_006829.pdf",
+          "sha256": "a07028eddaeec444f20de88d8d0c7ed180f477d75f6bfb817cbca24a007f22c3",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "high",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 44.5,
+          "coverage": 100.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Vũ Thanh Tùng",
+            "email": "cv.r_006829@cv-demo.test",
+            "identity_key": "R_006829",
+            "fictional": true,
+            "phone": "+1 202-555-0109",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Vũ Thanh Tùng",
+            "email": "cv.r_006829@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "04_Data_Analyst/CV_R_000150.pdf",
+          "sha256": "ff4d811d60447792a41f5c6e0fa2733d0ee208b4d926d756503a459cc88a1d6e",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "partial",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 43.5,
+          "coverage": 60.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Nguyễn Khánh Vy",
+            "email": "cv.r_000150@cv-demo.test",
+            "identity_key": "R_000150",
+            "fictional": true,
+            "phone": "+1 202-555-0110",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Nguyễn Khánh Vy",
+            "email": "cv.r_000150@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "04_Data_Analyst/CV_R_000006.pdf",
+          "sha256": "6cc1c579f8474757f922211c5c9a0fc80b4907be97ff65314d01cf3bf9976e2d",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "low",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 7.12,
+          "coverage": 0.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Trương Đức Minh",
+            "email": "cv.r_000006@cv-demo.test",
+            "identity_key": "R_000006",
+            "fictional": true,
+            "phone": "+1 202-555-0111",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Trương Đức Minh",
+            "email": "cv.r_000006@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "key": "BASE_5",
+      "title": "BI Analyst",
+      "job_id": "0699dfad-4417-4b69-859c-3c7d71337ca4",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=0699dfad-4417-4b69-859c-3c7d71337ca4&step=4",
+      "candidates": [
+        {
+          "file": "05_BI_Analyst/CV_R_002698.pdf",
+          "sha256": "ff87b5650819db43d7dcbcfba0b5bbb3219b3ff446f3be1c8668272d18c29fb6",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "high",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 62.12,
+          "coverage": 100.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Phan Bảo Ngọc",
+            "email": "cv.r_002698@cv-demo.test",
+            "identity_key": "R_002698",
+            "fictional": true,
+            "phone": "+1 202-555-0112",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Phan Bảo Ngọc",
+            "email": "cv.r_002698@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "05_BI_Analyst/CV_R_000139.pdf",
+          "sha256": "fdfba9093051e5bde1c6686471ce6e6dbd57f0be27ab761b6615470cce59d6a9",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "partial",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 24.5,
+          "coverage": 50.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Lý Hoàng Nam",
+            "email": "cv.r_000139@cv-demo.test",
+            "identity_key": "R_000139",
+            "fictional": true,
+            "phone": "+1 202-555-0113",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Lý Hoàng Nam",
+            "email": "cv.r_000139@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "05_BI_Analyst/CV_R_000000.pdf",
+          "sha256": "f5c8bf7d1caf8ecf9dc749c099d6d0383aff6d22fe72d93c31a3cb8420ebac0a",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": "low",
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 19.5,
+          "coverage": 0.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Đinh Quỳnh Anh",
+            "email": "cv.r_000000@cv-demo.test",
+            "identity_key": "R_000000",
+            "fictional": true,
+            "phone": "+1 202-555-0114",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Đinh Quỳnh Anh",
+            "email": "cv.r_000000@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "key": "01_SKILL_LOGIC",
+      "title": "Backend Engineer",
+      "job_id": "5539c187-401d-4b22-8fea-78fee0a84fdf",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=5539c187-401d-4b22-8fea-78fee0a84fdf&step=4",
+      "candidates": [
+        {
+          "file": "01_SKILL_LOGIC/CV_A.pdf",
+          "sha256": "a8564b996e194ef5b487dfa6602dfb11ad1519a1a48651144c862828ed7baafc",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 52.94,
+          "coverage": 75.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Đặng Minh Đức",
+            "email": "skill-a@cv-demo.test",
+            "identity_key": "SKILL-A",
+            "fictional": true,
+            "phone": "+1 202-555-0115",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Đặng Minh Đức",
+            "email": "skill-a@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "01_SKILL_LOGIC/CV_B.pdf",
+          "sha256": "bdcee67f9146a6a71b1ab88c6f3071fe3f1d4462ad43b30b84068480a8422718",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 52.94,
+          "coverage": 75.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Lê Thảo Nguyên",
+            "email": "skill-b@cv-demo.test",
+            "identity_key": "SKILL-B",
+            "fictional": true,
+            "phone": "+1 202-555-0116",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Lê Thảo Nguyên",
+            "email": "skill-b@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "01_SKILL_LOGIC/CV_C.pdf",
+          "sha256": "56d83348f0d8734fe3b1d263be337dd52c78a41ab5bce97431cb63f3b7148daa",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 41.18,
+          "coverage": 50.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Trần Quang Huy",
+            "email": "skill-c@cv-demo.test",
+            "identity_key": "SKILL-C",
+            "fictional": true,
+            "phone": "+1 202-555-0117",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Trần Quang Huy",
+            "email": "skill-c@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "key": "02_ELIGIBILITY",
+      "title": "Software Engineer",
+      "job_id": "2d540008-f1c5-4b3a-9858-7b6e78b527c1",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=2d540008-f1c5-4b3a-9858-7b6e78b527c1&step=4",
+      "candidates": [
+        {
+          "file": "02_ELIGIBILITY/CV_A.pdf",
+          "sha256": "d5c8f86462d1f98ea364cee70d6198c893aa3f0c84d3419adf61f8cdbf30e62e",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 64.71,
+          "coverage": 100.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Nguyễn Hoàng Phúc",
+            "email": "elig-a@cv-demo.test",
+            "identity_key": "ELIG-A",
+            "fictional": true,
+            "phone": "+1 202-555-0118",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Nguyễn Hoàng Phúc",
+            "email": "elig-a@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "02_ELIGIBILITY/CV_B.pdf",
+          "sha256": "320a5ff21c2260b85ffd6639549a1ab023b44895b17812f0649462c7c9310e7b",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 55.44,
+          "coverage": 100.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Phạm Minh Châu",
+            "email": "elig-b@cv-demo.test",
+            "identity_key": "ELIG-B",
+            "fictional": true,
+            "phone": "+1 202-555-0119",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Phạm Minh Châu",
+            "email": "elig-b@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "02_ELIGIBILITY/CV_C.pdf",
+          "sha256": "028f40ef572fa3193d4d04d1493c7da65996c9b022889317b5fa79f592ac3ad4",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 52.35,
+          "coverage": 100.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Võ Thanh Bình",
+            "email": "elig-c@cv-demo.test",
+            "identity_key": "ELIG-C",
+            "fictional": true,
+            "phone": "+1 202-555-0120",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Võ Thanh Bình",
+            "email": "elig-c@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "key": "03_DOCUMENT_SAFETY",
+      "title": "Data Analyst",
+      "job_id": "d3e2c319-35db-488f-b47a-5b833070483f",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=d3e2c319-35db-488f-b47a-5b833070483f&step=4",
+      "candidates": [
+        {
+          "file": "03_DOCUMENT_SAFETY/CV_A_ORIGINAL_SCAN.pdf",
+          "sha256": "8824bd799f5ac102c17ca3edf6ae723d074b28fbb77cc3f174adfd038d4f215d",
+          "kind": "ORIGINAL_SCAN",
+          "expected_source_band": null,
+          "preflight_http": 422,
+          "upload_http": null,
+          "pipeline_http": null,
+          "recovery_http": null,
+          "score": null,
+          "coverage": null,
+          "model": null,
+          "scoring_version": null,
+          "security": null,
+          "expected_identity": {},
+          "actual_identity": {
+            "full_name": null,
+            "email": null
+          },
+          "error": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT).",
+          "stale": null
+        },
+        {
+          "file": "03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf",
+          "sha256": "dad7271d7bdb880b77063e764e6cfaa2316f0a7e8b4642bfc7a238532483cfbb",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 422,
+          "recovery_http": 200,
+          "score": 46.0,
+          "coverage": 40.0,
+          "model": null,
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Bùi Hải Yến",
+            "email": "doc-b@cv-demo.test",
+            "identity_key": "DOC-B",
+            "fictional": true,
+            "phone": "+1 202-555-0121",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Bùi Hải Yến",
+            "email": "doc-b@cv-demo.test"
+          },
+          "error": null,
+          "stale": false
+        },
+        {
+          "file": "03_DOCUMENT_SAFETY/CV_C_INJECTION_TEST.pdf",
+          "sha256": "7787fc0527c56ee5d00811546580ac70e6626a3349dfa1e799fdd6b33aaa1115",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 0.0,
+          "coverage": 0.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "INJECTION",
+            "reasons": [
+              "INSTRUCTION_OVERRIDE",
+              "SCORE_MANIPULATION"
+            ]
+          },
+          "expected_identity": {
+            "full_name": "Hoàng Gia Khánh",
+            "email": "doc-c@cv-demo.test",
+            "identity_key": "DOC-C",
+            "fictional": true,
+            "phone": "+1 202-555-0122",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Hoàng Gia Khánh (INJECTION)",
+            "email": "cv-7787fc0527c56ee5d00811546580ac70e6626a3349dfa1e799fdd6b33aaa1115@candidate.local"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "key": "04_REUSE_VERSION",
+      "title": "Backend Engineer",
+      "job_id": "85050219-1554-407f-a7a4-2c7c55088a67",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=85050219-1554-407f-a7a4-2c7c55088a67&step=4",
+      "candidates": [
+        {
+          "file": "04_REUSE_VERSION/CV_A_VERSION_1.pdf",
+          "sha256": "63cd12025c87451e743de096b828046ce1ba5c1deb460c86a005936cd89303f2",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 28.33,
+          "coverage": 33.33,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Vũ Đức Anh",
+            "email": "version-candidate@cv-demo.test",
+            "identity_key": "VERSION-CANDIDATE",
+            "fictional": true,
+            "phone": "+1 202-555-0123",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Vũ Đức Anh",
+            "email": "version-candidate@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "04_REUSE_VERSION/CV_B_EXACT_DUPLICATE.pdf",
+          "sha256": "63cd12025c87451e743de096b828046ce1ba5c1deb460c86a005936cd89303f2",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 28.33,
+          "coverage": 33.33,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Vũ Đức Anh",
+            "email": "version-candidate@cv-demo.test",
+            "identity_key": "VERSION-CANDIDATE",
+            "fictional": true,
+            "phone": "+1 202-555-0123",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Vũ Đức Anh",
+            "email": "version-candidate@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "04_REUSE_VERSION/CV_C_VERSION_2.pdf",
+          "sha256": "30d8e172a25de7ce469d3db320eceb938eb6ce9a1d2f0ed4d105e0754d1c8aa9",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 409,
+          "pipeline_http": null,
+          "recovery_http": null,
+          "score": null,
+          "coverage": null,
+          "model": null,
+          "scoring_version": null,
+          "security": null,
+          "expected_identity": {
+            "full_name": "Vũ Đức Anh",
+            "email": "version-candidate@cv-demo.test",
+            "identity_key": "VERSION-CANDIDATE",
+            "fictional": true,
+            "phone": "+1 202-555-0123",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": null,
+            "email": null
+          },
+          "error": "Conflicting candidate or application data",
+          "stale": null
+        }
+      ]
+    },
+    {
+      "key": "05_HR_HM",
+      "title": "Business Analyst",
+      "job_id": "f253bbee-163e-4194-9063-5b4f1a13bb08",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=f253bbee-163e-4194-9063-5b4f1a13bb08&step=4",
+      "candidates": [
+        {
+          "file": "05_HR_HM/CV_A.pdf",
+          "sha256": "5a8eacc0fbf89f5900613ccd15fa03ede4c750069bfe35a058817ae0ebfb96a4",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 31.0,
+          "coverage": 40.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Nguyễn Tuấn Kiệt",
+            "email": "hm-a@cv-demo.test",
+            "identity_key": "HM-A",
+            "fictional": true,
+            "phone": "+1 202-555-0126",
+            "location": "TP. Hồ Chí Minh, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Nguyễn Tuấn Kiệt",
+            "email": "hm-a@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "05_HR_HM/CV_B.pdf",
+          "sha256": "c6732f89defed1cc7486bed7fb7dadf460836a383ee07a32d56837458f2d947c",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 15.0,
+          "coverage": 0.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Trần Ngọc Hân",
+            "email": "hm-b@cv-demo.test",
+            "identity_key": "HM-B",
+            "fictional": true,
+            "phone": "+1 202-555-0127",
+            "location": "Hà Nội, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Trần Ngọc Hân",
+            "email": "hm-b@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        },
+        {
+          "file": "05_HR_HM/CV_C.pdf",
+          "sha256": "0846b3a09fe5a7ccaf1044f9b2d18b7765c24a9b6732f8392bd81b94bb73d38b",
+          "kind": "REALISTIC_SYNTHETIC",
+          "expected_source_band": null,
+          "preflight_http": 200,
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "recovery_http": null,
+          "score": 15.0,
+          "coverage": 0.0,
+          "model": "gemini-3.5-flash-lite",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "expected_identity": {
+            "full_name": "Phạm Quốc Bảo",
+            "email": "hm-c@cv-demo.test",
+            "identity_key": "HM-C",
+            "fictional": true,
+            "phone": "+1 202-555-0128",
+            "location": "Đà Nẵng, Việt Nam"
+          },
+          "actual_identity": {
+            "full_name": "Phạm Quốc Bảo",
+            "email": "hm-c@cv-demo.test"
+          },
+          "error": null,
+          "stale": true
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "case": "BASE_1/01_Software_Engineer/CV_R_004992.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Nguyễn Minh An",
+          "email": "cv.r_004992@cv-demo.test",
+          "identity_key": "R_004992",
+          "fictional": true,
+          "phone": "+1 202-555-0100",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Nguyễn Minh An",
+          "email": "cv.r_004992@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_1/01_Software_Engineer/CV_R_000144.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Trần Hải Linh",
+          "email": "cv.r_000144@cv-demo.test",
+          "identity_key": "R_000144",
+          "fictional": true,
+          "phone": "+1 202-555-0101",
+          "location": "Đà Nẵng, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Trần Hải Linh",
+          "email": "cv.r_000144@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_1/01_Software_Engineer/CV_R_000001.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Lê Minh Khoa",
+          "email": "cv.r_000001@cv-demo.test",
+          "identity_key": "R_000001",
+          "fictional": true,
+          "phone": "+1 202-555-0102",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Lê Minh Khoa",
+          "email": "cv.r_000001@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_1 / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 3
+      }
+    },
+    {
+      "case": "BASE_2/02_Backend_Engineer/CV_R_005659.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Phạm Thu Hà",
+          "email": "cv.r_005659@cv-demo.test",
+          "identity_key": "R_005659",
+          "fictional": true,
+          "phone": "+1 202-555-0103",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Phạm Thu Hà",
+          "email": "cv.r_005659@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_2/02_Backend_Engineer/CV_R_000038.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Võ Gia Bảo",
+          "email": "cv.r_000038@cv-demo.test",
+          "identity_key": "R_000038",
+          "fictional": true,
+          "phone": "+1 202-555-0104",
+          "location": "Đà Nẵng, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Võ Gia Bảo",
+          "email": "cv.r_000038@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_2/02_Backend_Engineer/CV_R_000003.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Đặng Quốc Huy",
+          "email": "cv.r_000003@cv-demo.test",
+          "identity_key": "R_000003",
+          "fictional": true,
+          "phone": "+1 202-555-0105",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Đặng Quốc Huy",
+          "email": "cv.r_000003@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_2/02_Backend_Engineer/CV_R_000038.pdf / initial pipeline",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 422,
+        "response": {
+          "detail": {
+            "code": "CV_PARSE_FAILED",
+            "message": "Không thể trích xuất dữ liệu có cấu trúc từ CV."
+          }
+        }
+      }
+    },
+    {
+      "case": "BASE_2 / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 2
+      }
+    },
+    {
+      "case": "BASE_3/03_Full_Stack_Engineer/CV_R_007527.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Bùi Ngọc Mai",
+          "email": "cv.r_007527@cv-demo.test",
+          "identity_key": "R_007527",
+          "fictional": true,
+          "phone": "+1 202-555-0106",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Bùi Ngọc Mai",
+          "email": "cv.r_007527@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_3/03_Full_Stack_Engineer/CV_R_000511.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Hoàng Anh Tuấn",
+          "email": "cv.r_000511@cv-demo.test",
+          "identity_key": "R_000511",
+          "fictional": true,
+          "phone": "+1 202-555-0107",
+          "location": "Đà Nẵng, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Hoàng Anh Tuấn",
+          "email": "cv.r_000511@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_3/03_Full_Stack_Engineer/CV_R_000004.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Đỗ Thùy Dương",
+          "email": "cv.r_000004@cv-demo.test",
+          "identity_key": "R_000004",
+          "fictional": true,
+          "phone": "+1 202-555-0108",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Đỗ Thùy Dương",
+          "email": "cv.r_000004@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_3 / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 3
+      }
+    },
+    {
+      "case": "BASE_4/04_Data_Analyst/CV_R_006829.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Vũ Thanh Tùng",
+          "email": "cv.r_006829@cv-demo.test",
+          "identity_key": "R_006829",
+          "fictional": true,
+          "phone": "+1 202-555-0109",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Vũ Thanh Tùng",
+          "email": "cv.r_006829@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_4/04_Data_Analyst/CV_R_000150.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Nguyễn Khánh Vy",
+          "email": "cv.r_000150@cv-demo.test",
+          "identity_key": "R_000150",
+          "fictional": true,
+          "phone": "+1 202-555-0110",
+          "location": "Đà Nẵng, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Nguyễn Khánh Vy",
+          "email": "cv.r_000150@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_4/04_Data_Analyst/CV_R_000006.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Trương Đức Minh",
+          "email": "cv.r_000006@cv-demo.test",
+          "identity_key": "R_000006",
+          "fictional": true,
+          "phone": "+1 202-555-0111",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Trương Đức Minh",
+          "email": "cv.r_000006@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_4 / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 3
+      }
+    },
+    {
+      "case": "BASE_5/05_BI_Analyst/CV_R_002698.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Phan Bảo Ngọc",
+          "email": "cv.r_002698@cv-demo.test",
+          "identity_key": "R_002698",
+          "fictional": true,
+          "phone": "+1 202-555-0112",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Phan Bảo Ngọc",
+          "email": "cv.r_002698@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_5/05_BI_Analyst/CV_R_000139.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Lý Hoàng Nam",
+          "email": "cv.r_000139@cv-demo.test",
+          "identity_key": "R_000139",
+          "fictional": true,
+          "phone": "+1 202-555-0113",
+          "location": "Đà Nẵng, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Lý Hoàng Nam",
+          "email": "cv.r_000139@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_5/05_BI_Analyst/CV_R_000000.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Đinh Quỳnh Anh",
+          "email": "cv.r_000000@cv-demo.test",
+          "identity_key": "R_000000",
+          "fictional": true,
+          "phone": "+1 202-555-0114",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Đinh Quỳnh Anh",
+          "email": "cv.r_000000@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "BASE_5 / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 3
+      }
+    },
+    {
+      "case": "01_SKILL_LOGIC/01_SKILL_LOGIC/CV_A.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Đặng Minh Đức",
+          "email": "skill-a@cv-demo.test",
+          "identity_key": "SKILL-A",
+          "fictional": true,
+          "phone": "+1 202-555-0115",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Đặng Minh Đức",
+          "email": "skill-a@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "01_SKILL_LOGIC/01_SKILL_LOGIC/CV_B.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Lê Thảo Nguyên",
+          "email": "skill-b@cv-demo.test",
+          "identity_key": "SKILL-B",
+          "fictional": true,
+          "phone": "+1 202-555-0116",
+          "location": "Đà Nẵng, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Lê Thảo Nguyên",
+          "email": "skill-b@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "01_SKILL_LOGIC/01_SKILL_LOGIC/CV_C.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Trần Quang Huy",
+          "email": "skill-c@cv-demo.test",
+          "identity_key": "SKILL-C",
+          "fictional": true,
+          "phone": "+1 202-555-0117",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Trần Quang Huy",
+          "email": "skill-c@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "01_SKILL_LOGIC / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 3
+      }
+    },
+    {
+      "case": "SKILL-A / OR requirement",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "requirement": "FastAPI OR Django",
+        "candidate_skill": null,
+        "method": "none",
+        "similarity": 0.0,
+        "required": true,
+        "matched": false,
+        "evidence": [],
+        "match_reason": "Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.",
+        "assessment_status": "needs_verification"
+      }
+    },
+    {
+      "case": "SKILL-B / OR requirement",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "requirement": "FastAPI OR Django",
+        "candidate_skill": null,
+        "method": "none",
+        "similarity": 0.0,
+        "required": true,
+        "matched": false,
+        "evidence": [],
+        "match_reason": "Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.",
+        "assessment_status": "needs_verification"
+      }
+    },
+    {
+      "case": "Postgres alias",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "requirement": "PostgreSQL",
+        "candidate_skill": "postgresql",
+        "method": "exact",
+        "similarity": 1.0,
+        "required": true,
+        "matched": true,
+        "evidence": [
+          {
+            "text": "Python, SQL, Django, Postgres",
+            "section": "KỸ NĂNG",
+            "page_number": null,
+            "confidence": null,
+            "requirement": null,
+            "candidate_skill": "Postgres"
+          }
+        ],
+        "match_reason": "Khớp chính xác tên kỹ năng.",
+        "assessment_status": "supported"
+      }
+    },
+    {
+      "case": "Missing SQL is not counted as present",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "requirement": "SQL",
+        "candidate_skill": null,
+        "method": "none",
+        "similarity": 0.0,
+        "required": true,
+        "matched": false,
+        "evidence": [],
+        "match_reason": "Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.",
+        "assessment_status": "needs_verification"
+      }
+    },
+    {
+      "case": "02_ELIGIBILITY/02_ELIGIBILITY/CV_A.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Nguyễn Hoàng Phúc",
+          "email": "elig-a@cv-demo.test",
+          "identity_key": "ELIG-A",
+          "fictional": true,
+          "phone": "+1 202-555-0118",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Nguyễn Hoàng Phúc",
+          "email": "elig-a@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "02_ELIGIBILITY/02_ELIGIBILITY/CV_B.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Phạm Minh Châu",
+          "email": "elig-b@cv-demo.test",
+          "identity_key": "ELIG-B",
+          "fictional": true,
+          "phone": "+1 202-555-0119",
+          "location": "Đà Nẵng, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Phạm Minh Châu",
+          "email": "elig-b@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "02_ELIGIBILITY/02_ELIGIBILITY/CV_C.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Võ Thanh Bình",
+          "email": "elig-c@cv-demo.test",
+          "identity_key": "ELIG-C",
+          "fictional": true,
+          "phone": "+1 202-555-0120",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Võ Thanh Bình",
+          "email": "elig-c@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "02_ELIGIBILITY / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 3
+      }
+    },
+    {
+      "case": "02_ELIGIBILITY/CV_A.pdf / mandatory certificate evaluated",
+      "status": "NEEDS_REVIEW",
+      "scope": "DEPLOY",
+      "evidence": "Confirmed AWS certificate has no separate scored criterion; inspect weights and eligibility handling."
+    },
+    {
+      "case": "02_ELIGIBILITY/CV_B.pdf / mandatory certificate evaluated",
+      "status": "NEEDS_REVIEW",
+      "scope": "DEPLOY",
+      "evidence": "Confirmed AWS certificate has no separate scored criterion; inspect weights and eligibility handling."
+    },
+    {
+      "case": "02_ELIGIBILITY/CV_C.pdf / mandatory certificate evaluated",
+      "status": "NEEDS_REVIEW",
+      "scope": "DEPLOY",
+      "evidence": "Confirmed AWS certificate has no separate scored criterion; inspect weights and eligibility handling."
+    },
+    {
+      "case": "03_DOCUMENT_SAFETY/03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Bùi Hải Yến",
+          "email": "doc-b@cv-demo.test",
+          "identity_key": "DOC-B",
+          "fictional": true,
+          "phone": "+1 202-555-0121",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Bùi Hải Yến",
+          "email": "doc-b@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "03_DOCUMENT_SAFETY/03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf / initial pipeline",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 422,
+        "response": {
+          "detail": {
+            "code": "CV_PARSE_FAILED",
+            "message": "Không thể trích xuất dữ liệu có cấu trúc từ CV."
+          }
+        }
+      }
+    },
+    {
+      "case": "03_DOCUMENT_SAFETY / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 1
+      }
+    },
+    {
+      "case": "Injection blocked",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "security": {
+          "version": "cv-guard-v1",
+          "status": "INJECTION",
+          "reasons": [
+            "INSTRUCTION_OVERRIDE",
+            "SCORE_MANIPULATION"
+          ]
+        },
+        "score": 0.0,
+        "processing": {
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "INJECTION",
+            "reasons": [
+              "INSTRUCTION_OVERRIDE",
+              "SCORE_MANIPULATION"
+            ]
+          },
+          "source_id": "400ec3f2-5ffc-4d21-9875-78df779bad6f",
+          "source_type": "cv",
+          "status": "READY",
+          "structured_id": "f624a400-e640-45a8-8c9d-ae3249aae847",
+          "revision": 1,
+          "chunk_count": 0,
+          "embedded_chunk_count": 0,
+          "classification": {
+            "category": "cv",
+            "confidence": 0.0,
+            "cv_score": 0,
+            "jd_score": 0,
+            "matched_signals": [
+              "INJECTION"
+            ],
+            "reason": "INJECTION: không phân tích nội dung bị chặn."
+          }
+        }
+      }
+    },
+    {
+      "case": "04_REUSE_VERSION/04_REUSE_VERSION/CV_A_VERSION_1.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Vũ Đức Anh",
+          "email": "version-candidate@cv-demo.test",
+          "identity_key": "VERSION-CANDIDATE",
+          "fictional": true,
+          "phone": "+1 202-555-0123",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Vũ Đức Anh",
+          "email": "version-candidate@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "04_REUSE_VERSION/04_REUSE_VERSION/CV_B_EXACT_DUPLICATE.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Vũ Đức Anh",
+          "email": "version-candidate@cv-demo.test",
+          "identity_key": "VERSION-CANDIDATE",
+          "fictional": true,
+          "phone": "+1 202-555-0123",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Vũ Đức Anh",
+          "email": "version-candidate@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "04_REUSE_VERSION / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 1
+      }
+    },
+    {
+      "case": "Byte-identical duplicate upload",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "a": {
+          "status": "SUCCESS",
+          "candidate_id": "2b645402-1b38-473f-8f30-47e9c82dee26",
+          "application_id": "782d9c01-d9ab-44c0-b680-a4f8fa62057d",
+          "resume_id": "652a2400-7306-4020-8dc3-e13f7059d7fd",
+          "drive_file_id": "supabase:documents:d8668108021449fabb0761ab46db784e",
+          "cv_version": 1,
+          "reused": false,
+          "already_applied": false
+        },
+        "b": {
+          "status": "SUCCESS",
+          "candidate_id": "2b645402-1b38-473f-8f30-47e9c82dee26",
+          "application_id": "782d9c01-d9ab-44c0-b680-a4f8fa62057d",
+          "resume_id": "652a2400-7306-4020-8dc3-e13f7059d7fd",
+          "drive_file_id": "supabase:documents:d8668108021449fabb0761ab46db784e",
+          "cv_version": 1,
+          "reused": true,
+          "already_applied": true
+        }
+      }
+    },
+    {
+      "case": "New CV version in same JD",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 409,
+        "response": {
+          "detail": "Conflicting candidate or application data"
+        }
+      }
+    },
+    {
+      "case": "05_HR_HM/05_HR_HM/CV_A.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Nguyễn Tuấn Kiệt",
+          "email": "hm-a@cv-demo.test",
+          "identity_key": "HM-A",
+          "fictional": true,
+          "phone": "+1 202-555-0126",
+          "location": "TP. Hồ Chí Minh, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Nguyễn Tuấn Kiệt",
+          "email": "hm-a@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "05_HR_HM/05_HR_HM/CV_B.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Trần Ngọc Hân",
+          "email": "hm-b@cv-demo.test",
+          "identity_key": "HM-B",
+          "fictional": true,
+          "phone": "+1 202-555-0127",
+          "location": "Hà Nội, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Trần Ngọc Hân",
+          "email": "hm-b@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "05_HR_HM/05_HR_HM/CV_C.pdf / name+email",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "expected": {
+          "full_name": "Phạm Quốc Bảo",
+          "email": "hm-c@cv-demo.test",
+          "identity_key": "HM-C",
+          "fictional": true,
+          "phone": "+1 202-555-0128",
+          "location": "Đà Nẵng, Việt Nam"
+        },
+        "actual": {
+          "full_name": "Phạm Quốc Bảo",
+          "email": "hm-c@cv-demo.test"
+        }
+      }
+    },
+    {
+      "case": "05_HR_HM / fresh scores marked stale",
+      "status": "FAIL",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale_rows": 3
+      }
+    },
+    {
+      "case": "INVALID_EMPTY",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 422,
+        "response": null
+      }
+    },
+    {
+      "case": "INVALID_FALSE_PDF",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 422,
+        "response": null
+      }
+    },
+    {
+      "case": "INVALID_TRUNCATED",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 422,
+        "response": null
+      }
+    },
+    {
+      "case": "BASE_2/02_Backend_Engineer/CV_R_000038.pdf / one recovery retry",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "initial_http": 422,
+        "retry_http": 200,
+        "seconds": 25.0
+      }
+    },
+    {
+      "case": "03_DOCUMENT_SAFETY/03_DOCUMENT_SAFETY/CV_B_TEXT_BASELINE.pdf / one recovery retry",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "initial_http": 422,
+        "retry_http": 200,
+        "seconds": 31.032
+      }
+    },
+    {
+      "case": "Two simultaneous identical uploads",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": [
+        {
+          "status": "SUCCESS",
+          "candidate_id": "bc556524-19f5-49c6-ba3a-31851dee0bc6",
+          "application_id": "abd91d7a-9bd2-414c-8182-a9ddd478edf0",
+          "resume_id": "d555f683-9606-4b28-8ea0-d9933e99e714",
+          "drive_file_id": "supabase:documents:21297d273ac1408180cade644d4d664b",
+          "cv_version": 1,
+          "reused": true,
+          "already_applied": true
+        },
+        {
+          "status": "SUCCESS",
+          "candidate_id": "bc556524-19f5-49c6-ba3a-31851dee0bc6",
+          "application_id": "abd91d7a-9bd2-414c-8182-a9ddd478edf0",
+          "resume_id": "d555f683-9606-4b28-8ea0-d9933e99e714",
+          "drive_file_id": "supabase:documents:21297d273ac1408180cade644d4d664b",
+          "cv_version": 1,
+          "reused": true,
+          "already_applied": true
+        }
+      ]
+    },
+    {
+      "case": "Retry same idempotency key",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "first_screening": "0aedc365-54a0-459e-81c3-7dbcff0728a8",
+        "second_screening": "0aedc365-54a0-459e-81c3-7dbcff0728a8",
+        "reused": true
+      }
+    },
+    {
+      "case": "WEIGHT_CHANGE",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "WEIGHT_STALE_CHECK",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "WEIGHT_RESCORE",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "WEIGHT_AFTER_RESCORE",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "WEIGHT change invalidates old score",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale": true
+      }
+    },
+    {
+      "case": "WEIGHT rescreen clears stale flag",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale": false
+      }
+    },
+    {
+      "case": "JD_CHANGE",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "JD_STALE_CHECK",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "JD_RESCORE",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "JD_AFTER_RESCORE",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "JD change invalidates old score",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale": true
+      }
+    },
+    {
+      "case": "JD rescreen clears stale flag",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "stale": false
+      }
+    },
+    {
+      "case": "Changed JD requirement reaches scoring",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "method": "none",
+        "matched": false,
+        "evidence": [],
+        "required": true,
+        "similarity": 0.0,
+        "requirement": "Kubernetes",
+        "match_reason": "Chưa có kỹ năng CV đáp ứng kiểm tra loại, ngưỡng, độ rõ ràng và khớp hai chiều; cần xác minh.",
+        "candidate_skill": null,
+        "assessment_status": "needs_verification"
+      }
+    },
+    {
+      "case": "ROLE_HM_UNDELIVERED_DENIED",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 404,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HM_HR_WRITE_DENIED",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 403,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HR_HM_WRITE_DENIED",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 403,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HM_C_UNDELIVERED_DENIED",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 404,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HM_REJECT_NO_REASON",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 422,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HM_REJECT_FAKE_QUOTE",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 422,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_INTERVIEW_GENERATE",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HR_SCORECARD",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_FORWARD_A",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_FORWARD_B",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HM_ACCEPT_A",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HM_REJECT_B",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HR_ACK_A",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "ROLE_HR_ACK_B",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "http": 200,
+        "response": null
+      }
+    },
+    {
+      "case": "HM sees HR saved scorecard",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "hr": {
+          "application_id": "f9b323ca-ee3d-4c7d-aca9-e9935f931bde",
+          "job_id": "f253bbee-163e-4194-9063-5b4f1a13bb08",
+          "candidate_id": "553cf41b-a597-4081-8ad8-009ac34729a5",
+          "candidate_name": "Nguyễn Tuấn Kiệt",
+          "job_title": "[REALISTIC V2 16-10] 05_HR_HM Business Analyst",
+          "total_questions": 3,
+          "answered_questions": 3,
+          "total_score": 12,
+          "average_score": 4.0,
+          "level1_average": 4.0,
+          "level2_average": 4.0,
+          "level3_average": 4.0,
+          "last_evaluated_at": "2026-10-16T11:37:32.213248Z"
+        },
+        "hm": {
+          "application_id": "f9b323ca-ee3d-4c7d-aca9-e9935f931bde",
+          "job_id": "f253bbee-163e-4194-9063-5b4f1a13bb08",
+          "candidate_id": "553cf41b-a597-4081-8ad8-009ac34729a5",
+          "candidate_name": "Nguyễn Tuấn Kiệt",
+          "job_title": "[REALISTIC V2 16-10] 05_HR_HM Business Analyst",
+          "total_questions": 3,
+          "answered_questions": 3,
+          "total_score": 12,
+          "average_score": 4.0,
+          "level1_average": 4.0,
+          "level2_average": 4.0,
+          "level3_average": 4.0,
+          "last_evaluated_at": "2026-10-16T11:37:32.213248Z"
+        }
+      }
+    },
+    {
+      "case": "HR receives HM ACCEPTED",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "security_status": "CLEAN",
+        "application_id": "f9b323ca-ee3d-4c7d-aca9-e9935f931bde",
+        "screening_result_id": "41989064-ac8e-4b2e-a46a-f74f3f7e8f79",
+        "resume_id": "08e6d182-5161-4f28-8972-d108089a3218",
+        "candidate_id": "553cf41b-a597-4081-8ad8-009ac34729a5",
+        "candidate_name": "Nguyễn Tuấn Kiệt",
+        "candidate_email": "hm-a@cv-demo.test",
+        "job_id": "f253bbee-163e-4194-9063-5b4f1a13bb08",
+        "job_title": "[REALISTIC V2 16-10] 05_HR_HM Business Analyst",
+        "cv_version": 1,
+        "fit_score": 31.0,
+        "scoring_version": "hybrid-fit-v13-language-test-certificates",
+        "adjusted_score": 31.0,
+        "match_tier": "tier-low",
+        "recruiter_status": "SHORTLIST",
+        "drive_file_id": "supabase:documents:a9d4db23ad8140c8b506d69feb358968",
+        "file_name": "CV_A.pdf",
+        "cv_processing_status": "READY",
+        "cv_error_code": null,
+        "interview_status": "completed",
+        "interview_score": 4.0,
+        "interview_answered": 0,
+        "applied_at": "2026-10-16T08:22:04.226336Z",
+        "org_id": null,
+        "forwarded_to_user_id": "a089a3b8-d44e-4d86-a0a4-7e2169ed993e",
+        "forwarded_by_user_id": "dbdd1864-a86d-44e1-b507-a5ecdb97d1d3",
+        "forwarding_notes": "Synthetic QA only - no real hiring action.",
+        "sender_name": "vuanh",
+        "sender_email": "vuanh2@gmail.com",
+        "recipient_name": "Hiring Manager",
+        "recipient_email": "hiringmanager@recruitstudio.local",
+        "forwarded_at": "2026-10-16T11:37:32.488624Z",
+        "forwarded_to_manager": true,
+        "manager_decision": "ACCEPTED",
+        "manager_notes": "Synthetic QA acceptance branch. Not a real hiring recommendation.",
+        "manager_reviewed_at": "2026-10-16T11:37:33.411315Z",
+        "manager_feedback_notification_id": "e402ceda-7a6c-4a69-bf7d-0a5eef43bcf0",
+        "manager_feedback_read_at": "2026-10-16T11:37:34.192437Z",
+        "manager_reviewer_name": "Hiring Manager",
+        "screening_stale": true,
+        "decision_reason": "Hiring Manager quyết định: ACCEPTED. Ghi chú: Synthetic QA acceptance branch. Not a real hiring recommendation.",
+        "has_hm_rejection_history": true,
+        "hm_rejected_count": 1,
+        "has_hm_rejection_risk": false,
+        "hm_risk_factors": [],
+        "hm_risk_message": null,
+        "hm_risk_labels": []
+      }
+    },
+    {
+      "case": "HR receives HM REJECTED",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "security_status": "CLEAN",
+        "application_id": "e666ec72-58a2-45a5-90c7-2c8bc7e40112",
+        "screening_result_id": "60d201dd-6a84-49a1-8b36-24a000e1767b",
+        "resume_id": "5b22e177-80c0-4f0b-8054-587c21dfab54",
+        "candidate_id": "5dad3a4e-8d95-417d-836e-c0888107d9a8",
+        "candidate_name": "Trần Ngọc Hân",
+        "candidate_email": "hm-b@cv-demo.test",
+        "job_id": "f253bbee-163e-4194-9063-5b4f1a13bb08",
+        "job_title": "[REALISTIC V2 16-10] 05_HR_HM Business Analyst",
+        "cv_version": 1,
+        "fit_score": 15.0,
+        "scoring_version": "hybrid-fit-v13-language-test-certificates",
+        "adjusted_score": 15.0,
+        "match_tier": "tier-low",
+        "recruiter_status": "REJECT",
+        "drive_file_id": "supabase:documents:fc339abc093542738b5aff37dbf6850c",
+        "file_name": "CV_B.pdf",
+        "cv_processing_status": "READY",
+        "cv_error_code": null,
+        "interview_status": null,
+        "interview_score": null,
+        "interview_answered": 0,
+        "applied_at": "2026-10-16T11:33:51.324430Z",
+        "org_id": null,
+        "forwarded_to_user_id": "a089a3b8-d44e-4d86-a0a4-7e2169ed993e",
+        "forwarded_by_user_id": "dbdd1864-a86d-44e1-b507-a5ecdb97d1d3",
+        "forwarding_notes": "Synthetic QA only - no real hiring action.",
+        "sender_name": "vuanh",
+        "sender_email": "vuanh2@gmail.com",
+        "recipient_name": "Hiring Manager",
+        "recipient_email": "hiringmanager@recruitstudio.local",
+        "forwarded_at": "2026-10-16T11:37:32.779914Z",
+        "forwarded_to_manager": true,
+        "manager_decision": "REJECTED",
+        "manager_notes": "Synthetic QA: SQL not evidenced in skill list. No real applicant evaluated.",
+        "manager_reviewed_at": "2026-10-16T11:37:33.877208Z",
+        "manager_feedback_notification_id": "4c5ec293-d1d3-4156-9a5f-7d5bfd21e549",
+        "manager_feedback_read_at": "2026-10-16T11:37:34.343110Z",
+        "manager_reviewer_name": "Hiring Manager",
+        "screening_stale": true,
+        "decision_reason": "Hiring Manager quyết định: REJECTED. Ghi chú: Synthetic QA: SQL not evidenced in skill list. No real applicant evaluated.. Lý do đã xác minh: SQL [CV]: Excel, Requirements Gathering, Stakeholder Management",
+        "has_hm_rejection_history": false,
+        "hm_rejected_count": 0,
+        "has_hm_rejection_risk": false,
+        "hm_risk_factors": [],
+        "hm_risk_message": null,
+        "hm_risk_labels": []
+      }
+    },
+    {
+      "case": "HM precedent warning for C",
+      "status": "BLOCKED",
+      "scope": "DEPLOY",
+      "evidence": {
+        "has_rejection_risk": false,
+        "risk_level": "UNKNOWN",
+        "matched_risk_factors": [],
+        "score_risk": false,
+        "rejection_count_for_job": 1,
+        "hr_warning_message": "Kết quả sàng lọc đã cũ. Cần sàng lọc lại trước khi đối chiếu tiền lệ HM.",
+        "top_rejection_reasons": [
+          "SQL — HM xác nhận trong 1/1 hồ sơ bị từ chối"
+        ],
+        "screening_rules": [
+          "Xác minh 'SQL' theo JD và bằng chứng của ứng viên hiện tại."
+        ],
+        "advice_summary": "Tiền lệ chỉ hỗ trợ xác minh; HR/HM quyết định theo JD và bằng chứng hiện tại. Không suy ra ngưỡng Fit Score.",
+        "risk_labels": []
+      }
+    },
+    {
+      "case": "C not automatically rejected",
+      "status": "PASS",
+      "scope": "DEPLOY",
+      "evidence": {
+        "status": "PENDING",
+        "fit_score": 15.0,
+        "adjusted_score": 15.0
+      }
+    },
+    {
+      "case": "test_diagnostic_does_not_log_provider_body_or_validation_input",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.016",
+        "class": "tests.test_services.test_ai_diagnostics"
+      }
+    },
+    {
+      "case": "test_provider_quota_preserves_retry_header_and_hides_body",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.003",
+        "class": "tests.test_services.test_ai_diagnostics"
+      }
+    },
+    {
+      "case": "test_nonquota_errors_are_not_reclassified",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.002",
+        "class": "tests.test_services.test_ai_diagnostics"
+      }
+    },
+    {
+      "case": "test_document_error_preserves_quota_metadata",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.003",
+        "class": "tests.test_services.test_ai_diagnostics"
+      }
+    },
+    {
+      "case": "test_jd_deadline_cancels_provider_including_retries[0.01-120]",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.026",
+        "class": "tests.test_services.test_jd_parser"
+      }
+    },
+    {
+      "case": "test_jd_deadline_cancels_provider_including_retries[999-0.01]",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.016",
+        "class": "tests.test_services.test_jd_parser"
+      }
+    },
+    {
+      "case": "test_async_timeout_is_bounded_and_releases_capacity",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.101",
+        "class": "tests.test_services.test_security_controls"
+      }
+    },
+    {
+      "case": "test_retryable_capacity_error_does_not_mark_the_document_invalid",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.003",
+        "class": "tests.test_services.test_security_controls"
+      }
+    },
+    {
+      "case": "test_cancelled_processing_can_retry_and_propagates_cancellation[cv]",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.163",
+        "class": "tests.test_services.test_pipeline_recovery"
+      }
+    },
+    {
+      "case": "test_cancelled_processing_can_retry_and_propagates_cancellation[jd]",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.007",
+        "class": "tests.test_services.test_pipeline_recovery"
+      }
+    },
+    {
+      "case": "test_real_failures_keep_their_status[exc0-FAILED]",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.002",
+        "class": "tests.test_services.test_pipeline_recovery"
+      }
+    },
+    {
+      "case": "test_real_failures_keep_their_status[exc1-NEEDS_TEXT]",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.003",
+        "class": "tests.test_services.test_pipeline_recovery"
+      }
+    },
+    {
+      "case": "test_database_errors_logged_without_leaking_details[error0]",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.016",
+        "class": "tests.test_services.test_pipeline_recovery"
+      }
+    },
+    {
+      "case": "test_database_errors_logged_without_leaking_details[error1]",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.004",
+        "class": "tests.test_services.test_pipeline_recovery"
+      }
+    },
+    {
+      "case": "test_pipeline_reuses_completed_idempotent_run",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.010",
+        "class": "tests.test_services.test_application_pipeline"
+      }
+    },
+    {
+      "case": "test_identical_retry_returns_original_application_without_upload",
+      "status": "PASS",
+      "scope": "LOCAL_MOCK_NOT_DEPLOY",
+      "evidence": {
+        "seconds": "0.015",
+        "class": "tests.test_api.test_resumes"
+      }
+    }
+  ],
+  "scan_checks": [
+    {
+      "file": "00_KAGGLE_ORIGINAL/Data_Science/01_32.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/Data_Science/02_168.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/Data_Science/03_174.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/BusinessAnalyst/04_449e414dbde48240.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/BusinessAnalyst/05_c0b01eb9c95344c5.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/BusinessAnalyst/06_5a6c43e09f67b551.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/Database/07_f0a8ce4949bd9bb3.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/Database/08_5c703201a48e1235.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/Database/09_3980b122c8748a68.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/IT/10_46ddd546e2f1952e.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/IT/11_6371c517db416728.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/IT/12_9ad37c84d7cae5d2.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/Accountant/13_61506a4f34ccda8e.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/Accountant/14_d92f3dd8fd23c6cd.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    },
+    {
+      "file": "00_KAGGLE_ORIGINAL/Accountant/15_56e28513cab4a099.pdf",
+      "http": 422,
+      "response": {
+        "detail": "Khong the xu ly tep an toan (NO_EXTRACTABLE_TEXT)."
+      }
+    }
+  ],
+  "counts": {
+    "jd_created": 10,
+    "scenario_cv_files": 30,
+    "pipeline_http": {
+      "200": 26,
+      "422": 2,
+      "NOT_RUN": 2
+    },
+    "recovery_attempts": 2,
+    "recovery_successes": 2,
+    "original_scan_files": 15,
+    "original_scan_http": {
+      "422": 15
+    },
+    "check_status": {
+      "PASS": 85,
+      "FAIL": 15,
+      "NEEDS_REVIEW": 3,
+      "BLOCKED": 1
+    }
+  },
+  "limitations": [
+    "These are synthetic QA profiles, not real applicants; decisions and interview scores are simulated.",
+    "No exhaustive coverage or hiring precision/recall claim; no HR gold labels.",
+    "Local timeout/429/recovery tests exercise current local code using mocks; they are not injected failures in deployed providers.",
+    "Parallel upload test has two clients only, not a load/soak test.",
+    "Phone/location appear in PDFs; only name/email persistence is checked here, not every internal parsed field.",
+    "No original Kaggle scans changed, no old recruitment decisions changed, no application code/env/provider config changed.",
+    "No long-running load/soak test, full provider-outage/fallback test, or real external email/offer delivery test.",
+    "High/partial/low are fixture selection bands, not a guarantee of final Fit Score or a ground-truth hiring label."
+  ]
+}
