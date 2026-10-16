@@ -1,8 +1,8 @@
 # Matching & AI Analysis
 
-## Hợp đồng 5 nhóm — v18
+## Hợp đồng 5 nhóm — v19
 
-Parser đang triển khai: `document-pipeline-v11-declared-experience`. Đọc thêm text box
+Parser đang triển khai: `document-pipeline-v13-work-capabilities`. Đọc thêm text box
 DOCX và bố cục PDF nhiều cột, giữ cảnh báo chất lượng riêng với verdict bảo mật.
 Upload, extractor và tải Drive dùng chung kiểm tra header PDF có giới hạn,
 chấp nhận khoảng trắng đầu file nhưng vẫn kiểm tra cấu trúc và injection.
@@ -33,6 +33,33 @@ với thời lượng đã xác định nhưng chưa đủ. LLM không ghi đè 
 kinh nghiệm. Không đổi điểm, trọng số, trạng thái, recommendation hoặc scoring
 version; không sửa snapshot cũ. Khởi động lại backend và chạy một lượt sàng lọc
 mới để nhận thông báo mới.
+
+Từ v19, số năm liên quan chỉ được tính từ timeline của công việc khớp phạm vi.
+Không lấy tổng năm CV khai làm năm liên quan, kể cả khi mọi mục công việc đều
+khớp hoặc parser gộp nhiều mô tả thành một mục. Thiếu timeline vẫn giữ tín dụng
+về phạm vi công việc theo công thức hiện hành, nhưng trạng thái thời lượng là
+unknown; không cấp 100 điểm kinh nghiệm chỉ từ tổng năm. JD chỉ yêu cầu tổng
+năm vẫn dùng lời khai tổng như trước. Scoring version mới làm điểm lưu cũ cần
+sàng lọc lại; không tự sửa lịch sử.
+
+JD source reconciliation phục hồi danh sách kỹ năng trong câu kinh nghiệm,
+giữ A/B là OR cục bộ trong danh sách AND và ưu tiên trong ngoặc đúng phạm vi.
+Số năm của vai trò không tự trở thành số năm của mọi công nghệ; điều kiện năm/
+trình độ ghi trực tiếp trên kỹ năng vẫn giữ nguyên. Các cách viết tác vụ được
+chuẩn hóa từ câu nguồn; không suy kỹ năng từ chức danh CV. CSS không chứng minh
+CSS3/SCSS, HTML không chứng minh HTML5, kể cả cosine cao. Không bỏ yêu cầu thực
+trong JD chỉ để khớp golden; scope/qualifier khác reference cần người duyệt chốt.
+
+Năng lực Performance optimization / UX design được phục hồi từ hành động cụ thể
+trong trích dẫn công việc (ví dụ tối ưu độ trễ, cải thiện khả năng tiếp cận), không
+suy từ tên công cụ, chức danh, mong muốn hay câu phủ định. Khi có raw text, trích
+dẫn phải có trong nguồn; matching snapshot dùng evidence của mục công việc.
+Không tự thêm trình độ/số năm; yêu cầu UX “tốt” vẫn cần bằng chứng riêng.
+Danh sách công cụ AI có dấu hiệu liệt kê ví dụ trong mô tả công việc được gộp
+vào năng lực AI đã yêu cầu rõ ràng, không tính thêm đơn vị điểm. Yêu cầu công cụ
+độc lập, trình độ, số năm và hard gate vẫn được giữ. Golden và lịch sử run không
+thay đổi. Parser version mới làm cache cũ cần xử lý lại; restart backend và chạy
+phiên benchmark mới để kiểm chứng bằng LLM thật.
 
 Mặc định: kỹ năng bắt buộc 40%, kinh nghiệm 25%, học vấn 10%, ưu tiên/dự án 10%,
 chứng chỉ/ngoại ngữ 15%. Chứng chỉ và ngoại ngữ không làm giảm điểm criterion học vấn.
@@ -87,7 +114,7 @@ benchmark tiếp theo dùng thư mục mới vì fingerprint parser đã đổi.
 ## Giữ mục kinh nghiệm CV khi model bỏ trống (15/10/2026)
 
 Parser: `document-pipeline-v7-balanced-cv-skill-lists`. Không đổi công thức điểm
-`hybrid-fit-v18-five-group-contract`; guard và cơ chế giữ bằng chứng vẫn áp dụng.
+`hybrid-fit-v19-grounded-related-tenure`; guard và cơ chế giữ bằng chứng vẫn áp dụng.
 
 - Prompt yêu cầu giữ mô tả công việc dù không có công ty, chức danh hoặc ngày tháng.
 - Khi model trả `work_experience=[]`, fallback đọc nguyên văn mục
@@ -107,7 +134,7 @@ Runner benchmark có output budget riêng, cấu hình trong
 
 ## Sửa điều kiện kinh nghiệm và benchmark identity (15/10/2026)
 
-Scoring hiện hành: `hybrid-fit-v18-five-group-contract`; parser:
+Scoring hiện hành: `hybrid-fit-v19-grounded-related-tenure`; parser:
 `document-pipeline-v7-balanced-cv-skill-lists`.
 
 - Parser đối chiếu cờ `required` của kinh nghiệm với heading/câu trích trong JD

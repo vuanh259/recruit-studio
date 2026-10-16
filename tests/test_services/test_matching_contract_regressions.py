@@ -51,7 +51,7 @@ def test_zero_experience_credit_distinguishes_missing_from_known_duration(dates:
     ("src.services.llm_match_analyzer", ("_criterion_with_reason",)),
     ("src.services.cv_skill_recovery", ("_top_level_skill_items", "_literal_skill_names", "_declaration_names",
                                         "explicit_skill_names", "_skill_declarations", "_merge_recovered_skill",
-                                        "recover_explicit_cv_skills")),
+                                        "recover_explicit_cv_skills", "work_capability_names", "_work_skill_declarations")),
     ("src.services.matching_persistence", ("_claim_run", "_release_run", "_persist_criterion_identity",
                                           "serialize_screening_run")),
     ("src.services.jd_parser", ("_validated_jd_text", "_clause_modality", "_experience_clauses",
@@ -60,7 +60,10 @@ def test_zero_experience_credit_distinguishes_missing_from_known_duration(dates:
                                 "_skill_body", "_skill_source_flag", "_source_skill_atom", "_source_skill_items",
                                 "_source_skill_declarations", "_skill_names", "_controlled_source_skill",
                                 "_merge_source_skill", "_reconcile_source_skills", "_retain_uncovered_requirements",
-                                "reconcile_jd_source")),
+                                "_literal_skill_phrase", "_role_skill_context", "_prose_skill_body",
+                                "_local_slash_groups", "_optional_skill_fragments", "_source_quote_key", "_reconcile_role_tenure",
+                                "_constraint_near_skill", "_quoted_skill_constraint",
+                                "_ai_example_spans", "_is_ai_example_only", "_collapse_ai_examples", "reconcile_jd_source")),
     ("src.services.matching_service", ("_experience_score", "_experience_requirement",
                                       "_is_expanded_group", "_add_typed_candidate", "_collect_candidate_skills",
                                       "_experience_durations", "_experience_duration_score",
@@ -411,7 +414,7 @@ def test_experience_explanations_preserve_pre_change_scores_and_states(case: tup
     actual = (result.fit_score, result.score_maximum, result.score_status, result.recommendation, criterion.state)
     assert actual == expected
     assert criterion.weight == 1.0
-    assert result.scoring_version == "hybrid-fit-v18-five-group-contract"
+    assert result.scoring_version == SCORING_VERSION
     assert all(phrase in criterion.explanation for phrase in phrases)
     assert repr((cv, requirement)) == original
 
@@ -530,10 +533,33 @@ def test_absent_work_history_is_unknown_even_when_jd_requires_a_role():
 
 
 def test_related_role_choices_are_alternatives_not_multiple_jobs_required():
-    result = score({"total_experience_years": 5, "work_experience": [{"position": "Backend Engineer"}]}, {
+    result = score({"total_experience_years": 5, "work_experience": [{"position": "Backend Engineer",
+                    "start_date": "2020-01", "end_date": "2025-01"}]}, {
         "experience_requirements": [{"relevant_roles": ["Backend Engineer", "AI Engineer"], "minimum_years_relevant": 5}],
     })
     assert result.fit_score == 100
+
+
+@pytest.mark.parametrize("total", [9, 19, 24])
+@pytest.mark.parametrize("merged", [False, True])
+def test_declared_total_is_not_related_tenure_even_if_all_work_matches(total: float, merged: bool) -> None:
+    """Merging source descriptions cannot turn an unverified total into verified related years."""
+    lines = ["Led frontend architecture for a customer portal.", "Built frontend dashboards.",
+             "Maintained frontend applications."]
+    work = ([{"description": "\n".join(lines)}] if merged else [{"description": line} for line in lines])
+    result = score({"total_experience_years": total, "work_experience": work}, {
+        "experience_requirements": [{"minimum_years_relevant": 2, "relevant_roles": ["Frontend"]}]})
+    item = result.criteria[0]
+    assert (item.score, item.score_maximum, item.state) == (60, 100, "unknown")
+    assert result.score_status == "preliminary" and result.recommendation == "REVIEW"
+    assert f"CV khai tổng {total:g} năm" in item.explanation
+    assert "chưa xác định số năm liên quan" in item.explanation
+
+
+def test_declared_total_can_still_satisfy_an_explicit_total_only_requirement() -> None:
+    """Fix only scoped tenure; do not remove legitimate declared-total matching or dated tenure."""
+    result = score({"total_experience_years": 9}, {"experience_requirements": [{"minimum_years_total": 2}]})
+    assert result.criteria[0].score == 100
 
 
 @pytest.mark.parametrize("role,text", [("Java", "JavaScript Developer"), ("AI", "Maintained systems")])

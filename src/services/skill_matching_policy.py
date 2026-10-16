@@ -36,6 +36,7 @@ TECHNOLOGIES = {
         "python", "java", "javascript", "typescript", "c", "c++", "c#", "r", "go", "golang",
         "rust", "ruby", "php", "swift", "kotlin", "scala", "perl", "dart", "sql", "bash",
     ),
+    "web_standard": ("html", "html5", "css", "css3", "scss"),
     "framework": (
         "fastapi", "django", "flask", "spring", "spring boot", "react", "vue", "angular",
         "next.js", "nuxt", "express", "laravel", "rails", "asp.net", ".net", "node.js",
@@ -93,6 +94,7 @@ NON_EQUIVALENT_PAIRS = frozenset(
         ("spring boot", "fastapi"), ("django", "fastapi"), ("flask", "fastapi"),
         ("mysql", "postgresql"), ("sqlite", "redis"), ("docker", "kubernetes"),
         ("pytorch", "tensorflow"), ("r", "rag"), ("c", "c++"), ("c++", "c#"),
+        ("css", "css3"), ("css", "scss"), ("html", "html5"),
     )
 )
 
@@ -105,6 +107,7 @@ class GroupPolicy:
 
 GROUP_POLICIES = {
     "language": GroupPolicy(0.95, 0.06),
+    "web_standard": GroupPolicy(0.95, 0.06),
     "framework": GroupPolicy(0.94, 0.06),
     "database": GroupPolicy(0.95, 0.06),
     "cloud": GroupPolicy(0.94, 0.06),

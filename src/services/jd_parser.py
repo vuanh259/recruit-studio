@@ -53,6 +53,8 @@ Quy tắc bắt buộc:
 - Không tự thêm số năm kinh nghiệm, bằng cấp hoặc chứng chỉ nếu JD không nêu rõ.
 - Với experience_requirements, trích cả số năm (nếu có) VÀ vai trò/lĩnh vực/công việc liên quan được JD nêu rõ; đừng chỉ trả về số năm.
 - Tách minimum_years_total và minimum_years_relevant; không tự coi tổng số năm là số năm làm đúng vai trò/lĩnh vực.
+- Số năm của vai trò (ví dụ 2 năm Frontend với Vue, JavaScript) thuộc experience_requirements, không tự nhân thành minimum_years của từng kỹ năng. Chỉ gán số năm kỹ năng khi nguồn ràng buộc trực tiếp kỹ năng đó.
+- Điều kiện ưu tiên trong ngoặc chỉ áp dụng nội dung trong ngoặc; không đổi danh sách bắt buộc bên ngoài thành preferred. Không bỏ danh sách công nghệ sau câu mô tả kinh nghiệm.
 - Chỉ đặt seniority_level khi JD nói rõ Intern, Junior, Middle hoặc Senior; không suy từ số năm hay chức danh mơ hồ.
 - Tách responsibilities khỏi requirements.
 - Với dữ liệu quan trọng, thêm evidence là đoạn trích ngắn, nguyên văn từ JD.
@@ -225,7 +227,7 @@ _NON_SKILL = re.compile(r"\b(?:experience|kinh nghiệm|bachelor|master|degree|e
                         r"communication|ownership|teamwork|mindset|giao tiếp|tinh thần|"
                         r"salary|location|benefits|tốt nghiệp)\b", re.I)
 _SKILL_YEARS = re.compile(r"\b(\d+(?:[.,]\d+)?)\s*\+?\s*(?:years?|năm)\b", re.I)
-_SKILL_LEVEL = re.compile(r"\((basic|beginner|intermediate|advanced|expert|proficient|cơ bản|nâng cao|thành thạo)\)", re.I)
+_SKILL_LEVEL = re.compile(r"\((basic|beginner|intermediate|advanced|expert|proficient|good|tốt|cơ bản|nâng cao|thành thạo)\)", re.I)
 _CHOICE_PREFIX = re.compile(r"^(?:at least one of|one of|any of|either|ít nhất một trong(?: các)?|một trong(?: các)?)\s*[:：]?\s+", re.I)
 _REVIEW_SECTION = "source_requirements_review"
 
@@ -242,10 +244,83 @@ def _skill_fragments(text: str) -> list[tuple[str, bool | None]]:
             for fragment in re.split(r"\s+[+•]\s+|\s+[-–—]\s+(?!\d)", clause) if _clean_skill_fragment(fragment)]
 
 
+def _literal_skill_phrase(value: str) -> str:
+    """Normalize bounded task phrases, keeping real levels and source evidence separate."""
+    if re.fullmatch(r"tư duy UX tốt", value, re.I):
+        return "UX design (tốt)"
+    phrases = {
+        r"(?:làm việc với|tích hợp|integrat(?:e|ing))\s+(?:RESTful\s+)?API(?:s)?": "API integration",
+        r"(?:chuyển|convert)\s+Figma\s*(?:→|->|to|sang)\s*UI": "Figma",
+        r"(?:bảo mật frontend|frontend security)": "Frontend security",
+        r"(?:cơ chế hoạt động trình duyệt|browser fundamentals)": "Browser fundamentals",
+        r"unit test(?:s|ing)?": "Unit Testing",
+        r"debug(?:ging)?": "Debugging",
+        r"(?:tối ưu hiệu năng|performance optimi[sz]ation)": "Performance optimization",
+        r"(?:thiết kế/mock API|API mocking)": "API mocking",
+        r"(?:tư duy UX|UX design)": "UX design",
+    }
+    value = re.sub(r"^(?:hiểu|understand(?:ing)?(?: of)?)\s+", "", value, flags=re.I)
+    for pattern, name in phrases.items():
+        if re.fullmatch(pattern, value, re.I):
+            return name
+    return re.sub(r"\s+(basic|cơ bản)$",
+                  r" (\1)", value, flags=re.I)
+
+
+def _role_skill_context(fragment: str) -> tuple[str, str] | None:
+    """Separate a role-level tenure clause from its literal technology list."""
+    match = re.search(r"\b(?:experience|kinh nghiệm)\s+([^,:;()]{1,80}?)\s+(?:with|với)\s+(.+)$", fragment, re.I)
+    if not match or not _SKILL_YEARS.search(fragment[:match.start()]):
+        return None
+    role = match[1].strip()
+    if _NON_SKILL.search(role) or len(role.split()) > 5:
+        return None
+    body = re.sub(r"\(\s*(?:ưu tiên|preferred)\b[^()]*\)", "", match[2], flags=re.I)
+    return role, body.strip()
+
+
+def _prose_skill_body(fragment: str) -> str:
+    """Recover only explicit lists/task phrases; never infer technologies from a role."""
+    if context := _role_skill_context(fragment):
+        return context[1]
+    if re.fullmatch(r"(?:bắt buộc|must|required to)\s+(?:sử dụng|use)\s+AI\s+(?:trong công việc|at work)"
+                    r"(?:\s+để nâng cao hiệu suất)?[.!]?", fragment, re.I):
+        return "AI-assisted development"
+    if re.search(r"[:：]", fragment):
+        return ""  # Labelled lists retain the existing colon/example parser.
+    body = re.sub(r"^(?:sử dụng|use|using|hiểu|understand(?:ing)?(?: of)?|có kinh nghiệm|experience in)\s+",
+                  "", fragment, flags=re.I)
+    if body == fragment:
+        return ""
+    # Parentheses enumerate security examples, not independent mandatory products.
+    body = re.sub(r"(bảo mật frontend|frontend security)\s*\([^()]*\)", r"\1", body, flags=re.I)
+    return re.sub(r"thiết kế/mock API", "API mocking", body, flags=re.I)
+
+
+def _local_slash_groups(body: str, label: str, explicit: bool) -> tuple[list[SkillRequirement], frozenset[str]] | None:
+    """Comma-separated AND units may each contain a local A/B OR, never a global OR."""
+    protected, names = _protect_skill_names(body)
+    if label or "/" not in protected or "," not in protected or _CHOICE_PREFIX.match(body):
+        return None
+    if re.search(r"\b(?:or|hoặc|hay)\b", protected, re.I):
+        return None  # Natural-language mixed OR/AND remains ambiguous and needs review.
+    parts = re.split(r"\s*(?:,|;|&|\band\b|\bvà\b)\s*", protected, flags=re.I)
+    items, covered = [], set()
+    for part in parts:
+        recovered, identities = _source_skill_items(_restore_skill_names(part, names), "", explicit)
+        if not recovered:
+            return [], frozenset()
+        items.extend(recovered)
+        covered.update(identities)
+    return items, frozenset(covered)
+
+
 def _skill_body(fragment: str) -> tuple[str, str, bool]:
     """Return a literal list and optional example capability, never guessed technologies."""
     if (example := _EXAMPLE_MARKER.search(fragment)) and _SKILL_LABEL.search(fragment[:example.start()]):
         return fragment[example.end():].strip(), fragment[:example.start()].strip(" :"), True
+    if body := _prose_skill_body(fragment):
+        return body, "", True
     if re.search(r"[:：]", fragment):
         label, body = re.split(r"[:：]", fragment, maxsplit=1)
         if _CHOICE_PREFIX.match(fragment):
@@ -260,7 +335,8 @@ def _skill_body(fragment: str) -> tuple[str, str, bool]:
 
 def _skill_source_flag(fragment: str, section: bool | None) -> bool | None:
     """Explicit local optional/required wording takes priority over section placement."""
-    if re.search(r"\b(?:preferred|optional|nice-to-have|ưu tiên|không bắt buộc|là lợi thế)\b", fragment, re.I):
+    fragment = re.sub(r"\(\s*(?:ưu tiên|preferred)\s+[^()]+\)", "", fragment, flags=re.I)
+    if re.search(r"\b(?:preferred|optional|nice-to-have|not required|ưu tiên|không bắt buộc|là lợi thế)\b", fragment, re.I):
         return False
     if re.search(r"\b(?:required skills|essential skills|must-have skills|kỹ năng bắt buộc)\b", fragment, re.I):
         return True
@@ -272,6 +348,7 @@ def _skill_source_flag(fragment: str, section: bool | None) -> bool | None:
 def _source_skill_atom(value: str) -> SkillRequirement | None:
     """Accept short literal skill names with explicit years/levels; leave prose for review."""
     value = value.strip().rstrip(" .…").strip(" `*_")
+    value = _literal_skill_phrase(value)
     years, level = _SKILL_YEARS.search(value), _SKILL_LEVEL.search(value)
     name = _SKILL_LEVEL.sub("", _SKILL_YEARS.sub("", value))
     name = re.sub(r"^(?:at least|minimum|tối thiểu|of|in)\s+", "", name, flags=re.I).strip(" ():")
@@ -287,6 +364,8 @@ def _source_skill_atom(value: str) -> SkillRequirement | None:
 
 def _source_skill_items(body: str, label: str, explicit: bool) -> tuple[list[SkillRequirement], frozenset[str]]:
     """Preserve flat AND/OR and example semantics; reject ambiguous mixed expressions."""
+    if mixed := _local_slash_groups(body, label, explicit):
+        return mixed
     choice = bool(_CHOICE_PREFIX.match(body))
     body = _CHOICE_PREFIX.sub("", body)
     protected, names = _protect_skill_names(re.sub(r"\band/or\b", "/", body, flags=re.I))
@@ -299,7 +378,7 @@ def _source_skill_items(body: str, label: str, explicit: bool) -> tuple[list[Ski
     atoms = [_source_skill_atom(_restore_skill_names(part, names)) for part in parts if part.strip(" .…")]
     if not atoms or any(atom is None for atom in atoms):
         return [], frozenset()
-    if not explicit and any(len(atom.name.split()) > 1 and not all(word.casefold() in {"&", "and", "of", "và"}
+    if not explicit and any(len(atom.name.split()) > 1 and not all(word.isdigit() or word.casefold() in {"&", "and", "of", "và"}
                             or word.lstrip(".")[:1].isupper() for word in atom.name.split())
                             for atom in atoms):
         return [], frozenset()  # Unlabelled prose enumerations are not literal technology lists.
@@ -317,7 +396,7 @@ def _source_skill_items(body: str, label: str, explicit: bool) -> tuple[list[Ski
 def _source_skill_declarations(source: str) -> list[_SourceSkillDeclaration]:
     """Recover explicit lists from requirement sections, including unknown product names."""
     result = []
-    for fragment, section in _skill_fragments(source):
+    for fragment, section in _skill_fragments(source) + _optional_skill_fragments(source):
         flag = _skill_source_flag(fragment, section)
         if flag is None:
             continue
@@ -332,22 +411,72 @@ def _source_skill_declarations(source: str) -> list[_SourceSkillDeclaration]:
     return result
 
 
+def _optional_skill_fragments(source: str) -> list[tuple[str, bool]]:
+    """Keep explicit optional parenthetical lists local instead of tainting their parent clause."""
+    return [(match[1].strip(), False) for fragment, section in _skill_fragments(source) if section is not None
+            for match in re.finditer(r"\(\s*(?:ưu tiên|preferred)\s+([^()]+)\)", fragment, re.I)]
+
+
 def _skill_names(item: SkillRequirement) -> frozenset[str]:
     """Compare whole canonical identities, not substrings such as Java in JavaScript."""
-    return frozenset(normalize_skill_name(name) for name in (item.alternatives or skill_requirement_options(item.name)))
+    return frozenset(normalize_skill_name(_literal_skill_phrase(name))
+                     for name in (item.alternatives or skill_requirement_options(item.name)))
+
+
+def _source_quote_key(value: str) -> str:
+    """Ignore source heading/boundary punctuation, not words, qualification levels or versions."""
+    value = re.sub(r"^(?:" + _HEADINGS + r")\s*[:：]\s*", "", value.strip(), flags=re.I)
+    return normalize_text(value).strip(" .;…()")
 
 
 def _controlled_source_skill(item: SkillRequirement, declaration: _SourceSkillDeclaration) -> bool:
     """Only replace source-covered claims; retain independent requirements outside this list."""
     return (_skill_names(item) <= declaration.names or
-            any(normalize_text(quote.text) == normalize_text(declaration.quote) for quote in item.evidence))
+            any(len(_source_quote_key(quote.text)) >= 4 and _source_quote_key(quote.text)
+                in _source_quote_key(declaration.quote) for quote in item.evidence))
+
+
+def _constraint_near_skill(item: SkillRequirement, before: str, after: str) -> bool:
+    """Require a directly adjacent identity, not another technology or an intervening role."""
+    name = re.escape(item.name).replace(r"\ ", r"\s+")
+    left = (r"(?<!\w)" + name + r"\s*(?:experience\s*)?[:(]?\s*"
+            r"(?:(?:at least|minimum|tối thiểu|requires?)\s*)*$")
+    right = (r"^\s*[):]?\s*(?:of\s+)?(?:experience\s+(?:with|in|using)\s+)?"
+             r"(?:(?:with|in|using)\s+)?" + name + r"(?!\w)")
+    if re.search(left, before, re.I) or re.search(right, after, re.I):
+        return True
+    # Canonical task names must remain stable after recovery (e.g. UX design / tư duy UX).
+    words = before.strip(" :(").split()
+    target = normalize_skill_name(_literal_skill_phrase(item.name))
+    return any(normalize_skill_name(_literal_skill_phrase(" ".join(words[-count:]))) == target
+               for count in range(1, min(len(words), 5) + 1))
+
+
+def _quoted_skill_constraint(item: SkillRequirement, field: str) -> float | str | None:
+    """Retain a model qualifier only when directly bound to that skill in source evidence."""
+    value = getattr(item, field)
+    if value is None:
+        return None
+    pattern = _SKILL_YEARS if field == "minimum_years" else re.compile(re.escape(value), re.I)
+    for quote in item.evidence:
+        for clause, _ in _source_requirement_clauses("Requirements:\n" + quote.text):
+            if _role_skill_context(clause):
+                continue
+            for match in pattern.finditer(clause):
+                if field == "minimum_years" and float(match[1].replace(",", ".")) != value:
+                    continue
+                if _constraint_near_skill(item, clause[:match.start()], clause[match.end():]):
+                    return value
+    return None
 
 
 def _merge_source_skill(item: SkillRequirement, originals: list[SkillRequirement]) -> SkillRequirement:
-    """Retain strict qualifiers/evidence for an unchanged identity, never copy them to other skills."""
+    """Keep explicit source qualifiers, never model-inferred years from the surrounding role."""
     for original in originals:
         if _skill_names(original) == _skill_names(item):
-            item = _merge_skill_constraints(item, original)
+            grounded = original.model_copy(update={field: _quoted_skill_constraint(original, field)
+                                                   for field in ("minimum_years", "proficiency")})
+            item = _merge_skill_constraints(item, grounded)
     return item
 
 
@@ -360,6 +489,58 @@ def _reconcile_source_skills(jd: StructuredJD, declarations: list[_SourceSkillDe
         recovered = [_merge_source_skill(item, originals[group]) for declaration in declarations
                      if declaration.required is required for item in declaration.items]
         setattr(jd, group, retained + recovered)
+
+
+def _ai_example_spans(source: str) -> list[tuple[str, frozenset[str]]]:
+    """Find explicitly non-exhaustive AI tool examples in neutral description sections."""
+    spans = []
+    pattern = re.compile(r"\b(?:AI tools|công cụ AI)\s*(?:\(([^()]+)\)|"
+                         r"(?:such as|including|như|ví dụ)\s+([^.;:\n]+))", re.I)
+    for fragment, flag in _skill_fragments(source):
+        if flag is not None:
+            continue
+        for match in pattern.finditer(fragment):
+            if match[1] and not (re.search(r"…|\.{2,}", match[1]) or _EXAMPLE_MARKER.search(match[1])):
+                continue
+            body = _EXAMPLE_MARKER.sub("", match[1] or match[2]).strip()
+            items, _ = _source_skill_items(body, "", True)
+            names = frozenset(name for item in items for name in _skill_names(item))
+            if len(names) >= 2:
+                spans.append((match[0], names))
+    return spans
+
+
+def _is_ai_example_only(item: SkillRequirement, span: tuple[str, frozenset[str]], source: str) -> bool:
+    """Collapse an unqualified example group only with exclusive, source-checked provenance."""
+    from src.services.evidence_validator import evidence_exists_in_source
+
+    quote, names = span
+    if not _skill_names(item) <= names or item.minimum_years is not None or item.proficiency or item.hard_required:
+        return False
+    return bool(item.evidence) and all(evidence_exists_in_source(evidence.text, source) and
+        _source_quote_key(quote) in _source_quote_key(evidence.text) for evidence in item.evidence)
+
+
+def _collapse_ai_examples(jd: StructuredJD, source: str) -> None:
+    """Keep an independently required tool; attach duplicate examples to the grounded capability."""
+    spans = _ai_example_spans(source)
+    capabilities = [item for group in (jd.required_skills, jd.preferred_skills) for item in group
+                    if _skill_names(item) == frozenset({normalize_skill_name("AI-assisted development")})
+                    and any(_prose_skill_body(quote.text) == "AI-assisted development"
+                            for quote in item.evidence if normalize_text(quote.text) in normalize_text(source))]
+    if not capabilities:
+        return
+    for group in ("required_skills", "preferred_skills"):
+        retained = []
+        for item in getattr(jd, group):
+            if any(_is_ai_example_only(item, span, source) for span in spans):
+                target = capabilities[0]
+                keys = {quote.model_dump_json() for quote in target.evidence}
+                target.evidence.extend(quote.model_copy(deep=True) for quote in item.evidence
+                                       if quote.model_dump_json() not in keys)
+            else:
+                retained.append(item)
+        setattr(jd, group, retained)
 
 
 def _retain_uncovered_requirements(jd: StructuredJD, source: str) -> None:
@@ -375,11 +556,33 @@ def _retain_uncovered_requirements(jd: StructuredJD, source: str) -> None:
         logger.info("JD source coverage: %d requirement spans retained for review", len(gaps))
 
 
+def _reconcile_role_tenure(jd: StructuredJD, source: str) -> None:
+    """Keep explicit role-level years separate from technologies mentioned after that role."""
+    for fragment, section in _skill_fragments(source):
+        context = _role_skill_context(fragment)
+        if not context or section is None:
+            continue
+        role, _ = context
+        years = _SKILL_YEARS.search(fragment)
+        if not years or re.search(r"\d\s*[-–—]\s*\d|(?:more than|trên)\s+\d", fragment, re.I):
+            continue  # Exclusive bounds/ranges need review rather than inventing an exact minimum.
+        evidence = SourceEvidence(text=fragment, section="source_experience")
+        matches = [item for item in jd.experience_requirements if any(
+            normalize_text(quote.text) in normalize_text(fragment) for quote in item.evidence if quote.text.strip())]
+        jd.experience_requirements = [item for item in jd.experience_requirements if item not in matches]
+        jd.experience_requirements.append(ExperienceRequirement(
+            minimum_years_relevant=float(years[1].replace(",", ".")), relevant_roles=[role],
+            required=_skill_source_flag(fragment, section), evidence=[evidence],
+        ))
+
+
 def reconcile_jd_source(jd: StructuredJD, source: str) -> StructuredJD:
     """Repair explicit source omissions, retaining uncertain clauses without extra provider calls."""
     require_safe_jd(source)
     result = jd.model_copy(deep=True)
     _reconcile_source_skills(result, _source_skill_declarations(source))
+    _collapse_ai_examples(result, source)
+    _reconcile_role_tenure(result, source)
     result = normalize_structured_jd(result)
     _retain_uncovered_requirements(result, source)
     return StructuredJD.model_validate(result.model_dump())

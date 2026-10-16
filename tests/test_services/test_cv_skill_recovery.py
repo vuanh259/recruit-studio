@@ -227,3 +227,94 @@ def test_compound_qualifiers_do_not_leak_through_candidate_identity_deduplicatio
     result = analyze_match(cv, jd)
     assert result.fit_score == 0
     assert result.skill_assessments[0].qualification_status == "unknown"
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Rebuilt the rendering pipeline to make pages faster on older laptops.", {"Performance optimization"}),
+    ("Rewrote our query engine, which removed recurring lag on large datasets.", {"Performance optimization"}),
+    ("Reduced memory usage in the mobile application.", {"Performance optimization"}),
+    ("Tối ưu hiệu năng cho ứng dụng quản lý khách hàng.", {"Performance optimization"}),
+    ("Worked with designers to ship a responsive interface for tablets.", {"UX design"}),
+    ("Pairs with designers to refine interaction patterns.", {"UX design"}),
+    ("Implemented accessibility across the product.", {"UX design"}),
+    ("Cải thiện trải nghiệm người dùng trên điện thoại.", {"UX design"}),
+    ("I focused on smooth navigation and tight memory behavior on older phones.",
+     {"Performance optimization", "UX design"}),
+])
+def test_work_actions_recover_capabilities_with_verbatim_proof(text: str, expected: set[str]) -> None:
+    """Recognize actions in work evidence without inventing years, quality or technologies."""
+    original = StructuredCV(work_experience=[{"evidence": [{"text": text}]}])
+    recovered = recover_explicit_cv_skills(original, text)
+    assert {item.name for item in recovered.skills} == expected
+    assert all(item.evidence[0].text == text for item in recovered.skills)
+    assert all(item.years_experience is None and item.proficiency is None for item in recovered.skills)
+    assert recover_explicit_cv_skills(recovered, text) is recovered
+    assert original.skills == []
+    result = analyze_match(recovered, StructuredJD(required_skills=[{"name": name} for name in sorted(expected)]))
+    assert result.required_skills_coverage == 100
+
+
+@pytest.mark.parametrize("text", [
+    "I want to improve performance and design a responsive interface.",
+    "Never improved performance or implemented accessibility.",
+    "Would rebuild rendering to make pages faster.",
+    "If needed, improve latency and implement accessibility.",
+    "Learned to improve performance in a training course.",
+    "Chưa tối ưu hiệu năng hoặc cải thiện trải nghiệm người dùng.",
+    "Required: improve performance and implement accessibility.",
+    "Designed test cases for usability and performance.",
+    "Improved performance tests for the application.",
+    "Used React, Figma and Lighthouse.",
+    "Led frontend development and worked with designers.",
+    "Improved team performance and delivery speed.",
+    "Optimized the recruitment process with designers.",
+])
+def test_negative_aspirational_and_unrelated_work_cannot_prove_capabilities(text: str) -> None:
+    """Tool ownership, QA checks and future goals are not implemented performance/UX work."""
+    cv = StructuredCV(work_experience=[{"evidence": [{"text": text}]}])
+    assert recover_explicit_cv_skills(cv, text).skills == []
+
+
+def test_work_recovery_requires_source_proof_and_does_not_read_summary_or_jd() -> None:
+    """Generated descriptions/quotes cannot override raw source or borrow a JD's requirements."""
+    claim = "Improved latency and implemented accessibility."
+    cv = StructuredCV(professional_summary=claim, work_experience=[{
+        "description": claim, "evidence": [{"text": claim}],
+    }])
+    assert recover_explicit_cv_skills(cv, "Maintained accounting reports.").skills == []
+    assert recover_explicit_cv_skills(StructuredCV(professional_summary=claim), claim).skills == []
+    unquoted = StructuredCV(work_experience=[{"description": claim}])
+    assert recover_explicit_cv_skills(unquoted).skills == []
+    assert {item.name for item in recover_explicit_cv_skills(unquoted, claim).skills} == {
+        "Performance optimization", "UX design",
+    }
+
+
+def test_work_capability_cannot_resurrect_rejected_model_qualifiers() -> None:
+    """A real action repairs presence, not a rejected claim of expert quality or seven years."""
+    quote = "Implemented accessibility across the product."
+    cv = StructuredCV(skills=[{"name": "UX design", "evidence_status": "rejected",
+                              "proficiency": "expert", "years_experience": 7}],
+                      work_experience=[{"evidence": [{"text": quote}]}])
+    recovered = recover_explicit_cv_skills(cv, quote)
+    result = analyze_match(recovered, StructuredJD(required_skills=[{
+        "name": "UX design", "proficiency": "good", "minimum_years": 3,
+    }]))
+    assessment = result.skill_assessments[0]
+    assert assessment.matched and assessment.qualification_status == "unknown"
+    assert result.fit_score == 0 and assessment.credit == 0
+    assert cv.skills[0].proficiency == "expert"  # Caller state remains unchanged.
+
+
+@pytest.mark.asyncio
+async def test_embedding_path_uses_the_same_grounded_work_capabilities() -> None:
+    """Exact capability proof is resolved locally before semantic fallback."""
+    class NoSemanticCalls:
+        async def best_matches(self, *args, **kwargs):
+            pytest.fail("The work action already proves the sole capability identity")
+
+    cv = StructuredCV(work_experience=[{"evidence": [{"text": "Reduced latency in the API gateway."}]}])
+    result = await run_match_analysis(MatchAnalysisRequest(cv=cv, use_embeddings=True,
+        jd=StructuredJD(required_skills=[{"name": "Performance optimization"}])),
+        embedding_matcher=NoSemanticCalls())
+    assert result.fit_score == 100 and result.skill_assessments[0].method == MatchMethod.EXACT

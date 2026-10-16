@@ -128,6 +128,19 @@ async def test_parser_recovers_explicit_mlops_when_llm_returns_only_tools() -> N
 
 
 @pytest.mark.asyncio
+async def test_parser_recovers_omitted_work_capabilities_after_source_validation() -> None:
+    """Validated task quotes can prove capability presence even without a literal skill heading."""
+    quote = "Rebuilt rendering to make pages faster. Implemented accessibility across the product."
+    text = "Nguyen Van A\nFrontend Engineer\nWORK EXPERIENCE\nProduct Developer | Acme\n" + quote
+    parser = CVParser(FakeLLM(FakeStructuredRunnable(response={"work_experience": [
+        {"position": "Product Developer", "company": "Acme", "evidence": [{"text": quote}]},
+    ]})))
+    result = await parser.parse(text)
+    assert {item.name for item in result.skills} == {"Performance optimization", "UX design"}
+    assert all(evidence_exists_in_source(item.evidence[0].text, text) for item in result.skills)
+
+
+@pytest.mark.asyncio
 async def test_reject_short_cv_before_calling_llm() -> None:
     """Input quá ngắn phải bị chặn trước để không tốn một lần gọi LLM."""
     runnable = FakeStructuredRunnable(response=StructuredCV())

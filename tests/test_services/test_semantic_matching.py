@@ -30,6 +30,7 @@ class FixedEmbeddings:
     ("Python", "PostgreSQL"), ("React", "Vue"), ("Docker", "Kubernetes"),
     ("FastAPI", "Flask"), ("AWS", "GCP"), ("Python programming", "Java programming"),
     ("Airflow", "data orchestration"), ("Data orchestration", "Kafka"),
+    ("CSS3", "CSS"), ("SCSS", "CSS"), ("HTML5", "HTML"),
 ])
 @pytest.mark.asyncio
 async def test_incompatible_skills_fail_even_with_identical_embeddings(requirement, candidate):
@@ -54,6 +55,17 @@ def test_directional_capability_support_is_reviewed():
     assert compatible_skills("Data orchestration", "Apache Airflow")
     assert not compatible_skills("Airflow", "Data orchestration")
     assert not compatible_skills("Data orchestration", "Kafka")
+
+
+@pytest.mark.parametrize("candidate,expected", [("CSS", False), ("CSS3", True), ("SCSS", True)])
+def test_web_standard_or_respects_versions_with_overconfident_scores(candidate: str, expected: bool) -> None:
+    """Near-identical embeddings cannot turn unversioned CSS into CSS3/SCSS proof."""
+    result = analyze_match(StructuredCV(skills=[CVSkill(name=candidate)]),
+                           StructuredJD(required_skills=[SkillRequirement(name="CSS3 / SCSS")]),
+                           semantic_overrides={"css3": SemanticOverride(candidate, .999),
+                                               "scss": SemanticOverride(candidate, .999)})
+    assert result.skill_assessments[0].matched is expected
+    assert result.fit_score == (100 if expected else 0)
 
 
 def test_forward_runner_up_margin_rejects_ambiguous_match():

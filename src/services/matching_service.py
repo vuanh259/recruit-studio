@@ -39,7 +39,7 @@ from src.services.text_normalizer import (
     skill_requirement_options,
 )
 
-SCORING_VERSION = "hybrid-fit-v18-five-group-contract"
+SCORING_VERSION = "hybrid-fit-v19-grounded-related-tenure"
 
 
 @dataclass(frozen=True)
@@ -777,7 +777,7 @@ def _experience_requirement(cv: StructuredCV, requirement: ExperienceRequirement
 
 
 def _experience_durations(cv: StructuredCV, context: tuple) -> tuple[float | None, float | None, bool, bool]:
-    """Reuse total tenure only when every work entry has the explicitly requested scope."""
+    """Use dated related work for tenure; a declared total never establishes scoped duration."""
     from src.services.matching_facts import timeline_years
 
     terms, work, _, _ = context
@@ -786,8 +786,6 @@ def _experience_durations(cv: StructuredCV, context: tuple) -> tuple[float | Non
     total = timeline_years(cv.work_experience)
     total = cv.total_experience_years if total is None and not dated_total else total
     related = timeline_years(work) if terms else None
-    if terms and related is None and not dated_related and work and len(work) == len(cv.work_experience):
-        related = cv.total_experience_years
     return total, related, dated_total, dated_related
 
 

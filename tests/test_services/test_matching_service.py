@@ -576,7 +576,7 @@ async def test_llm_criterion_reasons_attach_to_criteria_without_changing_scores(
 def test_reviewed_backend_role_domain_equivalence(position, expected):
     source = SourceEvidence(text=position + " January 2022 to January 2026")
     cv = make_cv(years=4)
-    cv.work_experience = [WorkExperience(position=position, evidence=[source])]
+    cv.work_experience = [WorkExperience(position=position, start_date="January 2022", end_date="January 2026", evidence=[source])]
     jd = StructuredJD(experience_requirements=[ExperienceRequirement(minimum_years_relevant=3, relevant_domains=["backend development"])])
     criterion = next(c for c in analyze_match(cv, jd).criteria if c.key == "relevant_experience")
     assert criterion.score == expected

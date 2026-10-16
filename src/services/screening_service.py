@@ -67,7 +67,10 @@ def adjustments(run_id, conn):
 
 def weighted_review_policy(policy: str) -> bool:
     """Policy travels with the result; upgrading scoring must not reinterpret old reviews."""
-    return policy == "weighted-contribution" or policy.startswith(("hybrid-fit-v14-", "hybrid-fit-v15-", "hybrid-fit-v16-", "hybrid-fit-v17-", "hybrid-fit-v18-"))
+    return policy == "weighted-contribution" or policy.startswith((
+        "hybrid-fit-v14-", "hybrid-fit-v15-", "hybrid-fit-v16-",
+        "hybrid-fit-v17-", "hybrid-fit-v18-", "hybrid-fit-v19-",
+    ))
 
 
 def review_adjusted_score(score: float, criteria: list[dict], version: str) -> float:
