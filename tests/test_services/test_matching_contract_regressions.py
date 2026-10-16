@@ -29,6 +29,36 @@ def score(cv: dict, jd: dict):
     return analyze_match(StructuredCV.model_validate(cv), StructuredJD.model_validate(jd))
 
 
+@pytest.mark.parametrize("scope,position,expected", [
+    ("phát triển backend bằng Python", "Python Backend Developer", 100),
+    ("trực tiếp phát triển backend bằng Python", "Python Backend Engineer", 100),
+    ("lập trình frontend bằng JavaScript", "JavaScript Frontend Developer", 100),
+    ("phát triển backend bằng Python", "Java Backend Developer", 0),
+    ("phát triển backend bằng Python", "Python Frontend Developer", 0),
+])
+def test_bilingual_development_scope_keeps_technology_and_specialization(scope, position, expected):
+    """Equivalent task/title wording establishes dated tenure without crossing stacks."""
+    result = score({"work_experience": [{"position": position, "company": "Demo Harbor Labs",
+        "start_date": "07/2023", "end_date": "09/2026",
+        "evidence": [{"text": f"{position} - Demo Harbor Labs, 07/2023 - 09/2026."}]}]},
+        {"experience_requirements": [{"minimum_years_relevant": 2, "relevant_roles": [scope]}]})
+    criterion = result.criteria[0]
+    assert criterion.score == expected
+    if expected:
+        assert "3.2 năm liên quan" in criterion.explanation
+        assert criterion.state != "unknown"
+
+
+def test_development_scope_cannot_combine_technology_from_a_different_job():
+    """Python in another dated role cannot establish Python backend tenure."""
+    result = score({"work_experience": [
+        {"position": "Java Backend Developer", "start_date": "07/2023", "end_date": "09/2026"},
+        {"position": "Python Frontend Developer", "start_date": "07/2023", "end_date": "09/2026"},
+    ]}, {"experience_requirements": [{"minimum_years_relevant": 2,
+                                     "relevant_roles": ["phát triển backend bằng Python"]}]})
+    assert result.criteria[0].score == 0
+
+
 @pytest.mark.parametrize("dates,state", [({}, "unknown"), ({"start_date": "2020-01", "end_date": "2020-01"}, "err")])
 def test_zero_experience_credit_distinguishes_missing_from_known_duration(dates: dict, state: str) -> None:
     """Keep backend state separate from zero points: unknown dates versus a known zero-month interval."""

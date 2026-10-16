@@ -39,7 +39,7 @@ from src.services.text_normalizer import (
     skill_requirement_options,
 )
 
-SCORING_VERSION = "hybrid-fit-v19-grounded-related-tenure"
+SCORING_VERSION = "hybrid-fit-v20-bilingual-development-scope"
 
 
 @dataclass(frozen=True)
@@ -686,6 +686,14 @@ def _experience_text(value: str) -> str:
     "Developer", "kỹ sư" and "lập trình viên" are the same role as "Engineer".
     """
     text = normalize_term(value)
+    # Keep the named technology attached to its specialization in one phrase.
+    # Vietnamese task wording and English titles express the same scoped role.
+    text = re.sub(
+        r"\b(?:truc tiep )?(?:phat trien|lap trinh) (backend|frontend) "
+        r"(?:bang|voi|su dung) ([a-z0-9+#.]+)\b",
+        r"\2 \1 development", text,
+    )
+    text = re.sub(r"\b(?:phat trien|lap trinh) (backend|frontend)\b", r"\1 development", text)
     for area in ("backend", "frontend"):
         text = re.sub(rf"\b{area}\s+(?:developer|engineer|development)\b", area + " development", text)
     return re.sub(r"\b(?:developer|ky su|lap trinh vien)\b", "engineer", text)
