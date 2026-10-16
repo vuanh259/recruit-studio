@@ -14,7 +14,7 @@ async def test_health(client):
 async def test_frontend_is_served(client):
     response = await client.get("/")
     assert response.status_code == 200
-    assert "Recruit Studio" in response.text
+    assert "HireBrief" in response.text
     assert 'id="root"' in response.text
     assert '/static/dist/assets/' in response.text
 
@@ -28,7 +28,7 @@ async def test_frontend_is_served(client):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('page', ['dashboard', 'workflow', 'jds', 'candidates', 'approved', 'results', 'analytics', 'pool'])
+@pytest.mark.parametrize('page', ['dashboard', 'workflow', 'jds', 'candidates', 'approved', 'results', 'guide', 'pool'])
 async def test_frontend_direct_page_reload(client, page):
     response = await client.get(f'/{page}?step=3')
     assert response.status_code == 200
