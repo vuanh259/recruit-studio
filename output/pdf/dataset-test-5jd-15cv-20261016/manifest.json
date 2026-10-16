@@ -1,0 +1,640 @@
+{
+  "dataset": "michaelozon/candidate-matching-synthetic",
+  "revision": "178ab864dcad9910c5670d43e4bdbbb901a11f18",
+  "license": "MIT",
+  "source_url": "https://huggingface.co/datasets/michaelozon/candidate-matching-synthetic",
+  "note": "Source facts preserved. PDF formatting only. Expected bands are heuristics, not measured scores or HR labels.",
+  "groups": [
+    {
+      "source_job_id": "J_000033",
+      "title": "Software Engineer",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\01_Software_Engineer\\JD_J_000033.pdf",
+      "jd_text": "Position\nJob title: Software Engineer\nSeniority: Mid\nIndustry: Travel\nOverview\nWe are hiring a Software Engineer to support teams in Travel.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nOOP\nPython\nGit\nUnit Testing\nNice-to-have skills\nDocker\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000033",
+        "job_title": "Software Engineer",
+        "seniority": "Mid",
+        "industry": "Travel",
+        "must_have_skills": [
+          "OOP",
+          "Python",
+          "Git",
+          "Unit Testing"
+        ],
+        "nice_to_have_skills": [
+          "Docker"
+        ],
+        "description": "We are hiring a Software Engineer to support teams in Travel.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_004992",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\01_Software_Engineer\\CV_R_004992.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_004992",
+            "role": "Software Engineer",
+            "seniority": "Mid",
+            "years_experience": 5,
+            "industry": "Travel",
+            "education": "MBA",
+            "skills": [
+              "Git",
+              "JavaScript",
+              "Python",
+              "OOP",
+              "CI/CD",
+              "REST APIs",
+              "Databases",
+              "Unit Testing"
+            ],
+            "summary": "Software Engineer with 5 years of experience in Travel.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000144",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\01_Software_Engineer\\CV_R_000144.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.5,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000144",
+            "role": "Software Engineer",
+            "seniority": "Mid",
+            "years_experience": 2,
+            "industry": "Retail",
+            "education": "MBA",
+            "skills": [
+              "JavaScript",
+              "Databases",
+              "Python",
+              "Unit Testing",
+              "CI/CD",
+              "Docker"
+            ],
+            "summary": "Software Engineer with 2 years of experience in Retail.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000001",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\01_Software_Engineer\\CV_R_000001.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000001",
+            "role": "Marketing Manager",
+            "seniority": "Junior",
+            "years_experience": 2,
+            "industry": "E-commerce",
+            "education": "BSc",
+            "skills": [
+              "Content Marketing",
+              "Meta Ads",
+              "Conversion Optimization",
+              "SEO",
+              "Landing Pages"
+            ],
+            "summary": "Marketing Manager with 2 years of experience in E-commerce.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "source_job_id": "J_000028",
+      "title": "Backend Engineer",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\02_Backend_Engineer\\JD_J_000028.pdf",
+      "jd_text": "Position\nJob title: Backend Engineer\nSeniority: Senior\nIndustry: FinTech\nOverview\nWe are hiring a Backend Engineer to support teams in FinTech.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nDatabases\nJava\nDocker\nNice-to-have skills\nGit\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000028",
+        "job_title": "Backend Engineer",
+        "seniority": "Senior",
+        "industry": "FinTech",
+        "must_have_skills": [
+          "Databases",
+          "Java",
+          "Docker"
+        ],
+        "nice_to_have_skills": [
+          "Git"
+        ],
+        "description": "We are hiring a Backend Engineer to support teams in FinTech.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_005659",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\02_Backend_Engineer\\CV_R_005659.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_005659",
+            "role": "Backend Engineer",
+            "seniority": "Senior",
+            "years_experience": 12,
+            "industry": "FinTech",
+            "education": "High School",
+            "skills": [
+              "Docker",
+              "Git",
+              "Databases",
+              "CI/CD",
+              "OOP",
+              "Java",
+              "Unit Testing",
+              "REST APIs"
+            ],
+            "summary": "Backend Engineer with 12 years of experience in FinTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000038",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\02_Backend_Engineer\\CV_R_000038.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.6666666666666666,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000038",
+            "role": "Backend Engineer",
+            "seniority": "Senior",
+            "years_experience": 7,
+            "industry": "Travel",
+            "education": "BA",
+            "skills": [
+              "Java",
+              "REST APIs",
+              "Git",
+              "JavaScript",
+              "Unit Testing",
+              "Databases",
+              "Python",
+              "CI/CD"
+            ],
+            "summary": "Backend Engineer with 7 years of experience in Travel.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000003",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\02_Backend_Engineer\\CV_R_000003.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000003",
+            "role": "Data Analyst",
+            "seniority": "Junior",
+            "years_experience": 0,
+            "industry": "Healthcare",
+            "education": "BSc",
+            "skills": [
+              "Excel",
+              "A/B Testing",
+              "Tableau",
+              "Pandas",
+              "Power BI",
+              "Data Visualization"
+            ],
+            "summary": "Data Analyst with 0 years of experience in Healthcare.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "source_job_id": "J_000003",
+      "title": "Full Stack Engineer",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\03_Full_Stack_Engineer\\JD_J_000003.pdf",
+      "jd_text": "Position\nJob title: Full Stack Engineer\nSeniority: Junior\nIndustry: Cybersecurity\nOverview\nWe are hiring a Full Stack Engineer to support teams in Cybersecurity.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nGit\nOOP\nCI/CD\nJava\nNice-to-have skills\nDocker\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000003",
+        "job_title": "Full Stack Engineer",
+        "seniority": "Junior",
+        "industry": "Cybersecurity",
+        "must_have_skills": [
+          "Git",
+          "OOP",
+          "CI/CD",
+          "Java"
+        ],
+        "nice_to_have_skills": [
+          "Docker"
+        ],
+        "description": "We are hiring a Full Stack Engineer to support teams in Cybersecurity.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_007527",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\03_Full_Stack_Engineer\\CV_R_007527.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_007527",
+            "role": "Full Stack Engineer",
+            "seniority": "Junior",
+            "years_experience": 1,
+            "industry": "Gaming",
+            "education": "High School",
+            "skills": [
+              "Databases",
+              "OOP",
+              "Docker",
+              "Java",
+              "Git",
+              "CI/CD",
+              "REST APIs",
+              "Unit Testing"
+            ],
+            "summary": "Full Stack Engineer with 1 years of experience in Gaming.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000511",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\03_Full_Stack_Engineer\\CV_R_000511.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.5,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000511",
+            "role": "Full Stack Engineer",
+            "seniority": "Junior",
+            "years_experience": 0,
+            "industry": "FinTech",
+            "education": "MSc",
+            "skills": [
+              "CI/CD",
+              "JavaScript",
+              "Java",
+              "Unit Testing",
+              "Python"
+            ],
+            "summary": "Full Stack Engineer with 0 years of experience in FinTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000004",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\03_Full_Stack_Engineer\\CV_R_000004.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000004",
+            "role": "BI Analyst",
+            "seniority": "Junior",
+            "years_experience": 0,
+            "industry": "Gaming",
+            "education": "BA",
+            "skills": [
+              "Statistics",
+              "SQL",
+              "Power BI",
+              "Pandas",
+              "Excel"
+            ],
+            "summary": "BI Analyst with 0 years of experience in Gaming.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "source_job_id": "J_000123",
+      "title": "Data Analyst",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\04_Data_Analyst\\JD_J_000123.pdf",
+      "jd_text": "Position\nJob title: Data Analyst\nSeniority: Senior\nIndustry: EdTech\nOverview\nWe are hiring a Data Analyst to support teams in EdTech.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nPython\nExcel\nETL\nPandas\nStatistics\nNice-to-have skills\nA/B Testing\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000123",
+        "job_title": "Data Analyst",
+        "seniority": "Senior",
+        "industry": "EdTech",
+        "must_have_skills": [
+          "Python",
+          "Excel",
+          "ETL",
+          "Pandas",
+          "Statistics"
+        ],
+        "nice_to_have_skills": [
+          "A/B Testing"
+        ],
+        "description": "We are hiring a Data Analyst to support teams in EdTech.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_006829",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\04_Data_Analyst\\CV_R_006829.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_006829",
+            "role": "Data Analyst",
+            "seniority": "Senior",
+            "years_experience": 11,
+            "industry": "Healthcare",
+            "education": "MSc",
+            "skills": [
+              "Statistics",
+              "Power BI",
+              "Python",
+              "Excel",
+              "ETL",
+              "Tableau",
+              "Pandas",
+              "SQL"
+            ],
+            "summary": "Data Analyst with 11 years of experience in Healthcare.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000150",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\04_Data_Analyst\\CV_R_000150.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.6,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000150",
+            "role": "Data Analyst",
+            "seniority": "Senior",
+            "years_experience": 9,
+            "industry": "SaaS",
+            "education": "BSc",
+            "skills": [
+              "Pandas",
+              "Power BI",
+              "Statistics",
+              "Tableau",
+              "Python",
+              "A/B Testing",
+              "Data Visualization"
+            ],
+            "summary": "Data Analyst with 9 years of experience in SaaS.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000006",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\04_Data_Analyst\\CV_R_000006.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000006",
+            "role": "Sales Representative",
+            "seniority": "Junior",
+            "years_experience": 0,
+            "industry": "Retail",
+            "education": "High School",
+            "skills": [
+              "Discovery Calls",
+              "Account Management",
+              "Prospecting",
+              "Negotiation",
+              "CRM",
+              "Closing",
+              "Pipeline Management"
+            ],
+            "summary": "Sales Representative with 0 years of experience in Retail.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "source_job_id": "J_000054",
+      "title": "BI Analyst",
+      "jd_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\05_BI_Analyst\\JD_J_000054.pdf",
+      "jd_text": "Position\nJob title: BI Analyst\nSeniority: Junior\nIndustry: Cybersecurity\nOverview\nWe are hiring a BI Analyst to support teams in Cybersecurity.\nResponsibilities\nDeliver high-quality work aligned with goals and timelines\nCollaborate with stakeholders and communicate progress clearly\nImprove processes and contribute to measurable outcomes\nMust-have skills\nPower BI\nExcel\nSQL\nStatistics\nNice-to-have skills\nPython\nAdditional requirements\nRelevant experience and ability to learn quickly\nStrong communication and ownership mindset\nComfort working with tools, data, and cross-functional teams",
+      "source_job": {
+        "job_id": "J_000054",
+        "job_title": "BI Analyst",
+        "seniority": "Junior",
+        "industry": "Cybersecurity",
+        "must_have_skills": [
+          "Power BI",
+          "Excel",
+          "SQL",
+          "Statistics"
+        ],
+        "nice_to_have_skills": [
+          "Python"
+        ],
+        "description": "We are hiring a BI Analyst to support teams in Cybersecurity.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "requirements": [
+          "Relevant experience and ability to learn quickly",
+          "Strong communication and ownership mindset",
+          "Comfort working with tools, data, and cross-functional teams"
+        ]
+      },
+      "candidates": [
+        {
+          "source_resume_id": "R_002698",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\05_BI_Analyst\\CV_R_002698.pdf",
+          "expected_band": "high",
+          "skill_overlap": 1.0,
+          "in_source_relevant_list": true,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_002698",
+            "role": "BI Analyst",
+            "seniority": "Junior",
+            "years_experience": 1,
+            "industry": "EdTech",
+            "education": "High School",
+            "skills": [
+              "Tableau",
+              "Python",
+              "Statistics",
+              "SQL",
+              "Excel",
+              "Data Visualization",
+              "Power BI",
+              "A/B Testing"
+            ],
+            "summary": "BI Analyst with 1 years of experience in EdTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000139",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\05_BI_Analyst\\CV_R_000139.pdf",
+          "expected_band": "partial",
+          "skill_overlap": 0.5,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000139",
+            "role": "BI Analyst",
+            "seniority": "Junior",
+            "years_experience": 1,
+            "industry": "EdTech",
+            "education": "BSc",
+            "skills": [
+              "Excel",
+              "A/B Testing",
+              "Tableau",
+              "Data Visualization",
+              "SQL"
+            ],
+            "summary": "BI Analyst with 1 years of experience in EdTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        },
+        {
+          "source_resume_id": "R_000000",
+          "cv_file": "output\\pdf\\dataset-test-5jd-15cv-20261016\\05_BI_Analyst\\CV_R_000000.pdf",
+          "expected_band": "low",
+          "skill_overlap": 0.0,
+          "in_source_relevant_list": false,
+          "label_status": "selection_heuristic_not_hr_gold",
+          "source_cv": {
+            "resume_id": "R_000000",
+            "role": "Software Engineer",
+            "seniority": "Senior",
+            "years_experience": 12,
+            "industry": "EdTech",
+            "education": "BSc",
+            "skills": [
+              "OOP",
+              "Databases",
+              "Git",
+              "Docker",
+              "Python",
+              "Unit Testing",
+              "Java"
+            ],
+            "summary": "Software Engineer with 12 years of experience in EdTech.",
+            "experience_bullets": [
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
