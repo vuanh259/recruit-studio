@@ -11,6 +11,7 @@ from src.core.tracing import trace_backend
 from src.models.cv import StructuredCV
 from src.models.jd import StructuredJD
 from src.models.matching import (
+    CriterionAssessment,
     MatchAnalysisResponse,
     MatchWeights,
 )
@@ -35,6 +36,15 @@ class MatchNarrative(BaseModel):
 
 class LLMAnalysisError(RuntimeError):
     pass
+
+
+def _criterion_with_reason(criterion: CriterionAssessment, reasons: dict[str, str]) -> CriterionAssessment:
+    """Keep backend experience explanations authoritative; LLM may explain other groups."""
+    if criterion.key == "relevant_experience":
+        return criterion.model_copy(update={"ai_reason": None, "reason_source": "deterministic"})
+    if criterion.key in reasons:
+        return criterion.model_copy(update={"ai_reason": reasons[criterion.key], "reason_source": "llm"})
+    return criterion.model_copy(update={"reason_source": "deterministic"})
 
 
 SYSTEM_PROMPT = """
@@ -153,12 +163,12 @@ class LLMMatchAnalyzer:
         explanation = narrative.explanation.strip()
         if not explanation:
             raise LLMAnalysisError("LLM returned an empty matching explanation")
-        missing = [item.key for item in result.criteria if item.key not in reasons]
+        missing = [item.key for item in result.criteria
+                   if item.key != "relevant_experience" and item.key not in reasons]
         enhanced = result.model_copy(
             update={
                 "criteria": [
-                    item.model_copy(update={"ai_reason": reasons[item.key], "reason_source": "llm"})
-                    if item.key in reasons else item.model_copy(update={"reason_source": "deterministic"})
+                    _criterion_with_reason(item, reasons)
                     for item in result.criteria
                 ],
                 "explanation": explanation,

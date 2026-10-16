@@ -9,6 +9,7 @@ import hashlib
 import re
 import sqlite3
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -22,6 +23,7 @@ from starlette.responses import JSONResponse
 from src.config import get_settings
 from src.services.ai_diagnostics import raise_provider_limit
 from src.services.async_worker import run_sync_workflow
+from src.services.matching_facts import source_date_ranges
 
 
 @dataclass
@@ -31,6 +33,19 @@ class RequestBudget:
 
 
 request_budget: ContextVar[RequestBudget | None] = ContextVar("request_budget", default=None)
+_benchmark_hourly_exemption: ContextVar[bool] = ContextVar("benchmark_hourly_exemption", default=False)
+
+
+@contextmanager
+def benchmark_hourly_exemption() -> Iterator[None]:
+    """Trust only a CLI context; bypass hourly counters, not HTTP or per-call safeguards."""
+    if request_budget.get() is not None:
+        raise ValueError("Benchmark quota overrides are not permitted inside HTTP requests")
+    token = _benchmark_hourly_exemption.set(True)
+    try:
+        yield
+    finally:
+        _benchmark_hourly_exemption.reset(token)
 
 
 def bind_ai_user(user_id: str) -> None:
@@ -86,7 +101,7 @@ def acquire_lease(kind: str, maximum: int, duration: float, *, chars: int | None
         count = conn.execute("SELECT count(*) FROM leases WHERE kind=?", (kind,)).fetchone()[0]
         if count >= maximum:
             raise HTTPException(429, "Processing capacity reached; retry later", headers={"Retry-After": "5"})
-        if chars is not None:
+        if chars is not None and not (_benchmark_hourly_exemption.get() and budget is None):
             identity = budget.identity if budget else "background"
             window = int(time.time()) // 3600 * 3600
             _consume(conn, "ai-calls:" + identity, window, 1, settings.ai_calls_per_hour)
@@ -115,11 +130,27 @@ def _admit_api(ip: str, token: str) -> str:
                          settings.llm_timeout_seconds * (settings.llm_max_retries + 1) + 300)
 
 
+def contact_number_matches(text: str) -> list[re.Match[str]]:
+    """Share contact detection with identity restoration, excluding validated date ranges."""
+    shadow = list(text)
+    for start, end, _, _ in source_date_ranges(text):
+        prefix = text[text.rfind("\n", 0, start) + 1:start].rsplit(";", 1)[-1]
+        if re.search(r"(?:phone|mobile|tel|telephone|điện thoại|sđt|cccd|cmnd|passport|id|dob|"
+                     r"date of birth|ngày sinh)\s*[:：=]", prefix, re.I):
+            continue  # Explicitly labelled personal data must still be redacted.
+        shadow[start:end] = "#" * (end - start)
+    return [match for match in re.finditer(r"(?<!\w)\+?\d[\d ()-]{8,}\d(?!\w)", "".join(shadow))
+            if sum(char.isdigit() for char in match[0]) >= 10]
+
+
 def redact_contacts(text: str) -> str:
     """Best effort contact minimization, NOT anonymization of a whole CV."""
     text = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[EMAIL]", text)
-    text = re.sub(r"(?<!\w)\+?\d[\d ()-]{8,}\d(?!\w)",
-                  lambda match: "[PHONE_OR_ID]" if sum(c.isdigit() for c in match[0]) >= 10 else match[0], text)
+    parts, offset = [], 0
+    for match in contact_number_matches(text):
+        parts.extend((text[offset:match.start()], "[PHONE_OR_ID]"))
+        offset = match.end()
+    text = "".join([*parts, text[offset:]])
     text = re.sub(r"(?im)^(?:date of birth|dob|ngày sinh|address|địa chỉ|passport|cccd|cmnd)\s*[:：].*$",
                   "[PERSONAL_DETAIL]", text)
     return text

@@ -36,7 +36,7 @@ from src.services.evidence_validator import inspect_cv_security, inspect_documen
 from src.services.jd_parser import JDParser, JDParsingError
 from src.services.llm import get_llm
 
-PARSER_VERSION = "document-pipeline-v8-layout-quality"
+PARSER_VERSION = "document-pipeline-v11-declared-experience"
 EMBEDDING_REVISION = "1"
 DEFAULT_CHUNK_SIZE = 1200
 DEFAULT_CHUNK_OVERLAP = 150

@@ -29,14 +29,26 @@ def score(cv: dict, jd: dict):
     return analyze_match(StructuredCV.model_validate(cv), StructuredJD.model_validate(jd))
 
 
+@pytest.mark.parametrize("dates,state", [({}, "unknown"), ({"start_date": "2020-01", "end_date": "2020-01"}, "err")])
+def test_zero_experience_credit_distinguishes_missing_from_known_duration(dates: dict, state: str) -> None:
+    """Keep backend state separate from zero points: unknown dates versus a known zero-month interval."""
+    result = score({"work_experience": [{"description": "Maintained internal services.", **dates}]},
+                   {"experience_requirements": [{"minimum_years_total": 3}]})
+    assert result.criteria[0].score == 0 and result.criteria[0].state == state
+
+
 @pytest.mark.parametrize("module,names", [
-    ("src.services.matching_facts", ("date_month", "_date_parts", "_named_date_parts")),
+    ("src.services.matching_facts", ("date_month", "_date_parts", "_named_date_parts",
+                                    "_source_calendar_date", "source_date_ranges", "is_current_certificate")),
+    ("src.services.security_controls", ("contact_number_matches", "redact_contacts")),
     ("src.services.text_normalizer", ("normalize_structured_jd", "normalize_language_requirements",
                                      "_cefr_level", "_inline_language_requirement",
-                                     "_can_attach_language_level", "_attach_language_level")),
+                                     "_can_attach_language_level", "_attach_language_level",
+                                     "normalize_certification_name", "certificate_status_invalid")),
     ("src.services.jd_contract", ("requirement_labels", "confirmed_criteria_view")),
     ("src.services.job_service", ("get_confirmed_criteria",)),
     ("src.services.screening_service", ("weighted_review_policy",)),
+    ("src.services.llm_match_analyzer", ("_criterion_with_reason",)),
     ("src.services.cv_skill_recovery", ("_top_level_skill_items", "_literal_skill_names", "_declaration_names",
                                         "explicit_skill_names", "_skill_declarations", "_merge_recovered_skill",
                                         "recover_explicit_cv_skills")),
@@ -52,6 +64,8 @@ def score(cv: dict, jd: dict):
     ("src.services.matching_service", ("_experience_score", "_experience_requirement",
                                       "_is_expanded_group", "_add_typed_candidate", "_collect_candidate_skills",
                                       "_experience_durations", "_experience_duration_score",
+                                      "_experience_years_text", "_experience_cv_summary", "_experience_scope_note",
+                                      "_experience_duration_note", "_experience_explanation",
                                       "_analysis_context", "_injected_analysis", "_skill_criterion",
                                       "_preferred_criterion", "_scoring_parts", "_criterion_views",
                                       "_finish_analysis", "_analysis_response")),
@@ -360,6 +374,113 @@ def test_missing_total_experience_is_not_stated_as_zero_years():
     assert "không đồng nghĩa 0 năm" in result.criteria[0].explanation
 
 
+@pytest.mark.parametrize("case", [
+    ({"total_experience_years": 4, "work_experience": [{"position": "Backend Engineer",
+        "start_date": "2022-07", "end_date": "2026-06"}]},
+     {"minimum_years_relevant": 3, "relevant_roles": ["AI Engineer"], "relevant_domains": ["LLM applications", "RAG systems"]},
+     (0, 0, "preliminary", "NOT_RECOMMENDED", "unknown"),
+     ("Backend Engineer", "AI Engineer", "RAG systems", "3 năm liên quan", "chỉ là thông tin tham khảo")),
+    ({"work_experience": [{"position": "Backend Engineer", "start_date": "2020-01", "end_date": "2024-01"}]},
+     {"minimum_years_relevant": 3, "relevant_roles": ["Backend Engineer"]},
+     (100, 100, "complete", "STRONG_MATCH", "match"), ("4 năm liên quan", "đáp ứng mức thời lượng tối thiểu")),
+    ({"work_experience": [{"position": "Backend Engineer", "start_date": "2023-01", "end_date": "2025-01"}]},
+     {"minimum_years_relevant": 3, "relevant_roles": ["Backend Engineer"]},
+     (86.67, 86.67, "complete", "STRONG_MATCH", "match"), ("2 năm liên quan", "hiện chưa đạt yêu cầu")),
+    ({"work_experience": [{"position": "Backend Engineer"}]},
+     {"minimum_years_relevant": 3, "relevant_roles": ["Backend Engineer"]},
+     (60, 100, "preliminary", "REVIEW", "unknown"), ("Có mục công việc khớp", "chưa xác định số năm liên quan")),
+    ({"total_experience_years": 4}, {"minimum_years_relevant": 3, "relevant_roles": ["AI Engineer"]},
+     (0, 100, "preliminary", "REVIEW", "unknown"), ("CV khai tổng 4 năm", "Chưa có mục công việc", "không đồng nghĩa")),
+    ({"projects": [{"name": "Payment platform"}]}, {"relevant_domains": ["payment platform"]},
+     (65, 100, "preliminary", "REVIEW", "unknown"), ("khớp một phần", "dự án/chứng chỉ", "công việc chính thức")),
+    ({"total_experience_years": 4}, {}, (0, 100, "preliminary", "REVIEW", "unknown"),
+     ("CV khai tổng 4 năm", "JD chưa xác định rõ", "Cần xác minh")),
+    ({"work_experience": [{"position": "AI Engineer", "start_date": "2020-01", "end_date": "2024-01"}]},
+     {"minimum_years_relevant": 3, "relevant_roles": ["AI Engineer"], "relevant_domains": ["RAG systems"]},
+     (30, 50, "preliminary", "NOT_RECOMMENDED", "unknown"), ("khớp một phần", "RAG systems", "chưa có mục công việc")),
+    ({"work_experience": [{"position": "Backend Engineer", "start_date": "2022", "end_date": "2024"}]},
+     {"minimum_years_relevant": 3, "relevant_roles": ["Backend Engineer"]},
+     (74.44, 100, "preliminary", "REVIEW", "unknown"), ("tối thiểu", "mốc thời gian chưa đầy đủ", "chưa kết luận thiếu")),
+])
+def test_experience_explanations_preserve_pre_change_scores_and_states(case: tuple) -> None:
+    """Baseline numeric outcomes were recorded before changing explanatory text."""
+    cv, requirement, expected, phrases = case
+    original = repr((cv, requirement))
+    result = score(cv, {"experience_requirements": [requirement]})
+    criterion = result.criteria[0]
+    actual = (result.fit_score, result.score_maximum, result.score_status, result.recommendation, criterion.state)
+    assert actual == expected
+    assert criterion.weight == 1.0
+    assert result.scoring_version == "hybrid-fit-v18-five-group-contract"
+    assert all(phrase in criterion.explanation for phrase in phrases)
+    assert repr((cv, requirement)) == original
+
+
+def test_experience_message_does_not_attribute_total_tenure_to_each_role() -> None:
+    """A long accounting career does not become years of backend engineering in prose."""
+    result = score({"work_experience": [
+        {"position": "Accountant", "start_date": "2010-01", "end_date": "2024-01"},
+        {"position": "Backend Engineer", "start_date": "2024-01", "end_date": "2025-01"},
+    ]}, {"experience_requirements": [{"minimum_years_relevant": 3, "relevant_roles": ["Backend Engineer"]}]})
+    message = result.criteria[0].explanation
+    assert "tổng khoảng 15 năm" in message
+    assert "1 năm liên quan" in message
+    assert "15 năm Backend" not in message
+    assert "Accountant" in message and "Backend Engineer" in message
+
+
+@pytest.mark.parametrize("value,expected", [(3.9167, "3.9"), (1.0833, "1.1"),
+                                          (4, "4"), (0, "0"), (4.96, "5")])
+def test_experience_years_display_at_most_one_decimal(value: float, expected: str) -> None:
+    """Round only explanatory strings and keep integer durations concise."""
+    from src.services.matching_service import _experience_years_text
+
+    assert _experience_years_text(value) == expected
+
+
+def test_rounding_experience_text_preserves_full_precision_score() -> None:
+    """47 months remains 3.9167 years for scoring even though text displays 3.9."""
+    cv = {"work_experience": [{"position": "Backend Engineer",
+                              "start_date": "2022-07", "end_date": "2026-06"}]}
+    result = score(cv, {"experience_requirements": [{"minimum_years_relevant": 4,
+                                                     "relevant_roles": ["Backend Engineer"]}]})
+    message = result.criteria[0].explanation
+    assert "tổng khoảng 3.9 năm" in message
+    assert "3.9 năm liên quan" in message
+    assert "3.9167" not in message
+    assert result.fit_score == result.score_maximum == 99.17
+    assert result.score_status == "complete"
+
+
+def test_experience_message_separates_only_cv_jd_and_explanation_lines() -> None:
+    """Line breaks are presentation-only; the trailing explanation stays one paragraph."""
+    result = score({"work_experience": [{"position": "Backend Engineer",
+        "start_date": "2022-07", "end_date": "2026-06"}]}, {"experience_requirements": [{
+        "minimum_years_relevant": 3, "relevant_roles": ["AI Engineer", "LLM applications", "RAG systems"]}]})
+    lines = result.criteria[0].explanation.splitlines()
+    assert len(lines) == 4
+    assert "tổng khoảng 3.9 năm" in lines[0]
+    assert lines[1] == "Vai trò CV nêu: Backend Engineer."
+    assert lines[2] == "JD yêu cầu vai trò: AI Engineer, LLM applications, RAG systems."
+    assert lines[3].startswith("Chưa có bằng chứng công việc")
+    assert "Yêu cầu 3 năm liên quan" in lines[3]
+    assert result.fit_score == 0 and result.score_status == "preliminary"
+
+
+def test_unrelated_experience_quotes_remain_verbatim_and_are_labelled_as_reference() -> None:
+    """Explain the limitation without editing original evidence or its locator."""
+    quote = "Backend engineer with four years of experience."
+    cv = {"total_experience_years": 4, "work_experience": [{"position": "Backend Engineer",
+          "evidence": [{"text": quote, "section": "work_experience", "page_number": 1}]}]}
+    result = score(cv, {"experience_requirements": [{"relevant_roles": ["AI Engineer"], "minimum_years_relevant": 3}]})
+    criterion = result.criteria[0]
+    assert criterion.score == 0
+    assert criterion.evidence[0].text == quote
+    assert criterion.evidence[0].section == "work_experience"
+    assert criterion.evidence[0].page_number == 1
+    assert "chỉ là thông tin tham khảo" in criterion.explanation
+
+
 @pytest.mark.parametrize("cv", [{}, {"total_experience_years": 20}, {
     "total_experience_years": 20, "work_experience": [{"position": "Backend Engineer"}],
 }])
@@ -449,6 +570,63 @@ def test_expired_certificate_does_not_prove_current_credential():
     assert result.fit_score == 0
 
 
+@pytest.mark.parametrize("names", [
+    ("CKA còn hiệu lực", "CKA"), ("CKA", "Chứng chỉ CKA còn hiệu lực"),
+    ("A current PMP certification is required.", "PMP certification"),
+    ("Custom Vendor Level 2 (current)", "Custom Vendor Level 2"),
+    ("AWS Certified Solutions Architect - Associate còn hiệu lực", "AWS Certified Solutions Architect - Associate"),
+])
+def test_credential_wrappers_do_not_change_identity_or_source(names: tuple[str, str]) -> None:
+    """Canonical matching preserves the original CV/JD names, evidence and saved qualifiers."""
+    required, actual = names
+    cv = StructuredCV(certifications=[{"name": actual, "expiration_date": "2099-01",
+                                      "evidence": [{"text": actual + " | expires 2099-01"}]}])
+    jd = StructuredJD(certification_requirements=[{"name": required, "evidence": [{"text": required}]}])
+    before = (cv.model_dump(), jd.model_dump())
+    result = analyze_match(cv, jd)
+    assert result.fit_score == 100 and result.criteria[0].state == "match"
+    assert result.criteria[0].evidence[0].text == actual + " | expires 2099-01"
+    assert (cv.model_dump(), jd.model_dump()) == before
+
+
+@pytest.mark.parametrize("names", [
+    ("CKA còn hiệu lực", "CKAD"), ("CKA còn hiệu lực", "CKS"),
+    ("CKA còn hiệu lực", "AWS Certified Developer - Associate"),
+    ("AWS Certified Solutions Architect - Professional còn hiệu lực", "AWS Certified Solutions Architect - Associate"),
+    ("Custom Vendor Level 2 còn hiệu lực", "Custom Vendor Level 1"),
+])
+def test_certificate_normalization_does_not_equate_different_credentials(names: tuple[str, str]) -> None:
+    """Validity wrappers must not erase credential IDs or qualification levels."""
+    result = score({"certifications": [{"name": names[1]}]}, {
+        "certification_requirements": [{"name": names[0]}],
+    })
+    assert result.fit_score == 0
+
+
+@pytest.mark.parametrize("actual", [
+    {"name": "CKA còn hiệu lực", "expiration_date": "2000-01"},
+    {"name": "CKA", "expiration_date": "unknown"},
+    {"name": "CKA hết hạn"}, {"name": "CKA (expired)"},
+    {"name": "CKA không còn hiệu lực", "expiration_date": "2099-01"},
+    {"name": "CKA revoked", "expiration_date": "2099-01"},
+])
+def test_credential_identity_does_not_override_expiry_or_invalid_status(actual: dict) -> None:
+    """A matching name is not proof of a current credential when facts contradict it."""
+    result = score({"certifications": [actual]}, {
+        "certification_requirements": [{"name": "Chứng chỉ CKA còn hiệu lực"}],
+    })
+    assert result.fit_score == 0
+
+
+def test_credential_normalization_preserves_optional_and_language_rules() -> None:
+    """An optional certificate remains optional; language evidence is evaluated separately."""
+    result = score({"languages": [{"name": "English", "proficiency": "advanced"}]}, {
+        "certification_requirements": [{"name": "CKA còn hiệu lực", "required": False}],
+        "language_requirements": [{"name": "English", "proficiency": "advanced"}],
+    })
+    assert result.fit_score == 100
+
+
 class MatrixEmbeddings:
     async def aembed_documents(self, values):
         vectors = {"unreviewed alpha": [.95, math.sqrt(1 - .95**2)],
@@ -478,6 +656,33 @@ class NarrativeLLM:
         if isinstance(self.response, Exception):
             raise self.response
         return self.response
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("include_experience_reason", [False, True])
+async def test_llm_cannot_replace_backend_experience_explanation(include_experience_reason: bool) -> None:
+    """Backend wording remains visible regardless of whether the LLM supplies that key."""
+    cv = StructuredCV(skills=[{"name": "Python"}], total_experience_years=4,
+                      work_experience=[{"position": "Backend Engineer"}])
+    jd = StructuredJD(required_skills=[{"name": "Python"}],
+        experience_requirements=[{"relevant_roles": ["AI Engineer"], "minimum_years_relevant": 3}])
+    baseline = analyze_match(cv, jd)
+    reasons = [{"key": "required_skills", "reason": "Có kỹ năng Python."}]
+    if include_experience_reason:
+        reasons.append({"key": "relevant_experience", "reason": "Đã đủ bốn năm AI Engineer."})
+    analyzer = LLMMatchAnalyzer(NarrativeLLM({"explanation": "Cần xác minh kinh nghiệm chuyên môn.",
+                                            "criterion_reasons": reasons}))
+    result = await analyzer.enhance(baseline, cv, jd)
+    before, after = ({item.key: item for item in response.criteria} for response in (baseline, result))
+    assert after["relevant_experience"].explanation == before["relevant_experience"].explanation
+    assert after["relevant_experience"].ai_reason is None
+    assert after["relevant_experience"].reason_source == "deterministic"
+    assert after["required_skills"].ai_reason == "Có kỹ năng Python."
+    assert result.narrative_status == "complete" and not result.narrative_warnings
+    assert (result.fit_score, result.score_maximum, result.score_status, result.recommendation) == (
+        baseline.fit_score, baseline.score_maximum, baseline.score_status, baseline.recommendation)
+    assert [(item.score, item.weight, item.state) for item in result.criteria] == [
+        (item.score, item.weight, item.state) for item in baseline.criteria]
 
 
 @pytest.mark.asyncio

@@ -102,6 +102,61 @@ def test_contact_redaction_preserves_technical_evidence():
     assert "a@example.org" not in result and "912" not in result and "1990" not in result
 
 
+@pytest.mark.parametrize("timeline", [
+    "2020-01 - 2025-01", "2021-01 – 2025-01", "2020-01-2025-01",
+    "2020/01 — 2025/01", "01/2020 - 01/2025", "01.2020 - 01.2025",
+    "2020-01-15 - 2025-01-15", "15/01/2020 - 15/01/2025",
+    "January 2020 - January 2025", "Jan. 2020 to Jan. 2025",
+    "tháng 1 năm 2020 đến tháng 1 năm 2025", "2020-01 - Present",
+])
+def test_contact_redaction_keeps_calendar_ranges_but_masks_adjacent_phone(timeline: str) -> None:
+    """Employment/education dates survive both shared numeric detection and redaction."""
+    source = f"Work experience: {timeline} +84 912 345 678\nEmail: a@example.org"
+    result = security_controls.redact_contacts(source)
+    assert timeline in result
+    assert "912" not in result and "a@example.org" not in result
+    assert [match[0] for match in security_controls.contact_number_matches(source)] == ["+84 912 345 678"]
+
+
+@pytest.mark.parametrize("source", [
+    "Phone: 2020-01 - 2025-01", "CCCD: 2020-01 - 2025-01", "ID: 2020-01 - 2025-01",
+    "DOB: 2020-01 - 2025-01", "Ngày sinh: 2020-01 - 2025-01",
+    "0912345678", "+84 912 345 678", "001234567890", "202001202501",
+    "2020-13 - 2025-01", "2020-02-30 - 2025-01-01", "2025-01 - 2020-01",
+])
+def test_date_exception_does_not_bypass_personal_data_redaction(source: str) -> None:
+    """Explicit PII labels, bare digit strings and invalid dates stay protected."""
+    result = security_controls.redact_contacts(source)
+    assert "[PHONE_OR_ID]" in result or "[PERSONAL_DETAIL]" in result
+    assert source not in result
+
+
+def test_contact_redaction_keeps_dates_between_multiple_contacts() -> None:
+    """Date masking cannot merge, swallow or expose neighboring contact numbers."""
+    source = "+84 912 345 678; 2020-01 - 2025-01; 0987654321"
+    assert security_controls.redact_contacts(source) == "[PHONE_OR_ID]; 2020-01 - 2025-01; [PHONE_OR_ID]"
+
+
+@pytest.mark.asyncio
+async def test_guarded_cv_parser_sends_dates_but_not_contact_data() -> None:
+    """Exercise the real parser/PII guard composition with an offline provider double."""
+    from src.services.cv_parser import CVParser
+
+    source = ("CURRICULUM VITAE\nNGUYEN QUANG HAI\nEmail: a@example.org\nPhone: +84 912 345 678\n"
+              "Work experience:\nBackend Engineer | Meridian Software\n2020-01 - 2025-01\n"
+              "- Built and maintained Python APIs.\nEducation:\nBachelor of Computer Science.")
+    raw = Mock()
+    raw.with_structured_output.return_value = raw
+    raw.ainvoke = AsyncMock(return_value=StructuredCV(work_experience=[
+        {"position": "Backend Engineer", "company": "Meridian Software"}]))
+    result = await CVParser(GuardedProvider(raw)).parse(source)
+    sent = raw.ainvoke.call_args.args[0][-1].content
+    assert "2020-01 - 2025-01" in sent and "[EMAIL]" in sent and "[PHONE_OR_ID]" in sent
+    assert "a@example.org" not in sent and "912" not in sent and "NGUYEN QUANG HAI" not in sent
+    assert result.personal_info.phone == "+84 912 345 678"
+    assert result.work_experience[0].start_date == "2020-01"
+
+
 def test_chat_and_structured_output_share_guard_and_do_not_mutate_input():
     raw = Mock()
     raw.with_structured_output.return_value = raw

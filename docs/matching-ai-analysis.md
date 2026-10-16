@@ -2,10 +2,37 @@
 
 ## Hợp đồng 5 nhóm — v18
 
-Parser đang triển khai: `document-pipeline-v8-layout-quality`. Đọc thêm text box
+Parser đang triển khai: `document-pipeline-v11-declared-experience`. Đọc thêm text box
 DOCX và bố cục PDF nhiều cột, giữ cảnh báo chất lượng riêng với verdict bảo mật.
 Upload, extractor và tải Drive dùng chung kiểm tra header PDF có giới hạn,
 chấp nhận khoảng trắng đầu file nhưng vẫn kiểm tra cấu trúc và injection.
+
+Bộ lọc PII và khôi phục điện thoại dùng chung quy tắc nhận diện: khoảng ngày hợp
+lệ không bị che thành số điện thoại; dữ liệu có nhãn điện thoại/ID/ngày sinh vẫn
+được bảo vệ. Parser chỉ phục hồi ngày công việc từ section kinh nghiệm khi ghép
+được duy nhất với đúng công ty/vai trò; không lấy ngày học vấn, ghi đè ngày mâu
+thuẫn hoặc suy tổng số năm thành kinh nghiệm chuyên môn. Phiên bản parser mới
+đánh dấu snapshot cũ cần xử lý lại khi sàng lọc; không sửa lịch sử đã lưu.
+
+Tên chứng chỉ được chuẩn hóa ở khóa đối chiếu của cả CV và JD: bỏ các wrapper
+như “chứng chỉ”, “certification”, “còn hiệu lực”, “current/valid”, không bỏ cấp độ,
+phiên bản hoặc đổi chứng chỉ khác thành tương đương. Giữ nguyên tên/evidence gốc;
+kiểm tra hạn dùng riêng và loại tên nêu rõ hết hạn/thu hồi. Không đổi trọng số,
+schema, migration hoặc đáp án benchmark; không ghi lại kết quả cũ.
+
+Tổng số năm CV khai rõ được trích như lời khai kể cả khi thiếu timeline (ví dụ
+“Số năm kinh nghiệm: 12”); chỉ phục hồi khi field bị bỏ sót và nguồn không mâu
+thuẫn. Giữ câu nguồn trong `source_declared_total_experience`, không tạo ngày
+công việc hoặc gán thành số năm liên quan JD. Không lấy số năm kỹ năng/dự án,
+khoảng “12–15”, “trên 12” hoặc các khai báo mâu thuẫn làm tổng năm chính xác.
+
+Diễn giải kinh nghiệm dùng quy tắc backend: phân biệt tổng kinh nghiệm CV khai/
+mốc thời gian đã đọc, vai trò/lĩnh vực JD yêu cầu và số năm liên quan có căn cứ.
+Công việc không khớp chỉ được dẫn làm thông tin tham khảo; thiếu ngày tháng khác
+với thời lượng đã xác định nhưng chưa đủ. LLM không ghi đè diễn giải criterion
+kinh nghiệm. Không đổi điểm, trọng số, trạng thái, recommendation hoặc scoring
+version; không sửa snapshot cũ. Khởi động lại backend và chạy một lượt sàng lọc
+mới để nhận thông báo mới.
 
 Mặc định: kỹ năng bắt buộc 40%, kinh nghiệm 25%, học vấn 10%, ưu tiên/dự án 10%,
 chứng chỉ/ngoại ngữ 15%. Chứng chỉ và ngoại ngữ không làm giảm điểm criterion học vấn.

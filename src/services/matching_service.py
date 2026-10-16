@@ -8,7 +8,7 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 
 from src.models.common import LanguageSkill, SourceEvidence
-from src.models.cv import CVSkill, StructuredCV
+from src.models.cv import Certification, CVSkill, StructuredCV
 from src.models.document import DocumentSecurity
 from src.models.jd import ExperienceRequirement, SkillRequirement, StructuredJD
 from src.models.matching import (
@@ -32,7 +32,12 @@ from src.services.skill_matching_policy import (
     skill_identity,
     skill_profile,
 )
-from src.services.text_normalizer import normalize_skill_name, normalize_structured_jd, skill_requirement_options
+from src.services.text_normalizer import (
+    normalize_certification_name,
+    normalize_skill_name,
+    normalize_structured_jd,
+    skill_requirement_options,
+)
 
 SCORING_VERSION = "hybrid-fit-v18-five-group-contract"
 
@@ -399,8 +404,10 @@ def _evidence_mentioning(evidence: list[SourceEvidence], name: str) -> list[Sour
     return [item for item in evidence if pattern.search(normalize_term(item.text))]
 
 
-def _add_certification(collected: dict[str, _CandidateSkill], certification) -> None:
+def _add_certification(collected: dict[str, _CandidateSkill], certification: Certification) -> None:
+    """Index the original credential and its wrapper-free identity without changing source evidence."""
     _add_candidate(collected, certification.name, certification.evidence)
+    _add_candidate(collected, normalize_certification_name(certification.name), certification.evidence)
     # Words that name a technology prove it: "AWS Certified Solutions Architect" proves AWS.
     for word in re.findall(r"[\w+#.]+", certification.name):
         if skill_profile(word).technologies:
@@ -746,7 +753,7 @@ def _experience_requirement(cv: StructuredCV, requirement: ExperienceRequirement
     terms = {_experience_text(value) for value in [*requirement.relevant_roles, *requirement.relevant_domains]
              if normalize_term(value)}
     if not terms and requirement.minimum_years_total is None and requirement.minimum_years_relevant is None:
-        return _CriterionScore(0, "JD nêu kinh nghiệm nhưng chưa có phạm vi/số năm cụ thể để đối chiếu; cần xác minh.",
+        return _CriterionScore(0, _experience_explanation(cv, requirement, (terms, [], 0, [])),
                                [], True, 100)
     work = [item for item in cv.work_experience
             if (not requirement.relevant_roles or any(_entry_role_match(role, item) for role in requirement.relevant_roles))
@@ -784,13 +791,97 @@ def _experience_durations(cv: StructuredCV, context: tuple) -> tuple[float | Non
     return total, related, dated_total, dated_related
 
 
+def _experience_years_text(value: float) -> str:
+    """Display at most one decimal, without rounding any input used for scoring."""
+    return f"{value:.1f}".removesuffix(".0")
+
+
+def _experience_cv_summary(cv: StructuredCV, total: float | None) -> str:
+    """Describe total tenure and declared roles without assigning that tenure to each role."""
+    from src.services.matching_facts import complete_timeline
+
+    roles = list(dict.fromkeys(item.position.strip() for item in cv.work_experience if item.position))
+    roles_text = ", ".join(role[:100] for role in roles[:4]) + (", …" if len(roles) > 4 else "")
+    if total is None:
+        summary = (f"CV khai tổng {_experience_years_text(cv.total_experience_years)} năm kinh nghiệm; chưa đối chiếu được đủ mốc thời gian."
+                   if cv.total_experience_years is not None else "Chưa xác định được tổng số năm kinh nghiệm từ dữ liệu CV.")
+    elif not any(item.start_date or item.end_date for item in cv.work_experience):
+        summary = f"CV khai tổng {_experience_years_text(total)} năm kinh nghiệm; chưa có đủ mốc thời gian để kiểm chứng."
+    else:
+        qualifier = "khoảng" if complete_timeline(cv.work_experience) else "tối thiểu"
+        summary = f"Từ mốc thời gian CV, ghi nhận tổng {qualifier} {_experience_years_text(total)} năm kinh nghiệm."
+    if roles_text:
+        return summary + f"\nVai trò CV nêu: {roles_text}."
+    return summary + (" CV có mô tả công việc nhưng chưa rõ chức danh." if cv.work_experience
+                      else " Chưa có mục công việc để đối chiếu vai trò và chuyên môn.")
+
+
+def _experience_scope_note(cv: StructuredCV, requirement: ExperienceRequirement, context: tuple) -> str:
+    """Distinguish scope mismatch, partial support and an undefined JD without changing matches."""
+    terms, work, relevance, _ = context
+    labels = ["vai trò: " + ", ".join(requirement.relevant_roles)] if requirement.relevant_roles else []
+    if requirement.relevant_domains:
+        labels.append("lĩnh vực: " + ", ".join(requirement.relevant_domains))
+    if not terms:
+        if requirement.minimum_years_total is None:
+            return "JD chưa xác định rõ phạm vi kinh nghiệm liên quan; không dùng tổng số năm để tự thay thế. Cần xác minh."
+        return "JD yêu cầu thời lượng kinh nghiệm chung, không nêu vai trò/lĩnh vực cụ thể."
+    scope = "JD yêu cầu " + "; ".join(labels) + ".\n"
+    if work:
+        if requirement.minimum_years_total is None and requirement.minimum_years_relevant is None:
+            return scope + "Có mục công việc khớp phạm vi đối chiếu; JD không nêu số năm tối thiểu."
+        return scope + "Có mục công việc khớp phạm vi đối chiếu; thời lượng được xét riêng bên dưới."
+    note = ("Có bằng chứng khớp một phần, nhưng chưa có mục công việc xác nhận đầy đủ phạm vi này. "
+            if relevance > 0 else "Chưa có bằng chứng công việc xác nhận phạm vi chuyên môn này. ")
+    if cv.work_experience:
+        note += "Tổng thời gian và trích dẫn công việc chỉ là thông tin tham khảo, không tự chứng minh kinh nghiệm JD yêu cầu."
+    elif relevance > 0:
+        note += "Thông tin dự án/chứng chỉ chưa đủ để xác nhận thời lượng kinh nghiệm công việc chính thức."
+    else:
+        note += "Thiếu dữ liệu để xác minh, không đồng nghĩa ứng viên không có kinh nghiệm này."
+    return scope + note
+
+
+def _experience_duration_note(value: tuple[float | None, float | None, str, bool]) -> str:
+    """Explain a duration, preserving the distinction between a short and an incomplete timeline."""
+    minimum, actual, label, incomplete = value
+    if minimum is None:
+        return ""
+    if minimum == 0:
+        return f"JD không đặt số năm tối thiểu cho kinh nghiệm {label} (0 năm)."
+    if actual is None:
+        return f"Yêu cầu {minimum:g} năm {label}; chưa xác định số năm {label} (không đồng nghĩa 0 năm), cần xác minh."
+    detail = f"{_experience_years_text(actual)} năm {label} / yêu cầu {minimum:g} năm"
+    if incomplete and actual < minimum:
+        return "Đã xác định tối thiểu " + detail + "; mốc thời gian chưa đầy đủ nên chưa kết luận thiếu thời lượng."
+    if actual < minimum:
+        return "Theo dữ liệu CV, " + detail + ": thời lượng có căn cứ hiện chưa đạt yêu cầu."
+    return "Theo dữ liệu CV, " + detail + ": đáp ứng mức thời lượng tối thiểu."
+
+
+def _experience_explanation(cv: StructuredCV, requirement: ExperienceRequirement, context: tuple) -> str:
+    """Format existing scoring facts only; never recompute matching or modify score inputs."""
+    from src.services.matching_facts import complete_timeline
+
+    _, work, _, _ = context
+    total, related, dated_total, dated_related = _experience_durations(cv, context)
+    notes = [_experience_cv_summary(cv, total), _experience_scope_note(cv, requirement, context)]
+    for item in (
+        (requirement.minimum_years_total, total, "tổng", dated_total and not complete_timeline(cv.work_experience)),
+        (requirement.minimum_years_relevant, related, "liên quan", dated_related and not complete_timeline(work)),
+    ):
+        if note := _experience_duration_note(item):
+            notes.append(note)
+    return "\n".join(notes[:2]) + (" " + " ".join(notes[2:]) if len(notes) > 2 else "")
+
+
 def _experience_duration_score(cv: StructuredCV, requirement: ExperienceRequirement, context: tuple) -> _CriterionScore:
     """Do not substitute total tenure for unspecified relevant scope."""
     from src.services.matching_facts import complete_timeline
 
     terms, work, relevance, evidence = context
     total, related, dated_total, dated_related = _experience_durations(cv, context)
-    ratios, upper, unknown, notes = [], [], False, []
+    ratios, upper, unknown = [], [], False
     for minimum, actual, label, incomplete in (
         (requirement.minimum_years_total, total, "tổng", dated_total and not complete_timeline(cv.work_experience)),
         (requirement.minimum_years_relevant, related, "liên quan", dated_related and not complete_timeline(work)),
@@ -801,7 +892,6 @@ def _experience_duration_score(cv: StructuredCV, requirement: ExperienceRequirem
         unknown |= uncertain
         ratios.append(100.0 if minimum == 0 else min(100.0, (actual or 0) / minimum * 100))
         upper.append(100.0 if uncertain else ratios[-1])
-        notes.append(f"{actual:g} năm {label} / yêu cầu {minimum:g} năm" if actual is not None else f"chưa xác định số năm {label} (không đồng nghĩa 0 năm)")
     score = min(ratios) if ratios else relevance
     maximum = min(upper) if upper else relevance
     if ratios and terms:
@@ -810,8 +900,7 @@ def _experience_duration_score(cv: StructuredCV, requirement: ExperienceRequirem
     if terms and not cv.work_experience:
         unknown = True
         maximum = .4 * (min(upper) if upper else 100.0) + .6 * 100.0 if ratios else 100.0
-    explanation = f"Khớp vai trò/lĩnh vực {relevance:g}/100"
-    explanation += "; " + "; ".join(notes) if notes else "."
+    explanation = _experience_explanation(cv, requirement, context)
     return _CriterionScore(round(score, 2), explanation, evidence, unknown, round(maximum, 2))
 
 
@@ -825,7 +914,8 @@ def _credential_score(
         return None
     scores, maxima, notes, evidence = [], [], [], []
     if required_certs:
-        requirements = [SkillRequirement(name=item.name, evidence=item.evidence) for item in required_certs]
+        requirements = [SkillRequirement(name=normalize_certification_name(item.name), evidence=item.evidence)
+                        for item in required_certs]
         candidates = _index_candidate_skills(_collect_certification_candidates(cv))
         assessments, _ = _assess_skills(requirements, [], candidates, semantic_threshold, {})
         scores.extend(item.similarity * 100 if item.matched else 0.0 for item in assessments)

@@ -17,6 +17,38 @@ _NAMED_DATE_PATTERNS = (
     r"(?P<month>[a-z]+)\.?\s+(?:(?P<day>\d{1,2})(?:st|nd|rd|th)?,?\s+)?(?P<year>\d{4})",
     r"(?P<day>\d{1,2})(?:st|nd|rd|th)?\s+(?P<month>[a-z]+)\.?\s+(?P<year>\d{4})",
 )
+_SOURCE_DATE = (
+    r"(?:\d{4}[-/.]\d{1,2}(?:[-/.]\d{1,2})?|(?:\d{1,2}[-/.])?\d{1,2}[-/.]\d{4}|"
+    r"[A-Za-z]+\.?[ \t]+\d{4}|(?:tháng|thang)[ \t]+\d{1,2}[ \t]+(?:năm[ \t]+)?\d{4}|\d{4})"
+)
+_CURRENT_DATE = frozenset(("present", "current", "now", "hiện tại", "nay"))
+_SOURCE_DATE_RANGE = re.compile(
+    rf"(?<![\w/.-])(?P<start>{_SOURCE_DATE})[ \t]*(?:[-–—]|\bto\b|\bđến\b|\btới\b)[ \t]*"
+    rf"(?P<end>{_SOURCE_DATE}|present|current|now|hiện tại|nay)(?![\w/.-])", re.IGNORECASE,
+)
+
+
+def _source_calendar_date(value: str) -> date | None:
+    """Validate explicit calendar fields without rejecting future education/certificate dates."""
+    parts = _date_parts(value.strip(), start=False)
+    if parts is None or not 1900 <= parts[0] <= 2199:
+        return None
+    try:
+        return date(*parts)
+    except ValueError:
+        return None
+
+
+def source_date_ranges(text: str) -> list[tuple[int, int, str, str]]:
+    """Locate valid, ordered date ranges; digit strings alone are not calendar evidence."""
+    ranges = []
+    for match in _SOURCE_DATE_RANGE.finditer(text):
+        start, end = match["start"], match["end"]
+        left = _source_calendar_date(start)
+        right = date.today() if end.casefold() in _CURRENT_DATE else _source_calendar_date(end)
+        if left is not None and right is not None and left <= right:
+            ranges.append((match.start(), match.end(), start, end))
+    return ranges
 
 
 def _named_date_parts(value: str) -> tuple[int, int, int] | None:
@@ -112,6 +144,10 @@ def proficiency_rank(value: str | None) -> int | None:
 
 def is_current_certificate(item: Certification, *, as_of: date | None = None) -> bool:
     """An explicitly expired certificate cannot prove a current requirement."""
+    from src.services.text_normalizer import certificate_status_invalid
+
+    if certificate_status_invalid(item.name):
+        return False
     if not item.expiration_date:
         return True
     as_of = as_of or date.today()

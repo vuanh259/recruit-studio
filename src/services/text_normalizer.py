@@ -107,6 +107,42 @@ def normalize_skill_names(names: Iterable[str]) -> list[str]:
     return normalized_names
 
 
+_CERTIFICATE_VALIDITY = (
+    r"(?:còn hiệu lực|con hieu luc|chưa hết hạn|chua het han|"
+    r"(?:(?:is\s+)?(?:still\s+|currently\s+)?)?(?:valid|current|active|unexpired|not(?: yet)? expired))"
+)
+_CERTIFICATE_WRAPPERS = tuple(re.compile(pattern, re.I) for pattern in (
+    r"^(?:(?:a|an|the)\s+)?(?:currently\s+)?(?:valid|current|active|unexpired)\s+",
+    r"^(?:(?:có|sở hữu|yêu cầu)\s+)*(?:chứng chỉ|chung chi|certification|certificate)(?:\s*[:：]\s*|\s+)",
+    r"\s+(?:certification|certificate)(?:\s+(?:is\s+)?(?:required|mandatory))?[.!]?$",
+    rf"\s*\(\s*{_CERTIFICATE_VALIDITY}\s*\)[.!]?$",
+    rf"\s+(?:[-–—,:;]\s*)?{_CERTIFICATE_VALIDITY}[.!]?$",
+))
+
+
+def certificate_status_invalid(name: str) -> bool:
+    """Recognize explicit expiry/revocation without negating 'not expired' statements."""
+    text = normalize_text(name)
+    text = re.sub(r"\bnot(?: yet)? expired\b|\bchưa hết hạn\b|\bchua het han\b", "", text)
+    return bool(re.search(r"\b(?:expired|revoked|lapsed|invalid)\b|\bnot\s+(?:currently\s+)?(?:valid|current|active)\b|"
+                          r"\bhết hạn\b|\bhet han\b|\bkhông (?:còn )?hiệu lực\b|\bkhong (?:con )?hieu luc\b", text))
+
+
+def normalize_certification_name(name: str) -> str:
+    """Strip only certificate/status wrappers for comparison; retain levels, editions and negations."""
+    original = unicodedata.normalize("NFKC", name).strip()
+    if certificate_status_invalid(original):
+        return original
+    result = original
+    for _ in range(4):
+        previous = result
+        for pattern in _CERTIFICATE_WRAPPERS:
+            result = pattern.sub("", result).strip()
+        if result == previous:
+            break
+    return result or original
+
+
 def normalize_structured_cv(cv: StructuredCV) -> StructuredCV:
     """Trả một bản sao CV đã chuẩn hóa skill và technology.
 

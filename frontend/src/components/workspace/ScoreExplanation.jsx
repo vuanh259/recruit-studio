@@ -1,7 +1,14 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Info, Sparkles, X } from 'lucide-react';
 import { buildScoreBreakdown } from '../../utils/scoring.js';
 import { levelRubric } from '../../data/levelRubric.js';
+import { experienceExplanationLines, isExperienceCriterion } from '../../utils/evidence.js';
+
+export function ExperienceExplanation({ text }) {
+  return <span>{experienceExplanationLines(text).map((line, index) => <Fragment key={index}>
+    {index > 0 && <br />}{line.label}{line.bold ? <strong>{line.value}</strong> : line.value}
+  </Fragment>)}</span>;
+}
 
 function display(value, digits = 1) {
   const number = Number(value);
@@ -50,8 +57,8 @@ function CriterionRow({ item, onSelectEvidence }) {
       <div className="xp-row-meter"><span style={{ width: `${Math.min(100, Math.max(0, item.score))}%` }} /></div>
       <div className={`xp-row-contrib tier-${tierOf(item.score)}`}>+{display(item.contribution, 1)}<small> điểm</small></div>
     </div>
-    <p className="xp-reason">{criterion.ai_reason && <Sparkles size={13} aria-label="AI giải thích" />}<span>{reason}</span></p>
-    {criterion.ai_reason && criterion.explanation && <p className="xp-rule">Đối chiếu tự động: {criterion.explanation}</p>}
+    <p className="xp-reason">{criterion.ai_reason && <Sparkles size={13} aria-label="AI giải thích" />}<span>{isExperienceCriterion(criterion) ? <ExperienceExplanation text={reason} /> : reason}</span></p>
+    {criterion.ai_reason && criterion.explanation && <p className="xp-rule">Đối chiếu tự động: {isExperienceCriterion(criterion) ? <ExperienceExplanation text={criterion.explanation} /> : criterion.explanation}</p>}
     {hasDetails && <button type="button" className="xp-toggle" aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <ChevronDown size={14} />{open ? 'Ẩn bằng chứng' : `Xem bằng chứng${item.skills?.length ? ` · ${matchedSkills}/${item.skills.length} kỹ năng khớp` : ''}${item.evidence.length ? ` · ${item.evidence.length} trích dẫn` : ''}`}
     </button>}
@@ -136,7 +143,7 @@ export default function ScoreExplanation({ info, onSelectEvidence }) {
 
     {verifyLater.length > 0 && <section className="xp-later">
       <h4>Không tính vào điểm · xác minh khi phỏng vấn</h4>
-      <ul>{verifyLater.map(item => <li key={item.criterion.key}><strong>{item.criterion.label}</strong><span>{item.criterion.ai_reason || item.criterion.explanation}</span></li>)}</ul>
+      <ul>{verifyLater.map(item => <li key={item.criterion.key}><strong>{item.criterion.label}</strong><span>{isExperienceCriterion(item.criterion) ? <ExperienceExplanation text={item.criterion.ai_reason || item.criterion.explanation} /> : item.criterion.ai_reason || item.criterion.explanation}</span></li>)}</ul>
     </section>}
   </section>;
 }

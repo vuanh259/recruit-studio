@@ -3,7 +3,13 @@ from typing import Any
 import pytest
 
 from src.models.cv import StructuredCV, WorkExperience
-from src.services.cv_parser import CVParser, CVParsingError, recover_source_work_experience
+from src.services.cv_parser import (
+    CVParser,
+    CVParsingError,
+    recover_declared_total_experience,
+    recover_source_work_dates,
+    recover_source_work_experience,
+)
 from src.services.evidence_validator import evidence_exists_in_source
 
 
@@ -330,3 +336,154 @@ def test_cv_parser_functions_follow_project_style() -> None:
             assert len(args) <= 3 and ast.get_docstring(node), node.name
             assert node.returns is not None, node.name
             assert all(arg.annotation is not None or arg.arg == "self" for arg in args), node.name
+
+
+def _dated_work_source() -> str:
+    """Provide independently authored work dates plus unrelated education dates."""
+    return ("CURRICULUM VITAE\nNGUYEN QUANG HAI\nProfessional summary:\n"
+            "Backend Engineer with 5 years of professional experience.\n"
+            "Work experience:\nBackend Engineer | Meridian Software\n2020-01 - 2025-01\n"
+            "- Built and operated internal Python APIs.\n"
+            "Education:\nBachelor of Computer Science | 2015-09 - 2019-06")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("proposed_phone", [None, "[PHONE_OR_ID]", "2020-01 - 2025-01"])
+async def test_parser_recovers_source_dates_without_creating_phone(proposed_phone: str | None) -> None:
+    """Missing LLM fields are restored from one uniquely identified source job only."""
+    response = {"personal_info": {"phone": proposed_phone},
+                "work_experience": [{"company": "Meridian Software", "position": "Backend Engineer"}]}
+    result = await CVParser(FakeLLM(FakeStructuredRunnable(response))).parse(_dated_work_source())
+    work = result.work_experience[0]
+    assert (work.start_date, work.end_date) == ("2020-01", "2025-01")
+    assert result.personal_info.phone is None
+    assert work.evidence[-1].text == "2020-01 - 2025-01"
+    assert result.total_experience_years == 5  # The source explicitly declares five years in its summary.
+
+
+@pytest.mark.asyncio
+async def test_identity_restoration_prefers_real_phone_over_work_dates() -> None:
+    """Timeline and contact restoration share exclusions, regardless of line order."""
+    result = await CVParser(FakeLLM(FakeStructuredRunnable({}))).parse(
+        _dated_work_source() + "\nPhone: +84 912 345 678")
+    assert result.personal_info.phone == "+84 912 345 678"
+
+
+@pytest.mark.parametrize("work", [
+    WorkExperience(company="Different Employer", position="Backend Engineer"),
+    WorkExperience(company="Meridian Software", position="AI Engineer"),
+    WorkExperience(company="Meridian Software", position="Backend Engineer", start_date="2021-01"),
+    WorkExperience(company="Meridian Software", position="Backend Engineer", end_date="2024-01"),
+    WorkExperience(),
+])
+def test_source_date_recovery_does_not_guess_or_overwrite(work: WorkExperience) -> None:
+    """Reject ambiguous identity and conflicting existing dates; preserve the input."""
+    original = StructuredCV(work_experience=[work])
+    assert recover_source_work_dates(original, _dated_work_source()) == original
+
+
+def test_source_date_recovery_is_one_to_one_and_idempotent() -> None:
+    """One source job must not provide dates for two parsed jobs or mutate its input."""
+    work = WorkExperience(company="Meridian Software", position="Backend Engineer")
+    ambiguous = StructuredCV(work_experience=[work, work.model_copy()])
+    assert recover_source_work_dates(ambiguous, _dated_work_source()) == ambiguous
+    original = StructuredCV(work_experience=[work])
+    recovered = recover_source_work_dates(original, _dated_work_source())
+    assert original.work_experience[0].start_date is None
+    assert recover_source_work_dates(recovered, _dated_work_source()) == recovered
+
+
+def test_source_date_recovery_does_not_borrow_education_or_duplicate_job_dates() -> None:
+    """Matching names in projects/education and repeated employment cannot assign tenure."""
+    cv = StructuredCV(work_experience=[{"position": "Backend Engineer", "company": "Meridian Software"}])
+    source = "Projects:\nBackend Engineer | Meridian Software\n2020-01 - 2025-01"
+    assert recover_source_work_dates(cv, source) == cv
+    repeated = _dated_work_source().replace("Education:", "Backend Engineer | Meridian Software\n2015-01 - 2019-01\nEducation:")
+    assert recover_source_work_dates(cv, repeated) == cv
+
+
+def test_source_date_recovery_short_circuits_injection() -> None:
+    """Local metadata recovery cannot add work dates to a blocked document."""
+    cv = StructuredCV(security={"status": "INJECTION"},
+                      work_experience=[{"position": "Backend Engineer", "company": "Meridian Software"}])
+    assert recover_source_work_dates(cv, _dated_work_source()) is cv
+
+
+@pytest.mark.asyncio
+async def test_recovered_dates_support_backend_tenure_not_ai_tenure() -> None:
+    """Correct timeline facts must not change the role/domain relevance policy."""
+    from src.models.jd import StructuredJD
+    from src.services.matching_service import analyze_match
+
+    response = {"work_experience": [{"company": "Meridian Software", "position": "Backend Engineer"}]}
+    cv = await CVParser(FakeLLM(FakeStructuredRunnable(response))).parse(_dated_work_source())
+    backend = analyze_match(cv, StructuredJD(experience_requirements=[
+        {"minimum_years_relevant": 3, "relevant_roles": ["Backend Engineer"]}]))
+    ai = analyze_match(cv, StructuredJD(experience_requirements=[
+        {"minimum_years_relevant": 3, "relevant_roles": ["AI Engineer"], "relevant_domains": ["LLM", "RAG"]}]))
+    assert backend.criteria[0].score == 100 and backend.criteria[0].state == "match"
+    assert "5 năm" in backend.criteria[0].explanation
+    assert ai.criteria[0].score == 0 and ai.criteria[0].state == "unknown"
+
+
+@pytest.mark.parametrize("declaration,years", [
+    ("Số năm kinh nghiệm: 12", 12), ("Số năm kinh nghiệm: 0", 0),
+    ("Tổng số năm kinh nghiệm: 12,5 năm", 12.5), ("Years of experience: 7.5", 7.5),
+    ("Total professional experience: 8 years", 8), ("Total experience years: 4", 4),
+    ("Backend Engineer with 5 years of professional experience.", 5),
+    ("12 years of work experience.", 12), ("Kỹ sư có 3 năm kinh nghiệm.", 3),
+])
+def test_recover_exact_declared_total_without_dates(declaration: str, years: float) -> None:
+    """An explicit total is a declaration, not a timeline or verified relevant experience."""
+    cv = StructuredCV()
+    recovered = recover_declared_total_experience(cv, declaration)
+    assert recovered.total_experience_years == years and cv.total_experience_years is None
+    assert recovered.work_experience == []
+    quote = recovered.additional_sections[-1]
+    assert quote.title == "source_declared_total_experience" and quote.content == declaration
+    assert recover_declared_total_experience(recovered, declaration) is recovered
+
+
+@pytest.mark.parametrize("source", [
+    "Số năm kinh nghiệm: 12+", "Số năm kinh nghiệm: 12–15", "Số năm kinh nghiệm: trên 12",
+    "Số năm kinh nghiệm: -12", "Engineer with over 12 years of experience.",
+    "Engineer with 12 years of Python experience.", "Age: 12", "Python: 12 years",
+    "Projects:\nYears of experience: 12", "Work experience:\nYears of experience: 12",
+    "Education:\nTotal experience: 12 years", "Certifications:\nTotal experience: 12 years",
+    "Số năm kinh nghiệm: 12\nYears of experience: 10",
+    "Số năm kinh nghiệm: 12\nProfessional summary:\nEngineer with 10 years of experience.",
+    "Số năm kinh nghiệm: " + "9" * 400,
+])
+def test_total_recovery_does_not_guess_from_other_numbers_or_conflicts(source: str) -> None:
+    """Ambiguous bounds, contradictory totals and section-local durations do not become exact totals."""
+    cv = StructuredCV()
+    assert recover_declared_total_experience(cv, source) is cv
+
+
+def test_existing_total_and_injection_short_circuit_total_recovery() -> None:
+    """Do not override model facts or enrich a document blocked by the local guard."""
+    existing = StructuredCV(total_experience_years=5)
+    assert recover_declared_total_experience(existing, "Số năm kinh nghiệm: 12") is existing
+    blocked = StructuredCV(security={"status": "INJECTION"})
+    assert recover_declared_total_experience(blocked, "Số năm kinh nghiệm: 12") is blocked
+
+
+@pytest.mark.asyncio
+async def test_parser_restores_twelve_year_claim_but_not_related_work_duration() -> None:
+    """Regression for an omitted labelled total; QA descriptions are not web development tenure."""
+    from src.models.jd import StructuredJD
+    from src.services.matching_service import analyze_match
+
+    source = ("Vị trí ứng tuyển: Quality Assurance Engineer\nSố năm kinh nghiệm: 12\n"
+              "Kỹ năng: Python, JavaScript\nKinh nghiệm:\n"
+              "- Designed and maintained automated regression suites and supported release readiness reviews.")
+    runnable = FakeStructuredRunnable({"work_experience": [{"responsibilities": [
+        "Designed and maintained automated regression suites and supported release readiness reviews."]}]})
+    cv = await CVParser(FakeLLM(runnable)).parse(source)
+    assert cv.total_experience_years == 12
+    assert all(job.start_date is None and job.end_date is None for job in cv.work_experience)
+    result = analyze_match(cv, StructuredJD(experience_requirements=[
+        {"minimum_years_relevant": 3, "relevant_roles": ["lập trình ứng dụng web"]}]))
+    assert result.criteria[0].score == 0 and result.criteria[0].state == "unknown"
+    assert "12 năm" in result.criteria[0].explanation
+    assert "CV khai tổng" in result.criteria[0].explanation
