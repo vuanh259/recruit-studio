@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from pydantic import BaseModel, Field
 
 from src.models.common import AdditionalSection, SourceEvidence
@@ -10,6 +12,8 @@ class SkillRequirement(BaseModel):
     normalized_name: str | None = None
     minimum_years: float | None = Field(default=None, ge=0.0)
     proficiency: str | None = None
+    alternatives: list[Annotated[str, Field(min_length=1, max_length=500)]] = Field(default_factory=list, max_length=32)
+    hard_required: bool = Field(default=False, description="Explicit knockout condition only; not every required skill is a hard gate.")
     evidence: list[SourceEvidence] = Field(default_factory=list)
 
 
@@ -20,6 +24,7 @@ class ExperienceRequirement(BaseModel):
     minimum_years_relevant: float | None = Field(default=None, ge=0.0)
     relevant_roles: list[str] = Field(default_factory=list)
     relevant_domains: list[str] = Field(default_factory=list)
+    required: bool = True
     evidence: list[SourceEvidence] = Field(default_factory=list)
 
 

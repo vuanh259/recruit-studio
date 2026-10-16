@@ -39,6 +39,61 @@ Bachelor of Computer Science.
 
 
 @pytest.mark.asyncio
+async def test_extraction_warnings_reach_scoring_without_changing_the_score(monkeypatch):
+    """Persist trusted local quality warnings and reuse the existing UI warning channel."""
+    from src.models.document import DocumentType, ExtractedDocument
+    from src.services.document_extractor import QUALITY_MESSAGES
+    from src.services.matching_service import analyze_match
+
+    warning = QUALITY_MESSAGES["PDF_IMAGE_TEXT"]
+    extracted = ExtractedDocument(filename="mixed.pdf", document_type=DocumentType.PDF,
+                                  text=CV_TEXT, character_count=len(CV_TEXT), warnings=[warning])
+    monkeypatch.setattr(document_processing_pipeline, "cached_extract", lambda *_args: extracted)
+    prepared = await prepare_cv_document(b"fixture", "mixed.pdf", parser=FakeCVParser())
+    assert prepared.structured.extraction_warnings == [warning]
+    assert prepared.structured.security.status == "CLEAN"
+    jd = StructuredJD(job_title="Backend Engineer", required_skills=[SkillRequirement(name="Python")])
+    clean = analyze_match(prepared.structured.model_copy(update={"extraction_warnings": []}), jd)
+    result = analyze_match(prepared.structured, jd)
+    assert result.fit_score == clean.fit_score
+    assert result.narrative_warnings == [warning]
+    assert warning in StructuredCV.model_validate_json(prepared.structured.model_dump_json()).extraction_warnings
+
+
+@pytest.mark.asyncio
+async def test_llm_cannot_invent_extraction_warnings(monkeypatch):
+    """Only the local extractor owns extraction quality diagnostics."""
+    from src.models.document import DocumentType, ExtractedDocument
+
+    extracted = ExtractedDocument(filename="clear.pdf", document_type=DocumentType.PDF,
+                                  text=CV_TEXT, character_count=len(CV_TEXT))
+    monkeypatch.setattr(document_processing_pipeline, "cached_extract", lambda *_args: extracted)
+    class Parser:
+        async def parse(self, _text):
+            return StructuredCV(extraction_warnings=["Invented warning"])
+    prepared = await prepare_cv_document(b"fixture", "clear.pdf", parser=Parser())
+    assert prepared.structured.extraction_warnings == []
+
+
+def test_extraction_pipeline_helpers_follow_function_style() -> None:
+    """New orchestration helpers follow the project's length and typing rules."""
+    import ast
+    import inspect
+
+    names = {"_extract_cv_input", "_blocked_prepared_cv", "_parse_cv_input", "prepare_cv_document"}
+    tree = ast.parse(inspect.getsource(document_processing_pipeline))
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name not in names:
+            continue
+        assert node.end_lineno - node.lineno + 1 <= 30, node.name
+        assert ast.get_docstring(node), node.name
+        arguments = [*node.args.args, *node.args.kwonlyargs]
+        assert len(arguments) <= 3, node.name
+        assert node.returns is not None, node.name
+        assert all(argument.annotation is not None for argument in arguments), node.name
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("hidden", [False, True])
 async def test_injection_prepare_bypasses_classification_parser_and_chunks(monkeypatch, hidden):
     doc = Document()

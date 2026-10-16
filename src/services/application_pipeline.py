@@ -21,6 +21,7 @@ from src.services.matching_persistence import (
     ApplicationNotFoundError,
     get_persisted_match_by_run_key,
     run_and_persist_application_match_ai,
+    serialize_screening_run,
 )
 from src.services.storage_service import storage_service
 
@@ -49,6 +50,7 @@ async def prepare_job_jd(conn, job_id: UUID, *, embed: bool) -> str:
 
 
 @trace_backend("screening.application_pipeline")
+@serialize_screening_run
 async def run_application_pipeline(
     conn,
     application_id: UUID,

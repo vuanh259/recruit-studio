@@ -4,7 +4,7 @@ import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCirc
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
-import { getEvidenceHighlights } from '../../utils/evidence.js';
+import { getEvidenceHighlights, isExperienceCriterion } from '../../utils/evidence.js';
 import { buildRejectionReasons, createRejectionFeedback, updateRejectionFeedback } from '../../utils/rejectionFeedback.js';
 import Modal from '../ui/Modal.jsx';
 import { candidateStatus } from '../../utils/candidateStatus.js';
@@ -13,7 +13,7 @@ import DocumentPane from './DocumentPane.jsx';
 import TargetProfilePanel from '../workflow/TargetProfilePanel.jsx';
 import { useGuideScreen } from '../../guide/GuideContext.jsx';
 import DocumentViewer from './DocumentViewer.jsx';
-import ScoreExplanation from './ScoreExplanation.jsx';
+import ScoreExplanation, { ExperienceExplanation } from './ScoreExplanation.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
@@ -134,7 +134,7 @@ function EvidenceCard({
     ) : (
       <p className="compare-no-quote">Chưa có trích dẫn được lưu cho tiêu chí này.</p>
     )}
-    {criterion.explanation && <p className="compare-criterion-explanation">{criterion.explanation}</p>}
+    {criterion.explanation && <p className="compare-criterion-explanation">{isExperienceCriterion(criterion) ? <ExperienceExplanation text={criterion.explanation} /> : criterion.explanation}</p>}
     {!readOnly && <div className="compare-review">
       <span>Kiểm định của recruiter</span>
       <Button variant="outline" className={review === 'accepted' ? 'review-on review-accepted' : ''} aria-pressed={review === 'accepted'} busy={busy} onClick={() => onReview(criterion, 'accepted')}><Check size={14} />{review === 'accepted' ? 'Đã xác nhận' : 'Xác nhận'}</Button>

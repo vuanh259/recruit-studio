@@ -26,7 +26,7 @@ class MatchWeights(BaseModel):
     relevant_experience: float = Field(default=0.25, ge=0.0, le=1.0)
     education: float = Field(default=0.10, ge=0.0, le=1.0)
     preferred_projects: float = Field(default=0.10, ge=0.0, le=1.0)
-    # Certifications and languages are one criterion: both are credentials the JD asks for.
+    # Certifications and languages share their own aggregate criterion.
     certifications: float = Field(default=0.15, ge=0.0, le=1.0)
     # Kept at 0 for compatibility: behavioral competencies are asked in interviews, not scored from CV.
     behavioral_competencies: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -49,7 +49,27 @@ class MatchWeights(BaseModel):
         total = sum(self.model_dump().values())
         if abs(total - 1.0) > 0.001:
             raise ValueError("Matching weights must add up to 1.0")
+        if total - self.behavioral_competencies <= 0:
+            raise ValueError("At least one CV scoring group must have positive weight")
         return self
+
+    def scoring_weights(self) -> dict[str, float]:
+        """Preserve each saved professional weight and exclude behavioral scoring."""
+        weights = {
+            "required_skills": self.required_skills,
+            "relevant_experience": self.relevant_experience,
+            "education": self.education,
+            "preferred_projects": self.preferred_projects,
+            "certifications": self.certifications,
+        }
+        total = sum(weights.values())
+        if total <= 0:
+            raise ValueError("At least one CV scoring group must have positive weight")
+        return {key: weight / total for key, weight in weights.items()}
+
+    def for_scoring(self) -> MatchWeights:
+        """Return the five-group configuration used by the scoring core."""
+        return MatchWeights(**self.scoring_weights())
 
 
 class SkillAssessment(BaseModel):
@@ -61,11 +81,14 @@ class SkillAssessment(BaseModel):
     matched: bool = False
     evidence: list[SourceEvidence] = Field(default_factory=list)
     match_reason: str | None = None
+    qualification_status: Literal["supported", "unknown", "not_met"] = "supported"
+    credit: float | None = Field(default=None, ge=0.0, le=1.0)
+    hard_required: bool = False
 
     @computed_field
     @property
     def assessment_status(self) -> Literal["supported", "needs_verification"]:
-        return "supported" if self.matched else "needs_verification"
+        return "supported" if self.matched and self.qualification_status == "supported" and self.evidence else "needs_verification"
 
 
 class CriterionAssessment(BaseModel):
@@ -79,6 +102,8 @@ class CriterionAssessment(BaseModel):
     evidence: list[SourceEvidence] = Field(default_factory=list)
     # Plain-language reason written by the LLM; never changes ``score``.
     ai_reason: str | None = None
+    reason_source: Literal["llm", "deterministic"] | None = None
+    score_maximum: float | None = Field(default=None, ge=0.0, le=100.0)
 
 
 class InterviewQuestionSuggestion(BaseModel):
@@ -104,6 +129,12 @@ class MatchAnalysisResponse(BaseModel):
     seniority_level: str | None = None
     overall_narrative: str | None = None
     interview_questions: list[InterviewQuestionSuggestion] = Field(default_factory=list)
+    score_maximum: float | None = Field(default=None, ge=0.0, le=100.0)
+    score_status: Literal["complete", "preliminary"] = "complete"
+    narrative_status: Literal["not_requested", "complete", "degraded"] = "not_requested"
+    narrative_warnings: list[str] = Field(default_factory=list)
+    execution_config: dict = Field(default_factory=dict)
+    review_policy: Literal["legacy-fixed-6", "weighted-contribution"] = "legacy-fixed-6"
 
 
 class MatchAnalysisRequest(BaseModel):

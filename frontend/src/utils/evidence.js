@@ -4,6 +4,21 @@ const STOP_WORDS = new Set([
   'tren', 'duoi', 'ung', 'vien', 'cong', 'viec', 'phu', 'hop', 'thuc', 'hien',
 ]);
 
+export function isExperienceCriterion(criterion) {
+  return criterion?.key === 'relevant_experience'
+    || String(criterion?.category ?? '').toUpperCase() === 'EXPERIENCE';
+}
+
+export function experienceExplanationLines(text) {
+  const formatted = String(text ?? '')
+    .replace(/[ \t]+(?=Vai trò CV nêu: |JD yêu cầu (?:vai trò|lĩnh vực): )/g, '\n')
+    .replace(/\.[ \t]+(?=Có mục công việc khớp phạm vi đối chiếu|Chưa có bằng chứng công việc xác nhận phạm vi chuyên môn này|Có bằng chứng khớp một phần, nhưng chưa có mục công việc)/g, '.\n');
+  return formatted.split(/\r?\n/).map(line => {
+    const match = /^(Vai trò CV nêu: |JD yêu cầu (?:vai trò|lĩnh vực): )(.+)$/.exec(line);
+    return { label: match?.[1] || '', value: match?.[2] ?? line, bold: Boolean(match) };
+  });
+}
+
 function foldChar(char) {
   return char.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }

@@ -14,7 +14,7 @@ def test_same_named_technology_without_live_embeddings(cv_name, jd_name):
     result = analyze_match(StructuredCV(skills=[CVSkill(name=cv_name)]),
                            StructuredJD(required_skills=[SkillRequirement(name=jd_name)]))
     assert result.skill_assessments[0].matched
-    assert result.skill_assessments[0].assessment_status == "supported"
+    assert result.skill_assessments[0].assessment_status == "needs_verification"  # No source quote supplied.
 
 
 def test_level_qualifiers_are_not_erased():

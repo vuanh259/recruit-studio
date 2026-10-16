@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.config import get_settings
+from src.models.schemas import WeightsConfig
 from src.services.candidate_identity import injection_candidate_name
 from src.services.db_utils import execute, one, rows
 from src.services.document_engine import get_document_engine
@@ -35,6 +36,12 @@ RECOMMENDATION_TIER = {
 
 def tier_for(recommendation, score):
     """Color follows the system's recommendation; older runs without one fall back to the score."""
+    if recommendation == "STRONG_MATCH" and score < 85:
+        recommendation = "INTERVIEW" if score >= 70 else "REVIEW" if score >= 55 else "NOT_RECOMMENDED"
+    elif recommendation == "INTERVIEW" and score < 70:
+        recommendation = "REVIEW" if score >= 55 else "NOT_RECOMMENDED"
+    elif recommendation == "REVIEW" and score < 55:
+        recommendation = "NOT_RECOMMENDED"
     return RECOMMENDATION_TIER.get(recommendation) or tier(score)
 
 
@@ -56,6 +63,22 @@ def adjustments(run_id, conn):
         "ORDER BY r.criterion_result_id,r.created_at DESC,r.id DESC",
         (str(run_id),),
     )
+
+
+def weighted_review_policy(policy: str) -> bool:
+    """Policy travels with the result; upgrading scoring must not reinterpret old reviews."""
+    return policy == "weighted-contribution" or policy.startswith((
+        "hybrid-fit-v14-", "hybrid-fit-v15-", "hybrid-fit-v16-",
+        "hybrid-fit-v17-", "hybrid-fit-v18-", "hybrid-fit-v19-",
+    ))
+
+
+def review_adjusted_score(score: float, criteria: list[dict], version: str) -> float:
+    """New runs remove rejected contributions; historical runs keep the legacy policy."""
+    rejected = [item for item in criteria if item.get("recruiter_review") == "rejected"]
+    penalty = (sum(float(item["weight"]) * float(item["score"]) for item in rejected)
+               if weighted_review_policy(version) else 6 * len(rejected))
+    return round(max(0.0, score - penalty), 2)
 
 
 def screening_is_stale(run, conn, *, evidence_only=False):
@@ -87,8 +110,17 @@ def screening_is_stale(run, conn, *, evidence_only=False):
         from src.services.matching_service import SCORING_VERSION
 
         confirmed_jd = jd[0]["parser_version"] == "hr-confirmed-v1" and jd[0]["model"] == "human"
+        saved = (run.get("explanation") or {}).get("execution_config")
+        config_stale = False
+        if saved:
+            from src.services.matching_persistence import matching_execution_config
+
+            config_stale = saved != matching_execution_config(**{
+                key: saved[key] for key in ("document_embeddings", "use_embeddings", "enhance_with_llm", "semantic_threshold")
+            })
         return (
             run["scoring_version"] != SCORING_VERSION
+            or config_stale
             or (not confirmed_jd and jd[0]["parser_version"] != PARSER_VERSION)
             or (not confirmed_jd and jd[0]["model"] != settings.active_model_name)
             or cv[0]["parser_version"] != PARSER_VERSION
@@ -180,6 +212,7 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
                feedback.id AS manager_feedback_notification_id,feedback.read_at AS manager_feedback_read_at,
                reviewer.full_name AS manager_reviewer_name,
                s.id AS screening_result_id,s.fit_score,s.scoring_version,s.security_status,coalesce(rv.rejected_reviews,0) AS rejected_reviews,
+               coalesce(rv.rejected_contribution,0) AS rejected_contribution,
                latest_cv.security_status AS cv_security_status,
                CASE WHEN r.error_code='INJECTION' OR s.security_status='INJECTION'
                          OR latest_cv.security_status='INJECTION'
@@ -220,9 +253,10 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         LEFT JOIN LATERAL (SELECT sj.id FROM jds d JOIN structured_jd sj ON sj.jd_id=d.id WHERE d.job_id=a.job_id
                            ORDER BY d.version DESC,sj.revision DESC LIMIT 1) latest_jd ON true
         LEFT JOIN LATERAL (
-            SELECT count(*) FILTER (WHERE latest.review='rejected') AS rejected_reviews
+            SELECT count(*) FILTER (WHERE latest.review='rejected') AS rejected_reviews,
+                   sum(latest.weight*latest.score) FILTER (WHERE latest.review='rejected') AS rejected_contribution
             FROM (
-                SELECT DISTINCT ON (cr.criterion_result_id) cr.review
+                SELECT DISTINCT ON (cr.criterion_result_id) cr.review,result.weight,result.score
                 FROM criterion_reviews cr
                 JOIN criterion_results result ON result.id=cr.criterion_result_id
                 WHERE result.screening_result_id=s.id
@@ -275,7 +309,11 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
             item["candidate_name"] = injection_candidate_name(injection_text or "", item.get("candidate_name"))
         score = float(item["fit_score"]) if item["fit_score"] is not None else None
         rejected = item.pop("rejected_reviews")
-        item["adjusted_score"] = max(0, score - rejected * 6) if score is not None else None
+        contribution = float(item.pop("rejected_contribution", 0) or 0)
+        analysis = item.get("screening_analysis") or {}
+        policy = analysis.get("review_policy", item.get("scoring_version", "")) if isinstance(analysis, dict) else ""
+        penalty = contribution if weighted_review_policy(policy) else rejected * 6
+        item["adjusted_score"] = round(max(0, score - penalty), 2) if score is not None else None
         analysis = item.get("screening_analysis")
         recommendation = analysis.get("recommendation") if isinstance(analysis, dict) else None
         item["match_tier"] = "INJECTION" if item.get("security_status") == "INJECTION" else tier_for(recommendation, item["adjusted_score"])
@@ -352,8 +390,7 @@ def run_screening(application_id, conn, run_key=None):
         else:
             group = LEGACY_GROUP_BY_CATEGORY[criterion["category"]]
         groups.setdefault(group, []).append(criterion)
-    # Jobs saved before these groups existed keep their old scores: the new groups weigh 0.
-    weights = {"certifications": 0.0, **job["weights"]}
+    weights = WeightsConfig.model_validate(job["weights"]).model_dump()
     total = sum(weights[key] for key in groups)
     if total <= 0:
         raise HTTPException(409, "Confirmed criteria must have positive weights")
@@ -413,7 +450,7 @@ def run_screening(application_id, conn, run_key=None):
         ),
     )
     return {"screening_result_id": str(run["id"]), "status": "COMPLETED", "fit_score": round(fit, 2),
-            "security": security.model_dump(mode="json")}
+            "security": security.model_dump(mode="json"), "scoring_mode": "legacy-adapter", "scoring_version": engine.version}
 
 
 def get_screening_detail(application_id, conn, current_user=None):
@@ -439,6 +476,7 @@ def get_screening_detail(application_id, conn, current_user=None):
         for item in analysis.get("criteria") or []
         if isinstance(item, dict) and item.get("ai_reason")
     }
+    criterion_metadata = {item.get("label"): item for item in analysis.get("criteria") or [] if isinstance(item, dict)}
     items = []
     for row in criteria:
         review = reviews.get(str(row["id"]), {})
@@ -457,6 +495,8 @@ def get_screening_detail(application_id, conn, current_user=None):
                 "review_note": review.get("note"),
                 "explanation": row.get("explanation"),
                 "ai_reason": ai_reasons.get(row["description"]),
+                "reason_source": criterion_metadata.get(row["description"], {}).get("reason_source"),
+                "score_maximum": criterion_metadata.get(row["description"], {}).get("score_maximum"),
                 "requirement": evidence.get("requirement"),
                 "candidate_skill": evidence.get("candidate_skill"),
                 "evidence": [
@@ -474,7 +514,7 @@ def get_screening_detail(application_id, conn, current_user=None):
                 ],
             }
         )
-    adjusted = max(0, float(run["fit_score"]) - 6 * sum(row["review"] == "rejected" for row in reviews.values()))
+    adjusted = review_adjusted_score(float(run["fit_score"]), items, analysis.get("review_policy", run["scoring_version"]))
     from src.services.manager_decision_insights_service import (
         canonical_skill_name,
         evaluate_candidate_against_hm_history,
@@ -516,6 +556,11 @@ def get_screening_detail(application_id, conn, current_user=None):
         "candidate_email": app["email"],
         "job_title": app["title"],
         "fit_score": run["fit_score"],
+        "score_maximum": analysis.get("score_maximum"),
+        "score_status": analysis.get("score_status", "complete"),
+        "narrative_status": analysis.get("narrative_status", "not_requested"),
+        "narrative_warnings": analysis.get("narrative_warnings") or [],
+        "review_policy": analysis.get("review_policy", "weighted-contribution" if weighted_review_policy(run["scoring_version"]) else "legacy-fixed-6"),
         "adjusted_score": adjusted,
         "match_tier": "INJECTION" if (analysis.get("security") or {}).get("status") == "INJECTION" else tier_for(analysis.get("recommendation"), adjusted),
         "security": analysis.get("security") or {"status": "CLEAN", "reasons": []},

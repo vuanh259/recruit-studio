@@ -23,6 +23,26 @@ from src.services.matching_persistence import (
 pytestmark = [pytest.mark.live, pytest.mark.live_db]
 
 
+def test_repeated_matching_reuses_immutable_criterion_identities(live_db):
+    """The base application schema suffices; no matching-specific DDL is needed."""
+    with live_db.cursor() as cur:
+        cur.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema=current_schema() "
+                    "AND table_name='jd_criteria' AND column_name='criterion_key'")
+        assert cur.fetchone()[0] == 0
+        cur.execute("SELECT to_regclass('screening_run_leases')")
+        assert cur.fetchone()[0] is None
+    application_id = _seed_application(live_db)
+    first = run_and_persist_application_match(live_db, application_id)
+    second = run_and_persist_application_match(live_db, application_id)
+    with live_db.cursor() as cur:
+        cur.execute("SELECT count(*),count(DISTINCT criterion_id) FROM criterion_results "
+                    "WHERE screening_result_id=ANY(%s::uuid[])",
+                    ([first.screening_result_id, second.screening_result_id],))
+        rows, identities = cur.fetchone()
+    assert rows == 2 * len(first.result.criteria)
+    assert identities == len(first.result.criteria)
+
+
 CV_DATA = {
     "personal_info": {"full_name": "Persistence Candidate"},
     "total_experience_years": 4,

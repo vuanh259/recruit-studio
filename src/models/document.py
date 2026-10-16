@@ -39,4 +39,5 @@ class ExtractedDocument(BaseModel):
     character_count: int = Field(ge=0)
     page_count: int | None = Field(default=None, ge=1)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list, max_length=16)
     security: DocumentSecurity = Field(default_factory=DocumentSecurity)

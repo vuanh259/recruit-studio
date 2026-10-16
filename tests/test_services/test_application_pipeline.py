@@ -53,6 +53,12 @@ class FakeConnection:
     def cursor(self):
         return FakeCursor()
 
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
 
 class Dumpable:
     def __init__(self, value):

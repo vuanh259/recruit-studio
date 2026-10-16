@@ -4,14 +4,22 @@ from inspect import isawaitable
 from time import perf_counter
 from typing import Any
 
+from fastapi import HTTPException
+
 from src.core.tracing import trace_backend, trace_stage
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchMethod
 from src.services.cv_skill_recovery import recover_explicit_cv_skills
-from src.services.evidence_validator import inspect_cv_security, inspect_document_security, require_safe_jd
-from src.services.llm_match_analyzer import LLMMatchAnalyzer
+from src.services.evidence_validator import (
+    UnsafeDocumentError,
+    inspect_cv_security,
+    inspect_document_security,
+    require_safe_jd,
+)
+from src.services.llm_match_analyzer import LLMAnalysisError, LLMMatchAnalyzer
 from src.services.matching_service import analyze_match, candidate_skill_names
 from src.services.semantic_matching import EmbeddingSkillMatcher
 from src.services.skill_matching_policy import reviewed_tool_support, skill_identity
+from src.services.text_normalizer import normalize_structured_jd, skill_requirement_options
 
 
 @trace_backend("screening.match_analysis")
@@ -31,7 +39,8 @@ async def run_match_analysis(
         return analyze_match(blocked, request.jd, weights=request.weights)
     with trace_stage("screening.deterministic_score", run_type="tool") as span:
         require_safe_jd(request.jd)
-        request = request.model_copy(update={"cv": recover_explicit_cv_skills(request.cv)})
+        request = request.model_copy(update={"cv": recover_explicit_cv_skills(request.cv),
+                                             "jd": normalize_structured_jd(request.jd)})
         result = analyze_match(
             request.cv,
             request.jd,
@@ -43,8 +52,9 @@ async def run_match_analysis(
         # Exact and alias matches are already resolved locally. Only uncertain
         # requirements need an embedding request; the scoring formula stays the same.
         requirements = list(dict.fromkeys(
-            item.requirement for item in result.skill_assessments
+            option for item in result.skill_assessments
             if item.method not in (MatchMethod.EXACT, MatchMethod.ALIAS)
+            for option in skill_requirement_options(item.requirement)
         ))
         reserved = {
             skill_identity(item.candidate_skill) for item in result.skill_assessments
@@ -65,7 +75,8 @@ async def run_match_analysis(
                 },
                 run_type="embedding",
             ) as span:
-                semantic_overrides = await matcher.best_matches(
+                match = getattr(matcher, "score_matches", matcher.best_matches)
+                semantic_overrides = await match(
                     requirements,
                     candidate_skills,
                     request.semantic_threshold,
@@ -83,26 +94,40 @@ async def run_match_analysis(
                 )
     if request.enhance_with_llm:
         if isawaitable(retrieved_passages):
-            retrieved_passages = await retrieved_passages
+            try:
+                retrieved_passages = await retrieved_passages
+            except (HTTPException, UnsafeDocumentError):
+                raise
+            except Exception:
+                retrieved_passages = []
+                result.narrative_warnings.append("Không truy xuất được RAG; nhận xét chỉ dựa trên dữ liệu đã phân tích.")
         if retrieved_passages is not None:
             safe_passages = [passage for passage in retrieved_passages
                              if inspect_document_security(getattr(passage, "content", str(passage))).status == "CLEAN"]
             if len(safe_passages) != len(retrieved_passages):
                 retrieved_passages = safe_passages
-        analyzer = llm_analyzer or LLMMatchAnalyzer()
         stage_started = perf_counter()
         with trace_stage(
             "screening.generate_llm_explanation",
             inputs={"retrieved_passages": retrieved_passages or []},
             run_type="llm",
         ) as span:
-            if retrieved_passages is None:
-                result = await analyzer.enhance(result, request.cv, request.jd, request.weights)
+            warnings = list(result.narrative_warnings)
+            try:
+                analyzer = llm_analyzer or LLMMatchAnalyzer()
+                if retrieved_passages is None:
+                    result = await analyzer.enhance(result, request.cv, request.jd, request.weights)
+                else:
+                    result = await analyzer.enhance(
+                        result, request.cv, request.jd, request.weights, retrieved_passages=retrieved_passages,
+                    )
+            except LLMAnalysisError:
+                result.narrative_status = "degraded"
+                result.narrative_warnings.append("Không tạo được nhận xét AI; giữ nguyên điểm và giải thích theo quy tắc.")
             else:
-                result = await analyzer.enhance(
-                    result, request.cv, request.jd, request.weights,
-                    retrieved_passages=retrieved_passages,
-                )
+                result.narrative_warnings = list(dict.fromkeys([*warnings, *result.narrative_warnings]))
+            if result.narrative_warnings:
+                result.narrative_status = "degraded"
             span.set_output(result)
         if timings is not None:
             timings["llm_explanation"] = round(perf_counter() - stage_started, 3)

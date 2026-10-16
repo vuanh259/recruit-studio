@@ -1,5 +1,11 @@
 # Benchmark đánh giá Recruit Studio
 
+Chạy Gemini bằng **hai key thuộc hai project**, chia 20 + 20 case, giãn chung 20 giây và ghi nối tiếp: [hướng dẫn hai lượt](TWO_PROJECTS.md). Runner mới có checkpoint/chạy tiếp, không sửa `.env` hay reset quota nội bộ.
+
+Dataset tham chiếu mới: [MVP40 v2 — structured CV/JD và điểm kỳ vọng](datasets/MVP40_V2.md), kèm [phiếu duyệt 40 case](datasets/MVP40_V2_REVIEW.md). **Dat chấp thuận toàn bộ ngày 15/10/2026 sau khi đọc khoảng 50% phiếu**; JSON đã ghi `reviewed`, không chứng nhận kiểm tra độc lập mọi mục. V1 và báo cáo cũ được giữ nguyên.
+
+Kết quả v2: [Benchmark MVP40 v2 ngày 15/10/2026](BAO_CAO_BENCHMARK_MVP40_V2_20261015.md), đủ 360 lượt, bật embedding và chạy nối tiếp bằng hai project Gemini. Báo cáo tách lỗi, MAE điểm cụ thể, khoảng điểm và coverage; có [hướng dẫn duyệt output](reports/mvp40-v2-20261015/REVIEW_NEXT.md). Không so trực tiếp v1/v2 để kết luận cải thiện vì nhãn và protocol khác nhau.
+
 Kết quả mới: [Benchmark MVP40 ngày 14/10/2026](BAO_CAO_BENCHMARK_MVP40_20261014.md), hoàn tất 360 lượt trên commit `c2d6945`. Báo cáo có dashboard, tỷ lệ thành công, Precision/Recall/F1 và giới hạn của bộ nhãn provisional.
 
 ## Fallback khi Gemini hết quota

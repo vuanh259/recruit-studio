@@ -18,7 +18,7 @@ from src.services.application_pipeline import prepare_job_jd, run_application_pi
 from src.services.async_worker import run_workflow_coroutine
 from src.services.db_utils import rows
 from src.services.document_processing_pipeline import PARSER_VERSION
-from src.services.matching_persistence import matching_prompt_version
+from src.services.matching_persistence import matching_execution_config, matching_prompt_version
 from src.services.matching_service import SCORING_VERSION
 from src.services.screening_service import screening_is_stale
 
@@ -49,7 +49,12 @@ def needs_screening(conn, application_id: UUID, request: BatchScreeningRequest) 
         use_embeddings=request.use_embeddings,
         enhance_with_llm=request.enhance_with_llm,
     )
-    return run["prompt_version"] != expected_mode or screening_is_stale(run, conn)
+    expected_config = matching_execution_config(
+        document_embeddings=request.embed, use_embeddings=request.use_embeddings,
+        enhance_with_llm=request.enhance_with_llm, semantic_threshold=request.semantic_threshold,
+    )
+    saved = (run.get("explanation") or {}).get("execution_config")
+    return run["prompt_version"] != expected_mode or saved != expected_config or screening_is_stale(run, conn)
 
 
 def screening_run_key(conn, application_id: UUID, request: BatchScreeningRequest) -> UUID:
@@ -93,6 +98,10 @@ def screening_run_key(conn, application_id: UUID, request: BatchScreeningRequest
         "use_embeddings": request.use_embeddings,
         "enhance_with_llm": request.enhance_with_llm,
         "semantic_threshold": request.semantic_threshold,
+        "execution_config": matching_execution_config(
+            document_embeddings=request.embed, use_embeddings=request.use_embeddings,
+            enhance_with_llm=request.enhance_with_llm, semantic_threshold=request.semantic_threshold,
+        ),
     }
     canonical = json.dumps(fingerprint, sort_keys=True, separators=(",", ":"), default=str)
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
