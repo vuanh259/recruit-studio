@@ -46,10 +46,13 @@ def test_score_changes_are_paired_by_repetition(tmp_path):
     assert report["changes"][0]["latency_seconds_delta"] == 2
 
 
-def test_gateway_settings_must_agree(tmp_path):
+@pytest.mark.parametrize("key,value", [("openai_base_url", "https://gateway.example/v1"),
+                                       ("direct_output_mode", "json_schema")])
+def test_gateway_settings_must_agree(tmp_path, key: str, value: str) -> None:
+    """Refuse comparisons across provider endpoints or constrained/free JSON output modes."""
     before, after = saved(tmp_path, "before", []), saved(tmp_path, "after", [])
     metadata = json.loads((after / "metadata.json").read_text())
-    metadata["openai_base_url"] = "https://gateway.example/v1"
+    metadata[key] = value
     (after / "metadata.json").write_text(json.dumps(metadata))
-    with pytest.raises(ValueError, match="openai_base_url"):
+    with pytest.raises(ValueError, match=key):
         compare_runs(before, after)

@@ -78,6 +78,69 @@ async def test_candidate_list_accepts_postgres_decimal_contributions(client, sto
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("endpoint", ["job", "results"])
+@pytest.mark.parametrize("case", [
+    (None, None, None, None),
+    (None, None, {"review_policy": None}, None),
+    (Decimal("80"), None, None, 74.0),
+    (Decimal("80"), "hybrid-fit-v13", {"review_policy": None}, 74.0),
+    (Decimal("80"), "hybrid-fit-v18-five-group-contract", {"review_policy": None}, 40.0),
+    (Decimal("80"), "hybrid-fit-v19-grounded-related-tenure", {"review_policy": None}, 40.0),
+    (Decimal("80"), "hybrid-fit-v19-grounded-related-tenure", {"review_policy": "legacy-fixed-6"}, 74.0),
+    (Decimal("80"), None, {"review_policy": "weighted-contribution"}, 40.0),
+])
+async def test_candidate_lists_accept_missing_screening_policy(client, stored_injection_display, endpoint, case):
+    """LEFT JOIN nulls must not break either list or overwrite a saved review policy."""
+    _, job_id, _, _, row, _ = stored_injection_display
+    score, version, analysis, expected = case
+    row.update(fit_score=score, scoring_version=version, screening_analysis=analysis,
+               rejected_contribution=Decimal("40"), rejected_reviews=1, security_status="CLEAN",
+               cv_error_code=None, cv_security_status="CLEAN", injection_cv_text=None)
+    path = f"/api/v1/jobs/{job_id}/candidates" if endpoint == "job" else "/api/v1/results/applications"
+    response = await client.get(path)
+    assert response.status_code == 200, response.text
+    candidate = response.json()[0]
+    assert candidate["adjusted_score"] == expected
+    if score is None:
+        assert candidate["fit_score"] is None and candidate["match_tier"] == "unscored"
+
+
+@pytest.mark.asyncio
+async def test_unscored_candidate_does_not_calculate_review_penalty(client, stored_injection_display, monkeypatch):
+    """An unscored row remains unscored without invoking any score-adjustment policy."""
+    from src.services import screening_service
+
+    _, job_id, _, _, row, _ = stored_injection_display
+    row.update(fit_score=None, scoring_version=None, screening_analysis=None,
+               security_status="CLEAN", cv_error_code=None, cv_security_status="CLEAN", injection_cv_text=None)
+    monkeypatch.setattr(screening_service, "weighted_review_policy",
+                        lambda *_: pytest.fail("Unscored candidates must not calculate review penalties"))
+    response = await client.get(f"/api/v1/jobs/{job_id}/candidates")
+    assert response.status_code == 200, response.text
+    assert response.json()[0]["adjusted_score"] is None
+
+
+@pytest.mark.asyncio
+async def test_mixed_scored_and_unscored_candidates_remain_visible(client, stored_injection_display, monkeypatch):
+    """One pending CV cannot crash the entire list or turn an unknown score into zero."""
+    from src.services import screening_service
+
+    _, job_id, _, _, row, _ = stored_injection_display
+    pending = {**row, "fit_score": None, "scoring_version": None, "screening_analysis": None,
+               "security_status": "CLEAN", "cv_error_code": None, "cv_security_status": "CLEAN",
+               "injection_cv_text": None}
+    scored = {**pending, "application_id": uuid4(), "fit_score": Decimal("80"),
+              "scoring_version": "hybrid-fit-v19-grounded-related-tenure",
+              "rejected_reviews": 1, "rejected_contribution": Decimal("40")}
+    monkeypatch.setattr(screening_service, "rows", lambda *_: [pending.copy(), scored.copy()])
+    response = await client.get(f"/api/v1/jobs/{job_id}/candidates")
+    assert response.status_code == 200, response.text
+    candidates = response.json()
+    assert [item["adjusted_score"] for item in candidates] == [40.0, None]
+    assert candidates[1]["match_tier"] == "unscored"
+
+
+@pytest.mark.asyncio
 async def test_existing_injection_name_survives_list_and_detail_api_serialization(client, stored_injection_display):
     application_id, job_id, app, _, _, _ = stored_injection_display
     for path in (f"/api/v1/jobs/{job_id}/candidates", "/api/v1/results/applications"):

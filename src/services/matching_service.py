@@ -8,9 +8,9 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 
 from src.models.common import LanguageSkill, SourceEvidence
-from src.models.cv import Certification, CVSkill, StructuredCV
+from src.models.cv import Certification, CVSkill, StructuredCV, WorkExperience
 from src.models.document import DocumentSecurity
-from src.models.jd import ExperienceRequirement, SkillRequirement, StructuredJD
+from src.models.jd import EducationRequirement, ExperienceRequirement, SkillRequirement, StructuredJD
 from src.models.matching import (
     CriterionAssessment,
     InterviewQuestionSuggestion,
@@ -233,8 +233,7 @@ def _skill_criterion(items: list[SkillAssessment], label: str) -> _CriterionScor
 
 def _preferred_criterion(context: _AnalysisContext) -> _CriterionScore | None:
     """Keep the existing preferred-skill/project score and its qualification bounds."""
-    value = _preferred_and_projects_score(context.cv, context.jd, context.preferred,
-                                         context.candidates, context.required, context.threshold)
+    value = _preferred_and_projects_score(context.preferred)
     if value is None:
         return None
     return _CriterionScore(*value,
@@ -556,8 +555,7 @@ def _assess_skills(
             for term in terms:
                 override = overrides.get(term.normalized)
                 score = _lexical_similarity(term, candidate.term)
-                if reviewed_tool_support(term.normalized, candidate.name):
-                    score = max(score, 0.86)
+                score = max(score, _reviewed_capability_score(term.normalized, candidate.name))
                 proposed = (override.candidate_scores.get(candidate.canonical,
                             override.similarity if canonical_term(override.candidate_skill) == candidate.canonical else 0.0)
                             if override else 0.0)
@@ -590,6 +588,10 @@ def _assess_skills(
                 requirement, available[pair.candidate_index], required, MatchMethod.SEMANTIC, pair.similarity,
             )
             assessment.match_reason = pair.reason + _skill_qualification(requirement, available[pair.candidate_index], pair.similarity)[2]
+            if any(_reviewed_capability_score(term.normalized, available[pair.candidate_index].name) == 1 for term in entries[i][2]):
+                assessment.match_reason = ("Công cụ CV chứng minh loại CSDL theo danh mục đã khai báo; "
+                    "không coi các CSDL cụ thể là tương đương." +
+                    _skill_qualification(requirement, available[pair.candidate_index], pair.similarity)[2])
         else:
             assessment = SkillAssessment(
                 requirement=requirement.name, required=required,
@@ -601,6 +603,13 @@ def _assess_skills(
         assessments[i] = assessment
     ordered = [assessments[i] for i in range(len(entries))]
     return [item for item in ordered if item.required], [item for item in ordered if not item.required]
+
+
+def _reviewed_capability_score(requirement: str, candidate: str) -> float:
+    """Known database membership is documentary proof, not cosine equivalence between products."""
+    if not reviewed_tool_support(requirement, candidate):
+        return 0.0
+    return 1.0 if skill_profile(requirement).group == "database" else 0.86
 
 
 def _skill_result(
@@ -713,10 +722,25 @@ def _role_matches(role: str, text: str) -> bool:
     return len(words) >= 2 and "engineer" in words and all(word in tokens for word in words)
 
 
-def _entry_role_match(role: str, item) -> bool:
+def _entry_role_match(role: str, item: WorkExperience) -> bool:
     """A role matches one work entry only inside a single line, never by words spread across the entry."""
     lines = [item.position, item.description, *item.responsibilities, *item.achievements]
-    return any(_role_matches(role, line) for line in lines if line)
+    return any(_role_matches(role, line) or _quality_work_scope(role, line) for line in lines if line)
+
+
+def _quality_work_scope(role: str, text: str) -> bool:
+    """Affirmative quality-engineering work can establish scope, never its duration or seniority."""
+    if normalize_term(role) not in {"qa", "qc", "qa qc", "quality assurance", "quality control", "qa engineer"}:
+        return False
+    value = normalize_term(text)
+    if re.search(r"\b(?:no|not|never|without|wish|want|hope|plan to|course|tutorial|khong|chua|mong muon)\b", value):
+        return False
+    from src.services.cv_skill_recovery import work_capability_names
+
+    return "Automation Testing" in work_capability_names(text) or bool(re.search(
+        r"\b(?:lead|led|manage|managed|coordinate)\b.{0,70}\b(?:manual testers|qa team|test strategy)\b|"
+        r"\b(?:designed|executed|built|maintained)\b.{0,60}\bmanual test (?:plans|cases|suites)\b|"
+        r"\b(?:kiem thu|kiem soat chat luong)\b.{0,50}\b(?:phan mem|ung dung)\b", value))
 
 
 def _is_header_line(text: str) -> bool:
@@ -1034,7 +1058,8 @@ def _education_score(cv: StructuredCV, jd: StructuredJD) -> _CriterionScore | No
     )
 
 
-def _education_requirement(cv: StructuredCV, requirement) -> _CriterionScore:
+def _education_requirement(cv: StructuredCV, requirement: EducationRequirement) -> _CriterionScore:
+    """Match degree and field on the same credential, using directed related-field rules only."""
     if not cv.education:
         return _CriterionScore(0, "Chưa có dữ liệu học vấn; cần xác minh.", [], True, 100)
     required_rank = _degree_rank(requirement.minimum_level)
@@ -1051,7 +1076,7 @@ def _education_requirement(cv: StructuredCV, requirement) -> _CriterionScore:
                        or (fields and candidate_fields <= {""}))
         level = 100.0 if not requirement.minimum_level or (required_rank and rank >= required_rank) else (
             rank / required_rank * 100 if required_rank else 0)
-        field = 100.0 if not fields or fields & candidate_fields else 0.0
+        field = _education_field_score(candidate_fields, fields, requirement.evidence)
         score = level * .7 + field * .3
         # Absence/unknown is not a documented mismatch or automatic partial credit.
         if unknown:
@@ -1062,36 +1087,50 @@ def _education_requirement(cv: StructuredCV, requirement) -> _CriterionScore:
     return _CriterionScore(best.score, best.explanation, best.evidence, maximum > best.score, maximum)
 
 
+_EDUCATION_FIELD_ALIASES = {
+    "cntt": "information technology", "cong nghe thong tin": "information technology",
+    "cs": "computer science", "khoa hoc may tinh": "computer science",
+    "se": "software engineering", "ky thuat phan mem": "software engineering",
+    "cong nghe phan mem": "software engineering", "tin hoc": "informatics",
+}
+_RELATED_EDUCATION_FIELDS = {
+    "information technology": {"computer science", "software engineering", "software and systems engineering", "informatics"},
+}
+
+
+def _education_field_name(value: str) -> str:
+    """Canonicalize exact bilingual field names, not degree levels or arbitrary related subjects."""
+    normalized = normalize_term(value)
+    return _EDUCATION_FIELD_ALIASES.get(normalized, normalized)
+
+
+def _education_field_score(candidates: set[str], fields: set[str], evidence: list[SourceEvidence]) -> float:
+    """Accept reviewed related subjects only when the JD explicitly permits related fields."""
+    if not fields:
+        return 100.0
+    actual = {_education_field_name(value) for value in candidates}
+    required = {_education_field_name(value) for value in fields}
+    if actual & required:
+        return 100.0
+    source = normalize_term(" ".join([*fields, *(quote.text for quote in evidence)]))
+    if re.search(r"\b(?:related|lien quan)\b", source) and any(
+        actual & _RELATED_EDUCATION_FIELDS.get(field, set()) for field in required
+    ):
+        return 100.0
+    return 0.0
+
+
 def _degree_rank(value: str | None) -> int:
     normalized = normalize_term(value or "")
     return max((rank for label, rank in _DEGREE_RANKS.items() if label in normalized), default=0)
 
 
-def _preferred_and_projects_score(
-    cv: StructuredCV,
-    jd: StructuredJD,
-    preferred: list[SkillAssessment],
-    candidate_skills: _CandidateSkillIndex,
-    required: list[SkillAssessment],
-    semantic_threshold: float,
-) -> tuple[float, str, list[SourceEvidence]] | None:
-    if preferred:
-        score = _average_similarity(preferred)
-        evidence = _assessment_evidence(preferred)
-        return score, _coverage_explanation(preferred, "kỹ năng ưu tiên"), evidence
-    required_names = {canonical_term(item.requirement) for item in required}
-    keywords = [keyword for keyword in jd.keywords
-                if normalize_term(keyword) and canonical_term(keyword) not in required_names]
-    if not keywords:
+def _preferred_and_projects_score(preferred: list[SkillAssessment]) -> tuple[float, str, list[SourceEvidence]] | None:
+    """Only explicit preferred requirements activate a weighted criterion; keywords are search metadata."""
+    if not preferred:
         return None
-    reserved = {canonical_term(item.candidate_skill) for item in required if item.matched and item.candidate_skill}
-    available = _index_candidate_skills([item for item in candidate_skills.items if item.canonical not in reserved])
-    matches, _ = _assess_skills(
-        [SkillRequirement(name=keyword) for keyword in keywords], [], available, semantic_threshold, {},
-    )
-    evidence = _assessment_evidence(matches)
-    score = _average_similarity(matches)
-    return score, f"Đối chiếu {len(keywords)} keyword ưu tiên với kỹ năng và dự án trong CV.", evidence
+    return (_average_similarity(preferred), _coverage_explanation(preferred, "kỹ năng ưu tiên"),
+            _assessment_evidence(preferred))
 
 
 def _score_state(score: float) -> str:

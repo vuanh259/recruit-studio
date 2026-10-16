@@ -16,7 +16,9 @@ def compare_runs(before, after):
                   or old_meta[key] != new_meta[key]]
     # Preserve legacy-to-legacy comparisons, but reject differing transports.
     for key in ("openai_base_url", "openai_use_responses_api", "openai_reasoning_effort",
-                "llm_timeout_seconds", "llm_max_retries"):
+                "llm_timeout_seconds", "llm_max_retries", "protocol", "workers", "chat_limits",
+                "embedding_limits", "embedding_endpoint", "embedding_cache", "local_hourly_exemption",
+                "direct_output_mode"):
         if old_meta.get(key) != new_meta.get(key):
             mismatches.append(key)
     if read(before, "dataset_snapshot.json") != read(after, "dataset_snapshot.json"):

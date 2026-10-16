@@ -65,15 +65,15 @@ def adjustments(run_id, conn):
     )
 
 
-def weighted_review_policy(policy: str) -> bool:
-    """Policy travels with the result; upgrading scoring must not reinterpret old reviews."""
-    return policy == "weighted-contribution" or policy.startswith((
+def weighted_review_policy(policy: str | None) -> bool:
+    """Keep saved review rules; a missing policy safely falls back to legacy behavior."""
+    return isinstance(policy, str) and (policy == "weighted-contribution" or policy.startswith((
         "hybrid-fit-v14-", "hybrid-fit-v15-", "hybrid-fit-v16-",
         "hybrid-fit-v17-", "hybrid-fit-v18-", "hybrid-fit-v19-", "hybrid-fit-v20-",
-    ))
+    )))
 
 
-def review_adjusted_score(score: float, criteria: list[dict], version: str) -> float:
+def review_adjusted_score(score: float, criteria: list[dict], version: str | None) -> float:
     """New runs remove rejected contributions; historical runs keep the legacy policy."""
     rejected = [item for item in criteria if item.get("recruiter_review") == "rejected"]
     penalty = (sum(float(item["weight"]) * float(item["score"]) for item in rejected)
@@ -311,9 +311,12 @@ def list_applications_for_job(job_id, status_filter=None, search_query=None, con
         rejected = item.pop("rejected_reviews")
         contribution = float(item.pop("rejected_contribution", 0) or 0)
         analysis = item.get("screening_analysis") or {}
-        policy = analysis.get("review_policy", item.get("scoring_version", "")) if isinstance(analysis, dict) else ""
-        penalty = contribution if weighted_review_policy(policy) else rejected * 6
-        item["adjusted_score"] = round(max(0, score - penalty), 2) if score is not None else None
+        policy = analysis.get("review_policy") if isinstance(analysis, dict) else None
+        policy = policy or item.get("scoring_version") or ""
+        item["adjusted_score"] = None
+        if score is not None:
+            penalty = contribution if weighted_review_policy(policy) else rejected * 6
+            item["adjusted_score"] = round(max(0, score - penalty), 2)
         analysis = item.get("screening_analysis")
         recommendation = analysis.get("recommendation") if isinstance(analysis, dict) else None
         item["match_tier"] = "INJECTION" if item.get("security_status") == "INJECTION" else tier_for(recommendation, item["adjusted_score"])
