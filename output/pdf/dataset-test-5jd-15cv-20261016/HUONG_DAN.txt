@@ -1,5 +1,4 @@
-Bo test 5 JD va 15 CV synthetic, nguon MIT Candidate-Job Matching Synthetic.
-Moi thu muc: 1 JD va 3 CV. Xem manifest.json de biet du kien high/partial/low va ID nguon.
-Khong them kinh nghiem, ky nang, ten nguoi hoac email ngoai nguon.
-Band la du kien theo do phu ky nang, khong phai diem do hay nhan HR.
-Du lieu nguon tieng Anh. Vi tri, seniority, industry va noi dung giu theo nguon.
+Bộ 5 JD + 15 CV synthetic. Tên và email trong CV là giả lập, tên miền cv-demo.test không dùng để liên hệ.
+Kỹ năng, kinh nghiệm, học vấn giữ nguyên nguồn; xem manifest.json để đối chiếu.
+Báo cáo KET_QUA_TEST là lịch sử trước khi thêm liên hệ; chưa chấm lại các PDF mới.
+Không nhập sẵn tên/email khi upload nếu muốn test khả năng app tự trích xuất.

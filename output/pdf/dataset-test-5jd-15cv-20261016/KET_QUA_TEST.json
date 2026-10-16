@@ -248,5 +248,6 @@
     }
   ],
   "pipeline_successes": 15,
-  "pipeline_attempts": 15
+  "pipeline_attempts": 15,
+  "historical_input_notice": "Historical results for PDFs before fictional contact details were added. Current PDF bytes have not been retested."
 }

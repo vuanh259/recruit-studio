@@ -1,6 +1,6 @@
 # Bộ test bổ sung Recruit Studio
 
-Chưa chạy bộ mới này trên deploy. Không có kết quả điểm, precision hoặc recall trong gói này.
+Bản V2 đã được kiểm thử trên deploy; xem REALISTIC_V2_REPORT.html. Báo cáo này không tính precision/recall tuyển dụng vì chưa có nhãn HR chuẩn.
 
 ## 1. Nguồn gốc
 00_KAGGLE_ORIGINAL: 15 PDF gốc tải từ hadikp/resume-data-pdf (Kaggle ghi MIT, phiên bản 1), thuộc 5 nhóm. Kiểm tra kỹ thuật: không có lớp chữ; mỗi tệp có ảnh. Giữ nguyên file gốc và SHA-256.
@@ -49,3 +49,8 @@ Các CV gốc Kaggle chỉ là tài liệu test đọc scan, KHÔNG có nhãn ph
 ## 5. Ghi nhận kết quả
 Mỗi ca lưu: tài khoản/role test, JD ID, CV ID/phiên bản, commit deploy, cấu hình model, đầu vào, bước thao tác, kết quả mong đợi, kết quả thực tế, PASS/FAIL/BLOCKED, thời gian, ảnh hoặc trace.
 Chấm PASS/FAIL theo hành vi và bằng chứng. Không đặt trước một con số Fit Score khi chưa có rubric và nhãn tham chiếu được rà soát.
+## Bổ sung tên/email giả lập - 16/10/2026
+
+14 file CV synthetic đã có họ tên và email cv-demo.test. Một file scan trong nhóm 03 và 15 CV Kaggle gốc giữ nguyên nguồn. Không nhập sẵn tên/email khi tải để kiểm tra app tự đọc.
+Cặp trùng và CV phiên bản mới ở nhóm 04 cùng tên/email; hai file A/B vẫn giống từng byte. CV injection vẫn giữ nguyên nội dung kiểm thử; app có thể cố ý không sử dụng email từ CV bị chặn.
+Các báo cáo deploy trước đây dùng PDF chưa có liên hệ. Chưa chạy lại PDF mới; không dùng điểm cũ làm kết quả của bản này.
