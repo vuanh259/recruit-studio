@@ -5,6 +5,9 @@ Runner đọc provider/model từ `.env`, hỗ trợ OpenAI và Gemini trong m�
 có checkpoint, resume, giới hạn worker và điều tiết RPM/TPM.
 
 - [Hướng dẫn cấu hình và chạy](SINGLE_SESSION.md).
+- [Benchmark riêng phần 2–4, CV tái dựng và duyệt câu hỏi](MODULES.md).
+- [Phần 5–6: phỏng vấn và HR review trên DB test, không gọi AI](WORKFLOWS.md).
+- [Báo cáo sáu phần và bằng chứng ngày 17/10/2026](reports/20261017/README.md).
 - [Smoke theo 8 lô JD — 5 CV/lô, duyệt và test lại từng nhóm](JD_BATCHES.md).
 - [Dataset, rubric và cách duyệt đáp án](datasets/MVP40_V3.md).
 - [Phiếu duyệt](datasets/MVP40_V3_REVIEW.md).
@@ -40,6 +43,39 @@ Sau khi sửa code, dùng thư mục phiên mới; không trộn kết quả v�
 Không kiểm thử PDF/DOCX extraction, upload, DB, phân quyền, UI hay quyết định tuyển dụng.
 
 ## Chạy nhanh
+
+### Phần 1 trong overview — chỉ parse JD
+
+Chạy từ thư mục repo, dùng provider/model/key hiện tại trong `.env`; không cần
+backend, frontend, DB hay embedding. Chấm bằng code với 8 JD golden v3 đã duyệt;
+không tự sửa nhãn khi khác parser. Mặc định 3 lần/JD (24 lượt parse; repair/retry
+có thể gọi thêm AI).
+
+```powershell
+# Kiểm tra cấu hình, chưa gọi AI
+.\.venv\Scripts\python.exe -m benchmark.run_jd_parsing
+# Thử 1 JD, 1 lần trước
+.\.venv\Scripts\python.exe -m benchmark.run_jd_parsing --jd-batch 1 --repetitions 1 --operator Dat --live
+# Toàn bộ phần 1: 8 JD x 3 lần
+.\.venv\Scripts\python.exe -m benchmark.run_jd_parsing --operator Dat --live
+```
+
+Kết quả: `benchmark/runs/jd_parsing_<provider>_<model>_<fingerprint>/` (JSONL gốc,
+JSON/CSV, sai khác từng trường). Báo cáo ngắn: `benchmark/BAO_CAO_JD_PARSE_*.md`.
+Chạy lại cùng lệnh để tiếp tục; thêm `--retry-failed` nếu muốn thử lại các lượt lỗi,
+giữ nguyên journal. Đổi code/model/golden thì dùng phiên mới. Giới hạn mặc định
+Google 14 RPM/OpenAI 60 RPM với headroom 80%, điều chỉnh `--rpm`, `--tpm`,
+`--workers` theo quota thật; không đổi `.env`, không bật fallback provider.
+
+Báo cáo tự thêm bảng micro TP/FP/FN, precision/recall/F1 và bảng hiện diện trường
+có TN/accuracy. TN trích xuất là N/A, không tự tạo tập âm. Bổ sung bảng cho lượt cũ,
+không chạy lại AI hay thay thời gian:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_jd_parsing --report-only benchmark/runs/<thu_muc_parse_jd>
+```
+
+### Matching đầy đủ
 
 Từ thư mục gốc repo:
 

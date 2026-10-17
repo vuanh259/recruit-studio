@@ -1,0 +1,3310 @@
+[
+  {
+    "jd_id": "vi-java",
+    "repetition": 1,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "job_title": "java software engineer - mscv 233-2"
+          }
+        ],
+        "unexpected": [
+          {
+            "job_title": "java software engineer"
+          }
+        ]
+      },
+      "required_skills": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "sử dụng hiệu quả các công cụ ai"
+            ],
+            "proficiency": null
+          }
+        ]
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 4,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": 3.0,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "java software engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": 3.0,
+            "minimum_years_total": 3.0,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "lập trình ứng dụng web"
+            ],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "đọc hiểu tài liệu bằng tiếng anh tốt",
+            "required": false
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "tốt",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "vi-java",
+    "repetition": 2,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "sử dụng hiệu quả các công cụ ai"
+            ],
+            "proficiency": null
+          }
+        ]
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 3,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": 3.0,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "java software engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": 3.0,
+            "minimum_years_total": 3.0,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "lập trình ứng dụng web"
+            ],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "đọc hiểu tài liệu bằng tiếng anh tốt",
+            "required": false
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "đọc hiểu tốt",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "vi-java",
+    "repetition": 3,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 13,
+        "fp": 3,
+        "fn": 0,
+        "precision": 0.8125,
+        "recall": 1.0,
+        "f1": 0.896551724137931,
+        "exact": false,
+        "applicable": true,
+        "missing": [],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "research kỹ thuật"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "tạo"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "trình bày tài liệu kỹ thuật"
+            ],
+            "proficiency": null
+          }
+        ]
+      },
+      "preferred_skills": {
+        "tp": 0,
+        "fp": 6,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "đọc"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "hiểu"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "phân tích yêu cầu nghiệp vụ"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "phát hiện"
+            ],
+            "proficiency": "tốt"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "giải quyết vấn đề"
+            ],
+            "proficiency": "tốt"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "sử dụng hiệu quả các công cụ ai"
+            ],
+            "proficiency": null
+          }
+        ]
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 3,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": 3.0,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "java software engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": 3.0,
+            "minimum_years_total": 3.0,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "lập trình ứng dụng web"
+            ],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "đọc hiểu tài liệu bằng tiếng anh tốt",
+            "required": false
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "tốt (đọc hiểu tài liệu)",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "vi-frontend",
+    "repetition": 1,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "job_title": "middle frontend (thu nhập 18-25tr/tháng, nguyễn tuân - thanh xuân)"
+          }
+        ],
+        "unexpected": [
+          {
+            "job_title": "middle frontend"
+          }
+        ]
+      },
+      "required_skills": {
+        "tp": 13,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.9285714285714286,
+        "recall": 0.9285714285714286,
+        "f1": 0.9285714285714286,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "vue.js"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "vue"
+            ],
+            "proficiency": null
+          }
+        ]
+      },
+      "preferred_skills": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "vi-frontend",
+    "repetition": 2,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "job_title": "middle frontend (thu nhập 18-25tr/tháng, nguyễn tuân - thanh xuân)"
+          }
+        ],
+        "unexpected": [
+          {
+            "job_title": "middle frontend"
+          }
+        ]
+      },
+      "required_skills": {
+        "tp": 13,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.9285714285714286,
+        "recall": 0.9285714285714286,
+        "f1": 0.9285714285714286,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "vue.js"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "vue"
+            ],
+            "proficiency": null
+          }
+        ]
+      },
+      "preferred_skills": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "vi-data",
+    "repetition": 1,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "fields_of_study": [
+              "khoa học máy tính",
+              "phân tích dữ liệu",
+              "phân tích kinh doanh",
+              "thống kê",
+              "toán- tin"
+            ],
+            "minimum_level": null,
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "fields_of_study": [
+              "khoa học máy tính",
+              "lĩnh vực liên quan",
+              "phân tích dữ liệu",
+              "phân tích kinh doanh",
+              "thống kê",
+              "toán- tin"
+            ],
+            "minimum_level": "sinh viên năm cuối hoặc mới tốt nghiệp",
+            "required": true
+          }
+        ]
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "giao tiếp tiếng anh thành thạo",
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "thành thạo",
+            "required": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "vi-data",
+    "repetition": 2,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "fields_of_study": [
+              "khoa học máy tính",
+              "phân tích dữ liệu",
+              "phân tích kinh doanh",
+              "thống kê",
+              "toán- tin"
+            ],
+            "minimum_level": null,
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "fields_of_study": [
+              "khoa học máy tính",
+              "lĩnh vực liên quan",
+              "phân tích dữ liệu",
+              "phân tích kinh doanh",
+              "thống kê",
+              "toán- tin"
+            ],
+            "minimum_level": "sinh viên năm cuối hoặc mới tốt nghiệp",
+            "required": true
+          }
+        ]
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "giao tiếp tiếng anh thành thạo",
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "thành thạo",
+            "required": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "vi-frontend",
+    "repetition": 3,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "job_title": "middle frontend (thu nhập 18-25tr/tháng, nguyễn tuân - thanh xuân)"
+          }
+        ],
+        "unexpected": [
+          {
+            "job_title": "middle frontend"
+          }
+        ]
+      },
+      "required_skills": {
+        "tp": 13,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.9285714285714286,
+        "recall": 0.9285714285714286,
+        "f1": 0.9285714285714286,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "vue.js"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "vue"
+            ],
+            "proficiency": null
+          }
+        ]
+      },
+      "preferred_skills": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "vi-data",
+    "repetition": 3,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "fields_of_study": [
+              "khoa học máy tính",
+              "phân tích dữ liệu",
+              "phân tích kinh doanh",
+              "thống kê",
+              "toán- tin"
+            ],
+            "minimum_level": null,
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "fields_of_study": [
+              "khoa học máy tính",
+              "phân tích dữ liệu",
+              "phân tích kinh doanh",
+              "thống kê",
+              "toán- tin"
+            ],
+            "minimum_level": "sinh viên năm cuối hoặc mới tốt nghiệp",
+            "required": true
+          }
+        ]
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "giao tiếp tiếng anh thành thạo",
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "thành thạo",
+            "required": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "vi-qa",
+    "repetition": 1,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "job_title": "senior qa (automation tester) - lương up to 40m"
+          }
+        ],
+        "unexpected": [
+          {
+            "job_title": "senior qa (automation tester)"
+          }
+        ]
+      },
+      "required_skills": {
+        "tp": 2,
+        "fp": 5,
+        "fn": 5,
+        "precision": 0.2857142857142857,
+        "recall": 0.2857142857142857,
+        "f1": 0.2857142857142857,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "automation testing"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "html"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "css"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "javascript"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "automation testing"
+            ],
+            "proficiency": "thế mạnh"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "html"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "css"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "javascript"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": "thành thạo"
+          }
+        ]
+      },
+      "preferred_skills": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": null,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": 2.0,
+            "options": [
+              "quản lý nhóm",
+              "team lead"
+            ],
+            "proficiency": null
+          }
+        ]
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": 7.0,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "qa/qc"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": 7.0,
+            "minimum_years_total": 7.0,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "qa/qc"
+            ],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "fields_of_study": [
+              "công nghệ thông tin"
+            ],
+            "minimum_level": "đại học",
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "fields_of_study": [
+              "các chuyên ngành khác liên quan",
+              "công nghệ thông tin"
+            ],
+            "minimum_level": "đại học",
+            "required": true
+          }
+        ]
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "khả năng đọc hiểu tài liệu bằng tiếng anh tốt là lợi thế",
+            "required": false
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "tốt",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "vi-qa",
+    "repetition": 2,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "job_title": "senior qa (automation tester) - lương up to 40m"
+          }
+        ],
+        "unexpected": [
+          {
+            "job_title": "senior qa (automation tester)"
+          }
+        ]
+      },
+      "required_skills": {
+        "tp": 2,
+        "fp": 5,
+        "fn": 5,
+        "precision": 0.2857142857142857,
+        "recall": 0.2857142857142857,
+        "f1": 0.2857142857142857,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "automation testing"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "html"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "css"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "javascript"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "automation testing"
+            ],
+            "proficiency": "thế mạnh"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "html"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "css"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "javascript"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": "thành thạo"
+          }
+        ]
+      },
+      "preferred_skills": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": 7.0,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "qa/qc"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": 7.0,
+            "minimum_years_total": 7.0,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "qa",
+              "qc"
+            ],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": 2.0,
+            "minimum_years_total": 2.0,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "quản lý nhóm",
+              "team lead"
+            ],
+            "required": false
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "fields_of_study": [
+              "công nghệ thông tin"
+            ],
+            "minimum_level": "đại học",
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "fields_of_study": [
+              "các chuyên ngành khác liên quan",
+              "công nghệ thông tin"
+            ],
+            "minimum_level": "cử nhân",
+            "required": true
+          }
+        ]
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "khả năng đọc hiểu tài liệu bằng tiếng anh tốt là lợi thế",
+            "required": false
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "đọc hiểu tài liệu tốt",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "vi-qa",
+    "repetition": 3,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "job_title": "senior qa (automation tester) - lương up to 40m"
+          }
+        ],
+        "unexpected": [
+          {
+            "job_title": "senior qa (automation tester)"
+          }
+        ]
+      },
+      "required_skills": {
+        "tp": 2,
+        "fp": 5,
+        "fn": 5,
+        "precision": 0.2857142857142857,
+        "recall": 0.2857142857142857,
+        "f1": 0.2857142857142857,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "automation testing"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "html"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "css"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "javascript"
+            ],
+            "proficiency": null
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": null
+          }
+        ],
+        "unexpected": [
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "automation testing"
+            ],
+            "proficiency": "thế mạnh"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "html"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "css"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "javascript"
+            ],
+            "proficiency": "cơ bản"
+          },
+          {
+            "hard_required": false,
+            "minimum_years": null,
+            "options": [
+              "ai-assisted development"
+            ],
+            "proficiency": "thành thạo"
+          }
+        ]
+      },
+      "preferred_skills": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": 7.0,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "qa/qc"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": 7.0,
+            "minimum_years_total": 7.0,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "qa/qc"
+            ],
+            "required": true
+          },
+          {
+            "minimum_years_relevant": 2.0,
+            "minimum_years_total": 2.0,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "quản lý nhóm",
+              "team lead"
+            ],
+            "required": false
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "fields_of_study": [
+              "công nghệ thông tin"
+            ],
+            "minimum_level": "đại học",
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "fields_of_study": [
+              "các chuyên ngành khác liên quan",
+              "công nghệ thông tin"
+            ],
+            "minimum_level": "đại học",
+            "required": true
+          }
+        ]
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "name": "english",
+            "proficiency": "khả năng đọc hiểu tài liệu bằng tiếng anh tốt là lợi thế",
+            "required": false
+          }
+        ],
+        "unexpected": [
+          {
+            "name": "tiếng anh",
+            "proficiency": "tốt",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "jd_id": "en-fullstack",
+    "repetition": 2,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "full stack engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-fullstack",
+    "repetition": 3,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "full stack engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-fullstack",
+    "repetition": 1,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "full stack engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-backend",
+    "repetition": 2,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "backend engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-backend",
+    "repetition": 3,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "backend engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-backend",
+    "repetition": 1,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "backend engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-data",
+    "repetition": 2,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "data analyst"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-data",
+    "repetition": 3,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "data analyst"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-software",
+    "repetition": 1,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "software engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-data",
+    "repetition": 1,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "data analyst"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-software",
+    "repetition": 3,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "software engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  },
+  {
+    "jd_id": "en-software",
+    "repetition": 2,
+    "error_type": null,
+    "fields": {
+      "job_title": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "required_skills": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "preferred_skills": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "exact": true,
+        "applicable": true,
+        "missing": [],
+        "unexpected": []
+      },
+      "experience_requirements": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "exact": false,
+        "applicable": true,
+        "missing": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [
+              "software engineer"
+            ],
+            "required": true
+          }
+        ],
+        "unexpected": [
+          {
+            "minimum_years_relevant": null,
+            "minimum_years_total": null,
+            "relevant_domains": [],
+            "relevant_roles": [],
+            "required": true
+          }
+        ]
+      },
+      "education_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "certification_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      },
+      "language_requirements": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "exact": true,
+        "applicable": false,
+        "missing": [],
+        "unexpected": []
+      }
+    }
+  }
+]
