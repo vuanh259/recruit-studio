@@ -115,3 +115,15 @@ export default function WorkflowPage() {
     {interview && <InterviewModal candidate={interview} onClose={() => setInterview(null)} />}
   </>;
 }
+
+function BatchProgress({ progress, candidates, busy, onRetry }) {
+  const events = Object.values(progress.items || {});
+  const finished = events.filter(item => ['completed', 'skipped', 'failed'].includes(item.status)).length;
+  const percent = progress.total ? Math.round((finished / progress.total) * 100) : 0;
+  const names = new Map(candidates.map(item => [String(item.application_id), item.candidate_name]));
+  const labels = { running: 'Đang chấm', completed: 'Hoàn tất', skipped: 'Dùng kết quả hiện tại', failed: 'Thất bại' };
+  return <section className="batch-progress" aria-live="polite">
+    <header><div><strong>{progress.phase === 'preparing_jd' ? 'Đang chuẩn bị JD…' : progress.phase === 'complete' ? 'Đã hoàn tất lượt chấm' : progress.phase === 'failed' ? 'Lượt chấm bị gián đoạn' : `Đang xử lý ${Math.min(finished + 1, progress.total)}/${progress.total}`}</strong><span>{percent}%</span></div><div className="batch-progress-track"><i style={{ width: `${percent}%` }} /></div>{progress.error && <p className="text-error">{progress.error}</p>}</header>
+    {events.length > 0 && <div className="batch-progress-items">{events.map(item => <div key={item.application_id}><span>{names.get(String(item.application_id)) || item.application_id}</span><Badge tone={item.status === 'failed' ? 'red' : item.status === 'completed' ? 'green' : 'neutral'}>{labels[item.status] || item.status}</Badge>{item.status === 'failed' && <Button type="button" variant="text" disabled={busy} onClick={() => onRetry(item.application_id)}>Thử lại</Button>}</div>)}</div>}
+  </section>;
+}

@@ -1,46 +1,76 @@
-# Evaluation Report
+# Gate 2 — MVP Evaluation Evidence
 
-> Báo cáo đánh giá chất lượng sản phẩm theo tiêu chí BTC.
+> Bằng chứng đánh giá thủ công cho luồng chính: **nhận JD và CV → Gemini trích xuất dữ liệu → chấm độ phù hợp → trả điểm, nhận xét và câu hỏi phỏng vấn**.
 
----
+## 1. Thông tin lần đánh giá
 
-## 1. Metrics
+| Thuộc tính | Giá trị |
+|---|---|
+| Ngày chạy | 04/10/2026 |
+| Môi trường | Local, cấu hình từ `.env` |
+| AI mode | `live` |
+| AI provider | Google Gemini |
+| LLM | `gemini-3.5-flash-lite` |
+| Embedding model | `gemini-embedding-001` |
+| Mock/fake provider | Không sử dụng |
+| Scoring version | `hybrid-fit-v3-cv-evidence` |
+| Người thực hiện | Team P-104 |
 
-| Metric | Target | Actual | Status |
-|--------|--------|--------|--------|
-| Response accuracy | >80% | — | ⏳ |
-| Response latency | <3s | — | ⏳ |
-| User satisfaction | >4/5 | — | ⏳ |
-| Test coverage | >60% | — | ⏳ |
+Các CV bên dưới là dữ liệu kiểm thử tổng hợp, không chứa thông tin cá nhân thật. Output là kết quả thực tế trả về khi chạy source code của repo với Gemini; không được viết tay hoặc thay thế bằng mock.
 
-## 2. Test Results
+## 2. User flow được đánh giá
 
-### Unit Tests
+```text
+JD text + CV text
+        │
+        ▼
+Gemini structured extraction
+        │
+        ├── StructuredJD
+        └── StructuredCV
+        │
+        ▼
+Schema + evidence validation
+        │
+        ▼
+CV–JD matching and scoring
+        │
+        ▼
+Fit score + tier + recommendation + gaps + interview questions
 ```
-pytest tests/ -v
-# Paste output here
+
+Đây là luồng cốt lõi mà recruiter sử dụng để sàng lọc CV. Trong 5 case chính, semantic override được tắt (`use_embeddings=false`) đúng như request hiện tại của frontend; Gemini vẫn được gọi thật để parse JD và từng CV.
+
+## 3. Input JD chung
+
+```text
+SENIOR BACKEND PYTHON ENGINEER
+We are building reliable recruitment services used by HR teams.
+Required: Python, FastAPI, PostgreSQL and REST API development.
+Candidates need at least three years of backend software engineering experience.
+Responsibilities include designing APIs, reviewing code, maintaining database models,
+and operating production services. Docker and Redis are preferred. A bachelor's degree
+in Computer Science or a related field is preferred.
 ```
 
-### Integration Tests
-```
-# Mô tả test scenarios và kết quả
-```
+Gemini đã trích xuất thực tế:
 
-## 3. User Feedback
+- Job title: `Senior Backend Python Engineer`
+- Required skills: `Python`, `FastAPI`, `PostgreSQL`, `REST API development`
+- Preferred skills: `Docker`, `Redis`
+- Thời gian parse JD: `5.47 giây`
 
-| User | Feedback | Rating |
-|------|----------|--------|
-| [User 1] | [feedback] | [1-5] |
-| [User 2] | [feedback] | [1-5] |
+## 4. Kết quả tổng hợp 5 manual test case
 
-## 4. Demo Results
+| ID | Tình huống | Fit score | Coverage bắt buộc | Tier | Recommendation | Thời gian | Kết quả |
+|---|---|---:|---:|---|---|---:|---|
+| TC-01 | Hồ sơ khớp mạnh | 62.59 | 95.50% | `tier-potential` | `REVIEW` | 5.07s | Pass, có lưu ý |
+| TC-02 | Đúng backend nhưng thiếu FastAPI/REST | 32.35 | 50.00% | `tier-low` | `NOT_RECOMMENDED` | 3.96s | Pass |
+| TC-03 | Junior, thiếu kinh nghiệm và database production | 23.53 | 50.00% | `tier-low` | `NOT_RECOMMENDED` | 4.04s | Pass |
+| TC-04 | Có kinh nghiệm nhưng sai technology stack | 8.82 | 0.00% | `tier-low` | `NOT_RECOMMENDED` | 3.87s | Pass |
+| TC-05 | Data engineer có kỹ năng chuyển đổi được | 41.18 | 50.00% | `tier-low` | `NOT_RECOMMENDED` | 4.21s | Pass |
 
-- Ngày demo: [YYYY-MM-DD]
-- Người tham gia: [số người]
-- Feedback chung: [tóm tắt]
-- Issues phát hiện: [danh sách]
-
-## 5. Action Items
+Tổng thời gian của JD và 5 CV là `26.64 giây`; trung bình một CV là `4.23 giây`. Thứ tự điểm thực tế hợp lý với mức phù hợp dự kiến: `TC-01 > TC-05 > TC-02 > TC-03 > TC-04`.
 
 - [ ] [Cần cải thiện 1]
 - [ ] [Cần cải thiện 2]

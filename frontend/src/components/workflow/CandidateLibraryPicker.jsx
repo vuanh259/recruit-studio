@@ -78,7 +78,7 @@ export default function CandidateLibraryPicker({ job, candidates, onAttached, on
         const attached = isAttached(person);
         return <article className="candidate-picker-row" key={person.candidate_id}>
           <Avatar name={person.full_name} />
-          <div><strong>{person.full_name}</strong><span>{person.email}</span><small><FileText size={13} />{person.file_name || 'CV đã lưu'}</small></div>
+          <div className="candidate-picker-details"><strong>{person.full_name}</strong><span>{person.email}</span><small><FileText size={13} />{person.file_name || 'CV đã lưu'}</small></div>
           <Button type="button" variant={attached ? 'text' : 'outline'} busy={busyId === person.candidate_id} disabled={attached || busyId !== null} onClick={() => attach(person)}>
             {attached ? <><Check size={15} />Đã có trong đợt tuyển</> : <><Plus size={15} />Chọn CV</>}
           </Button>
