@@ -1,5 +1,9 @@
 # Benchmark đánh giá Recruit Studio
 
+Thử nghiệm mới: [Evidence contract ngày 17/10/2026](BAO_CAO_EVIDENCE_CONTRACT_20261017.md)
+và [cách chạy/policy](../docs/evidence-contract-experiment.md). Đây là nhánh thử nghiệm opt-in,
+chưa đạt các mốc pilot; không trộn điểm với protocol benchmark lịch sử.
+
 Chạy Gemini bằng **hai key thuộc hai project**, chia 20 + 20 case, giãn chung 20 giây và ghi nối tiếp: [hướng dẫn hai lượt](TWO_PROJECTS.md). Runner mới có checkpoint/chạy tiếp, không sửa `.env` hay reset quota nội bộ.
 
 Dataset tham chiếu mới: [MVP40 v2 — structured CV/JD và điểm kỳ vọng](datasets/MVP40_V2.md), kèm [phiếu duyệt 40 case](datasets/MVP40_V2_REVIEW.md). **Dat chấp thuận toàn bộ ngày 15/10/2026 sau khi đọc khoảng 50% phiếu**; JSON đã ghi `reviewed`, không chứng nhận kiểm tra độc lập mọi mục. V1 và báo cáo cũ được giữ nguyên.

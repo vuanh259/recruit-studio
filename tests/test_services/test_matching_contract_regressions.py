@@ -562,6 +562,28 @@ def test_absent_work_history_is_unknown_even_when_jd_requires_a_role():
     assert result.recommendation == "REVIEW"
 
 
+@pytest.mark.parametrize("years", [None, 5])
+def test_summary_role_claim_is_uncertain_not_verified_employment(years):
+    cv = {"professional_summary": "Backend Engineer building APIs.", "total_experience_years": years,
+          "work_experience": [{"company": "Example", "description": "Worked on customer software."}]}
+    result = score(cv, {"experience_requirements": [{"relevant_roles": ["Backend Engineer"],
+                                                     "minimum_years_relevant": 3}]})
+    item = result.criteria[0]
+    assert (item.score, item.score_maximum, item.state) == (0, 100, "unknown")
+    assert result.recommendation == "REVIEW"
+    assert any(e.text == cv["professional_summary"] for e in item.evidence)
+    assert "Summary" in item.explanation
+    assert cv["work_experience"][0].get("position") is None
+
+
+@pytest.mark.parametrize("summary", ["JavaScript Developer", "Backend Engineer"])
+def test_summary_claim_cannot_resolve_a_different_or_missing_scope(summary):
+    result = score({"professional_summary": summary, "work_experience": [{"position": "Accountant"}]}, {
+        "experience_requirements": [{"relevant_roles": ["Java Developer"], "relevant_domains": ["Banking"]}]})
+    assert result.criteria[0].score_maximum == 0
+    assert result.score_status == "complete"
+
+
 def test_related_role_choices_are_alternatives_not_multiple_jobs_required():
     result = score({"total_experience_years": 5, "work_experience": [{"position": "Backend Engineer",
                     "start_date": "2020-01", "end_date": "2025-01"}]}, {

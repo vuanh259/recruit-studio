@@ -39,7 +39,7 @@ from src.services.text_normalizer import (
     skill_requirement_options,
 )
 
-SCORING_VERSION = "hybrid-fit-v20-bilingual-development-scope"
+SCORING_VERSION = "hybrid-fit-v22-generic-capability-support"
 
 
 @dataclass(frozen=True)
@@ -557,7 +557,10 @@ def _assess_skills(
                 override = overrides.get(term.normalized)
                 score = _lexical_similarity(term, candidate.term)
                 if reviewed_tool_support(term.normalized, candidate.name):
-                    score = max(score, 0.86)
+                    # Explicit generic relations are deterministic policy support,
+                    # not an embedding similarity measurement.
+                    support = 0.95 if canonical_term(term.normalized) in {"bug tracking", "database familiarity"} else 0.86
+                    score = max(score, support)
                 proposed = (override.candidate_scores.get(candidate.canonical,
                             override.similarity if canonical_term(override.candidate_skill) == candidate.canonical else 0.0)
                             if override else 0.0)
@@ -658,9 +661,10 @@ def _average_similarity(assessments: list[SkillAssessment], *, optimistic: bool 
 
 
 def _coverage_explanation(assessments: list[SkillAssessment], label: str) -> str:
+    present = sum(item.matched for item in assessments)
     matches = sum(item.matched and item.qualification_status == "supported" for item in assessments)
     unknown = sum(item.qualification_status == "unknown" for item in assessments)
-    return f"Đáp ứng {matches}/{len(assessments)} {label}; {unknown} cần xác minh thời lượng/trình độ."
+    return f"Ghi nhận {present}/{len(assessments)} {label}; đáp ứng đủ điều kiện {matches}/{len(assessments)}; {unknown} cần xác minh thời lượng/trình độ."
 
 
 def _assessment_evidence(assessments: list[SkillAssessment]) -> list[SourceEvidence]:
@@ -878,7 +882,20 @@ def _experience_explanation(cv: StructuredCV, requirement: ExperienceRequirement
     ):
         if note := _experience_duration_note(item):
             notes.append(note)
+    if _summary_scope_claim(cv, requirement, work):
+        notes.append("Summary có khai phạm vi liên quan nhưng chưa được mục công việc xác nhận; cần xác minh, không dùng tổng số năm làm số năm liên quan.")
     return "\n".join(notes[:2]) + (" " + " ".join(notes[2:]) if len(notes) > 2 else "")
+
+
+def _summary_scope_claim(cv: StructuredCV, requirement: ExperienceRequirement, work: list) -> bool:
+    """Recognize self-declared scope without inventing an employment or duration."""
+    groups = [values for values in (requirement.relevant_roles, requirement.relevant_domains) if values]
+    summary = cv.professional_summary or ""
+    return bool(groups) and not work and all(
+        any(_role_matches(value, summary) for value in values)
+        or any(_entry_role_match(value, item) for value in values for item in cv.work_experience)
+        for values in groups
+    ) and any(_role_matches(value, summary) for values in groups for value in values)
 
 
 def _experience_duration_score(cv: StructuredCV, requirement: ExperienceRequirement, context: tuple) -> _CriterionScore:
@@ -903,9 +920,12 @@ def _experience_duration_score(cv: StructuredCV, requirement: ExperienceRequirem
     if ratios and terms:
         score = .4 * min(score, relevance) + .6 * relevance if relevance else 0.0
         maximum = .4 * min(maximum, relevance) + .6 * relevance if relevance else 0.0
-    if terms and not cv.work_experience:
+    summary_scope = _summary_scope_claim(cv, requirement, work)
+    if (terms and not cv.work_experience) or summary_scope:
         unknown = True
         maximum = .4 * (min(upper) if upper else 100.0) + .6 * 100.0 if ratios else 100.0
+    if summary_scope:
+        evidence = [SourceEvidence(text=cv.professional_summary, section="professional_summary"), *evidence]
     explanation = _experience_explanation(cv, requirement, context)
     return _CriterionScore(round(score, 2), explanation, evidence, unknown, round(maximum, 2))
 

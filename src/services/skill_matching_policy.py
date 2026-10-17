@@ -24,11 +24,26 @@ def normalize_term(value: str) -> str:
 
 def canonical_term(value: str) -> str:
     term = normalize_term(normalize_skill_name(value))
+    term = GENERIC_CAPABILITY_ALIASES.get(term, term)
     # Reviewed descriptive suffixes, not arbitrary competence/level qualifiers.
     short = re.sub(r" (?:programming|programming language|development|framework|database)$", "", term)
     known = {normalize_term(normalize_skill_name(name)) for names in TECHNOLOGIES.values() for name in names}
     return normalize_term(normalize_skill_name(short)) if short in known else term
 
+
+# Exact aliases only: administrative/advanced requirements must not collapse
+# into generic tool familiarity. These relations are directional.
+GENERIC_CAPABILITY_ALIASES = {
+    "csdl pho bien": "database familiarity",
+    "lam viec voi csdl pho bien": "database familiarity",
+    "co kha nang lam viec voi csdl pho bien": "database familiarity",
+    "database fundamentals": "database familiarity",
+    "database familiarity": "database familiarity",
+    "quan ly bug": "bug tracking",
+    "ky nang quan ly bug chat che tren cac cong cu": "bug tracking",
+    "bug tracking": "bug tracking",
+    "defect tracking": "bug tracking",
+}
 
 # Extend these registries with reviewed skills, not with embedding suggestions.
 TECHNOLOGIES = {
@@ -49,11 +64,14 @@ TECHNOLOGIES = {
     ),
     "cloud": ("amazon web services", "google cloud platform", "azure", "aws ecs", "aws eks"),
     "devops": ("docker", "kubernetes", "terraform", "ansible", "jenkins", "github actions", "linux"),
+    "quality_tools": ("jira", "trello", "bugzilla", "mantisbt"),
     "data_engineering": ("airflow", "prefect", "dagster", "kafka", "spark", "dbt", "hadoop", "flink"),
     "mlops": ("kubeflow", "mlflow", "wandb", "dvc"),
 }
 
 CAPABILITIES = {
+    "database": ("database familiarity",),
+    "quality_tools": ("bug tracking",),
     "mlops": ("mlops",),
     "data_engineering": (
         "data orchestration", "workflow orchestration", "data pipeline", "etl", "stream processing",
@@ -72,6 +90,9 @@ CAPABILITIES = {
 }
 
 CAPABILITY_TOOLS = {
+    "database familiarity": frozenset(("postgresql", "mysql", "sqlite", "microsoft sql server", "oracle",
+                                       "mariadb", "mongodb", "cassandra", "dynamodb", "neo4j")),
+    "bug tracking": frozenset(("jira", "trello", "bugzilla", "mantisbt")),
     "data orchestration": frozenset(("airflow", "prefect", "dagster")),
     "workflow orchestration": frozenset(("airflow", "prefect", "dagster")),
     "dieu phoi du lieu": frozenset(("airflow", "prefect", "dagster")),
@@ -106,6 +127,7 @@ class GroupPolicy:
 
 
 GROUP_POLICIES = {
+    "quality_tools": GroupPolicy(0.95, 0.06),
     "language": GroupPolicy(0.95, 0.06),
     "web_standard": GroupPolicy(0.95, 0.06),
     "framework": GroupPolicy(0.94, 0.06),
