@@ -44,7 +44,7 @@ Quy tắc bắt buộc:
 - Giữ ĐỦ các lựa chọn trong alternatives. Không biến dấu phẩy thành OR nếu nguồn không nói rõ; AND và danh sách thông thường giữ các mục riêng.
 - "such as / e.g. / như / ví dụ" là ví dụ cho một năng lực, không tự biến mỗi công cụ ví dụ thành điều kiện bắt buộc. Giữ tên năng lực và evidence đầy đủ; nếu nguồn nêu OR rõ ràng thì giữ toàn bộ alternatives.
 - Giữ chứng chỉ, ngoại ngữ, học vấn, mức độ và số năm đúng nhóm. Điều kiện mơ hồ chưa biểu diễn được phải giữ nguyên văn trong additional_sections để người dùng duyệt.
-- Kỹ năng nối AND/và là các yêu cầu riêng. OR/hoặc là MỘT yêu cầu với alternatives; không biến OR thành nhiều điều kiện bắt buộc. CI/CD là một kỹ năng, không tách thành CI và CD.
+- Kỹ năng nối AND/và là các yêu cầu riêng. OR/hoặc là MỘT yêu cầu với alternatives; không biến OR thành nhiều điều kiện bắt buộc. CI/CD và A/B Testing là tên kỹ năng nguyên khối, không tách ở dấu /.
 - Giữ minimum_years và proficiency của từng kỹ năng. hard_required mặc định false; chỉ true khi JD nói rõ đây là điều kiện loại trực tiếp/knockout, không suy từ chữ "required".
 - Giữ required=false cho học vấn, chứng chỉ, ngoại ngữ và kinh nghiệm chỉ mang tính ưu tiên.
 - Với kinh nghiệm trong Requirements/Yêu cầu, required=true trừ khi chính điều kiện đó ghi rõ preferred/optional/ưu tiên/không bắt buộc. Không đổi thành tùy chọn chỉ vì JD không nêu số năm.
@@ -110,11 +110,38 @@ class JDParser:
             self._structured_llm = (self._llm or get_llm(temperature=0.0)).with_structured_output(StructuredJD)
         messages = [SystemMessage(content=JD_PARSER_SYSTEM_PROMPT),
                     HumanMessage(content=f"Nội dung JD cần trích xuất:\n\n{text}")]
-        result = await asyncio.wait_for(self._structured_llm.ainvoke(messages), timeout=timeout)
+        result = await asyncio.wait_for(self._invoke_structured(messages), timeout=timeout)
         normalized = normalize_structured_jd(StructuredJD.model_validate(result))
         validated, _issues = validate_jd_evidence(normalized, text)
         grounded = ground_experience_requirements(validated, text)
         return reconcile_jd_source(grounded, text)
+
+
+    async def _invoke_structured(self, messages: list[Any]) -> StructuredJD:
+        """Retry one malformed structured response, without relaxing schema or logging input."""
+        try:
+            return StructuredJD.model_validate(await self._structured_llm.ainvoke(messages))
+        except ValidationError as exc:
+            issues = _jd_schema_issues(exc)
+            logger.warning("JD structured response failed validation; one repair attempt: %s", issues)
+            repair = HumanMessage(content=(
+                "The structured response failed validation at " + issues + ". "
+                "Extract the same source again using the required schema. Return valid typed fields; "
+                "use null/empty lists only for genuinely absent information. Do not invent facts."
+            ))
+            return StructuredJD.model_validate(await self._structured_llm.ainvoke([*messages, repair]))
+
+
+def _jd_schema_issues(error: ValidationError) -> str:
+    """Expose only schema field names/error codes, never rejected values or provider content."""
+    schema = StructuredJD.model_json_schema()
+    allowed = set(schema.get("properties", {}))
+    allowed.update(name for definition in schema.get("$defs", {}).values() for name in definition.get("properties", {}))
+    issues = []
+    for item in error.errors(include_input=False, include_context=False, include_url=False)[:6]:
+        fields = [str(part) for part in item["loc"] if isinstance(part, int) or part in allowed]
+        issues.append((".".join(fields) or "structured_jd") + ":" + item["type"])
+    return "; ".join(issues)
 
 
 _REQUIRED_HEADINGS = {"requirements", "required qualifications", "must-have", "must-have skills",
@@ -128,6 +155,20 @@ _HEADINGS = "|".join(re.escape(value) for value in sorted(
     _REQUIRED_HEADINGS | _OPTIONAL_HEADINGS | _NEUTRAL_HEADINGS, key=len, reverse=True))
 _SOURCE_HEADING = re.compile(r"(\b(?:" + _HEADINGS + r")[ \t*]*[:：]|^[ \t#*]*(?:" + _HEADINGS + r")[ \t*]*$)", re.I | re.M)
 _EXPERIENCE_WORD = re.compile(r"\b(?:experience|kinh nghiệm|kinh nghiem)\b", re.I)
+_FLAT_REQUIREMENT_START = re.compile(
+    r"\s+(?=(?:Có (?:nền tảng|khả năng|kinh nghiệm|thể)|Hiểu biết|Biết sử dụng|Sử dụng thành thạo|"
+    r"Thành thạo|Ưu tiên ứng viên|[Ưư]u tiên có|Sinh viên|Giao tiếp tiếng|Kỹ năng (?:phân tích|giao tiếp|tổ chức)|"
+    r"Tỉ mỉ|Tư duy|Cam kết|Kiến thức \(Knowledge\)|Kỹ năng \(Skill\)|Thái độ \(Attitude\))(?=\s|[,:;.!?]|$))"
+)
+_FOUNDATION_PREFIX = re.compile(r"^(?:có\s+)?(?:nền tảng|kiến thức)\s*(vững(?: chắc)?|cơ bản)?\s+về\s+", re.I)
+
+
+def _flat_requirement_spans(text: str) -> list[str]:
+    """Split explicit sentence starts in flattened lists without rewriting source words."""
+    parts = _FLAT_REQUIREMENT_START.split(text)
+    parts = [re.sub(r"^(?:Kiến thức|Kỹ năng|Thái độ)\s*\((?:Knowledge|Skill|Attitude)\)\s*", "", part)
+             for part in parts]
+    return [re.sub(r"\s+[-–—]$", "", part.strip()) for part in parts if part.strip()]
 
 
 def _validated_jd_text(text: str) -> str:
@@ -171,9 +212,8 @@ def _source_requirement_clauses(text: str) -> list[tuple[str, bool | None]]:
                 continue  # A nested generic skills label inherits preferred/required placement.
             section = True if heading in _REQUIRED_HEADINGS else False if heading in _OPTIONAL_HEADINGS else None
             continue
-        for clause in re.split(r"\n|;|(?<!e\.g\.)(?<!i\.e\.)(?<=[.!?])\s+", part, flags=re.I):
-            if clause.strip():
-                clauses.append((clause.strip(), section))
+        for line in re.split(r"\n|;|(?<!e\.g\.)(?<!i\.e\.)(?<=[.!?])\s+", part, flags=re.I):
+            clauses.extend((clause, section) for clause in _flat_requirement_spans(line))
     return clauses
 
 
@@ -189,19 +229,60 @@ def _grounded_experience_flag(item: ExperienceRequirement, clauses: list[tuple[s
     return next(iter(flags)) if len(flags) == 1 and None not in flags else None
 
 
+def _generic_experience_clause(clause: str) -> bool:
+    """Recognize scope-free experience wording, not explicit roles, industries or durations."""
+    value = normalize_text(clause).strip(" .!:-•")
+    return bool(re.fullmatch(
+        r"(?:(?:relevant|related|prior|previous|professional|work|working|full[ -]time)\s+)*experience"
+        r"(?:\s+(?:is\s+)?(?:required|mandatory|preferred|optional|is a plus))?"
+        r"(?:\s+and\s+(?:the\s+)?ability to learn quickly)?|"
+        r"(?:có\s+)?kinh nghiệm(?:\s+(?:làm việc|thực tế|tương đương|liên quan))*"
+        r"(?:\s+(?:là bắt buộc|là lợi thế|không bắt buộc))?", value))
+
+
+def _ground_generic_experience(item: ExperienceRequirement, clauses: list[tuple[str, bool | None]]) -> None:
+    """A generic requirement cannot inherit scope or years from company/title metadata."""
+    grounded = [clause for clause, _ in clauses if _EXPERIENCE_WORD.search(clause) and any(
+        normalize_text(quote.text).strip(" .") and
+        normalize_text(quote.text).strip(" .") in normalize_text(clause).strip(" .")
+        for quote in item.evidence)]
+    if grounded and all(_generic_experience_clause(clause) for clause in grounded):
+        item.relevant_roles = []
+        item.relevant_domains = []
+        item.minimum_years_total = None
+        item.minimum_years_relevant = None
+
+
 def ground_experience_requirements(jd: StructuredJD, source: str) -> StructuredJD:
     """Keep grounded mandatory conditions; missing scope stays empty, never inferred."""
     result = jd.model_copy(deep=True)
     clauses = _experience_clauses(source)
+    result.experience_requirements = [item for item in result.experience_requirements
+                                     if not _work_arrangement_experience(item)]
     for item in result.experience_requirements:
+        _ground_generic_experience(item, clauses)
         flag = _grounded_experience_flag(item, clauses)
         if flag is not None:
             item.required = flag
-    if not result.experience_requirements:
-        result.experience_requirements = [ExperienceRequirement(
-            evidence=[SourceEvidence(text=clause, section="source_requirements")],
-        ) for clause, flag in clauses if flag is True and _EXPERIENCE_WORD.search(clause)]
+        item.relevant_roles = [role for role in item.relevant_roles if not re.fullmatch(
+            r"vị trí tương đương|similar (?:role|position)|equivalent (?:role|position)", role.strip(), re.I)]
+    for clause, flag in clauses:
+        if flag is True and _EXPERIENCE_WORD.search(clause) and not any(
+            len(normalize_text(quote.text).strip(" .")) >= 4 and (
+                normalize_text(clause).strip(" .") in normalize_text(quote.text).strip(" .") or
+                normalize_text(quote.text).strip(" .") in normalize_text(clause).strip(" ."))
+            for item in result.experience_requirements for quote in item.evidence):
+            result.experience_requirements.append(ExperienceRequirement(
+                evidence=[SourceEvidence(text=clause, section="source_requirements")],
+            ))
     return result
+
+
+def _work_arrangement_experience(item: ExperienceRequirement) -> bool:
+    """Work location/availability alone is not professional experience or tenure."""
+    return bool(item.evidence) and all(not _EXPERIENCE_WORD.search(quote.text) and re.search(
+        r"\b(?:full[ -]?time|part[ -]?time|văn phòng|office|on[ -]?site|remote|availability)\b", quote.text, re.I)
+        for quote in item.evidence)
 
 
 @dataclass(frozen=True)
@@ -241,7 +322,105 @@ def _skill_fragments(text: str) -> list[tuple[str, bool | None]]:
     """Split flattened bullets without splitting hyphenated names or C++/C#."""
     return [(_clean_skill_fragment(fragment), flag)
             for clause, flag in _source_requirement_clauses(text)
-            for fragment in re.split(r"\s+[+•]\s+|\s+[-–—]\s+(?!\d)", clause) if _clean_skill_fragment(fragment)]
+            for fragment in re.split(r"\s+[+•]\s+" if _FOUNDATION_PREFIX.match(clause) else
+                                     r"\s+[+•]\s+|\s+[-–—]\s+(?!\d)", clause) if _clean_skill_fragment(fragment)]
+
+
+def _nontechnical_skill(value: str) -> bool:
+    """Keep behavior/planning descriptors out of technical skill credit, not out of the source."""
+    value = re.sub(r"^(?:có\s+)?(?:(?:khả năng|kỹ năng)\s+)?", "", value.strip(), flags=re.I)
+    value = re.sub(r"\s+(?:tốt|good|hiệu quả|cao)$", "", value, flags=re.I)
+    parts = re.split(r"\s+(?:và|and|&)\s+", value, flags=re.I)
+    return all(re.fullmatch(r"tư duy phân tích|phân tích|lập kế hoạch|tỉ mỉ|tổ chức|quản lý công việc|"
+        r"làm việc độc lập|làm việc nhóm|giao tiếp|chịu áp lực|chịu được áp lực công việc|tự học|thích nghi(?: nhanh)?|"
+        r"tư duy hệ thống|cẩn thận|trung thực|tích cực|chủ động|(?:có )?trách nhiệm(?: trong công việc)?|"
+        r"analytical thinking|analytical skills|planning skills|attention to detail|communication(?: skills)?|"
+        r"teamwork|independent working|organizational skills|work management|ownership|adaptability|integrity|"
+        r"honesty|responsibility|proactivity|system thinking", part, re.I) for part in parts)
+
+
+def _frontend_stack_items(fragment: str) -> tuple[list[SkillRequirement], frozenset[str]] | None:
+    """A parenthesized frontend stack is coverage, unless the source explicitly says OR."""
+    match = re.fullmatch(r"(?:Có khả năng\s+)?(?:code FE|front[- ]end coding)\s*(cơ bản|basic)?\s*\(([^()]+)\)[.!]?",
+                         fragment, re.I)
+    if not match:
+        return None
+    body = match[2] if re.search(r"\b(?:or|hoặc|hay)\b", match[2], re.I) else match[2].replace("/", ",")
+    items, names = _source_skill_items(body, "", True)
+    return [item.model_copy(update={"proficiency": match[1]}) for item in items], names
+
+
+def _bug_tool_items(fragment: str) -> tuple[list[SkillRequirement], frozenset[str]] | None:
+    """Preserve named bug-tracking examples as one usable-tool choice, never one unit per tool."""
+    match = re.fullmatch(r"(?:Kỹ năng\s+)?(?:quản lý (?:Bug|lỗi)|bug (?:management|tracking))\b.*?"
+                         r"(?:công cụ|tools?)\s+(?:như|such as)\s+(.+)", fragment, re.I)
+    return _source_skill_items("one of " + match[1], "", True) if match else None
+
+
+def _technical_task_items(fragment: str) -> tuple[list[SkillRequirement], frozenset[str]] | None:
+    """Normalize bounded task concepts while preserving their own source-bound qualifiers."""
+    if items := _frontend_stack_items(fragment) or _bug_tool_items(fragment):
+        return items
+    patterns = (
+        (r"\b(thế mạnh)\s+về\s+automation test(?:ing)?\b", "Automation Testing"),
+        (r"^(?:Có khả năng\s+)?làm việc với\s+(?:CSDL|cơ sở dữ liệu)(?: phổ biến)?[.!]?$", "Databases"),
+        (r"^(?:sử dụng|use)\s*(thành thạo|cơ bản|proficient)?\s*(?:các\s+)?"
+         r"(?:tool AI|AI tools|công cụ AI)\s+(?:hỗ trợ|at work)\b", "AI-assisted development"),
+    )
+    for pattern, name in patterns:
+        match = re.search(pattern, fragment, re.I)
+        if match and not _EXAMPLE_MARKER.search(fragment):
+            item = SkillRequirement(name=name, proficiency=match[1] if match.lastindex else None)
+            return [item], frozenset({normalize_skill_name(name)})
+    return None
+
+
+def _foundation_skill_body(fragment: str) -> tuple[str, str] | None:
+    """Read named knowledge topics without treating a combined discipline as one atomic skill."""
+    match = _FOUNDATION_PREFIX.match(fragment)
+    if not match:
+        return None
+    body = fragment[match.end():]
+    body = re.sub(r"\bxác suất\s*[-–—]\s*thống kê\b", "Probability, Statistics", body, flags=re.I)
+    return body, match[1] or ""
+
+
+def _qualified_skill_body(fragment: str) -> tuple[str, str] | None:
+    """Bind an explicit shared level to the named tools in its own bounded clause."""
+    match = re.match(r"^(?:(?:sử dụng\s+)?(thành thạo|cơ bản)\s+|"
+                     r"(proficient|advanced)\s+(?:in|with)\s+)", fragment, re.I)
+    if not match:
+        return None
+    body = fragment[match.end():]
+    body = re.sub(r"^(?:các\s+)?công cụ(?: phân tích dữ liệu)?\s*(?:như|:)\s*", "", body, flags=re.I)
+    return body, match[1] or match[2]
+
+
+def _domain_knowledge_body(fragment: str) -> tuple[str, str] | None:
+    """Recover explicitly stated subject knowledge; a product context is not a CV skill."""
+    match = re.match(r"^(?:ưu tiên ứng viên có\s+)?hiểu biết\s*(cơ bản)?\s+về\s+", fragment, re.I)
+    if not match:
+        return None
+    body = re.sub(r"\s+(?:là lợi thế|là điểm cộng)[.!]?$", "", fragment[match.end():], flags=re.I)
+    if re.search(r"\bgame\b", body, re.I):
+        body = re.sub(r"\bMonetization model\b", "Game monetization", body, flags=re.I)
+    body = re.sub(r"\bquy trình phát hành game\b", "Game publishing", body, flags=re.I)
+    body = re.sub(r"\bgame mobile\b", "Mobile games", body, flags=re.I)
+    body = re.sub(r"\bcasual\b(?!\s+games?\b)", "Casual games", body, flags=re.I)
+    return body, match[1] or ""
+
+
+def _scoped_skill_items(fragment: str) -> tuple[list[SkillRequirement], frozenset[str]] | None:
+    """Recover a bounded shared-level clause before generic examples/labels can erase its scope."""
+    context = (_foundation_skill_body(fragment) or _qualified_skill_body(fragment) or
+               _domain_knowledge_body(fragment))
+    if not context:
+        return None
+    body, level = context
+    items, names = _source_skill_items(body, "", True)
+    if level:
+        items = [item.model_copy(update={"proficiency": item.proficiency or level}) for item in items]
+    return items, names
 
 
 def _literal_skill_phrase(value: str) -> str:
@@ -249,6 +428,8 @@ def _literal_skill_phrase(value: str) -> str:
     if re.fullmatch(r"tư duy UX tốt", value, re.I):
         return "UX design (tốt)"
     phrases = {
+        r"(?:automation tests?|automated testing|test automation|kiểm thử tự động)": "Automation Testing",
+        r"(?:CSDL|cơ sở dữ liệu|databases?|database systems)(?: phổ biến)?": "Databases",
         r"(?:làm việc với|tích hợp|integrat(?:e|ing))\s+(?:RESTful\s+)?API(?:s)?": "API integration",
         r"(?:chuyển|convert)\s+Figma\s*(?:→|->|to|sang)\s*UI": "Figma",
         r"(?:bảo mật frontend|frontend security)": "Frontend security",
@@ -288,13 +469,19 @@ def _prose_skill_body(fragment: str) -> str:
         return "AI-assisted development"
     if re.search(r"[:：]", fragment):
         return ""  # Labelled lists retain the existing colon/example parser.
-    body = re.sub(r"^(?:sử dụng|use|using|hiểu|understand(?:ing)?(?: of)?|có kinh nghiệm|experience in)\s+",
+    body = re.sub(r"^(?:biết sử dụng|sử dụng|use|using|hiểu|understand(?:ing)?(?: of)?|có kinh nghiệm|experience in)\s+",
                   "", fragment, flags=re.I)
     if body == fragment:
         return ""
     # Parentheses enumerate security examples, not independent mandatory products.
     body = re.sub(r"(bảo mật frontend|frontend security)\s*\([^()]*\)", r"\1", body, flags=re.I)
-    return re.sub(r"thiết kế/mock API", "API mocking", body, flags=re.I)
+    return _trim_skill_suffix(re.sub(r"thiết kế/mock API", "API mocking", body, flags=re.I))
+
+
+def _trim_skill_suffix(value: str) -> str:
+    """Remove local modality words from an identity, retaining them in the verbatim evidence."""
+    return re.sub(r"\s+(?:(?:is|are)\s+)?(?:preferred|optional|required|mandatory|a plus|"
+                  r"là lợi thế|là điểm cộng|không bắt buộc)[.!]?$", "", value, flags=re.I)
 
 
 def _local_slash_groups(body: str, label: str, explicit: bool) -> tuple[list[SkillRequirement], frozenset[str]] | None:
@@ -328,15 +515,13 @@ def _skill_body(fragment: str) -> tuple[str, str, bool]:
         return (body.strip(), "", True) if _SKILL_LABEL.search(label) else ("", "", False)
     explicit = bool(_SKILL_PREFIX.match(fragment) or _CHOICE_PREFIX.match(fragment))
     body = _SKILL_PREFIX.sub("", fragment).strip()
-    body = re.sub(r"\s+(?:(?:is|are)\s+)?(?:preferred|optional|required|mandatory|a plus|"
-                  r"là lợi thế|không bắt buộc)[.!]?$", "", body, flags=re.I)
-    return body, "", explicit
+    return _trim_skill_suffix(body), "", explicit
 
 
 def _skill_source_flag(fragment: str, section: bool | None) -> bool | None:
     """Explicit local optional/required wording takes priority over section placement."""
     fragment = re.sub(r"\(\s*(?:ưu tiên|preferred)\s+[^()]+\)", "", fragment, flags=re.I)
-    if re.search(r"\b(?:preferred|optional|nice-to-have|not required|ưu tiên|không bắt buộc|là lợi thế)\b", fragment, re.I):
+    if re.search(r"\b(?:preferred|optional|nice-to-have|not required|ưu tiên|không bắt buộc|là lợi thế|là điểm cộng)\b", fragment, re.I):
         return False
     if re.search(r"\b(?:required skills|essential skills|must-have skills|kỹ năng bắt buộc)\b", fragment, re.I):
         return True
@@ -375,7 +560,8 @@ def _source_skill_items(body: str, label: str, explicit: bool) -> tuple[list[Ski
                   or ("," in separators and not label and not re.fullmatch(r"or|hoặc|hay|/", separators[-1], re.I))):
         return [], frozenset()
     parts = re.split(r"\s*(?:,|;|&|\band\b|\bvà\b|\bor\b|\bhoặc\b|\bhay\b|/)\s*", protected, flags=re.I)
-    atoms = [_source_skill_atom(_restore_skill_names(part, names)) for part in parts if part.strip(" .…")]
+    atoms = [_source_skill_atom(_restore_skill_names(part, names)) for part in parts
+             if part.strip(" .…") and not _nontechnical_skill(part)]
     if not atoms or any(atom is None for atom in atoms):
         return [], frozenset()
     if not explicit and any(len(atom.name.split()) > 1 and not all(word.isdigit() or word.casefold() in {"&", "and", "of", "và"}
@@ -400,10 +586,13 @@ def _source_skill_declarations(source: str) -> list[_SourceSkillDeclaration]:
         flag = _skill_source_flag(fragment, section)
         if flag is None:
             continue
-        body, label, explicit = _skill_body(fragment)
-        if not body or len(label) > 500:
-            continue
-        items, names = _source_skill_items(body, label, explicit)
+        scoped = _technical_task_items(fragment) or _scoped_skill_items(fragment)
+        if scoped is None:
+            body, label, explicit = _skill_body(fragment)
+            if not body or len(label) > 500:
+                continue
+            scoped = _source_skill_items(body, label, explicit)
+        items, names = scoped
         if items:
             quote = SourceEvidence(text=fragment, section="source_required_skills" if flag else "source_preferred_skills")
             items = [item.model_copy(update={"evidence": [quote]}) for item in items]
@@ -484,7 +673,7 @@ def _reconcile_source_skills(jd: StructuredJD, declarations: list[_SourceSkillDe
     """Rebuild covered lists in one pass so overlapping AND/OR clauses never erase each other."""
     originals = {group: list(getattr(jd, group)) for group in ("required_skills", "preferred_skills")}
     for group, required in (("required_skills", True), ("preferred_skills", False)):
-        retained = [item for item in getattr(jd, group)
+        retained = [item for item in getattr(jd, group) if not _nontechnical_skill(item.name)
                     if not any(_controlled_source_skill(item, declaration) for declaration in declarations)]
         recovered = [_merge_source_skill(item, originals[group]) for declaration in declarations
                      if declaration.required is required for item in declaration.items]
@@ -579,7 +768,7 @@ def _reconcile_role_tenure(jd: StructuredJD, source: str) -> None:
 def reconcile_jd_source(jd: StructuredJD, source: str) -> StructuredJD:
     """Repair explicit source omissions, retaining uncertain clauses without extra provider calls."""
     require_safe_jd(source)
-    result = jd.model_copy(deep=True)
+    result = ground_experience_requirements(jd, source)
     _reconcile_source_skills(result, _source_skill_declarations(source))
     _collapse_ai_examples(result, source)
     _reconcile_role_tenure(result, source)

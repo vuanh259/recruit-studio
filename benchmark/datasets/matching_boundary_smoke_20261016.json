@@ -1,0 +1,1998 @@
+{
+  "name": "matching-boundary-smoke-20261016-five-group-v19",
+  "label_status": "reviewed",
+  "label_reviewers": [
+    "Người dùng (xác nhận trong phiên chat)"
+  ],
+  "label_review_notes": "16/10/2026: Người dùng tick đủ 10 mục trong MATCHING_BOUNDARY_SMOKE_20261016_REVIEW.md và xác nhận trong phiên chat; không yêu cầu chỉnh sửa đáp án.",
+  "threshold": 70.0,
+  "weights": {
+    "required_skills": 0.4,
+    "relevant_experience": 0.25,
+    "education": 0.1,
+    "preferred_projects": 0.1,
+    "certifications": 0.15,
+    "behavioral_competencies": 0.0
+  },
+  "cases": [
+    {
+      "id": "vi-boundary-data-overlap",
+      "jd_text": "JOB DESCRIPTION\nData Engineer - Analytics Platform\nXây dựng nền tảng phân tích bán lẻ, pipeline dữ liệu và kiểm soát chất lượng dữ liệu.\nKỹ năng bắt buộc:\n- Python\n- SQL\n- PostgreSQL\n- Apache Airflow\n- Docker\nKỹ năng ưu tiên:\n- Apache Spark\n- dbt\nKinh nghiệm:\nÍt nhất 6 năm kinh nghiệm làm Data Engineer; thời gian công việc trùng nhau chỉ tính một lần.\nHọc vấn:\nBachelor of Computer Science.\nChứng chỉ:\nChứng chỉ AWS Certified Solutions Architect - Associate còn hiệu lực.",
+      "cv_text": "CURRICULUM VITAE\nHOANG MINH DUC\nProfessional summary:\nData Engineer xây dựng pipeline dữ liệu và nền tảng báo cáo cho doanh nghiệp bán lẻ.\nKỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.\nWork experience:\nData Engineer | Harbor Analytics\n01/2019 - 01/2022\n- Data Engineer phát triển pipeline bằng Python, SQL và Apache Airflow.\n- Xây dựng bảng phân tích PostgreSQL; vận hành Docker và kiểm thử dữ liệu bằng dbt.\nData Engineer | Orion Data Services\n01/2021 - 01/2025\n- Data Engineer phát triển xử lý dữ liệu bằng Apache Spark.\n- Tối ưu pipeline Python và kiểm soát chất lượng dữ liệu bằng dbt.\nEducation:\nBachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06\nCertifications:\nAWS Certified Solutions Architect - Associate | issued 2025-01 | expires 2028-01",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Python": true,
+        "SQL": true,
+        "PostgreSQL": true,
+        "Apache Airflow": true,
+        "Docker": true,
+        "Apache Spark": true,
+        "dbt": true
+      },
+      "skill_label_aliases": {},
+      "expected_criterion_states": {
+        "required_skills": "match",
+        "preferred_projects": "match",
+        "relevant_experience": "match",
+        "education": "match",
+        "certifications": "match"
+      },
+      "equivalent_group": null,
+      "reference": {
+        "jd_id": "vi-boundary-data",
+        "cv_sha256": "c9464388ef1c179c379db6aa229694bdebb316bc76c40c4c10b2880df65195e9",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": "HOANG MINH DUC",
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": "Data Engineer xây dựng pipeline dữ liệu và nền tảng báo cáo cho doanh nghiệp bán lẻ.",
+          "total_experience_years": null,
+          "skills": [
+            {
+              "name": "Python",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "SQL",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "PostgreSQL",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Apache Airflow",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Docker",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Apache Spark",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "dbt",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": "Harbor Analytics",
+              "position": "Data Engineer",
+              "start_date": "01/2019",
+              "end_date": "01/2022",
+              "is_current": false,
+              "description": null,
+              "responsibilities": [
+                "Data Engineer phát triển pipeline bằng Python, SQL và Apache Airflow.",
+                "Xây dựng bảng phân tích PostgreSQL; vận hành Docker và kiểm thử dữ liệu bằng dbt."
+              ],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Data Engineer | Harbor Analytics",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "01/2019 - 01/2022",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Data Engineer phát triển pipeline bằng Python, SQL và Apache Airflow.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Xây dựng bảng phân tích PostgreSQL; vận hành Docker và kiểm thử dữ liệu bằng dbt.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "company": "Orion Data Services",
+              "position": "Data Engineer",
+              "start_date": "01/2021",
+              "end_date": "01/2025",
+              "is_current": false,
+              "description": null,
+              "responsibilities": [
+                "Data Engineer phát triển xử lý dữ liệu bằng Apache Spark.",
+                "Tối ưu pipeline Python và kiểm soát chất lượng dữ liệu bằng dbt."
+              ],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Data Engineer | Orion Data Services",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "01/2021 - 01/2025",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Data Engineer phát triển xử lý dữ liệu bằng Apache Spark.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Tối ưu pipeline Python và kiểm soát chất lượng dữ liệu bằng dbt.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": null,
+              "degree": "Bachelor",
+              "field_of_study": "Computer Science",
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Bachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [
+            {
+              "name": "AWS Certified Solutions Architect - Associate",
+              "issuer": null,
+              "issued_date": "2025-01",
+              "expiration_date": "2028-01",
+              "credential_url": null,
+              "evidence": [
+                {
+                  "text": "AWS Certified Solutions Architect - Associate | issued 2025-01 | expires 2028-01",
+                  "section": "certifications",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "languages": [],
+          "additional_sections": []
+        },
+        "skill_expectations": [
+          {
+            "requirement": "Python",
+            "required": true,
+            "candidate_skill": "Python",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "SQL",
+            "required": true,
+            "candidate_skill": "SQL",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "PostgreSQL",
+            "required": true,
+            "candidate_skill": "PostgreSQL",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Apache Airflow",
+            "required": true,
+            "candidate_skill": "Apache Airflow",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Docker",
+            "required": true,
+            "candidate_skill": "Docker",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Apache Spark",
+            "required": false,
+            "candidate_skill": "Apache Spark",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "dbt",
+            "required": false,
+            "candidate_skill": "dbt",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Tỷ lệ unit kỹ năng có bằng chứng; OR chỉ cần một lựa chọn, không thay công cụ.",
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "jd_quotes": [
+              "Python",
+              "SQL",
+              "PostgreSQL",
+              "Apache Airflow",
+              "Docker"
+            ],
+            "state": "match"
+          },
+          {
+            "key": "preferred_projects",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Tỷ lệ unit kỹ năng có bằng chứng; OR chỉ cần một lựa chọn, không thay công cụ.",
+            "cv_quotes": [
+              "Kỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt."
+            ],
+            "jd_quotes": [
+              "Apache Spark",
+              "dbt"
+            ],
+            "state": "match"
+          },
+          {
+            "key": "relevant_experience",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Hai công việc Data Engineer 3 năm và 4 năm chồng 1 năm: hợp khoảng là 6 năm, không phải 7.",
+            "cv_quotes": [
+              "Data Engineer | Harbor Analytics",
+              "01/2019 - 01/2022",
+              "Data Engineer phát triển pipeline bằng Python, SQL và Apache Airflow.",
+              "Xây dựng bảng phân tích PostgreSQL; vận hành Docker và kiểm thử dữ liệu bằng dbt.",
+              "Data Engineer | Orion Data Services",
+              "01/2021 - 01/2025",
+              "Data Engineer phát triển xử lý dữ liệu bằng Apache Spark.",
+              "Tối ưu pipeline Python và kiểm soát chất lượng dữ liệu bằng dbt."
+            ],
+            "jd_quotes": [
+              "Ít nhất 6 năm kinh nghiệm làm Data Engineer; thời gian công việc trùng nhau chỉ tính một lần."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "education",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Bachelor và Computer Science thuộc cùng một bằng cấp.",
+            "cv_quotes": [
+              "Bachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06"
+            ],
+            "jd_quotes": [
+              "Bachelor of Computer Science."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "certifications",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Đúng chứng chỉ AWS Solutions Architect cấp Associate, còn hiệu lực tới 2028-01.",
+            "cv_quotes": [
+              "AWS Certified Solutions Architect - Associate | issued 2025-01 | expires 2028-01"
+            ],
+            "jd_quotes": [
+              "Chứng chỉ AWS Certified Solutions Architect - Associate còn hiệu lực."
+            ],
+            "state": "match"
+          }
+        ],
+        "expected_score": {
+          "fit_score": 100.0,
+          "minimum": 100.0,
+          "maximum": 100.0,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.4,
+            "preferred_projects": 0.1,
+            "relevant_experience": 0.25,
+            "education": 0.1,
+            "certifications": 0.15
+          }
+        },
+        "legacy_expected_relevant": null,
+        "notes": [
+          "Đáp án độc lập đề xuất trước chạy; trạng thái duyệt được ghi tại review; không lấy kết quả app làm đáp án.",
+          "Kiểm tra parse timeline riêng: ca Data có hợp khoảng 6 năm; ca DevOps thiếu ngày không được bịa ngày/số năm.",
+          "State unknown được đánh giá riêng; khoảng điểm không bị thay bằng midpoint và không tính như điểm cố định trong MAE."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Người dùng (xác nhận trong phiên chat)",
+          "notes": "16/10/2026: Đã tick và xác nhận đồng ý cấu trúc CV, trích dẫn nguồn và đáp án ca Data chồng timeline; không yêu cầu chỉnh sửa. 16/10/2026: B? sung state ??c l?p kh?i score theo y?u c?u c?a Dat; unknown khi thi?u b?ng ch?ng, gi? nguy?n ?i?m v? ngu?n."
+        }
+      }
+    },
+    {
+      "id": "en-boundary-devops-expired",
+      "jd_text": "JOB DESCRIPTION\nDevOps Engineer - Release Infrastructure\nMaintain deployment infrastructure, release automation and production observability.\nRequired skills:\n- Kubernetes\n- Docker\n- Terraform\n- AWS\n- GitHub Actions / Jenkins\n- Prometheus\nPreferred skills:\n- Ansible\n- Grafana\nExperience requirements:\nAt least 4 years of professional experience as a DevOps Engineer.\nEducation requirements:\nBachelor of Computer Science.\nRequired certifications:\nA current CKS certification is required; CKA or CKAD is not a substitute.",
+      "cv_text": "CURRICULUM VITAE\nPHAM GIA LINH\nProfessional summary:\nDevOps Engineer operating release infrastructure and service monitoring.\nTechnical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.\nWork experience:\nDevOps Engineer | Atlas Release Systems\n2020-02 - 2025-02\n- DevOps Engineer maintaining Kubernetes deployments and Docker images on AWS.\n- Managed Terraform infrastructure and Jenkins pipelines; monitored services with Prometheus and Grafana.\n- Automated host configuration using Ansible.\nEducation:\nBachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06\nCertifications:\nCKS (expired) | issued 2022-01 | expires 2024-01",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Kubernetes": true,
+        "Docker": true,
+        "Terraform": true,
+        "AWS": true,
+        "GitHub Actions / Jenkins": true,
+        "Prometheus": true,
+        "Ansible": true,
+        "Grafana": true
+      },
+      "skill_label_aliases": {},
+      "expected_criterion_states": {
+        "required_skills": "match",
+        "preferred_projects": "match",
+        "relevant_experience": "match",
+        "education": "match",
+        "certifications": "err"
+      },
+      "equivalent_group": null,
+      "reference": {
+        "jd_id": "en-boundary-devops",
+        "cv_sha256": "bef50ae68b3f1ec56466628dc17dead0b433162c4df752581877107891f626fe",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": "PHAM GIA LINH",
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": "DevOps Engineer operating release infrastructure and service monitoring.",
+          "total_experience_years": null,
+          "skills": [
+            {
+              "name": "Kubernetes",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Docker",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Terraform",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "AWS",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Jenkins",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Prometheus",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Ansible",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Grafana",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": "Atlas Release Systems",
+              "position": "DevOps Engineer",
+              "start_date": "2020-02",
+              "end_date": "2025-02",
+              "is_current": false,
+              "description": null,
+              "responsibilities": [
+                "DevOps Engineer maintaining Kubernetes deployments and Docker images on AWS.",
+                "Managed Terraform infrastructure and Jenkins pipelines; monitored services with Prometheus and Grafana.",
+                "Automated host configuration using Ansible."
+              ],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "DevOps Engineer | Atlas Release Systems",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "2020-02 - 2025-02",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "DevOps Engineer maintaining Kubernetes deployments and Docker images on AWS.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Managed Terraform infrastructure and Jenkins pipelines; monitored services with Prometheus and Grafana.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Automated host configuration using Ansible.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": null,
+              "degree": "Bachelor",
+              "field_of_study": "Computer Science",
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Bachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [
+            {
+              "name": "CKS",
+              "issuer": null,
+              "issued_date": "2022-01",
+              "expiration_date": "2024-01",
+              "credential_url": null,
+              "evidence": [
+                {
+                  "text": "CKS (expired) | issued 2022-01 | expires 2024-01",
+                  "section": "certifications",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "languages": [],
+          "additional_sections": []
+        },
+        "skill_expectations": [
+          {
+            "requirement": "Kubernetes",
+            "required": true,
+            "candidate_skill": "Kubernetes",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Docker",
+            "required": true,
+            "candidate_skill": "Docker",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Terraform",
+            "required": true,
+            "candidate_skill": "Terraform",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "AWS",
+            "required": true,
+            "candidate_skill": "AWS",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "GitHub Actions",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "Jenkins",
+            "required": true,
+            "candidate_skill": "Jenkins",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Prometheus",
+            "required": true,
+            "candidate_skill": "Prometheus",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Ansible",
+            "required": false,
+            "candidate_skill": "Ansible",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Grafana",
+            "required": false,
+            "candidate_skill": "Grafana",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Tỷ lệ unit kỹ năng có bằng chứng; OR chỉ cần một lựa chọn, không thay công cụ.",
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "jd_quotes": [
+              "Kubernetes",
+              "Docker",
+              "Terraform",
+              "AWS",
+              "GitHub Actions / Jenkins",
+              "Prometheus"
+            ],
+            "state": "match"
+          },
+          {
+            "key": "preferred_projects",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Tỷ lệ unit kỹ năng có bằng chứng; OR chỉ cần một lựa chọn, không thay công cụ.",
+            "cv_quotes": [
+              "Technical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana."
+            ],
+            "jd_quotes": [
+              "Ansible",
+              "Grafana"
+            ],
+            "state": "match"
+          },
+          {
+            "key": "relevant_experience",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Timeline 2020-02–2025-02 chứng minh 5 năm DevOps, vượt yêu cầu 4 năm.",
+            "cv_quotes": [
+              "DevOps Engineer | Atlas Release Systems",
+              "2020-02 - 2025-02",
+              "DevOps Engineer maintaining Kubernetes deployments and Docker images on AWS.",
+              "Managed Terraform infrastructure and Jenkins pipelines; monitored services with Prometheus and Grafana.",
+              "Automated host configuration using Ansible."
+            ],
+            "jd_quotes": [
+              "At least 4 years of professional experience as a DevOps Engineer."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "education",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Bachelor và Computer Science thuộc cùng một bằng cấp.",
+            "cv_quotes": [
+              "Bachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06"
+            ],
+            "jd_quotes": [
+              "Bachelor of Computer Science."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "certifications",
+            "score": 0.0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "reason": "Đúng tên CKS nhưng đã hết hạn 2024-01; không cho điểm chỉ vì tên khớp.",
+            "cv_quotes": [
+              "CKS (expired) | issued 2022-01 | expires 2024-01"
+            ],
+            "jd_quotes": [
+              "A current CKS certification is required; CKA or CKAD is not a substitute."
+            ],
+            "state": "err"
+          }
+        ],
+        "expected_score": {
+          "fit_score": 85.0,
+          "minimum": 85.0,
+          "maximum": 85.0,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.4,
+            "preferred_projects": 0.1,
+            "relevant_experience": 0.25,
+            "education": 0.1,
+            "certifications": 0.15
+          }
+        },
+        "legacy_expected_relevant": null,
+        "notes": [
+          "Đáp án độc lập đề xuất trước chạy; trạng thái duyệt được ghi tại review; không lấy kết quả app làm đáp án.",
+          "Kiểm tra parse timeline riêng: ca Data có hợp khoảng 6 năm; ca DevOps thiếu ngày không được bịa ngày/số năm.",
+          "State unknown được đánh giá riêng; khoảng điểm không bị thay bằng midpoint và không tính như điểm cố định trong MAE."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Người dùng (xác nhận trong phiên chat)",
+          "notes": "16/10/2026: Đã tick và xác nhận đồng ý cấu trúc CV, trích dẫn nguồn và đáp án ca DevOps có CKS hết hạn; không yêu cầu chỉnh sửa. 16/10/2026: B? sung state ??c l?p kh?i score theo y?u c?u c?a Dat; unknown khi thi?u b?ng ch?ng, gi? nguy?n ?i?m v? ngu?n."
+        }
+      }
+    },
+    {
+      "id": "en-boundary-devops-mismatch",
+      "jd_text": "JOB DESCRIPTION\nDevOps Engineer - Release Infrastructure\nMaintain deployment infrastructure, release automation and production observability.\nRequired skills:\n- Kubernetes\n- Docker\n- Terraform\n- AWS\n- GitHub Actions / Jenkins\n- Prometheus\nPreferred skills:\n- Ansible\n- Grafana\nExperience requirements:\nAt least 4 years of professional experience as a DevOps Engineer.\nEducation requirements:\nBachelor of Computer Science.\nRequired certifications:\nA current CKS certification is required; CKA or CKAD is not a substitute.",
+      "cv_text": "CURRICULUM VITAE\nDO ANH TU\nProfessional summary:\nDevOps Engineer maintaining container images and infrastructure definitions.\nTechnical skills: Docker, Terraform, AWS, GitLab CI.\nWork experience:\nDevOps Engineer | Nimbus Retail\n- Maintained Docker images and Terraform definitions on AWS.\n- Operated release pipelines with GitLab CI.\nEducation:\nBachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06\nCertifications:\nCKAD | issued 2025-01 | expires 2028-01",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Kubernetes": false,
+        "Docker": true,
+        "Terraform": true,
+        "AWS": true,
+        "GitHub Actions / Jenkins": false,
+        "Prometheus": false,
+        "Ansible": false,
+        "Grafana": false
+      },
+      "skill_label_aliases": {},
+      "expected_criterion_states": {
+        "required_skills": "warn",
+        "preferred_projects": "err",
+        "relevant_experience": "unknown",
+        "education": "match",
+        "certifications": "err"
+      },
+      "equivalent_group": null,
+      "reference": {
+        "jd_id": "en-boundary-devops",
+        "cv_sha256": "ba844b316dc463ea8b1621fdee80980badf23c017bac24f547220acd46739315",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": "DO ANH TU",
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": "DevOps Engineer maintaining container images and infrastructure definitions.",
+          "total_experience_years": null,
+          "skills": [
+            {
+              "name": "Docker",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Docker, Terraform, AWS, GitLab CI.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Terraform",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Docker, Terraform, AWS, GitLab CI.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "AWS",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Docker, Terraform, AWS, GitLab CI.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "GitLab CI",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Docker, Terraform, AWS, GitLab CI.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": "Nimbus Retail",
+              "position": "DevOps Engineer",
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": null,
+              "responsibilities": [
+                "Maintained Docker images and Terraform definitions on AWS.",
+                "Operated release pipelines with GitLab CI."
+              ],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "DevOps Engineer | Nimbus Retail",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Maintained Docker images and Terraform definitions on AWS.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Operated release pipelines with GitLab CI.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": null,
+              "degree": "Bachelor",
+              "field_of_study": "Computer Science",
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Bachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [
+            {
+              "name": "CKAD",
+              "issuer": null,
+              "issued_date": "2025-01",
+              "expiration_date": "2028-01",
+              "credential_url": null,
+              "evidence": [
+                {
+                  "text": "CKAD | issued 2025-01 | expires 2028-01",
+                  "section": "certifications",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "languages": [],
+          "additional_sections": []
+        },
+        "skill_expectations": [
+          {
+            "requirement": "Kubernetes",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "Docker",
+            "required": true,
+            "candidate_skill": "Docker",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Docker, Terraform, AWS, GitLab CI."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Terraform",
+            "required": true,
+            "candidate_skill": "Terraform",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Docker, Terraform, AWS, GitLab CI."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "AWS",
+            "required": true,
+            "candidate_skill": "AWS",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Docker, Terraform, AWS, GitLab CI."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "GitHub Actions",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "Jenkins",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "Prometheus",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "Ansible",
+            "required": false,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "Grafana",
+            "required": false,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 50.0,
+            "minimum": 50.0,
+            "maximum": 50.0,
+            "reason": "Tỷ lệ unit kỹ năng có bằng chứng; OR chỉ cần một lựa chọn, không thay công cụ.",
+            "cv_quotes": [
+              "Technical skills: Docker, Terraform, AWS, GitLab CI."
+            ],
+            "jd_quotes": [
+              "Kubernetes",
+              "Docker",
+              "Terraform",
+              "AWS",
+              "GitHub Actions / Jenkins",
+              "Prometheus"
+            ],
+            "state": "warn"
+          },
+          {
+            "key": "preferred_projects",
+            "score": 0.0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "reason": "Tỷ lệ unit kỹ năng có bằng chứng; OR chỉ cần một lựa chọn, không thay công cụ.",
+            "cv_quotes": [
+              "Technical skills: Docker, Terraform, AWS, GitLab CI."
+            ],
+            "jd_quotes": [
+              "Ansible",
+              "Grafana"
+            ],
+            "state": "err"
+          },
+          {
+            "key": "relevant_experience",
+            "score": null,
+            "minimum": 0.0,
+            "maximum": 100.0,
+            "reason": "Có vai trò DevOps nhưng không có ngày công việc hoặc số năm; giữ unknown [0,100], không tự suy 4 năm.",
+            "cv_quotes": [
+              "DevOps Engineer | Nimbus Retail",
+              "Maintained Docker images and Terraform definitions on AWS.",
+              "Operated release pipelines with GitLab CI."
+            ],
+            "jd_quotes": [
+              "At least 4 years of professional experience as a DevOps Engineer."
+            ],
+            "state": "unknown"
+          },
+          {
+            "key": "education",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Bachelor và Computer Science thuộc cùng một bằng cấp.",
+            "cv_quotes": [
+              "Bachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06"
+            ],
+            "jd_quotes": [
+              "Bachelor of Computer Science."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "certifications",
+            "score": 0.0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "reason": "CKAD còn hiệu lực không thay thế CKS; AWS/GitLab CI không chứng minh những công cụ khác.",
+            "cv_quotes": [
+              "CKAD | issued 2025-01 | expires 2028-01"
+            ],
+            "jd_quotes": [
+              "A current CKS certification is required; CKA or CKAD is not a substitute."
+            ],
+            "state": "err"
+          }
+        ],
+        "expected_score": {
+          "fit_score": null,
+          "minimum": 30.0,
+          "maximum": 55.0,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.4,
+            "preferred_projects": 0.1,
+            "relevant_experience": 0.25,
+            "education": 0.1,
+            "certifications": 0.15
+          }
+        },
+        "legacy_expected_relevant": null,
+        "notes": [
+          "Đáp án độc lập đề xuất trước chạy; trạng thái duyệt được ghi tại review; không lấy kết quả app làm đáp án.",
+          "Kiểm tra parse timeline riêng: ca Data có hợp khoảng 6 năm; ca DevOps thiếu ngày không được bịa ngày/số năm.",
+          "State unknown được đánh giá riêng; khoảng điểm không bị thay bằng midpoint và không tính như điểm cố định trong MAE."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Người dùng (xác nhận trong phiên chat)",
+          "notes": "16/10/2026: Đã tick và xác nhận đồng ý cấu trúc CV, trích dẫn nguồn và khoảng điểm ca DevOps thiếu thời lượng/khớp một phần; không yêu cầu chỉnh sửa. 16/10/2026: B? sung state ??c l?p kh?i score theo y?u c?u c?a Dat; unknown khi thi?u b?ng ch?ng, gi? nguy?n ?i?m v? ngu?n."
+        }
+      }
+    }
+  ],
+  "reference_metadata": {
+    "schema_version": "3.0",
+    "rubric_version": "mvp40-five-group-v3",
+    "created_on": "2026-10-16",
+    "author": "AI-assisted proposal; human approval recorded in review metadata",
+    "source_dataset": "benchmark/build_smoke_boundary.py",
+    "source_sha256": "0542ca0ec093fb409c6fe18396f85be99a542119b78df53290645d172d49183a",
+    "production_scoring_version": "hybrid-fit-v19-grounded-related-tenure",
+    "policy": [
+      "Năm nhóm 40/25/10/10/15; threshold 70; tolerance ±2 cho điểm cố định.",
+      "State độc lập khỏi score: 0 điểm ghi nhận có thể unknown nếu thiếu bằng chứng; err nếu đã đối chiếu không đáp ứng.",
+      "Timeline trùng tính hợp khoảng; chứng chỉ hết hạn không được chấm như còn hiệu lực.",
+      "Thiếu ngày/số năm giữ unknown interval; không coi GitLab CI tương đương Jenkins/GitHub Actions."
+    ],
+    "limitations": [
+      "Ba CV hư cấu, hai JD mới; chỉ text → parse → matching → nhận xét, không có upload/DB/UI/injection.",
+      "Một lần lặp không đo độ ổn định; người dùng cần duyệt trước khi gọi là golden.",
+      "Tái sử dụng helper khai báo nguồn/nhãn literal từ build_smoke_followup; không gọi parser/scorer sản phẩm."
+    ]
+  },
+  "reference_jds": {
+    "vi-boundary-data": {
+      "jd_sha256": "5bb08e7ce356eb7a926c085b3b3cd7154181b0daae65a6e6b5fe4ce8fb0df565",
+      "structured_jd": {
+        "schema_version": "1.0",
+        "job_title": "Data Engineer - Analytics Platform",
+        "department": null,
+        "seniority_level": null,
+        "behavioral_requirements": [],
+        "employment_type": null,
+        "location": null,
+        "summary": null,
+        "responsibilities": [],
+        "required_skills": [
+          {
+            "name": "Python",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Python",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "SQL",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "SQL",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "PostgreSQL",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "PostgreSQL",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Apache Airflow",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Apache Airflow",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Docker",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Docker",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "preferred_skills": [
+          {
+            "name": "Apache Spark",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Apache Spark",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "dbt",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "dbt",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "experience_requirements": [
+          {
+            "minimum_years_total": null,
+            "minimum_years_relevant": 6.0,
+            "relevant_roles": [
+              "Data Engineer"
+            ],
+            "relevant_domains": [],
+            "required": true,
+            "evidence": [
+              {
+                "text": "Ít nhất 6 năm kinh nghiệm làm Data Engineer; thời gian công việc trùng nhau chỉ tính một lần.",
+                "section": "experience",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "education_requirements": [
+          {
+            "minimum_level": "Bachelor",
+            "fields_of_study": [
+              "Computer Science"
+            ],
+            "required": true,
+            "evidence": [
+              {
+                "text": "Bachelor of Computer Science.",
+                "section": "education",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "certification_requirements": [
+          {
+            "name": "AWS Certified Solutions Architect - Associate",
+            "required": true,
+            "evidence": [
+              {
+                "text": "Chứng chỉ AWS Certified Solutions Architect - Associate còn hiệu lực.",
+                "section": "certifications",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "language_requirements": [],
+        "keywords": [],
+        "additional_sections": []
+      },
+      "skill_groups": [
+        {
+          "name": "Python",
+          "alternatives": [
+            "Python"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "SQL",
+          "alternatives": [
+            "SQL"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "PostgreSQL",
+          "alternatives": [
+            "PostgreSQL"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Apache Airflow",
+          "alternatives": [
+            "Apache Airflow"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Docker",
+          "alternatives": [
+            "Docker"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Apache Spark",
+          "alternatives": [
+            "Apache Spark"
+          ],
+          "required": false,
+          "assessment_names": []
+        },
+        {
+          "name": "dbt",
+          "alternatives": [
+            "dbt"
+          ],
+          "required": false,
+          "assessment_names": []
+        }
+      ],
+      "decisions_to_review": [
+        "Trọng số năm nhóm 40/25/10/10/15; OR là một unit, các dòng riêng là AND.",
+        "Không cộng đôi thời gian trùng nhau; không suy số năm từ vai trò nếu CV thiếu timeline.",
+        "Chứng chỉ phải đúng định danh và còn hiệu lực; CKA/CKAD không thay CKS; GitLab CI không tự thay Jenkins/GitHub Actions."
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Người dùng (xác nhận trong phiên chat)",
+        "notes": "16/10/2026: Đã tick và xác nhận đồng ý chính sách, cấu trúc JD Data Engineer và cách tính thời gian; không yêu cầu chỉnh sửa."
+      }
+    },
+    "en-boundary-devops": {
+      "jd_sha256": "6318a512b69f76831cb35b39653426fc8f704ddf433f4edba56845125e9478f4",
+      "structured_jd": {
+        "schema_version": "1.0",
+        "job_title": "DevOps Engineer - Release Infrastructure",
+        "department": null,
+        "seniority_level": null,
+        "behavioral_requirements": [],
+        "employment_type": null,
+        "location": null,
+        "summary": null,
+        "responsibilities": [],
+        "required_skills": [
+          {
+            "name": "Kubernetes",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Kubernetes",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Docker",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Docker",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Terraform",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Terraform",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "AWS",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "AWS",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "GitHub Actions / Jenkins",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [
+              "GitHub Actions",
+              "Jenkins"
+            ],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "GitHub Actions / Jenkins",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Prometheus",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Prometheus",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "preferred_skills": [
+          {
+            "name": "Ansible",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Ansible",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Grafana",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Grafana",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "experience_requirements": [
+          {
+            "minimum_years_total": null,
+            "minimum_years_relevant": 4.0,
+            "relevant_roles": [
+              "DevOps Engineer"
+            ],
+            "relevant_domains": [],
+            "required": true,
+            "evidence": [
+              {
+                "text": "At least 4 years of professional experience as a DevOps Engineer.",
+                "section": "experience",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "education_requirements": [
+          {
+            "minimum_level": "Bachelor",
+            "fields_of_study": [
+              "Computer Science"
+            ],
+            "required": true,
+            "evidence": [
+              {
+                "text": "Bachelor of Computer Science.",
+                "section": "education",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "certification_requirements": [
+          {
+            "name": "CKS",
+            "required": true,
+            "evidence": [
+              {
+                "text": "A current CKS certification is required; CKA or CKAD is not a substitute.",
+                "section": "certifications",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "language_requirements": [],
+        "keywords": [],
+        "additional_sections": []
+      },
+      "skill_groups": [
+        {
+          "name": "Kubernetes",
+          "alternatives": [
+            "Kubernetes"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Docker",
+          "alternatives": [
+            "Docker"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Terraform",
+          "alternatives": [
+            "Terraform"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "AWS",
+          "alternatives": [
+            "AWS"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "GitHub Actions / Jenkins",
+          "alternatives": [
+            "GitHub Actions",
+            "Jenkins"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Prometheus",
+          "alternatives": [
+            "Prometheus"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Ansible",
+          "alternatives": [
+            "Ansible"
+          ],
+          "required": false,
+          "assessment_names": []
+        },
+        {
+          "name": "Grafana",
+          "alternatives": [
+            "Grafana"
+          ],
+          "required": false,
+          "assessment_names": []
+        }
+      ],
+      "decisions_to_review": [
+        "Trọng số năm nhóm 40/25/10/10/15; OR là một unit, các dòng riêng là AND.",
+        "Không cộng đôi thời gian trùng nhau; không suy số năm từ vai trò nếu CV thiếu timeline.",
+        "Chứng chỉ phải đúng định danh và còn hiệu lực; CKA/CKAD không thay CKS; GitLab CI không tự thay Jenkins/GitHub Actions."
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Người dùng (xác nhận trong phiên chat)",
+        "notes": "16/10/2026: Đã tick và xác nhận đồng ý chính sách, cấu trúc JD DevOps, nhóm OR và ràng buộc chứng chỉ; không yêu cầu chỉnh sửa."
+      }
+    }
+  }
+}

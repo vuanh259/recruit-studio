@@ -13,6 +13,17 @@ def skills(*items):
     return [SkillAssessment(requirement=name, matched=value) for name, value in items]
 
 
+def test_reviewed_skill_identity_aliases_do_not_infer_missing_or_versioned_judgments() -> None:
+    """Align actual whole-skill judgments only, not Vue Router, CSS versions or missing outputs."""
+    from benchmark.metrics import assessment_key
+
+    result = skill_metrics(skills(("Vue", True), ("Unit test", False)), {"VueJS": True, "Unit Testing": False})
+    assert result["skill_correct_count"] == 2 and result["skill_missing_count"] == 0
+    assert skill_metrics(skills(("Vue Router", True)), {"VueJS": True})["skill_missing_count"] == 1
+    assert skill_metrics(skills(("CSS", True)), {"CSS3": True})["skill_missing_count"] == 1
+    assert assessment_key("Vue.js or React") == assessment_key("React / VueJS")
+
+
 def test_aliases_and_distinct_frameworks():
     m = skill_metrics(skills(('Spring Framework', True), ('Hibernate ORM', True), ('Spring Boot', False)),
                       {'Spring': True, 'Hibernate': True, 'Spring Boot': False})

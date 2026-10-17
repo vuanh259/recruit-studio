@@ -1,0 +1,3802 @@
+{
+  "protocol": "workflow-v3-reference-1",
+  "source_sha256": "244d38c62963de60f3e24d8d37ea4c040e6252e520f9a790c4db75a5955555d0",
+  "status": "approved",
+  "reviewer": "Dat",
+  "reviewed_on": "2026-10-17",
+  "rubric": {
+    "1": "Không thể mô tả cách làm/kiểm chứng; cần đào tạo căn bản.",
+    "3": "Mô tả được bước cơ bản, thiếu phân tích rủi ro/đo lường cụ thể.",
+    "5": "Có phương pháp, phép đo/kiểm thử, đánh đổi và phương án xử lý lỗi. Phải được chuyên gia xác minh, không suy ra từ điểm matching."
+  },
+  "score_profiles": {
+    "strong": [
+      5,
+      5,
+      5
+    ],
+    "mixed": [
+      5,
+      3,
+      1
+    ],
+    "weak": [
+      1,
+      1,
+      1
+    ],
+    "partial": [
+      3,
+      null,
+      null
+    ],
+    "empty": [
+      null,
+      null,
+      null
+    ],
+    "invalid_zero": [
+      0,
+      null,
+      null
+    ],
+    "invalid_six": [
+      6,
+      null,
+      null
+    ]
+  },
+  "manager_profiles": {
+    "accept": {
+      "decision": "ACCEPTED",
+      "actor": "manager",
+      "forwarded": true,
+      "expected_status": 200,
+      "notes": "Phỏng vấn giả lập: ba câu trả lời theo rubric mức 5, có cách làm và phép kiểm chứng; đề xuất tiếp tục tuyển dụng, cần đối chiếu ví dụ công việc thực trước quyết định thật."
+    },
+    "reject": {
+      "decision": "REJECTED",
+      "actor": "manager",
+      "forwarded": true,
+      "expected_status": 200,
+      "notes": "Phỏng vấn giả lập: ba câu ở mức 1, chưa mô tả được cách làm hoặc ví dụ kiểm chứng; chưa đáp ứng năng lực được hỏi, không suy luận ứng viên gian dối hay không có mọi kỹ năng."
+    },
+    "pending": {
+      "decision": "PENDING",
+      "actor": "manager",
+      "forwarded": true,
+      "expected_status": 200,
+      "notes": "Phỏng vấn giả lập: mới có một câu ở mức 3, hai câu chưa chấm; yêu cầu recruiter bổ sung câu trả lời và bằng chứng trước khi duyệt."
+    },
+    "not_forwarded": {
+      "decision": "ACCEPTED",
+      "actor": "manager",
+      "forwarded": false,
+      "expected_status": 404,
+      "notes": "Phỏng vấn giả lập: ba câu trả lời theo rubric mức 5, có cách làm và phép kiểm chứng; đề xuất tiếp tục tuyển dụng, cần đối chiếu ví dụ công việc thực trước quyết định thật."
+    },
+    "wrong_manager": {
+      "decision": "ACCEPTED",
+      "actor": "other_manager",
+      "forwarded": true,
+      "expected_status": 404,
+      "notes": "Phỏng vấn giả lập: ba câu trả lời theo rubric mức 5, có cách làm và phép kiểm chứng; đề xuất tiếp tục tuyển dụng, cần đối chiếu ví dụ công việc thực trước quyết định thật."
+    },
+    "recruiter_denied": {
+      "decision": "ACCEPTED",
+      "actor": "recruiter",
+      "forwarded": true,
+      "expected_status": 403,
+      "notes": "Phỏng vấn giả lập: ba câu trả lời theo rubric mức 5, có cách làm và phép kiểm chứng; đề xuất tiếp tục tuyển dụng, cần đối chiếu ví dụ công việc thực trước quyết định thật."
+    },
+    "admin": {
+      "decision": "ACCEPTED",
+      "actor": "admin",
+      "forwarded": true,
+      "expected_status": 200,
+      "notes": "Phỏng vấn giả lập: ba câu trả lời theo rubric mức 5, có cách làm và phép kiểm chứng; đề xuất tiếp tục tuyển dụng, cần đối chiếu ví dụ công việc thực trước quyết định thật."
+    },
+    "reject_without_reason": {
+      "decision": "REJECTED",
+      "actor": "manager",
+      "forwarded": true,
+      "expected_status": 422,
+      "notes": ""
+    },
+    "unconfirmed_reason": {
+      "decision": "REJECTED",
+      "actor": "manager",
+      "forwarded": true,
+      "expected_status": 422,
+      "notes": "Phỏng vấn giả lập: ba câu ở mức 1, chưa mô tả được cách làm hoặc ví dụ kiểm chứng; chưa đáp ứng năng lực được hỏi, không suy luận ứng viên gian dối hay không có mọi kỹ năng."
+    },
+    "legacy_reason": {
+      "decision": "REJECTED",
+      "actor": "manager",
+      "forwarded": true,
+      "expected_status": 422,
+      "notes": "Phỏng vấn giả lập: ba câu ở mức 1, chưa mô tả được cách làm hoặc ví dụ kiểm chứng; chưa đáp ứng năng lực được hỏi, không suy luận ứng viên gian dối hay không có mọi kỹ năng."
+    }
+  },
+  "contexts": [
+    {
+      "case_id": "vi-java-r00040-match-format-a",
+      "jd_id": "vi-java",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "JavaScript",
+          "question": "Bạn đã sử dụng JavaScript trong các kịch bản kiểm thử tự động cho ứng dụng web khách hàng như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00040-match-format-a",
+            "repetition": 1,
+            "question_sha256": "0819af630ad15897bc91e3882af9420c7310500b2e21753da55867f747a9e6c8",
+            "source": "llm",
+            "original_question": "Bạn đã sử dụng JavaScript trong các kịch bản kiểm thử tự động cho ứng dụng web khách hàng như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "jQuery",
+          "question": "Nếu được giao phần việc về jQuery, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00040-match-format-a",
+            "repetition": 1,
+            "question_sha256": "bb7fce4cc668b68eebccd1bb1b4fe17b0054d1562c75fbbca97933befeac3826",
+            "source": "llm",
+            "original_question": "Bạn thường tiếp cận việc tối ưu hóa truy vấn PostgreSQL và thao tác DOM bằng jQuery trong một hệ thống web lớn ra sao?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Java",
+          "question": "Khi xây dựng các dịch vụ backend bằng Java chịu tải cao, bạn áp dụng chiến lược thiết kế và giám sát hiệu năng nào để đảm bảo hệ thống không bị nghẽn cổ chai?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách module và thêm log; chưa đo GC, tải hay thread contention.",
+            "5": "Đo latency, throughput, heap/GC và thread contention trên tải đại diện trước khi thay đổi. Giới hạn connection/thread pool, kiểm tra backpressure và chọn cách tối ưu theo bottleneck; chạy regression và thử rollback cấu hình."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00040-match-format-a",
+            "repetition": 1,
+            "question_sha256": "d50206abcf57d0c65ecf9d1b3367853cb67263fbefeafb443a9563611c556c1e",
+            "source": "llm",
+            "original_question": "Khi xây dựng các dịch vụ backend bằng Java chịu tải cao, bạn áp dụng chiến lược thiết kế và giám sát hiệu năng nào để đảm bảo hệ thống không bị nghẽn cổ chai?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-java-r00040-match-format-b",
+      "jd_id": "vi-java",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "JavaScript",
+          "question": "Bạn đã sử dụng JavaScript trong những dự án kiểm thử tự động hoặc công cụ nội bộ nào trước đây?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00040-match-format-b",
+            "repetition": 1,
+            "question_sha256": "51a387692bac5196516e2b088a1cc98933bbdf4b85bdb116b180a6b18eac5e62",
+            "source": "llm",
+            "original_question": "Bạn đã sử dụng JavaScript trong những dự án kiểm thử tự động hoặc công cụ nội bộ nào trước đây?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "jQuery",
+          "question": "Nếu được giao phần việc về jQuery, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00040-match-format-b",
+            "repetition": 1,
+            "question_sha256": "5f0a53fd9d4942abd01eab4fe4a2f0700322f4147ef0b720c9423a16cd2fae4e",
+            "source": "llm",
+            "original_question": "Khi làm việc với các hệ thống backend sử dụng Spring, Hibernate và cơ sở dữ liệu PostgreSQL, bạn thường tiếp cận việc tối ưu hiệu năng truy vấn như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Java",
+          "question": "Đối với một ứng dụng web Java lớn chịu tải cao, bạn sẽ đưa ra những đánh đổi kiến trúc nào giữa việc dùng ORM như Hibernate và viết câu lệnh SQL thuần để đảm bảo hiệu năng?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách module và thêm log; chưa đo GC, tải hay thread contention.",
+            "5": "Đo latency, throughput, heap/GC và thread contention trên tải đại diện trước khi thay đổi. Giới hạn connection/thread pool, kiểm tra backpressure và chọn cách tối ưu theo bottleneck; chạy regression và thử rollback cấu hình."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00040-match-format-b",
+            "repetition": 1,
+            "question_sha256": "2b9694f5e876ac5e65b59d0ec6189971ff7ca87d75176e1040e523dcc716815c",
+            "source": "llm",
+            "original_question": "Đối với một ứng dụng web Java lớn chịu tải cao, bạn sẽ đưa ra những đánh đổi kiến trúc nào giữa việc dùng ORM như Hibernate và viết câu lệnh SQL thuần để đảm bảo hiệu năng?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-java-r00904-match",
+      "jd_id": "vi-java",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "JavaScript",
+          "question": "Bạn đã áp dụng JavaScript như thế nào trong việc xây dựng các framework tự động hóa kiểm thử cho các dịch vụ web doanh nghiệp?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00904-match",
+            "repetition": 1,
+            "question_sha256": "65327a9a522d678faff1e7f937b62b1d6688b4335127c50b27b95114a1b75007",
+            "source": "llm",
+            "original_question": "Bạn đã áp dụng JavaScript như thế nào trong việc xây dựng các framework tự động hóa kiểm thử cho các dịch vụ web doanh nghiệp?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "jQuery",
+          "question": "Nếu được giao phần việc về jQuery, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00904-match",
+            "repetition": 2,
+            "question_sha256": "deb7938cb2b74c36bdec98bc7efc5fe6a29177a95ab8163421d0f15a86281caa",
+            "source": "llm",
+            "original_question": "Với hệ thống quản lý chi phí doanh nghiệp, bạn sẽ tiếp cận việc tối ưu truy vấn trên PostgreSQL và tích hợp jQuery cùng các framework như Spring hoặc Struts như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Java",
+          "question": "Với các ứng dụng Java quy mô lớn, việc đánh đổi giữa việc tối ưu hóa Garbage Collection và thiết kế kiến trúc phân tán để đảm bảo độ ổn định hệ thống production được bạn giải quyết như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách module và thêm log; chưa đo GC, tải hay thread contention.",
+            "5": "Đo latency, throughput, heap/GC và thread contention trên tải đại diện trước khi thay đổi. Giới hạn connection/thread pool, kiểm tra backpressure và chọn cách tối ưu theo bottleneck; chạy regression và thử rollback cấu hình."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00904-match",
+            "repetition": 1,
+            "question_sha256": "5a2a9a722727547e8b6d7a03a958a0f263f579c1d053f3be26fd786c7d2543e0",
+            "source": "llm",
+            "original_question": "Với các ứng dụng Java quy mô lớn, việc đánh đổi giữa việc tối ưu hóa Garbage Collection và thiết kế kiến trúc phân tán để đảm bảo độ ổn định hệ thống production được bạn giải quyết như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-java-r00050-hard-neighbor",
+      "jd_id": "vi-java",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Java",
+          "question": "Bạn đã sử dụng Java trong các dự án thực tế nào và vai trò cụ thể của bạn với ngôn ngữ này là gì?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách module và thêm log; chưa đo GC, tải hay thread contention.",
+            "5": "Đo latency, throughput, heap/GC và thread contention trên tải đại diện trước khi thay đổi. Giới hạn connection/thread pool, kiểm tra backpressure và chọn cách tối ưu theo bottleneck; chạy regression và thử rollback cấu hình."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00050-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "b0b810db9571c30fcd295f072d94b45a602f9572eedb1203cd4e6bfe36926dbf",
+            "source": "llm",
+            "original_question": "Bạn đã sử dụng Java trong các dự án thực tế nào và vai trò cụ thể của bạn với ngôn ngữ này là gì?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "JavaScript",
+          "question": "Nếu được giao phần việc về JavaScript, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00050-hard-neighbor",
+            "repetition": 3,
+            "question_sha256": "b9706236d87d789e9c5386293f2979fb46200f49a234724e7f6b0905ddfe45f8",
+            "source": "llm",
+            "original_question": "Với các dự án sử dụng JavaScript, jQuery hoặc các framework như Spring, bạn thường tiếp cận và xử lý các lỗi hiệu năng hoặc xung đột thư viện cũ như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Jenkins",
+          "question": "Khi thiết kế một pipeline CI/CD phức tạp với Jenkins cho hệ thống lớn, bạn giải quyết bài toán tối ưu thời gian build và xử lý điểm nghẽn như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Thiết lập build/test/deploy theo stage; chưa phân tích bottleneck, artifact hay cách rollback.",
+            "5": "Đo queue time và thời gian từng stage, cache dependency theo lockfile và chia test độc lập chạy song song. Build artifact một lần, kiểm tra quality/security gate trước promote; quản lý secret ngoài repo và thử rollback artifact đã xác minh."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00050-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "97f49a9b6e38dfccf2ea33065cedc2ff2ba572d3ce4ce57bd3cde4fe7613acbb",
+            "source": "llm",
+            "original_question": "Khi thiết kế một pipeline CI/CD phức tạp với Jenkins cho hệ thống lớn, bạn giải quyết bài toán tối ưu thời gian build và xử lý điểm nghẽn như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-java-r00703-mismatch",
+      "jd_id": "vi-java",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "MySQL",
+          "question": "Bạn đã từng tối ưu hóa câu lệnh truy vấn hoặc xử lý deadlock trên MySQL ở hệ thống lớn như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00703-mismatch",
+            "repetition": 1,
+            "question_sha256": "f3f94fdc42c86ded44d3645a89a141a9c65716e26c07ef65433fe8f00cc29a41",
+            "source": "llm",
+            "original_question": "Bạn đã từng tối ưu hóa câu lệnh truy vấn hoặc xử lý deadlock trên MySQL ở hệ thống lớn như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "JavaScript",
+          "question": "Với nền tảng hiện tại, anh/chị sẽ tiếp cận và tích hợp các ứng dụng web sử dụng JavaScript, jQuery cùng Java như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00703-mismatch",
+            "repetition": 3,
+            "question_sha256": "0ac54e55955a576011eeca6d234b92f745a593e91ef28c7a3b22a437582251e2",
+            "source": "llm",
+            "original_question": "Với nền tảng hiện tại, anh/chị sẽ tiếp cận và tích hợp các ứng dụng web sử dụng JavaScript, jQuery cùng Java như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Docker",
+          "question": "Khi đóng gói các mô hình Machine Learning phức tạp bằng Docker để chạy production, bạn đã giải quyết bài toán tối ưu kích thước image và quản lý tài nguyên như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo Dockerfile và chạy container; chưa mô tả kiểm thử bảo mật hay quản lý secret.",
+            "5": "Dùng multi-stage build, pin base image, tối ưu cache theo dependency, chạy non-root và không nhúng secret. So sánh kích thước image, thời gian build và cold-start; scan dependency rồi smoke-test image trước khi phát hành."
+          },
+          "provenance": {
+            "case_id": "vi-java-r00703-mismatch",
+            "repetition": 1,
+            "question_sha256": "e81669ca4b1da32183b40d1732c53081cff23c88ddfe92f63d20a6f47d302aff",
+            "source": "llm",
+            "original_question": "Khi đóng gói các mô hình Machine Learning phức tạp bằng Docker để chạy production, bạn đã giải quyết bài toán tối ưu kích thước image và quản lý tài nguyên như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-frontend-r00718-match",
+      "jd_id": "vi-frontend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "CI/CD",
+          "question": "Bạn đã trực tiếp thiết lập pipeline CI/CD bằng Gitlab hoặc Jenkins cho các dự án trước như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Thiết lập build/test/deploy theo stage; chưa phân tích bottleneck, artifact hay cách rollback.",
+            "5": "Đo queue time và thời gian từng stage, cache dependency theo lockfile và chia test độc lập chạy song song. Build artifact một lần, kiểm tra quality/security gate trước promote; quản lý secret ngoài repo và thử rollback artifact đã xác minh."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00718-match",
+            "repetition": 1,
+            "question_sha256": "c90aeb781384ac10fa84b526e720ab3ce84782a9bc637823d5c76af303a01f91",
+            "source": "llm",
+            "original_question": "Bạn đã trực tiếp thiết lập pipeline CI/CD bằng Gitlab hoặc Jenkins cho các dự án trước như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "JavaScript",
+          "question": "Nếu được giao phần việc về JavaScript, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00718-match",
+            "repetition": 1,
+            "question_sha256": "2b7b4bcb7f7975155d4bb585b54ad4689eceff3fce4de24687d0220d0f45bbcb",
+            "source": "llm",
+            "original_question": "Khi xây dựng giao diện phức tạp bằng JavaScript, HTML5 và CSS3/SCSS, bạn thường giải quyết các bài toán về tối ưu layout hoặc performance ra sao?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "VueJS",
+          "question": "Khi phát triển ứng dụng lớn bằng VueJS, bạn sẽ đánh đổi những gì giữa việc sử dụng Composition API và Options API về mặt kiến trúc và bảo trì?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00718-match",
+            "repetition": 1,
+            "question_sha256": "c4ffab4b99dfef2c60721f04581b30478cd6870dd959e5257135bca6afab71ff",
+            "source": "llm",
+            "original_question": "Khi phát triển ứng dụng lớn bằng VueJS, bạn sẽ đánh đổi những gì giữa việc sử dụng Composition API và Options API về mặt kiến trúc và bảo trì?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-frontend-r00069-match",
+      "jd_id": "vi-frontend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "JavaScript",
+          "question": "Trong dự án xây dựng nền tảng phân tích doanh nghiệp, bạn đã giải quyết các bài toán tối ưu hiệu năng JavaScript phức tạp nào để xử lý dữ liệu lớn?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00069-match",
+            "repetition": 1,
+            "question_sha256": "192ecffd75a0d7a48b5cc422086534599b2502a7827214feb307aee27e71b976",
+            "source": "llm",
+            "original_question": "Trong dự án xây dựng nền tảng phân tích doanh nghiệp, bạn đã giải quyết các bài toán tối ưu hiệu năng JavaScript phức tạp nào để xử lý dữ liệu lớn?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "HTML5",
+          "question": "Nếu được giao phần việc về HTML5, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00069-match",
+            "repetition": 1,
+            "question_sha256": "189d9d19758242e38d96bc8f48bf7a026494141ebf659d57ab37619cf1ca78e1",
+            "source": "llm",
+            "original_question": "Bạn thường tiếp cận việc kết hợp sử dụng HTML5, CSS3/SCSS và Tailwind CSS như thế nào trong các hệ thống lớn để vừa duy trì tính linh hoạt vừa tránh xung đột style?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "VueJS",
+          "question": "Khi thiết kế kiến trúc frontend bằng VueJS cho các ứng dụng phức tạp, bạn đánh đổi những yếu tố nào giữa việc sử dụng global state management và component local state?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00069-match",
+            "repetition": 2,
+            "question_sha256": "7a2994cbcb2dde6e98e5ff8f521cfe13919529ff9305d0f0e03a4f5d927a3dd0",
+            "source": "llm",
+            "original_question": "Khi thiết kế kiến trúc frontend bằng VueJS cho các ứng dụng phức tạp, bạn đánh đổi những yếu tố nào giữa việc sử dụng global state management và component local state?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-frontend-r00727-hard-neighbor",
+      "jd_id": "vi-frontend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "CI/CD",
+          "question": "Bạn đã trực tiếp thiết lập pipeline CI/CD với GitLab và Jenkins cho các dự án frontend như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Thiết lập build/test/deploy theo stage; chưa phân tích bottleneck, artifact hay cách rollback.",
+            "5": "Đo queue time và thời gian từng stage, cache dependency theo lockfile và chia test độc lập chạy song song. Build artifact một lần, kiểm tra quality/security gate trước promote; quản lý secret ngoài repo và thử rollback artifact đã xác minh."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00727-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "9e79a9c0e5252a6f9ce0e44df3b9f4f1dd94fc5b6065f7cd02b5cb987408097e",
+            "source": "llm",
+            "original_question": "Bạn đã trực tiếp thiết lập pipeline CI/CD với GitLab và Jenkins cho các dự án frontend như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "JavaScript",
+          "question": "Nếu được giao phần việc về JavaScript, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00727-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "fd24746d0cc8dcb5a7bf5793512388a52cd6b909c44308e63eeb6119e7f0235b",
+            "source": "llm",
+            "original_question": "Với kinh nghiệm JavaScript, HTML5 và CSS3/SCSS sẵn có, bạn thường xử lý các vấn đề tối ưu hiệu năng giao diện phức tạp ra sao?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "VueJS",
+          "question": "Khi xây dựng các ứng dụng lớn bằng VueJS, bạn đưa ra những đánh đổi kiến trúc nào giữa việc quản lý state tập trung và component-level state?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00727-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "012a707c10450c047fca42aa791f652a41f0af9e7552b8da70e335d47c750f10",
+            "source": "llm",
+            "original_question": "Khi xây dựng các ứng dụng lớn bằng VueJS, bạn đưa ra những đánh đổi kiến trúc nào giữa việc quản lý state tập trung và component-level state?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-frontend-r00379-mismatch",
+      "jd_id": "vi-frontend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "JavaScript",
+          "question": "Bạn đã áp dụng JavaScript vào hệ thống tự động hóa test như thế nào để tối ưu hóa chu trình kiểm thử?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00379-mismatch",
+            "repetition": 1,
+            "question_sha256": "171757a041c28975b5ff8a05f606f421774a49b34ebae072ef8db5453ca45d74",
+            "source": "llm",
+            "original_question": "Bạn đã áp dụng JavaScript vào hệ thống tự động hóa test như thế nào để tối ưu hóa chu trình kiểm thử?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "VueJS",
+          "question": "Nếu được giao phần việc về VueJS, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00379-mismatch",
+            "repetition": 1,
+            "question_sha256": "d689064cf16fb8a0f4e9cd77cd2307b08b5d99ce0dbe7e0976346664e6c88f87",
+            "source": "llm",
+            "original_question": "Anh/chị thường xử lý các vấn đề tương thích bố cục với HTML5 và CSS3/SCSS ra sao khi xây dựng giao diện phức tạp?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "CI/CD",
+          "question": "Khi thiết kế pipeline CI/CD với GitLab và Jenkins cho các hệ thống lớn, anh/chị cân nhắc những yếu tố đánh đổi nào để cân bằng giữa tốc độ build và độ tin cậy của bản release?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Thiết lập build/test/deploy theo stage; chưa phân tích bottleneck, artifact hay cách rollback.",
+            "5": "Đo queue time và thời gian từng stage, cache dependency theo lockfile và chia test độc lập chạy song song. Build artifact một lần, kiểm tra quality/security gate trước promote; quản lý secret ngoài repo và thử rollback artifact đã xác minh."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00379-mismatch",
+            "repetition": 1,
+            "question_sha256": "a24c939be21268c29c5e2da233cdc755e8e50b757958aca3b1c8008603cf66d8",
+            "source": "llm",
+            "original_question": "Khi thiết kế pipeline CI/CD với GitLab và Jenkins cho các hệ thống lớn, anh/chị cân nhắc những yếu tố đánh đổi nào để cân bằng giữa tốc độ build và độ tin cậy của bản release?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-frontend-r00782-mismatch",
+      "jd_id": "vi-frontend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "JavaScript",
+          "question": "Bạn đã sử dụng JavaScript trong các dự án di động của mình như thế nào để xử lý các logic phức tạp?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng hàm, Promise và async/await; chưa chỉ ra cách kiểm tra race condition hoặc xử lý lỗi bất đồng bộ.",
+            "5": "Tách logic để unit-test, dùng async/await với timeout và xử lý lỗi rõ ràng; hủy request cũ khi dữ liệu đổi. Kiểm thử thứ tự hoàn thành bằng fake clock/network fixture, assert cả nhánh lỗi và dọn state sau test; profile bottleneck trước tối ưu."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00782-mismatch",
+            "repetition": 1,
+            "question_sha256": "9962059349a61e935fbe242397e79d47f6fe0d043d961ae6a5c3139b4464e443",
+            "source": "llm",
+            "original_question": "Bạn đã sử dụng JavaScript trong các dự án di động của mình như thế nào để xử lý các logic phức tạp?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "VueJS",
+          "question": "Với nền tảng hiện tại, bạn sẽ tiếp cận việc xây dựng giao diện bằng VueJS, HTML5 và CSS3 / SCSS như thế nào cho một dự án giáo dục?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00782-mismatch",
+            "repetition": 1,
+            "question_sha256": "2eaaccb49d37840ed3acfd2e9cf59c6d88ce5a55fbde03d6a44fa5e871c574cc",
+            "source": "llm",
+            "original_question": "Với nền tảng hiện tại, bạn sẽ tiếp cận việc xây dựng giao diện bằng VueJS, HTML5 và CSS3 / SCSS như thế nào cho một dự án giáo dục?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "CI/CD",
+          "question": "Khi thiết kế pipeline CI/CD cho các ứng dụng lớn, bạn đánh đổi những tiêu chí gì giữa tốc độ build và độ tin cậy của khâu kiểm thử tự động?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Thiết lập build/test/deploy theo stage; chưa phân tích bottleneck, artifact hay cách rollback.",
+            "5": "Đo queue time và thời gian từng stage, cache dependency theo lockfile và chia test độc lập chạy song song. Build artifact một lần, kiểm tra quality/security gate trước promote; quản lý secret ngoài repo và thử rollback artifact đã xác minh."
+          },
+          "provenance": {
+            "case_id": "vi-frontend-r00782-mismatch",
+            "repetition": 1,
+            "question_sha256": "00799f7abff07f61bb75b9bf0f33497e1f3f9ed5c5b3f81b5f6b67993d3505a8",
+            "source": "llm",
+            "original_question": "Khi thiết kế pipeline CI/CD cho các ứng dụng lớn, bạn đánh đổi những tiêu chí gì giữa tốc độ build và độ tin cậy của khâu kiểm thử tự động?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-data-R_004343-match-format-a",
+      "jd_id": "vi-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Statistics",
+          "question": "Bạn đã áp dụng các phương pháp Statistics cụ thể nào để hỗ trợ các bên liên quan định hình nhu cầu và thực thi nhiệm vụ trong các dự án trước đây?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004343-match-format-a",
+            "repetition": 1,
+            "question_sha256": "8a6a790d83d132b169bfae6ec1638be7a9b7091e0a53a89a9ca454aa9fb2827c",
+            "source": "llm",
+            "original_question": "Bạn đã áp dụng các phương pháp Statistics cụ thể nào để hỗ trợ các bên liên quan định hình nhu cầu và thực thi nhiệm vụ trong các dự án trước đây?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Probability",
+          "question": "Nếu được giao phần việc về Probability, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004343-match-format-a",
+            "repetition": 2,
+            "question_sha256": "3c906d0efd76cedcf28ccbc244b22d7a5d50468f0d01dea4a08f2856bc414365",
+            "source": "llm",
+            "original_question": "Khi cần xử lý dữ liệu phức tạp hoặc làm báo cáo trực quan nhanh chóng với Google Sheets và Canva, bạn thường tiếp cận ra sao?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "SQL",
+          "question": "Với các hệ thống dữ liệu lớn, bạn tối ưu hóa câu lệnh SQL phức tạp ra sao để đảm bảo hiệu năng và xử lý các bài toán mở rộng như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004343-match-format-a",
+            "repetition": 1,
+            "question_sha256": "747a8485e7b457a250735e7709e334b82611403b1579033bbe94decfca680f3d",
+            "source": "llm",
+            "original_question": "Với các hệ thống dữ liệu lớn, bạn tối ưu hóa câu lệnh SQL phức tạp ra sao để đảm bảo hiệu năng và xử lý các bài toán mở rộng như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-data-R_004343-match-format-b",
+      "jd_id": "vi-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Statistics",
+          "question": "Trong các dự án logistics đã làm, bạn đã áp dụng Statistics và các mô hình dữ liệu như thế nào để cải thiện hiệu suất vận hành?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004343-match-format-b",
+            "repetition": 1,
+            "question_sha256": "d5a8fba08121ff386521d1ba312d7ae5e1efdecf30b44dd20d20963e846340f2",
+            "source": "llm",
+            "original_question": "Trong các dự án logistics đã làm, bạn đã áp dụng Statistics và các mô hình dữ liệu như thế nào để cải thiện hiệu suất vận hành?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Probability",
+          "question": "Nếu được giao phần việc về Probability, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004343-match-format-b",
+            "repetition": 1,
+            "question_sha256": "9b92bd4d1b1a3aeea4a26ab9c11f65c9b55b3598ff721082bd46e9884cc90f82",
+            "source": "llm",
+            "original_question": "Bạn thường kết hợp Google Sheets, Canva và kiến thức về Probability ra sao để trực quan hóa dữ liệu và thuyết trình trước các bên liên quan?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "SQL",
+          "question": "Khi xử lý các tập dữ liệu lớn bằng SQL trong môi trường production, bạn tối ưu hóa câu lệnh và giải quyết bài toán hiệu năng như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004343-match-format-b",
+            "repetition": 1,
+            "question_sha256": "6ca13db76503a87dfd280de3a95333b34e7afabad79b99e15c9888d062902e0e",
+            "source": "llm",
+            "original_question": "Khi xử lý các tập dữ liệu lớn bằng SQL trong môi trường production, bạn tối ưu hóa câu lệnh và giải quyết bài toán hiệu năng như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-data-R_004223-match",
+      "jd_id": "vi-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Statistics",
+          "question": "Bạn đã áp dụng các phương pháp Statistics cụ thể nào để phân tích dữ liệu và hỗ trợ các bên liên quan trong các dự án trước?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004223-match",
+            "repetition": 1,
+            "question_sha256": "492f71e78fb4d2307b5aca0eca4002bd5422b1a6b09c4e4c98ee2bd0412a0c8c",
+            "source": "llm",
+            "original_question": "Bạn đã áp dụng các phương pháp Statistics cụ thể nào để phân tích dữ liệu và hỗ trợ các bên liên quan trong các dự án trước?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Probability",
+          "question": "Nếu được giao phần việc về Probability, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004223-match",
+            "repetition": 3,
+            "question_sha256": "c3ddb605861af2af715534341385355ee8403196ad4d91d5c3359399b019ffae",
+            "source": "llm",
+            "original_question": "Khi cần xử lý dữ liệu phức tạp hoặc trực quan hóa mà không dùng công cụ quen thuộc, bạn sẽ tiếp cận Probability hay Google Sheets và Canva ra sao?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "SQL",
+          "question": "Với các truy vấn SQL trên tập dữ liệu lớn của hệ thống game, bạn tối ưu hóa hiệu suất và xử lý đánh đổi khi truy vấn phức tạp ra sao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004223-match",
+            "repetition": 1,
+            "question_sha256": "985602c2fa6e87374e6a5ee024dfee31e1bc0dbfc158354799050188ae0e628d",
+            "source": "llm",
+            "original_question": "Với các truy vấn SQL trên tập dữ liệu lớn của hệ thống game, bạn tối ưu hóa hiệu suất và xử lý đánh đổi khi truy vấn phức tạp ra sao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-data-R_004984-hard-neighbor",
+      "jd_id": "vi-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "SQL",
+          "question": "Trong dự án gaming trước, bạn đã sử dụng câu lệnh SQL nào để truy vấn và xử lý các tập dữ liệu lớn?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004984-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "3b51cc0bf30e5469fb7157fb8939b06484b8f633423eb7d42f7d6f9921e5c95c",
+            "source": "llm",
+            "original_question": "Trong dự án gaming trước, bạn đã sử dụng câu lệnh SQL nào để truy vấn và xử lý các tập dữ liệu lớn?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Probability",
+          "question": "Nếu được giao phần việc về Probability, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004984-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "bef2b3dbad59df932dd0917bbd33829a34f631944fce402e9d302575a37ee01d",
+            "source": "llm",
+            "original_question": "Bạn thường áp dụng các mô hình xác suất thống kê hoặc Google Sheets như thế nào để xử lý các bài toán phân tích dữ liệu hàng ngày?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Python",
+          "question": "Khi xử lý các tập dữ liệu game lớn bằng Python, bạn đánh đổi như thế nào giữa hiệu năng xử lý và độ phức tạp của mã nguồn trong môi trường production?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết hàm và dùng thư viện xử lý dữ liệu; chưa đo thời gian/bộ nhớ.",
+            "5": "Profile CPU, memory và I/O trước; chọn streaming/chunking hoặc vectorization tùy bottleneck. Phân biệt I/O-bound với CPU-bound khi chọn concurrency; so sánh latency/memory trên cùng workload và kiểm tra đầu ra không đổi."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_004984-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "0561b9c8443243a101a49cfb8f244ebb29ab543c2380f74da6e42bcc02ddd7cf",
+            "source": "llm",
+            "original_question": "Khi xử lý các tập dữ liệu game lớn bằng Python, bạn đánh đổi như thế nào giữa hiệu năng xử lý và độ phức tạp của mã nguồn trong môi trường production?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-data-R_002347-mismatch",
+      "jd_id": "vi-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Statistics",
+          "question": "Trong 1 năm kinh nghiệm tại ngành gaming, bạn đã áp dụng phương pháp Statistics nào để phân tích hành vi người chơi và hỗ trợ đội ngũ vận hành?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_002347-mismatch",
+            "repetition": 1,
+            "question_sha256": "2ab0b054ef3224a551a1755a5f59de278e9bb9909b41960ee47e042084f3c25b",
+            "source": "llm",
+            "original_question": "Trong 1 năm kinh nghiệm tại ngành gaming, bạn đã áp dụng phương pháp Statistics nào để phân tích hành vi người chơi và hỗ trợ đội ngũ vận hành?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Probability",
+          "question": "Khi cần xử lý bộ dữ liệu người chơi lớn mà Google Sheets gặp giới hạn, bạn sẽ kết hợp Python và kiến thức về Probability ra sao để tính toán chỉ số retention?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_002347-mismatch",
+            "repetition": 1,
+            "question_sha256": "ae5bbeef66b3d350a31faadd45f2a953ff79376f067f12f56ea9c0d1332d0dc4",
+            "source": "llm",
+            "original_question": "Khi cần xử lý bộ dữ liệu người chơi lớn mà Google Sheets gặp giới hạn, bạn sẽ kết hợp Python và kiến thức về Probability ra sao để tính toán chỉ số retention?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "SQL",
+          "question": "Với các câu truy vấn SQL phức tạp để đo lường funnel và LTV trên lượng dữ liệu game lớn, bạn tối ưu hiệu suất thực thi và xử lý vấn đề nghẽn cổ chai như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-data-R_002347-mismatch",
+            "repetition": 1,
+            "question_sha256": "7ccce8af3d9dbdbb5b3785c4e4943266c8d23cadebe6069af61bb8d3ea8671b2",
+            "source": "llm",
+            "original_question": "Với các câu truy vấn SQL phức tạp để đo lường funnel và LTV trên lượng dữ liệu game lớn, bạn tối ưu hiệu suất thực thi và xử lý vấn đề nghẽn cổ chai như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-qa-r00278-match",
+      "jd_id": "vi-qa",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Automation Testing",
+          "question": "Bạn đã triển khai chiến lược Automation Testing cho ứng dụng web có lượng truy cập cao như thế nào và kiến trúc của bộ script đó ra sao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết test theo luồng chính và báo bug; chưa mô tả dữ liệu, độ ổn định hay cách phối hợp.",
+            "5": "Phân tầng unit/API/UI theo rủi ro, cô lập test data và phân tích flaky failure từ log/trace trước khi tăng retry. Ghi bước tái hiện, expected/actual, severity và owner; dùng quality gate theo lỗi quan trọng, theo dõi thời gian chạy và escaped defects."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00278-match",
+            "repetition": 1,
+            "question_sha256": "26556f276a0edd182c4cf38b5bb6ffee88b572b1cf0265b49f07d3197819a163",
+            "source": "llm",
+            "original_question": "Bạn đã triển khai chiến lược Automation Testing cho ứng dụng web có lượng truy cập cao như thế nào và kiến trúc của bộ script đó ra sao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Databases",
+          "question": "Nếu được giao phần việc về Databases, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00278-match",
+            "repetition": 1,
+            "question_sha256": "bbbe7274d7ee4241f06f27739ddaff873413f7197098cdfc4a708531fda3a345",
+            "source": "llm",
+            "original_question": "Khi cần kiểm tra dữ liệu hoặc hỗ trợ setup các mẫu HTML, CSS cho đối tác, bạn thường dùng những câu lệnh truy vấn cơ bản nào trên cơ sở dữ liệu?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Jira / Trello",
+          "question": "Với hệ thống quản lý lỗi qua Jira, bạn thiết lập các quy trình và trường thông tin tùy chỉnh nào để kiểm soát chặt chẽ vòng đời của bug khi mở rộng quy mô release?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo ticket có mô tả lỗi và chuyển người phụ trách; chưa có quy tắc severity hay điều kiện đóng lỗi.",
+            "5": "Dùng luồng New/Triaged/In Progress/Ready for QA/Done, quy định owner và điều kiện chuyển trạng thái. Ticket có bước tái hiện, expected/actual, môi trường và bằng chứng; phân biệt severity với priority, chỉ đóng sau retest/regression."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00278-match",
+            "repetition": 1,
+            "question_sha256": "9ea13a3d3cddff37455550f2be20d2df15d5893da1dfd47a9a2cdfc64174fa6a",
+            "source": "llm",
+            "original_question": "Với hệ thống quản lý lỗi qua Jira, bạn thiết lập các quy trình và trường thông tin tùy chỉnh nào để kiểm soát chặt chẽ vòng đời của bug khi mở rộng quy mô release?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-qa-r00962-match",
+      "jd_id": "vi-qa",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Automation Testing",
+          "question": "Bạn đã áp dụng chiến lược gì để xây dựng và duy trì các Automation Testing suites nhằm giảm thiểu tình trạng flaky tests trong các đợt phát hành sản phẩm?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết test theo luồng chính và báo bug; chưa mô tả dữ liệu, độ ổn định hay cách phối hợp.",
+            "5": "Phân tầng unit/API/UI theo rủi ro, cô lập test data và phân tích flaky failure từ log/trace trước khi tăng retry. Ghi bước tái hiện, expected/actual, severity và owner; dùng quality gate theo lỗi quan trọng, theo dõi thời gian chạy và escaped defects."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00962-match",
+            "repetition": 1,
+            "question_sha256": "a4336a2f7f76d19539f39be9fd82e719301abe6e6be74aa23782c4da3f51c31b",
+            "source": "llm",
+            "original_question": "Bạn đã áp dụng chiến lược gì để xây dựng và duy trì các Automation Testing suites nhằm giảm thiểu tình trạng flaky tests trong các đợt phát hành sản phẩm?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Databases",
+          "question": "Nếu được giao phần việc về Databases, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00962-match",
+            "repetition": 1,
+            "question_sha256": "4a513f70f992e819ce15b3a0ff194b3ccad884f369598c9fb4e12246824d67e0",
+            "source": "llm",
+            "original_question": "Khi cần hỗ trợ đối tác truy vấn dữ liệu từ cơ sở dữ liệu hoặc cấu hình các mẫu HTML, CSS cơ bản, bạn thường tiếp cận và xử lý quy trình này như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Jira / Trello",
+          "question": "Với hệ thống quản lý lỗi trên Jira, bạn thiết lập các tiêu chí đánh giá và luồng trạng thái như thế nào để tối ưu hóa việc theo dõi vòng đời bug giữa các team?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo ticket có mô tả lỗi và chuyển người phụ trách; chưa có quy tắc severity hay điều kiện đóng lỗi.",
+            "5": "Dùng luồng New/Triaged/In Progress/Ready for QA/Done, quy định owner và điều kiện chuyển trạng thái. Ticket có bước tái hiện, expected/actual, môi trường và bằng chứng; phân biệt severity với priority, chỉ đóng sau retest/regression."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00962-match",
+            "repetition": 1,
+            "question_sha256": "3aa5695427537d02c4ba0d87a3c6f47455a8d332e315bd6b6758645a4f61b4ab",
+            "source": "llm",
+            "original_question": "Với hệ thống quản lý lỗi trên Jira, bạn thiết lập các tiêu chí đánh giá và luồng trạng thái như thế nào để tối ưu hóa việc theo dõi vòng đời bug giữa các team?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-qa-r00834-hard-neighbor",
+      "jd_id": "vi-qa",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Automation Testing",
+          "question": "Bạn đã triển khai chiến lược Automation Testing và bộ framework chung cho các product teams như thế nào trong dự án gần nhất?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết test theo luồng chính và báo bug; chưa mô tả dữ liệu, độ ổn định hay cách phối hợp.",
+            "5": "Phân tầng unit/API/UI theo rủi ro, cô lập test data và phân tích flaky failure từ log/trace trước khi tăng retry. Ghi bước tái hiện, expected/actual, severity và owner; dùng quality gate theo lỗi quan trọng, theo dõi thời gian chạy và escaped defects."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00834-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "390321c6909db9363565d6831afcaf9a0b9d30ac8301e35ed94051436cffc83b",
+            "source": "llm",
+            "original_question": "Bạn đã triển khai chiến lược Automation Testing và bộ framework chung cho các product teams như thế nào trong dự án gần nhất?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "HTML",
+          "question": "Bạn tiếp cận việc setup các mẫu HTML, CSS và JS cơ bản hỗ trợ đối tác ra sao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00834-hard-neighbor",
+            "repetition": 3,
+            "question_sha256": "e868c91d2ec343bb1b704c175530b97d9f7e4651f88a31722d8c598fd7a80854",
+            "source": "llm",
+            "original_question": "Bạn tiếp cận việc setup các mẫu HTML, CSS và JS cơ bản hỗ trợ đối tác ra sao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Databases",
+          "question": "Với các hệ thống xử lý dữ liệu lớn, việc tối ưu hóa truy vấn Databases và kiểm thử dữ liệu test tác động thế nào đến hiệu năng của chuỗi kiểm thử tự động?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00834-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "2a4a288f98eed197eba2589862e1b5217c1e99664b0e965aeaa43c58ae1406f6",
+            "source": "llm",
+            "original_question": "Với các hệ thống xử lý dữ liệu lớn, việc tối ưu hóa truy vấn Databases và kiểm thử dữ liệu test tác động thế nào đến hiệu năng của chuỗi kiểm thử tự động?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-qa-r00150-mismatch",
+      "jd_id": "vi-qa",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Jira / Trello",
+          "question": "Bạn đã sử dụng Jira như thế nào để theo dõi và quản lý các lỗi phát sinh trong quá trình phát triển giao diện?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo ticket có mô tả lỗi và chuyển người phụ trách; chưa có quy tắc severity hay điều kiện đóng lỗi.",
+            "5": "Dùng luồng New/Triaged/In Progress/Ready for QA/Done, quy định owner và điều kiện chuyển trạng thái. Ticket có bước tái hiện, expected/actual, môi trường và bằng chứng; phân biệt severity với priority, chỉ đóng sau retest/regression."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00150-mismatch",
+            "repetition": 1,
+            "question_sha256": "2168ed4226e1b35c331af50890215bd457e265d9d40b6dafa429c5a0eaef8613",
+            "source": "llm",
+            "original_question": "Bạn đã sử dụng Jira như thế nào để theo dõi và quản lý các lỗi phát sinh trong quá trình phát triển giao diện?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Automation Testing",
+          "question": "Nếu được giao phần việc về Automation Testing, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết test theo luồng chính và báo bug; chưa mô tả dữ liệu, độ ổn định hay cách phối hợp.",
+            "5": "Phân tầng unit/API/UI theo rủi ro, cô lập test data và phân tích flaky failure từ log/trace trước khi tăng retry. Ghi bước tái hiện, expected/actual, severity và owner; dùng quality gate theo lỗi quan trọng, theo dõi thời gian chạy và escaped defects."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00150-mismatch",
+            "repetition": 3,
+            "question_sha256": "6f4a2e6076f9fcc08a7a7fc50a61f2aef8e7adc199c14603d6147ff3dff35b96",
+            "source": "llm",
+            "original_question": "Với nền tảng frontend, bạn sẽ tiếp cận việc viết Automation Testing, làm việc với Databases và kiểm tra mã HTML như thế nào trong một hệ thống mới?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Kỹ năng bắt buộc",
+          "question": "Khi phải kiểm soát chất lượng toàn diện và đảm bảo trải nghiệm người dùng liền mạch cho hệ thống lớn, bạn sẽ thiết lập chiến lược kiểm thử ra sao để cân bằng giữa tốc độ phát hành và độ ổn định?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Mô tả nhiệm vụ và đầu ra cơ bản; chưa có tiêu chí xác minh rõ.",
+            "5": "Nêu một tình huống cụ thể, vai trò trực tiếp, phương án đã cân nhắc và bằng chứng kiểm chứng kết quả. Tách điều bản thân thực hiện khỏi phần của nhóm, nêu giới hạn và xác định thông tin cần bổ sung trước khi kết luận."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00150-mismatch",
+            "repetition": 1,
+            "question_sha256": "4516d5382d52fe36a9629fa6e06c1e7ebc761a8cb35aeee3dd7d95f85cd3387c",
+            "source": "llm",
+            "original_question": "Khi phải kiểm soát chất lượng toàn diện và đảm bảo trải nghiệm người dùng liền mạch cho hệ thống lớn, bạn sẽ thiết lập chiến lược kiểm thử ra sao để cân bằng giữa tốc độ phát hành và độ ổn định?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "vi-qa-r00118-mismatch",
+      "jd_id": "vi-qa",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "JS",
+          "question": "Ở phần CV nêu “JavaScript”, vai trò trực tiếp của anh/chị là gì, quyết định kỹ thuật nào khó nhất và kết quả được đo bằng chỉ số nào để đáp ứng JS?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách component và kiểm tra giao diện; chưa có phép đo accessibility hoặc render.",
+            "5": "Tái hiện vấn đề trên trang/thiết bị cụ thể, đo render và network trong profiler, tách state theo phạm vi dùng. Kiểm tra responsive, keyboard accessibility và regression test; so sánh số liệu trước/sau thay vì tối ưu theo cảm giác."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00118-mismatch",
+            "repetition": 1,
+            "question_sha256": "3339886edd991ec8f8cc68e3b2ca15a06256ef5cc4fc6a7a5add8065e3757a43",
+            "source": "local_fallback",
+            "original_question": "Ở phần CV nêu “JavaScript”, vai trò trực tiếp của anh/chị là gì, quyết định kỹ thuật nào khó nhất và kết quả được đo bằng chỉ số nào để đáp ứng JS?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Automation Testing",
+          "question": "Nếu được giao phần việc về Automation Testing, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết test theo luồng chính và báo bug; chưa mô tả dữ liệu, độ ổn định hay cách phối hợp.",
+            "5": "Phân tầng unit/API/UI theo rủi ro, cô lập test data và phân tích flaky failure từ log/trace trước khi tăng retry. Ghi bước tái hiện, expected/actual, severity và owner; dùng quality gate theo lỗi quan trọng, theo dõi thời gian chạy và escaped defects."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00118-mismatch",
+            "repetition": 1,
+            "question_sha256": "22ef4e2e5af5fb2cc7e1869b0f566cfcd5932a03811e6da25c9927405eed70c0",
+            "source": "llm",
+            "original_question": "Với thế mạnh kiểm thử thủ công, bạn sẽ tiếp cận việc xây dựng khung Automation Testing và kết hợp truy vấn Databases hay chỉnh sửa HTML như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Kỹ năng bắt buộc",
+          "question": "Khi hệ thống mở rộng quy mô lớn, việc đánh đổi giữa độ phủ kiểm thử tự động và chi phí bảo trì kịch bản được giải quyết ra sao ở cấp độ chiến lược?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Mô tả nhiệm vụ và đầu ra cơ bản; chưa có tiêu chí xác minh rõ.",
+            "5": "Nêu một tình huống cụ thể, vai trò trực tiếp, phương án đã cân nhắc và bằng chứng kiểm chứng kết quả. Tách điều bản thân thực hiện khỏi phần của nhóm, nêu giới hạn và xác định thông tin cần bổ sung trước khi kết luận."
+          },
+          "provenance": {
+            "case_id": "vi-qa-r00118-mismatch",
+            "repetition": 1,
+            "question_sha256": "962fffc7d9a7a73071984ee7ebb9732e92b8fb735937d92f15203ec1f3c6dd17",
+            "source": "llm",
+            "original_question": "Khi hệ thống mở rộng quy mô lớn, việc đánh đổi giữa độ phủ kiểm thử tự động và chi phí bảo trì kịch bản được giải quyết ra sao ở cấp độ chiến lược?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000003-R_008183-match-format-a",
+      "jd_id": "en-fullstack",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Trong dự án game vừa qua, bạn thường dùng các lệnh Git nào để phối hợp tính năng và xử lý khi xung đột mã nguồn xảy ra với đồng đội?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008183-match-format-a",
+            "repetition": 1,
+            "question_sha256": "537e1f5f4212c4d913de883c255b30a840b053dac769e5a1d04f3d0c55883f23",
+            "source": "llm",
+            "original_question": "Trong dự án game vừa qua, bạn thường dùng các lệnh Git nào để phối hợp tính năng và xử lý khi xung đột mã nguồn xảy ra với đồng đội?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Kinh nghiệm liên quan",
+          "question": "Khi tham gia phát triển sản phẩm, bạn thường xử lý các bài toán tích hợp giữa Frontend và Backend như thế nào để đảm bảo tiến độ và chất lượng bàn giao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Mô tả nhiệm vụ và đầu ra cơ bản; chưa có tiêu chí xác minh rõ.",
+            "5": "Nêu một tình huống cụ thể, vai trò trực tiếp, phương án đã cân nhắc và bằng chứng kiểm chứng kết quả. Tách điều bản thân thực hiện khỏi phần của nhóm, nêu giới hạn và xác định thông tin cần bổ sung trước khi kết luận."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008183-match-format-a",
+            "repetition": 1,
+            "question_sha256": "f7d5468c31120dd82109dd6ce2d2775a6f1e079c3ad18a7331bc559f51b19c86",
+            "source": "llm",
+            "original_question": "Khi tham gia phát triển sản phẩm, bạn thường xử lý các bài toán tích hợp giữa Frontend và Backend như thế nào để đảm bảo tiến độ và chất lượng bàn giao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "OOP",
+          "question": "Khi thiết kế hệ thống bằng Java theo hướng OOP, bạn áp dụng các nguyên tắc thiết kế nào để giảm sự phụ thuộc giữa các module khi cần mở rộng tính năng?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008183-match-format-a",
+            "repetition": 1,
+            "question_sha256": "6596b0a94b3a340089429623671f92492adcecf212242724f7e6a7d82b682f33",
+            "source": "llm",
+            "original_question": "Khi thiết kế hệ thống bằng Java theo hướng OOP, bạn áp dụng các nguyên tắc thiết kế nào để giảm sự phụ thuộc giữa các module khi cần mở rộng tính năng?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000003-R_008183-match-format-b",
+      "jd_id": "en-fullstack",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Trong các dự án game trước đây, bạn thường dùng Git branching workflow nào để quản lý mã nguồn và xử lý xung đột code với đồng đội?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008183-match-format-b",
+            "repetition": 1,
+            "question_sha256": "d88c4d0bb4e532f9f28ce853ae9c06fcae96ed60de64e738426c798e92c6dd4b",
+            "source": "llm",
+            "original_question": "Trong các dự án game trước đây, bạn thường dùng Git branching workflow nào để quản lý mã nguồn và xử lý xung đột code với đồng đội?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Kinh nghiệm liên quan",
+          "question": "Bạn đã từng trực tiếp xây dựng và bàn giao các tính năng Full Stack hoàn chỉnh trong môi trường doanh nghiệp như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Mô tả nhiệm vụ và đầu ra cơ bản; chưa có tiêu chí xác minh rõ.",
+            "5": "Nêu một tình huống cụ thể, vai trò trực tiếp, phương án đã cân nhắc và bằng chứng kiểm chứng kết quả. Tách điều bản thân thực hiện khỏi phần của nhóm, nêu giới hạn và xác định thông tin cần bổ sung trước khi kết luận."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008183-match-format-b",
+            "repetition": 1,
+            "question_sha256": "2f19757c2e359537125881f7cb34f9cefce295fe42cfd60063c5c615020ab941",
+            "source": "llm",
+            "original_question": "Bạn đã từng trực tiếp xây dựng và bàn giao các tính năng Full Stack hoàn chỉnh trong môi trường doanh nghiệp như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "OOP",
+          "question": "Khi áp dụng các nguyên lý OOP vào hệ thống Java có quy mô lớn, bạn thường đánh đổi ra sao giữa tính linh hoạt của thiết kế và hiệu năng thực tế?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008183-match-format-b",
+            "repetition": 1,
+            "question_sha256": "3b9ccd173c09c6b7afa2e9a2413a8e6751eea4ab6b9a8a9a93a04f441325ebf2",
+            "source": "llm",
+            "original_question": "Khi áp dụng các nguyên lý OOP vào hệ thống Java có quy mô lớn, bạn thường đánh đổi ra sao giữa tính linh hoạt của thiết kế và hiệu năng thực tế?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000003-R_007527-match",
+      "jd_id": "en-fullstack",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Bạn thường áp dụng Git branch workflow nào khi làm việc với team trong các dự án trước?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_007527-match",
+            "repetition": 1,
+            "question_sha256": "bd6a8070e03a507eff3910ee6272152ad49ebba8bc8bc9f048ecc3b4012c0600",
+            "source": "llm",
+            "original_question": "Bạn thường áp dụng Git branch workflow nào khi làm việc với team trong các dự án trước?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Kinh nghiệm liên quan",
+          "question": "Bạn đã từng xử lý các tác vụ phát triển tính năng Full Stack cụ thể nào trong môi trường làm việc gần đây?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Mô tả nhiệm vụ và đầu ra cơ bản; chưa có tiêu chí xác minh rõ.",
+            "5": "Nêu một tình huống cụ thể, vai trò trực tiếp, phương án đã cân nhắc và bằng chứng kiểm chứng kết quả. Tách điều bản thân thực hiện khỏi phần của nhóm, nêu giới hạn và xác định thông tin cần bổ sung trước khi kết luận."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_007527-match",
+            "repetition": 1,
+            "question_sha256": "489aa7f5683747e4a619783d2a605ecbea587f76c1bf07a2792ba5add5c79094",
+            "source": "llm",
+            "original_question": "Bạn đã từng xử lý các tác vụ phát triển tính năng Full Stack cụ thể nào trong môi trường làm việc gần đây?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "OOP",
+          "question": "Khi thiết kế các module bằng OOP, bạn đánh đổi như thế nào giữa tính kế thừa sâu và tính linh hoạt khi yêu cầu thay đổi?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_007527-match",
+            "repetition": 1,
+            "question_sha256": "6ea85c63818a5d8f2b2b6887f8d42fbde62799d2768aa04deec21a207628d936",
+            "source": "llm",
+            "original_question": "Khi thiết kế các module bằng OOP, bạn đánh đổi như thế nào giữa tính kế thừa sâu và tính linh hoạt khi yêu cầu thay đổi?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000003-R_008398-hard-neighbor",
+      "jd_id": "en-fullstack",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Bạn thường áp dụng quy trình Git branching nào khi phối hợp nhóm trong các dự án tại công ty?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008398-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "b4bde26f18daf33f4eeeb9dd15358fa0f4bf564b164af5cb63cbbc0599dc202c",
+            "source": "llm",
+            "original_question": "Bạn thường áp dụng quy trình Git branching nào khi phối hợp nhóm trong các dự án tại công ty?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "OOP",
+          "question": "Nếu được giao phần việc về OOP, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008398-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "fb7b3f227e472287e44d2a5149c3e4c441c99f523230f3d70b2e0232ba8e51fe",
+            "source": "llm",
+            "original_question": "Với các ngôn ngữ lập trình khác đã dùng, bạn tiếp cận việc áp dụng nguyên lý OOP và xây dựng pipeline CI/CD như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "fail",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Docker",
+          "question": "Khi tối ưu hóa Docker container cho các ứng dụng trong hệ thống, bạn xử lý các bài toán về bảo mật và giảm dung lượng image ra sao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo Dockerfile và chạy container; chưa mô tả kiểm thử bảo mật hay quản lý secret.",
+            "5": "Dùng multi-stage build, pin base image, tối ưu cache theo dependency, chạy non-root và không nhúng secret. So sánh kích thước image, thời gian build và cold-start; scan dependency rồi smoke-test image trước khi phát hành."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_008398-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "f223c1a9380a7a80396513cf8f70a3209cfe065340abf1837680f81f2dee6413",
+            "source": "llm",
+            "original_question": "Khi tối ưu hóa Docker container cho các ứng dụng trong hệ thống, bạn xử lý các bài toán về bảo mật và giảm dung lượng image ra sao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000003-R_007455-mismatch",
+      "jd_id": "en-fullstack",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "OOP",
+          "question": "Trong hệ thống backend tại công ty cũ, bạn đã áp dụng các nguyên lý OOP nào vào thiết kế các module xử lý dữ liệu?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_007455-mismatch",
+            "repetition": 1,
+            "question_sha256": "7c25bf331ea3cf20d12e6a859817612d651faa3ef86d6d69b82363bdc41abc64",
+            "source": "llm",
+            "original_question": "Trong hệ thống backend tại công ty cũ, bạn đã áp dụng các nguyên lý OOP nào vào thiết kế các module xử lý dữ liệu?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Git",
+          "question": "Nếu được giao phần việc về Git, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_007455-mismatch",
+            "repetition": 1,
+            "question_sha256": "bca5a80af2160ae230869e6b0940c46b072ee59d8f986cf66b3429792900d1e1",
+            "source": "llm",
+            "original_question": "Bạn thường tổ chức quy trình làm việc với Git và pipeline CI/CD như thế nào để đảm bảo chất lượng code trước khi phát hành?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Java",
+          "question": "Khi tối ưu hiệu năng hoặc quản lý bộ nhớ cho một ứng dụng Java lớn trong môi trường production, bạn thường cân nhắc những đánh đổi gì?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách module và thêm log; chưa đo GC, tải hay thread contention.",
+            "5": "Đo latency, throughput, heap/GC và thread contention trên tải đại diện trước khi thay đổi. Giới hạn connection/thread pool, kiểm tra backpressure và chọn cách tối ưu theo bottleneck; chạy regression và thử rollback cấu hình."
+          },
+          "provenance": {
+            "case_id": "en-j_000003-R_007455-mismatch",
+            "repetition": 1,
+            "question_sha256": "ddd7c1d3518506b902dbce8c9c0bb0aecf674b1a19dce25b141e037b1ed592a3",
+            "source": "llm",
+            "original_question": "Khi tối ưu hiệu năng hoặc quản lý bộ nhớ cho một ứng dụng Java lớn trong môi trường production, bạn thường cân nhắc những đánh đổi gì?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000025-R_005403-match",
+      "jd_id": "en-backend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Trong quá trình làm việc, bạn thường áp dụng quy trình Git branching nào để phối hợp với các thành viên khác?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_005403-match",
+            "repetition": 1,
+            "question_sha256": "4c4ac814e93a3242c847834fa9e01c9c3704f0590684dcc8dda91568872d6116",
+            "source": "llm",
+            "original_question": "Trong quá trình làm việc, bạn thường áp dụng quy trình Git branching nào để phối hợp với các thành viên khác?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Docker",
+          "question": "Nếu được giao phần việc về Docker, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo Dockerfile và chạy container; chưa mô tả kiểm thử bảo mật hay quản lý secret.",
+            "5": "Dùng multi-stage build, pin base image, tối ưu cache theo dependency, chạy non-root và không nhúng secret. So sánh kích thước image, thời gian build và cold-start; scan dependency rồi smoke-test image trước khi phát hành."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_005403-match",
+            "repetition": 1,
+            "question_sha256": "24702ba61e63f1ab6cd15f795bb9f060c68a90ff08dc8bddd87cac7865b0b996",
+            "source": "llm",
+            "original_question": "Bạn thường tiếp cận việc đóng gói ứng dụng với Docker trong các dự án trước đây như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Databases",
+          "question": "Khi tối ưu hóa hiệu năng cho các truy vấn Databases trên hệ thống lớn, bạn thường đánh đổi giữa việc thêm index và tốc độ ghi dữ liệu ra sao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_005403-match",
+            "repetition": 1,
+            "question_sha256": "e46832c39fe8520573f4bdb2a040dd70a67fd155c1f0f25310b825f6f25f0c8f",
+            "source": "llm",
+            "original_question": "Khi tối ưu hóa hiệu năng cho các truy vấn Databases trên hệ thống lớn, bạn thường đánh đổi giữa việc thêm index và tốc độ ghi dữ liệu ra sao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000025-R_008123-match",
+      "jd_id": "en-backend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Trong các dự án SaaS trước đây, bạn thường áp dụng quy trình Git branching và giải quyết xung đột mã nguồn như thế nào với các thành viên khác trong nhóm?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_008123-match",
+            "repetition": 1,
+            "question_sha256": "1ecd44959d628c9325a518f7b2f8a2bf75b78bb3104922b0423906dd8a158a2e",
+            "source": "llm",
+            "original_question": "Trong các dự án SaaS trước đây, bạn thường áp dụng quy trình Git branching và giải quyết xung đột mã nguồn như thế nào với các thành viên khác trong nhóm?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Docker",
+          "question": "Nếu được giao phần việc về Docker, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo Dockerfile và chạy container; chưa mô tả kiểm thử bảo mật hay quản lý secret.",
+            "5": "Dùng multi-stage build, pin base image, tối ưu cache theo dependency, chạy non-root và không nhúng secret. So sánh kích thước image, thời gian build và cold-start; scan dependency rồi smoke-test image trước khi phát hành."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_008123-match",
+            "repetition": 1,
+            "question_sha256": "7455bf5c4c0856891c996069b130b2a7914a7174d40659ab43e3569f771a2be9",
+            "source": "llm",
+            "original_question": "Bạn đã có kinh nghiệm tối ưu hóa hoặc xử lý sự cố liên quan đến Docker container chưa, và bạn thường tiếp cận việc đóng gói ứng dụng như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Databases",
+          "question": "Khi thiết kế kiến trúc hệ thống lưu trữ với Databases cho tải cao, bạn cân nhắc những đánh đổi gì giữa việc scale-up và scale-out?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_008123-match",
+            "repetition": 1,
+            "question_sha256": "6b420458665c4e0f0238438ccf08951e73a1886c597108b780395e4c9fa04f49",
+            "source": "llm",
+            "original_question": "Khi thiết kế kiến trúc hệ thống lưu trữ với Databases cho tải cao, bạn cân nhắc những đánh đổi gì giữa việc scale-up và scale-out?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000025-R_007723-hard-neighbor",
+      "jd_id": "en-backend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Trong quá trình làm việc với Git, bạn thường xử lý các xung đột mã nguồn phức tạp hoặc các lịch sử commit rối rắm như thế nào để đảm bảo tính ổn định cho nhánh chính?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_007723-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "805c9843671ef935cc1abf17a0c2143846ffc3eeb68aa4d91f1c16df53251bde",
+            "source": "llm",
+            "original_question": "Trong quá trình làm việc với Git, bạn thường xử lý các xung đột mã nguồn phức tạp hoặc các lịch sử commit rối rắm như thế nào để đảm bảo tính ổn định cho nhánh chính?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Docker",
+          "question": "Nếu được giao phần việc về Docker, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo Dockerfile và chạy container; chưa mô tả kiểm thử bảo mật hay quản lý secret.",
+            "5": "Dùng multi-stage build, pin base image, tối ưu cache theo dependency, chạy non-root và không nhúng secret. So sánh kích thước image, thời gian build và cold-start; scan dependency rồi smoke-test image trước khi phát hành."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_007723-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "76b543f4c1fc39dda546e56ac16c708bf7c7ad0e66a1412ace9dd0c8dce3c16d",
+            "source": "llm",
+            "original_question": "Bạn có kinh nghiệm tiếp cận và triển khai Docker trong việc đóng gói ứng dụng logistics không, và bạn thường giải quyết các vấn đề liên quan đến tối ưu dung lượng image ra sao?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Databases",
+          "question": "Khi thiết kế cấu trúc truy vấn và quản lý dữ liệu lớn cho các hệ thống Databases trong ngành logistics, bạn thường đưa ra các quyết định đánh đổi giữa tính nhất quán và hiệu năng như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_007723-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "c1411b4f9f1110b756a33720c83ce4fc0c22a5aa93e6de4ca538a2e0c3f117e0",
+            "source": "llm",
+            "original_question": "Khi thiết kế cấu trúc truy vấn và quản lý dữ liệu lớn cho các hệ thống Databases trong ngành logistics, bạn thường đưa ra các quyết định đánh đổi giữa tính nhất quán và hiệu năng như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000025-R_005658-mismatch",
+      "jd_id": "en-backend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Trong các dự án logistics đã làm, bạn thường áp dụng quy trình Git branching nào để quản lý mã nguồn và xử lý xung đột với đội ngũ?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_005658-mismatch",
+            "repetition": 1,
+            "question_sha256": "a615e0c8cebe1ab2762af6cf5cb634bf1f43a393f508da97aa22f9563afb8365",
+            "source": "llm",
+            "original_question": "Trong các dự án logistics đã làm, bạn thường áp dụng quy trình Git branching nào để quản lý mã nguồn và xử lý xung đột với đội ngũ?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Databases",
+          "question": "Bạn đã từng tối ưu hiệu năng hoặc xử lý bài toán đồng bộ dữ liệu phức tạp với Databases nào trong thực tế chưa?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_005658-mismatch",
+            "repetition": 1,
+            "question_sha256": "fe552775afeaf6984a0402001e0b19e8d8c6903b1b251d12d66e614d34e47681",
+            "source": "llm",
+            "original_question": "Bạn đã từng tối ưu hiệu năng hoặc xử lý bài toán đồng bộ dữ liệu phức tạp với Databases nào trong thực tế chưa?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Docker",
+          "question": "Khi tối ưu image Docker cho các ứng dụng backend trong môi trường production, bạn thường đánh đổi giữa kích thước image và thời gian build như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo Dockerfile và chạy container; chưa mô tả kiểm thử bảo mật hay quản lý secret.",
+            "5": "Dùng multi-stage build, pin base image, tối ưu cache theo dependency, chạy non-root và không nhúng secret. So sánh kích thước image, thời gian build và cold-start; scan dependency rồi smoke-test image trước khi phát hành."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_005658-mismatch",
+            "repetition": 1,
+            "question_sha256": "d5b529a78399e02b88fd8553c3af11593f0f748c519047cfbb67822c7fc9bd1d",
+            "source": "llm",
+            "original_question": "Khi tối ưu image Docker cho các ứng dụng backend trong môi trường production, bạn thường đánh đổi giữa kích thước image và thời gian build như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000025-R_000314-mismatch",
+      "jd_id": "en-backend",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Git",
+          "question": "Trong các dự án logistics đã qua, anh/chị thường áp dụng Git workflow như thế nào để phối hợp nhánh với nhóm?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_000314-mismatch",
+            "repetition": 1,
+            "question_sha256": "5753cb27303aeb9cfb88d68bf854c31de8a659cab981fa653fdb2a33e16dc3ad",
+            "source": "llm",
+            "original_question": "Trong các dự án logistics đã qua, anh/chị thường áp dụng Git workflow như thế nào để phối hợp nhánh với nhóm?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Databases",
+          "question": "Nếu được giao phần việc về Databases, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết SELECT và thêm index cho truy vấn chậm; chưa đọc execution plan hoặc phân tích chi phí ghi.",
+            "5": "Đọc execution plan trên dữ liệu đại diện, kiểm tra index/selectivity và truy vấn N+1. Đo p95 truy vấn, chi phí ghi và lock trước/sau; thử thay đổi schema/index trong staging và chuẩn bị rollback migration."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_000314-mismatch",
+            "repetition": 1,
+            "question_sha256": "c3028a215193f2b33d623144874f3b60db2799ecc54734a60c6cd6008f463544",
+            "source": "llm",
+            "original_question": "Khi thiết kế hệ thống lưu trữ dữ liệu cho một ứng dụng có tải cao, anh/chị thường cân nhắc các yếu tố nào để chọn lựa giữa SQL và NoSQL Databases?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Docker",
+          "question": "Khi tối ưu hóa hiệu năng và dung lượng image Docker cho dịch vụ backend, anh/chị thường áp dụng những chiến lược gì ở tầng production?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo Dockerfile và chạy container; chưa mô tả kiểm thử bảo mật hay quản lý secret.",
+            "5": "Dùng multi-stage build, pin base image, tối ưu cache theo dependency, chạy non-root và không nhúng secret. So sánh kích thước image, thời gian build và cold-start; scan dependency rồi smoke-test image trước khi phát hành."
+          },
+          "provenance": {
+            "case_id": "en-j_000025-R_000314-mismatch",
+            "repetition": 1,
+            "question_sha256": "1076f3678f7d82a97f5cc28174df5ff0025ea2095de6cbb01b2533b0a6a39461",
+            "source": "llm",
+            "original_question": "Khi tối ưu hóa hiệu năng và dung lượng image Docker cho dịch vụ backend, anh/chị thường áp dụng những chiến lược gì ở tầng production?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000029-R_007126-match",
+      "jd_id": "en-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "A/B Testing",
+          "question": "Bạn đã triển khai các dự án A/B Testing trong lĩnh vực FinTech như thế nào và đo lường kết quả ra sao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_007126-match",
+            "repetition": 1,
+            "question_sha256": "c3b7b0a9af2f82f70205366082e4357a6a69a755dd44d09238df80e7d9d51d33",
+            "source": "llm",
+            "original_question": "Bạn đã triển khai các dự án A/B Testing trong lĩnh vực FinTech như thế nào và đo lường kết quả ra sao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Excel",
+          "question": "Nếu được giao phần việc về Excel, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng bảng, hàm tra cứu và PivotTable; chưa xử lý giới hạn kích thước hoặc kiểm soát dữ liệu lỗi.",
+            "5": "Chuẩn hóa kiểu dữ liệu, kiểm tra trùng/thiếu và dùng Power Query để nạp/biến đổi; khi vượt giới hạn worksheet thì dùng Data Model hoặc xử lý ngoài Excel, không cố tăng số hàng. Hạn chế volatile formulas, đối soát tổng và đo thời gian refresh."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_007126-match",
+            "repetition": 1,
+            "question_sha256": "662140f9ce6237fc192fa2da553fb106a49b458092317675be67c4c79626a5e0",
+            "source": "llm",
+            "original_question": "Khi xử lý các tập dữ liệu lớn cần dùng Excel nâng cao cho báo cáo tài chính, bạn thường áp dụng các hàm hoặc công cụ nào để tối ưu hiệu suất?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Statistics",
+          "question": "Khi áp dụng các mô hình Statistics phức tạp, bạn cân nhắc những đánh đổi gì về thời gian tính toán và độ chính xác để đảm bảo hiệu quả vận hành?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_007126-match",
+            "repetition": 1,
+            "question_sha256": "ce1654cf0c39e132af9234be0a0d3ca5d5cfb6e8229487ef7727086de4c7e65a",
+            "source": "llm",
+            "original_question": "Khi áp dụng các mô hình Statistics phức tạp, bạn cân nhắc những đánh đổi gì về thời gian tính toán và độ chính xác để đảm bảo hiệu quả vận hành?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000029-R_003274-match",
+      "jd_id": "en-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "A/B Testing",
+          "question": "Bạn đã áp dụng A/B Testing như thế nào trong các dự án tại công ty FinTech trước đây?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_003274-match",
+            "repetition": 1,
+            "question_sha256": "43814a4f798367cdd1f00f4ad773be120169aea2f96b9cc0af7ed557b1ffe86b",
+            "source": "llm",
+            "original_question": "Bạn đã áp dụng A/B Testing như thế nào trong các dự án tại công ty FinTech trước đây?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Statistics",
+          "question": "Nếu được giao phần việc về Statistics, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_003274-match",
+            "repetition": 1,
+            "question_sha256": "8bff71e93dbf902e64933867f920815b97cc8652b6d44ee62452a092f4e3a1c5",
+            "source": "llm",
+            "original_question": "Bạn thường áp dụng các phương pháp Statistics nào để kiểm định giả thuyết khi quy mô dữ liệu nhỏ?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Excel",
+          "question": "Khi xử lý bộ dữ liệu lớn với Excel vượt quá giới hạn hàng, bạn tối ưu hóa công thức hoặc thiết kế mô hình báo cáo như thế nào để đảm bảo hiệu năng?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng bảng, hàm tra cứu và PivotTable; chưa xử lý giới hạn kích thước hoặc kiểm soát dữ liệu lỗi.",
+            "5": "Chuẩn hóa kiểu dữ liệu, kiểm tra trùng/thiếu và dùng Power Query để nạp/biến đổi; khi vượt giới hạn worksheet thì dùng Data Model hoặc xử lý ngoài Excel, không cố tăng số hàng. Hạn chế volatile formulas, đối soát tổng và đo thời gian refresh."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_003274-match",
+            "repetition": 1,
+            "question_sha256": "ec5f8b14f33dd2c709c56bed3d2c7d055de0199f365e0524db75ce86e21a7f84",
+            "source": "llm",
+            "original_question": "Khi xử lý bộ dữ liệu lớn với Excel vượt quá giới hạn hàng, bạn tối ưu hóa công thức hoặc thiết kế mô hình báo cáo như thế nào để đảm bảo hiệu năng?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000029-R_003594-match",
+      "jd_id": "en-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "A/B Testing",
+          "question": "Trong các dự án logistics đã qua, bạn đã thực hiện A/B Testing như thế nào và kết quả cụ thể ra sao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_003594-match",
+            "repetition": 1,
+            "question_sha256": "bcab8cfeb7866029bdbc017562172169db42f4f82108c8ab38928f51a5164d4e",
+            "source": "llm",
+            "original_question": "Trong các dự án logistics đã qua, bạn đã thực hiện A/B Testing như thế nào và kết quả cụ thể ra sao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Excel",
+          "question": "Nếu được giao phần việc về Excel, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng bảng, hàm tra cứu và PivotTable; chưa xử lý giới hạn kích thước hoặc kiểm soát dữ liệu lỗi.",
+            "5": "Chuẩn hóa kiểu dữ liệu, kiểm tra trùng/thiếu và dùng Power Query để nạp/biến đổi; khi vượt giới hạn worksheet thì dùng Data Model hoặc xử lý ngoài Excel, không cố tăng số hàng. Hạn chế volatile formulas, đối soát tổng và đo thời gian refresh."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_003594-match",
+            "repetition": 1,
+            "question_sha256": "30cdcb47696dfa9884360a11ea4c9a8b1161eecabf7ab9a4fce6b05f145a91b3",
+            "source": "llm",
+            "original_question": "Bạn thường dùng công cụ hoặc hàm nào trên Excel để xử lý và kiểm tra dữ liệu khi khối lượng lớn?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Statistics",
+          "question": "Khi áp dụng các mô hình Statistics cho dữ liệu phức tạp, bạn xử lý các đánh đổi về độ chính xác và nhiễu dữ liệu như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_003594-match",
+            "repetition": 1,
+            "question_sha256": "0ed48e6dc1b302518fe523febb0923f01fc2f064801761ebf4eac1959b889aa4",
+            "source": "llm",
+            "original_question": "Khi áp dụng các mô hình Statistics cho dữ liệu phức tạp, bạn xử lý các đánh đổi về độ chính xác và nhiễu dữ liệu như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000029-R_009863-hard-neighbor",
+      "jd_id": "en-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "A/B Testing",
+          "question": "Trong dự án healthcare trước đây, bạn đã áp dụng A/B Testing như thế nào để đo lường hiệu quả và kết quả cụ thể đạt được là gì?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_009863-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "8ac5c9439bfa332702864a0ca91353a04322fd3fbc6fea02dbfa439988b53371",
+            "source": "llm",
+            "original_question": "Trong dự án healthcare trước đây, bạn đã áp dụng A/B Testing như thế nào để đo lường hiệu quả và kết quả cụ thể đạt được là gì?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Statistics",
+          "question": "Nếu được giao phần việc về Statistics, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_009863-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "733f2a9c9d75d6d54fc1b8e02ece9639e46ea6aaad0a2e5b103f6b38d96e6016",
+            "source": "llm",
+            "original_question": "Bạn thường tiếp cận việc xây dựng dashboard trên Tableau và áp dụng các mô hình Statistics ra sao khi xử lý dữ liệu mới?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Excel",
+          "question": "Khi làm việc với các tập dữ liệu lớn trên Excel, bạn tối ưu hiệu năng tính toán và xử lý các lỗi phát sinh như thế nào để đảm bảo báo cáo luôn chính xác?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng bảng, hàm tra cứu và PivotTable; chưa xử lý giới hạn kích thước hoặc kiểm soát dữ liệu lỗi.",
+            "5": "Chuẩn hóa kiểu dữ liệu, kiểm tra trùng/thiếu và dùng Power Query để nạp/biến đổi; khi vượt giới hạn worksheet thì dùng Data Model hoặc xử lý ngoài Excel, không cố tăng số hàng. Hạn chế volatile formulas, đối soát tổng và đo thời gian refresh."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_009863-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "e4ca7f4852f36259bdf8e1447c5d70b04464c485c24076710a5d206eaebe8f75",
+            "source": "llm",
+            "original_question": "Khi làm việc với các tập dữ liệu lớn trên Excel, bạn tối ưu hiệu năng tính toán và xử lý các lỗi phát sinh như thế nào để đảm bảo báo cáo luôn chính xác?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000029-R_007869-mismatch",
+      "jd_id": "en-data",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "A/B Testing",
+          "question": "Bạn đã trực tiếp thiết kế và thực hiện các thử nghiệm A/B Testing như thế nào trong các dự án chăm sóc sức khỏe trước đây?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Nêu được giả thuyết và so sánh trung bình; chưa xử lý nhiễu hay lượng mẫu.",
+            "5": "Chốt giả thuyết, metric và đơn vị ngẫu nhiên hóa trước thử nghiệm; kiểm tra phân phối và lượng mẫu. Báo effect size cùng khoảng tin cậy, kiểm tra nhiễu/multiple testing và guardrail; không kết luận thắng chỉ từ p-value."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_007869-mismatch",
+            "repetition": 1,
+            "question_sha256": "40c3d371f3af6e96ed462e41b4605fd653a97c3017fbe14ba33f8940a9392039",
+            "source": "llm",
+            "original_question": "Bạn đã trực tiếp thiết kế và thực hiện các thử nghiệm A/B Testing như thế nào trong các dự án chăm sóc sức khỏe trước đây?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Tableau",
+          "question": "Nếu phải xử lý các tập dữ liệu lớn bằng SQL và trực quan hóa trên Tableau cho các bên liên quan trong ngành y tế, bạn sẽ tiếp cận các công cụ này ra sao?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Mô tả nhiệm vụ và đầu ra cơ bản; chưa có tiêu chí xác minh rõ.",
+            "5": "Nêu một tình huống cụ thể, vai trò trực tiếp, phương án đã cân nhắc và bằng chứng kiểm chứng kết quả. Tách điều bản thân thực hiện khỏi phần của nhóm, nêu giới hạn và xác định thông tin cần bổ sung trước khi kết luận."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_007869-mismatch",
+            "repetition": 2,
+            "question_sha256": "3389cc2e5fea61025e98edf9b4d9f5ca253add701e459611bc535be39bd620e0",
+            "source": "llm",
+            "original_question": "Nếu phải xử lý các tập dữ liệu lớn bằng SQL và trực quan hóa trên Tableau cho các bên liên quan trong ngành y tế, bạn sẽ tiếp cận các công cụ này ra sao?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Excel",
+          "question": "Khi xử lý các tập dữ liệu lớn bằng Excel cho các báo cáo quan trọng, bạn áp dụng những phương pháp tối ưu hóa nào để đảm bảo tính chính xác và hiệu suất?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Dùng bảng, hàm tra cứu và PivotTable; chưa xử lý giới hạn kích thước hoặc kiểm soát dữ liệu lỗi.",
+            "5": "Chuẩn hóa kiểu dữ liệu, kiểm tra trùng/thiếu và dùng Power Query để nạp/biến đổi; khi vượt giới hạn worksheet thì dùng Data Model hoặc xử lý ngoài Excel, không cố tăng số hàng. Hạn chế volatile formulas, đối soát tổng và đo thời gian refresh."
+          },
+          "provenance": {
+            "case_id": "en-j_000029-R_007869-mismatch",
+            "repetition": 1,
+            "question_sha256": "9fca85e31fa80d072b281a1401f53afa2d76bd1e44315232b94e295234f48924",
+            "source": "llm",
+            "original_question": "Khi xử lý các tập dữ liệu lớn bằng Excel cho các báo cáo quan trọng, bạn áp dụng những phương pháp tối ưu hóa nào để đảm bảo tính chính xác và hiệu suất?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000033-R_008146-match",
+      "jd_id": "en-software",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "OOP",
+          "question": "Trong các dự án retail trước đây, bạn đã áp dụng nguyên tắc OOP như thế nào để tổ chức các module phần mềm?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_008146-match",
+            "repetition": 1,
+            "question_sha256": "c61da1b2ae14ddccf97e3d6c40d91f87dfb37f045dce56cdcf6972ceb0cb2d62",
+            "source": "llm",
+            "original_question": "Trong các dự án retail trước đây, bạn đã áp dụng nguyên tắc OOP như thế nào để tổ chức các module phần mềm?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Kinh nghiệm liên quan",
+          "question": "Bạn từng đảm nhận vai trò và thực hiện những nhiệm vụ cụ thể nào liên quan đến phát triển phần mềm trong các hệ thống trước?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Mô tả nhiệm vụ và đầu ra cơ bản; chưa có tiêu chí xác minh rõ.",
+            "5": "Nêu một tình huống cụ thể, vai trò trực tiếp, phương án đã cân nhắc và bằng chứng kiểm chứng kết quả. Tách điều bản thân thực hiện khỏi phần của nhóm, nêu giới hạn và xác định thông tin cần bổ sung trước khi kết luận."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_008146-match",
+            "repetition": 1,
+            "question_sha256": "4e7936a990d41f6fa9d2ff17417da0b28adedf34f8b51b9c5b9d42cd9afc1365",
+            "source": "llm",
+            "original_question": "Bạn từng đảm nhận vai trò và thực hiện những nhiệm vụ cụ thể nào liên quan đến phát triển phần mềm trong các hệ thống trước?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Python",
+          "question": "Khi xử lý các bài toán hiệu năng cao với Python, bạn thường đánh đổi giữa việc dùng thư viện C-extension và tối ưu hóa cấu trúc code như thế nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết hàm và dùng thư viện xử lý dữ liệu; chưa đo thời gian/bộ nhớ.",
+            "5": "Profile CPU, memory và I/O trước; chọn streaming/chunking hoặc vectorization tùy bottleneck. Phân biệt I/O-bound với CPU-bound khi chọn concurrency; so sánh latency/memory trên cùng workload và kiểm tra đầu ra không đổi."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_008146-match",
+            "repetition": 1,
+            "question_sha256": "04e7b47f33f03cd73c610a7022dc196ddc981bcd4b3c000b41ad5caa77bb91dd",
+            "source": "llm",
+            "original_question": "Khi xử lý các bài toán hiệu năng cao với Python, bạn thường đánh đổi giữa việc dùng thư viện C-extension và tối ưu hóa cấu trúc code như thế nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000033-R_001893-match",
+      "jd_id": "en-software",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "OOP",
+          "question": "Trong các hệ thống E-commerce bạn từng tham gia, bạn đã áp dụng nguyên tắc OOP như thế nào để thiết kế các module cốt lõi?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_001893-match",
+            "repetition": 1,
+            "question_sha256": "3ba6518f677dc23bbf118a11311fd7fc1c8d7dab8a83a50074c407e8e8264cf6",
+            "source": "llm",
+            "original_question": "Trong các hệ thống E-commerce bạn từng tham gia, bạn đã áp dụng nguyên tắc OOP như thế nào để thiết kế các module cốt lõi?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Git",
+          "question": "Nếu được giao phần việc về Git, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_001893-match",
+            "repetition": 1,
+            "question_sha256": "166302bbbd2760dc8046f33be75b163b437253706f1673bc2c07891e9d9f0a78",
+            "source": "llm",
+            "original_question": "Khi làm việc nhóm với Git, bạn thường xử lý các xung đột mã nguồn phức tạp và quy trình review như thế nào để đảm bảo tiến độ?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Python",
+          "question": "Với các ứng dụng Python xử lý tải lớn, bạn đánh giá các đánh đổi về hiệu năng và quản lý bộ nhớ như thế nào khi mở rộng hệ thống?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết hàm và dùng thư viện xử lý dữ liệu; chưa đo thời gian/bộ nhớ.",
+            "5": "Profile CPU, memory và I/O trước; chọn streaming/chunking hoặc vectorization tùy bottleneck. Phân biệt I/O-bound với CPU-bound khi chọn concurrency; so sánh latency/memory trên cùng workload và kiểm tra đầu ra không đổi."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_001893-match",
+            "repetition": 1,
+            "question_sha256": "1a10fa14b2da8afd2a8a50db0f50de34461cab06590f8e847313a7353b144635",
+            "source": "llm",
+            "original_question": "Với các ứng dụng Python xử lý tải lớn, bạn đánh giá các đánh đổi về hiệu năng và quản lý bộ nhớ như thế nào khi mở rộng hệ thống?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Dat",
+        "manager": "Duy",
+        "other_recruiter": "Vuanh",
+        "other_manager": "VietAnh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000033-R_007503-hard-neighbor",
+      "jd_id": "en-software",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "OOP",
+          "question": "Trong các dự án backend tại công ty du lịch vừa qua, bạn đã áp dụng các nguyên lý OOP cụ thể như thế nào để thiết kế mô hình dữ liệu?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_007503-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "97f85c9f36f3439db3d6903897510ea99dcd6c72e23cbbeedc3ffc5cc7d3e55c",
+            "source": "llm",
+            "original_question": "Trong các dự án backend tại công ty du lịch vừa qua, bạn đã áp dụng các nguyên lý OOP cụ thể như thế nào để thiết kế mô hình dữ liệu?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Git",
+          "question": "Nếu được giao phần việc về Git, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo nhánh tính năng, commit và gửi pull request; chưa giải thích rõ conflict/revert.",
+            "5": "Tách feature branch ngắn, fetch nhánh đích trước PR, xử lý conflict theo từng thay đổi và chạy lại test. Yêu cầu review và CI trước merge; khi lỗi đã lên nhánh dùng chung thì revert có kiểm chứng, không rewrite lịch sử chung."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_007503-hard-neighbor",
+            "repetition": 2,
+            "question_sha256": "b8e578e8fad01a18db3fefc18edcdd833a09dd010a551dfe5464d2b9b737d36a",
+            "source": "llm",
+            "original_question": "Khi làm việc nhóm với Git và Unit Testing, bạn thường xử lý các xung đột mã nguồn phức tạp và đảm bảo độ bao phủ test ra sao?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Python",
+          "question": "Khi xây dựng hệ thống bằng Python chịu tải cao, bạn áp dụng các chiến lược tối ưu hiệu năng và quản lý bộ nhớ nào cho production?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết hàm và dùng thư viện xử lý dữ liệu; chưa đo thời gian/bộ nhớ.",
+            "5": "Profile CPU, memory và I/O trước; chọn streaming/chunking hoặc vectorization tùy bottleneck. Phân biệt I/O-bound với CPU-bound khi chọn concurrency; so sánh latency/memory trên cùng workload và kiểm tra đầu ra không đổi."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_007503-hard-neighbor",
+            "repetition": 1,
+            "question_sha256": "f1091033bcc9a83a7ce0e65bb29bc2a82381ae87d26ef6058e5a7556b23acd3b",
+            "source": "llm",
+            "original_question": "Khi xây dựng hệ thống bằng Python chịu tải cao, bạn áp dụng các chiến lược tối ưu hiệu năng và quản lý bộ nhớ nào cho production?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Duy",
+        "manager": "Vuanh",
+        "other_recruiter": "VietAnh",
+        "other_manager": "Dat"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000033-R_001385-mismatch",
+      "jd_id": "en-software",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "OOP",
+          "question": "Trong hệ thống backend du lịch của bạn, nguyên tắc OOP nào đã được áp dụng rõ nhất để thiết kế các module nghiệp vụ?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_001385-mismatch",
+            "repetition": 1,
+            "question_sha256": "38a5ea81cf1fc12678627f6c91c0bbf16194c8732b3e7233ba5ac565ee9a14de",
+            "source": "llm",
+            "original_question": "Trong hệ thống backend du lịch của bạn, nguyên tắc OOP nào đã được áp dụng rõ nhất để thiết kế các module nghiệp vụ?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "Python",
+          "question": "Nếu được giao phần việc về Python, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết hàm và dùng thư viện xử lý dữ liệu; chưa đo thời gian/bộ nhớ.",
+            "5": "Profile CPU, memory và I/O trước; chọn streaming/chunking hoặc vectorization tùy bottleneck. Phân biệt I/O-bound với CPU-bound khi chọn concurrency; so sánh latency/memory trên cùng workload và kiểm tra đầu ra không đổi."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_001385-mismatch",
+            "repetition": 3,
+            "question_sha256": "ab7151b20247d490c4a611324e0dbb8c72a9d016787a15c273a5d6eaf0002091",
+            "source": "llm",
+            "original_question": "Khi làm việc với Python và Git trong các dự án trước đây, bạn xử lý việc đồng bộ nhánh và quản lý phiên bản mã nguồn cho nhóm như thế nào?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Unit Testing",
+          "question": "Khi viết Unit Testing cho các hệ thống tải cao, bạn đánh đổi điều gì giữa độ bao phủ code và thời gian chạy CI/CD?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết test theo luồng chính và báo bug; chưa mô tả dữ liệu, độ ổn định hay cách phối hợp.",
+            "5": "Phân tầng unit/API/UI theo rủi ro, cô lập test data và phân tích flaky failure từ log/trace trước khi tăng retry. Ghi bước tái hiện, expected/actual, severity và owner; dùng quality gate theo lỗi quan trọng, theo dõi thời gian chạy và escaped defects."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_001385-mismatch",
+            "repetition": 1,
+            "question_sha256": "aae54132fc2ffc0598d141eecaa6d952484807e2f10e316e06a9dcbe348c0c1b",
+            "source": "llm",
+            "original_question": "Khi viết Unit Testing cho các hệ thống tải cao, bạn đánh đổi điều gì giữa độ bao phủ code và thời gian chạy CI/CD?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "Vuanh",
+        "manager": "VietAnh",
+        "other_recruiter": "Dat",
+        "other_manager": "Duy"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    },
+    {
+      "case_id": "en-j_000033-R_004286-mismatch",
+      "jd_id": "en-software",
+      "questions": [
+        {
+          "level": 1,
+          "criterion": "Python",
+          "question": "Trong các dự án phát triển phần mềm du lịch gần đây, bạn đã áp dụng Python để giải quyết bài toán cụ thể nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Viết hàm và dùng thư viện xử lý dữ liệu; chưa đo thời gian/bộ nhớ.",
+            "5": "Profile CPU, memory và I/O trước; chọn streaming/chunking hoặc vectorization tùy bottleneck. Phân biệt I/O-bound với CPU-bound khi chọn concurrency; so sánh latency/memory trên cùng workload và kiểm tra đầu ra không đổi."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_004286-mismatch",
+            "repetition": 1,
+            "question_sha256": "6d6ad9623998f6c4ee0671460212919ded6a26bb745d0329b01e817363c041b5",
+            "source": "llm",
+            "original_question": "Trong các dự án phát triển phần mềm du lịch gần đây, bạn đã áp dụng Python để giải quyết bài toán cụ thể nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 2,
+          "criterion": "OOP",
+          "question": "Nếu được giao phần việc về OOP, anh/chị sẽ bắt đầu từ đâu và kiểm chứng kết quả bằng cách nào? Nếu đã có kinh nghiệm, hãy nêu một ví dụ thực tế; nếu chưa, hãy mô tả cách tiếp cận dự kiến.",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tách lớp theo trách nhiệm và dùng interface; chưa phân tích tác động của dependency.",
+            "5": "Tách trách nhiệm và inject interface cho phụ thuộc ngoài; ưu tiên composition khi hành vi thay đổi độc lập. Dùng unit test qua contract để phát hiện coupling, so sánh độ phức tạp với thiết kế đơn giản trước khi thêm abstraction."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_004286-mismatch",
+            "repetition": 2,
+            "question_sha256": "11e651c90668b06ed0bdb7b9f790ca11149d742257c8b1e94076119f0746dbcd",
+            "source": "llm",
+            "original_question": "Bạn thường áp dụng các nguyên tắc OOP và viết Unit Testing như thế nào để đảm bảo chất lượng code trong quá trình quản lý mã nguồn qua Git?",
+            "adapted_for_workflow": true,
+            "assessment": {
+              "grounded": "fail",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "fail"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        },
+        {
+          "level": 3,
+          "criterion": "Docker",
+          "question": "Khi tối ưu hóa hiệu năng và dung lượng image Docker cho ứng dụng production, bạn thường cân nhắc những yếu tố nào?",
+          "answers": {
+            "1": "Tôi chưa mô tả được cách làm hoặc đưa ra được ví dụ kiểm chứng.",
+            "3": "Tạo Dockerfile và chạy container; chưa mô tả kiểm thử bảo mật hay quản lý secret.",
+            "5": "Dùng multi-stage build, pin base image, tối ưu cache theo dependency, chạy non-root và không nhúng secret. So sánh kích thước image, thời gian build và cold-start; scan dependency rồi smoke-test image trước khi phát hành."
+          },
+          "provenance": {
+            "case_id": "en-j_000033-R_004286-mismatch",
+            "repetition": 1,
+            "question_sha256": "46eeb4fa1e6d186d01b6e164e45ee5115cbb549a4a33c6371ed20d639a4a3462",
+            "source": "llm",
+            "original_question": "Khi tối ưu hóa hiệu năng và dung lượng image Docker cho ứng dụng production, bạn thường cân nhắc những yếu tố nào?",
+            "adapted_for_workflow": false,
+            "assessment": {
+              "grounded": "pass",
+              "relevant": "pass",
+              "practical": "pass",
+              "no_hallucination": "pass"
+            }
+          },
+          "synthetic_answers": true,
+          "human_confirmed": false
+        }
+      ],
+      "actors": {
+        "recruiter": "VietAnh",
+        "manager": "Dat",
+        "other_recruiter": "Duy",
+        "other_manager": "Vuanh"
+      },
+      "scenario_notice": "Tình huống phỏng vấn giả lập; câu trả lời không phải phát biểu thật hay dữ kiện CV."
+    }
+  ],
+  "team_personas": {
+    "Dat": {
+      "style": "Hỏi ngắn, điềm tĩnh; yêu cầu bằng chứng và điều kiện kiểm chứng.",
+      "tools": [
+        "Codex"
+      ]
+    },
+    "Duy": {
+      "style": "Trao đổi sôi nổi, hỏi tiếp tình huống triển khai và quyết định kỹ thuật.",
+      "tools": [
+        "Codex",
+        "Claude"
+      ]
+    },
+    "Vuanh": {
+      "style": "Thân thiện, có ví dụ gần gũi; vẫn yêu cầu minh chứng cụ thể.",
+      "tools": [
+        "Codex",
+        "Gemini"
+      ]
+    },
+    "VietAnh": {
+      "style": "Gợi mở, hỏi suy ngẫm và đánh đổi; kết luận theo cùng rubric.",
+      "tools": [
+        "Codex",
+        "Antigravity"
+      ]
+    }
+  },
+  "question_source": {
+    "run": "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca",
+    "results_sha256": "cf3b6e2feafd7f49474e08d34b39e43c39c9ec6699a239551518096f3cfba54a",
+    "prepared_by": "Codex",
+    "coordinator": "Dat",
+    "review_method": "ai_assisted_simulation",
+    "human_confirmed": false,
+    "prepared_at": "2026-10-17T09:10:38.766776+00:00",
+    "note": "Selected per level; not a recorded end-to-end interview."
+  }
+}

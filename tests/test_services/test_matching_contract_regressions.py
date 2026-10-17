@@ -21,12 +21,123 @@ from src.services.llm_match_analyzer import LLMMatchAnalyzer
 from src.services.match_analysis_pipeline import run_match_analysis
 from src.services.matching_facts import timeline_years
 from src.services.matching_service import SCORING_VERSION, _role_matches, analyze_match
-from src.services.screening_service import review_adjusted_score, tier_for
+from src.services.screening_service import review_adjusted_score, tier_for, weighted_review_policy
 from src.services.semantic_matching import EmbeddingSkillMatcher
 
 
 def score(cv: dict, jd: dict):
     return analyze_match(StructuredCV.model_validate(cv), StructuredJD.model_validate(jd))
+
+
+def test_search_keywords_cannot_activate_a_preferred_scoring_group() -> None:
+    """Adding retrieval metadata must not change applicable groups or normalized weights."""
+    cv = {"skills": [{"name": "Python"}]}
+    jd = {"required_skills": [{"name": "Python"}], "keywords": ["Python", "Test Plan", "Jira"]}
+    result = score(cv, jd)
+    assert result.fit_score == 100
+    assert [(item.key, item.weight) for item in result.criteria] == [("required_skills", 1)]
+    jd["preferred_skills"] = [{"name": "Docker"}]
+    assert "preferred_projects" in {item.key for item in score(cv, jd).criteria}
+
+
+@pytest.mark.parametrize("field", ["Computer Science", "Software Engineering", "Software and Systems Engineering"])
+def test_directed_related_education_fields_require_source_permission(field: str) -> None:
+    """Computing subjects can meet IT-related fields only when the JD permits related study."""
+    cv = {"education": [{"degree": "Bachelor of Science", "field_of_study": field}]}
+    requirement = {"minimum_level": "Đại học", "fields_of_study": ["công nghệ thông tin"],
+        "evidence": [{"text": "Đại học chuyên ngành công nghệ thông tin hoặc ngành liên quan"}]}
+    result = score(cv, {"education_requirements": [requirement]})
+    assert result.criteria[0].score == 100 and result.criteria[0].state == "match"
+    requirement["evidence"] = []
+    assert score(cv, {"education_requirements": [requirement]}).criteria[0].score == 70
+
+
+@pytest.mark.parametrize("field", ["History", "Mechanical Engineering", "Business Administration"])
+def test_related_field_permission_is_not_a_blanket_degree_pass(field: str) -> None:
+    """Unreviewed subjects cannot satisfy computing education merely because they have a Bachelor."""
+    result = score({"education": [{"degree": "Bachelor", "field_of_study": field}]}, {
+        "education_requirements": [{"minimum_level": "Đại học", "fields_of_study": ["CNTT", "ngành liên quan"]}],
+    })
+    assert result.criteria[0].score == 70
+
+
+def test_related_education_mapping_is_not_reversible() -> None:
+    """An IT degree does not automatically prove a specifically required Computer Science degree."""
+    result = score({"education": [{"degree": "Bachelor", "field_of_study": "Information Technology"}]}, {
+        "education_requirements": [{"minimum_level": "Bachelor", "fields_of_study": ["Computer Science", "related"]}],
+    })
+    assert result.criteria[0].score == 70
+
+
+def test_database_tool_proves_generic_category_not_another_database() -> None:
+    """Documented category membership is deterministic; product substitutions stay blocked."""
+    result = score({"skills": [{"name": "MySQL"}]}, {
+        "required_skills": [{"name": "Databases"}, {"name": "PostgreSQL"}],
+    })
+    assessments = {item.requirement: item for item in result.skill_assessments}
+    assert assessments["Databases"].matched and assessments["Databases"].credit == 1
+    assert not assessments["PostgreSQL"].matched
+    assert "không coi các CSDL cụ thể là tương đương" in assessments["Databases"].match_reason
+    assert not score({"skills": [{"name": "SQL"}]}, {"required_skills": [{"name": "Databases"}]}).skill_assessments[0].matched
+
+
+@pytest.mark.parametrize("quote", [
+    "Drove the test automation effort for a web application.",
+    "Designed and maintained automated regression suites for the product.",
+    "Leads the automation strategy across software releases.",
+    "Triển khai kiểm thử tự động cho ứng dụng nội bộ.",
+])
+def test_work_actions_recover_automation_without_inventing_proficiency(quote: str) -> None:
+    """Affirmative work actions prove a capability, not years or qualitative strength."""
+    from src.services.cv_skill_recovery import recover_explicit_cv_skills
+
+    cv = StructuredCV(total_experience_years=12, work_experience=[{"evidence": [{"text": quote}]}])
+    recovered = recover_explicit_cv_skills(cv, quote)
+    skill = next(item for item in recovered.skills if item.name == "Automation Testing")
+    assert skill.years_experience is None and skill.proficiency is None
+    assert skill.evidence[0].text == quote and not cv.skills
+    jd = StructuredJD(required_skills=[{"name": "Automation Test", "proficiency": "thế mạnh"}])
+    result = analyze_match(recovered, jd)
+    assert result.skill_assessments[0].matched
+    assert result.skill_assessments[0].qualification_status == "unknown"
+    assert result.skill_assessments[0].credit == 0
+
+
+@pytest.mark.parametrize("quote", [
+    "Designed and executed manual test plans for a mobile product.",
+    "I plan to build automated regression suites next year.",
+    "Completed a course on test automation.",
+    "I never built automated regression suites.",
+    "Built web applications with CI/CD and Docker.",
+])
+def test_manual_testing_and_learning_claims_do_not_prove_automation(quote: str) -> None:
+    """Manual work, goals, training and infrastructure are not automation implementation evidence."""
+    result = score({"work_experience": [{"evidence": [{"text": quote}]}]}, {
+        "required_skills": [{"name": "Automation Testing"}],
+    })
+    assert not result.skill_assessments[0].matched
+
+
+@pytest.mark.parametrize("quote", ["Drove the test automation effort for a web application.",
+                                 "Lead a team of manual testers across several software product lines."])
+def test_quality_work_scope_does_not_assign_declared_total_years_to_qa(quote: str) -> None:
+    """Quality actions establish related scope while absent timelines keep tenure unknown."""
+    result = score({"total_experience_years": 14, "work_experience": [{"responsibilities": [quote],
+                    "evidence": [{"text": quote}]}]}, {
+        "experience_requirements": [{"minimum_years_relevant": 7, "relevant_roles": ["QA", "QC"]}],
+    })
+    criterion = result.criteria[0]
+    assert criterion.score == 60 and criterion.score_maximum == 100 and criterion.state == "unknown"
+    assert "chưa xác định số năm liên quan" in criterion.explanation
+
+
+def test_quality_summary_alone_does_not_assign_a_role_to_generic_employment() -> None:
+    """A QA header is a declaration, not proof of what an undated generic work entry did."""
+    result = score({"professional_summary": "Senior QA with 14 years of experience.",
+        "total_experience_years": 14, "work_experience": [{"description": "Maintained reporting and documentation."}]}, {
+        "experience_requirements": [{"minimum_years_relevant": 7, "relevant_roles": ["QA"]}],
+    })
+    assert result.criteria[0].score == 0 and result.criteria[0].state == "unknown"
 
 
 @pytest.mark.parametrize("scope,position,expected", [
@@ -72,6 +183,7 @@ def test_zero_experience_credit_distinguishes_missing_from_known_duration(dates:
                                     "_source_calendar_date", "source_date_ranges", "is_current_certificate")),
     ("src.services.security_controls", ("contact_number_matches", "redact_contacts")),
     ("src.services.text_normalizer", ("normalize_structured_jd", "normalize_language_requirements",
+                                     "_protect_skill_names",
                                      "_cefr_level", "_inline_language_requirement",
                                      "_can_attach_language_level", "_attach_language_level",
                                      "normalize_certification_name", "certificate_status_invalid")),
@@ -93,7 +205,11 @@ def test_zero_experience_credit_distinguishes_missing_from_known_duration(dates:
                                 "_literal_skill_phrase", "_role_skill_context", "_prose_skill_body",
                                 "_local_slash_groups", "_optional_skill_fragments", "_source_quote_key", "_reconcile_role_tenure",
                                 "_constraint_near_skill", "_quoted_skill_constraint",
-                                "_ai_example_spans", "_is_ai_example_only", "_collapse_ai_examples", "reconcile_jd_source")),
+                                "_ai_example_spans", "_is_ai_example_only", "_collapse_ai_examples", "reconcile_jd_source",
+                                "_flat_requirement_spans", "_work_arrangement_experience", "_nontechnical_skill",
+                                "_foundation_skill_body", "_qualified_skill_body", "_domain_knowledge_body",
+                                "_scoped_skill_items", "_trim_skill_suffix", "_jd_schema_issues",
+                                "_frontend_stack_items", "_bug_tool_items", "_technical_task_items")),
     ("src.services.matching_service", ("_experience_score", "_experience_requirement",
                                       "_is_expanded_group", "_add_typed_candidate", "_collect_candidate_skills",
                                       "_experience_durations", "_experience_duration_score",
@@ -101,7 +217,9 @@ def test_zero_experience_credit_distinguishes_missing_from_known_duration(dates:
                                       "_experience_duration_note", "_experience_explanation",
                                       "_analysis_context", "_injected_analysis", "_skill_criterion",
                                       "_preferred_criterion", "_scoring_parts", "_criterion_views",
-                                      "_finish_analysis", "_analysis_response")),
+                                      "_finish_analysis", "_analysis_response", "_reviewed_capability_score",
+                                      "_quality_work_scope", "_education_requirement", "_education_field_name",
+                                      "_education_field_score", "_preferred_and_projects_score", "_entry_role_match")),
 ])
 def test_date_language_changes_follow_function_style(module: str, names: tuple[str, ...]) -> None:
     """Changed helpers have <=30 lines, <=3 arguments, docstrings and full annotations."""
@@ -562,6 +680,20 @@ def test_absent_work_history_is_unknown_even_when_jd_requires_a_role():
     assert result.recommendation == "REVIEW"
 
 
+@pytest.mark.parametrize("name,alternatives", [("A/B Testing", []), ("A / B Testing", ["A", "B Testing"])])
+def test_atomic_ab_testing_matches_the_whole_technique(name: str, alternatives: list[str]) -> None:
+    """Provider slash/alternative mistakes cannot lose credit or award it to A or B Testing."""
+    jd = {"required_skills": [{"name": name, "alternatives": alternatives}]}
+    matched = score({"skills": [{"name": "A/B Testing"}]}, jd)
+    assert matched.fit_score == 100
+    assert matched.skill_assessments[0].matched
+    assert matched.skill_assessments[0].requirement == "A/B Testing"
+    for fragment in ("A", "B Testing"):
+        unmatched = score({"skills": [{"name": fragment}]}, jd)
+        assert not unmatched.skill_assessments[0].matched
+        assert unmatched.fit_score == 0
+
+
 def test_related_role_choices_are_alternatives_not_multiple_jobs_required():
     result = score({"total_experience_years": 5, "work_experience": [{"position": "Backend Engineer",
                     "start_date": "2020-01", "end_date": "2025-01"}]}, {
@@ -769,6 +901,24 @@ def test_new_recruiter_review_penalty_is_the_rejected_contribution():
     assert review_adjusted_score(80, criteria, "weighted-contribution") == 40
     assert review_adjusted_score(80, criteria, "hybrid-fit-v13") == 68
     assert tier_for("INTERVIEW", 54) == "tier-low"
+
+
+@pytest.mark.parametrize("policy", [None, "", "legacy-fixed-6", "hybrid-fit-v13"])
+def test_missing_or_legacy_review_policy_preserves_fixed_penalty(policy: str | None) -> None:
+    """Nullable list metadata is not a weighted policy and must never call startswith on None."""
+    assert weighted_review_policy(policy) is False
+    criteria = [{"weight": .4, "score": 100, "recruiter_review": "rejected"}]
+    assert review_adjusted_score(80, criteria, policy) == 74
+
+
+@pytest.mark.parametrize("policy", ["weighted-contribution", *[
+    f"hybrid-fit-v{version}-existing-contract" for version in range(14, 20)
+]])
+def test_existing_weighted_review_versions_keep_their_penalty(policy: str) -> None:
+    """Null handling must not change the already recognized version range or scoring formula."""
+    assert weighted_review_policy(policy) is True
+    criteria = [{"weight": .4, "score": 100, "recruiter_review": "rejected"}]
+    assert review_adjusted_score(80, criteria, policy) == 40
 
 
 def test_persistence_category_and_state_preserve_scoring_meaning():

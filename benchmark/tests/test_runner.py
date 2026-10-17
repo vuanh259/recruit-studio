@@ -95,9 +95,12 @@ def test_service_adapter_fresh_parsing_and_shared_prompt(monkeypatch):
     calls = []
 
     class FakeLLM:
-        def with_structured_output(self, schema):
+        def with_structured_output(self, schema: type, **options: object) -> SimpleNamespace:
             async def parse(messages):
                 calls.append(schema.__name__)
+                if schema is MatchAnalysisResponse:
+                    assert options == {"method": "json_schema", "include_raw": True}
+                    return {"raw": await self.ainvoke(messages), "parsed": output(), "parsing_error": None}
                 if schema is StructuredCV:
                     return StructuredCV(skills=[{"name": "Python"}])
                 if schema.__name__ == "MatchNarrative":
@@ -130,3 +133,44 @@ def test_consistency_requires_multiple_cases_with_same_label():
     other = {**row, "case_id": "b", "skill_predictions": {"python": False}}
     groups = summarize([row, other])["recruit_studio"]["label_conditioned_consistency"]
     assert groups[0]["majority_agreement"] == 0.5
+
+
+class DirectSchemaProvider:
+    """Keep provider raw/parsed disagreement observable without real AI calls."""
+
+    def __init__(self, content: str) -> None:
+        """Store synthetic raw output and capture original messages."""
+        self.content, self.calls = content, []
+
+    def with_structured_output(self, schema: type, **options: object) -> "DirectSchemaProvider":
+        """Capture the native schema binding, not a benchmark answer."""
+        assert schema is MatchAnalysisResponse
+        assert options == {"method": "json_schema", "include_raw": True}
+        return self
+
+    async def ainvoke(self, messages: list) -> dict:
+        """Return a misleading parsed value; measurements must use raw JSON only."""
+        from types import SimpleNamespace
+
+        self.calls.append(messages)
+        return {"raw": SimpleNamespace(content=self.content, usage_metadata=None),
+                "parsed": output(), "parsing_error": None}
+
+
+@pytest.mark.parametrize("invalid", [False, True])
+def test_direct_json_schema_preserves_original_output_even_if_provider_parser_repairs(invalid: bool) -> None:
+    """Constrain transport but retain invalid escape failures instead of substituting scores."""
+    from benchmark.reliability import PacedLLM, ProviderPacer
+    from benchmark.run_benchmark import EvaluationContext, LiveMethods, evaluate
+    from src.models.matching import MatchWeights
+
+    raw = '{"explanation":"bad \\u1n"}' if invalid else output().model_dump_json()
+    provider = DirectSchemaProvider(raw)
+    adapter = object.__new__(LiveMethods)
+    adapter.weights, adapter.pacer = MatchWeights(), ProviderPacer()
+    adapter.llm = PacedLLM(provider, adapter.pacer)
+    row = asyncio.run(evaluate(case(), "llm_only", EvaluationContext(invoke=adapter, repetition=1, threshold=70, timeout=5)))
+    assert len(provider.calls) == 1 and row["raw"]["response"] == raw
+    assert row["schema_valid"] is not invalid
+    assert row["raw"]["output_mode"] == "json_schema"
+    assert row["error_type"] == ("ValidationError" if invalid else None)

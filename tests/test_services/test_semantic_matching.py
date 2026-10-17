@@ -31,6 +31,7 @@ class FixedEmbeddings:
     ("FastAPI", "Flask"), ("AWS", "GCP"), ("Python programming", "Java programming"),
     ("Airflow", "data orchestration"), ("Data orchestration", "Kafka"),
     ("CSS3", "CSS"), ("SCSS", "CSS"), ("HTML5", "HTML"),
+    ("Probability", "Statistics"), ("xác suất", "thống kê"),
 ])
 @pytest.mark.asyncio
 async def test_incompatible_skills_fail_even_with_identical_embeddings(requirement, candidate):

@@ -1,9 +1,14 @@
 """Conservative, versioned measurements; never infer missing model judgments."""
-METRIC_VERSION = "benchmark-metrics-v4"
+import re
+
+METRIC_VERSION = "benchmark-metrics-v8-skill-identity-aliases"
 ALIASES = {
     "spring framework": "spring", "hibernate orm": "hibernate",
     "postgres": "postgresql", "postgres sql": "postgresql",
     "fastapi rest apis": "fastapi",
+    "chatgpt": "chat gpt",
+    "vuejs": "vue", "vue.js": "vue",
+    "unit test": "unit testing", "unit tests": "unit testing",
 }
 
 
@@ -13,6 +18,26 @@ def normalized(text):
 
 def skill_key(text):
     return ALIASES.get(normalized(text), normalized(text))
+
+
+def assessment_key(value: str) -> frozenset[str]:
+    """Canonicalize a whole OR group, preserving atomic slash-containing skill names."""
+    text, protected = normalized(value), {}
+    for index, name in enumerate(("ci/cd", "ui/ux", "qa/qc", "tcp/ip", "i/o")):
+        marker = f"atomicskill{index}"
+        pattern = r"(?<!\w)" + re.escape(name).replace("/", r"\s*/\s*") + r"(?!\w)"
+        text = re.sub(pattern, marker, text)
+        protected[marker] = name
+    parts = re.split(r"\s*/\s*|\s+or\s+|\s+hoặc\s+", text)
+    return frozenset(skill_key(protected.get(part.strip(), part.strip())) for part in parts if part.strip())
+
+
+def assessment_alias_in_source(alias: str, source: str) -> bool:
+    """Declared concrete aliases must occur in the JD; never infer an ability from a CV."""
+    text = normalized(source)
+    for name, canonical in sorted(ALIASES.items(), key=lambda pair: len(pair[0]), reverse=True):
+        text = re.sub(r"(?<!\w)" + re.escape(name) + r"(?!\w)", canonical, text)
+    return all(re.search(r"(?<!\w)" + re.escape(part) + r"(?!\w)", text) for part in assessment_key(alias))
 
 
 def skill_metrics(assessments, labels):

@@ -270,6 +270,55 @@ async def test_omitted_generic_mandatory_experience_is_recovered_without_invente
     assert requirement.evidence[0].text == "Relevant experience and ability to learn quickly."
 
 
+@pytest.mark.parametrize("clause", ["Relevant experience and ability to learn quickly",
+                                  "Relevant experience", "Có kinh nghiệm làm việc tương đương"])
+def test_generic_experience_cannot_inherit_company_scope_or_years(clause: str) -> None:
+    """Company industry/title are not mandatory scope; keep an unresolved experience gate."""
+    from src.models.cv import StructuredCV
+    from src.services.matching_service import analyze_match
+
+    source = f"Job title: Backend Engineer\nIndustry: Logistics\nRequirements:\n- {clause}"
+    original = StructuredJD(experience_requirements=[{"minimum_years_total": 9,
+        "minimum_years_relevant": 5, "relevant_roles": ["Backend Engineer"], "relevant_domains": ["Logistics"],
+        "evidence": [{"text": clause}]}])
+    repaired = jd_parser.reconcile_jd_source(original, source)
+    experience = repaired.experience_requirements[0]
+    assert experience.required and not experience.relevant_roles and not experience.relevant_domains
+    assert experience.minimum_years_total is None and experience.minimum_years_relevant is None
+    assert original.experience_requirements[0].relevant_domains == ["Logistics"]
+    assert jd_parser.reconcile_jd_source(repaired, source) == repaired
+    cv = StructuredCV(total_experience_years=9, work_experience=[{
+        "responsibilities": ["Collaborated with stakeholders to define needs and execute tasks"]}])
+    criterion = next(item for item in analyze_match(cv, repaired).criteria if item.key == "relevant_experience")
+    assert (criterion.score, criterion.state, criterion.score_maximum) == (0, "unknown", 100)
+
+
+@pytest.mark.parametrize("clause", ["3 years of experience in Logistics",
+                                  "5 years of experience as a Backend Engineer"])
+def test_explicit_experience_scope_and_years_survive_generic_grounding(clause: str) -> None:
+    """A specific experience condition must never be erased by generic-clause recovery."""
+    domain = ["Logistics"] if "Logistics" in clause else []
+    roles = ["Backend Engineer"] if "Backend Engineer" in clause else []
+    original = StructuredJD(experience_requirements=[{"minimum_years_relevant": 3 if domain else 5,
+        "relevant_roles": roles, "relevant_domains": domain, "evidence": [{"text": clause}]}])
+    result = jd_parser.ground_experience_requirements(original, "Requirements:\n" + clause)
+    assert result == original
+
+
+@pytest.mark.parametrize("name", ["A/B Testing", "A / B Testing", "a/b testing"])
+def test_source_recovery_keeps_ab_testing_atomic_and_real_slash_choices(name: str) -> None:
+    """Slash-containing technical names stay atomic while Vuex/Pinia still means OR."""
+    source = f"Must-have skills: {name}, SQL, Vuex/Pinia\nNice-to-have skills: Pandas"
+    original = StructuredJD(required_skills=[{"name": name, "alternatives": ["A", "B Testing"]}])
+    result = jd_parser.reconcile_jd_source(original, source)
+    assert len(result.required_skills) == 3
+    technique = next(item for item in result.required_skills if "Testing" in item.name)
+    assert technique.name == "A/B Testing" and technique.normalized_name == "a/b testing"
+    assert technique.alternatives == []
+    assert next(item for item in result.required_skills if "Vuex" in item.name).alternatives == ["Vuex", "Pinia"]
+    assert jd_parser.reconcile_jd_source(result, source) == result
+
+
 def test_source_repair_does_not_trust_fabricated_evidence() -> None:
     """An optional flag is not rewritten using a quote that does not occur in this JD."""
     from src.services.jd_parser import ground_experience_requirements
@@ -617,6 +666,124 @@ def test_ux_quality_is_recovered_even_when_provider_omits_it() -> None:
     assert assessment.matched and assessment.qualification_status == "unknown" and assessment.credit == 0
 
 
+def _flattened_knowledge_source() -> str:
+    """Independent flattened source with local modalities, unknown BI products and shared levels."""
+    return ("Job title: Analytics Trainee\nYêu cầu ứng viên:\n"
+        "Kiến thức (Knowledge) Có nền tảng vững về xác suất – thống kê và tư duy phân tích "
+        "Có khả năng làm việc full-time tại văn phòng "
+        "Hiểu biết cơ bản về Monetization model và quy trình phát hành game là lợi thế "
+        "Có kinh nghiệm làm việc thực tế tại vị trí tương đương "
+        "Ưu tiên ứng viên có hiểu biết về game mobile hoặc casual "
+        "Kỹ năng (Skill) Thành thạo các công cụ phân tích dữ liệu như SQL, Python "
+        "Biết sử dụng NimbusBI / OrbitBI / NovaBI / SaturnBI là điểm cộng "
+        "Tỉ mỉ, có kỹ năng tổ chức và quản lý công việc tốt "
+        "Sử dụng thành thạo Google Sheets, Excel, Canva "
+        "Thái độ (Attitude) Tỉ mỉ, có kỹ năng tổ chức và quản lý công việc tốt")
+
+
+@pytest.mark.parametrize("variant", [0, 1, 2])
+def test_flattened_knowledge_requirements_are_source_stable(variant: int) -> None:
+    """Omissions, layout and optional-flag errors cannot alter source-bound technical units."""
+    source = _flattened_knowledge_source()
+    original = StructuredJD()
+    if variant:
+        original.preferred_skills = [SkillRequirement(name="OrbitBI")]
+        original.required_skills = [SkillRequirement(name=name) for name in ("Tư duy phân tích", "lập kế hoạch")]
+        original.experience_requirements = [jd_parser.ExperienceRequirement(required=False,
+            relevant_roles=["vị trí tương đương"],
+            evidence=[{"text": "Có kinh nghiệm làm việc thực tế tại vị trí tương đương"}])]
+    if variant == 2:
+        original.experience_requirements.append(jd_parser.ExperienceRequirement(
+            evidence=[{"text": "Có khả năng làm việc full-time tại văn phòng"}]))
+    result = jd_parser.reconcile_jd_source(original, source)
+    assert {s.name for s in result.required_skills} == {
+        "Probability", "Statistics", "SQL", "Python", "Google Sheets", "Excel", "Canva"}
+    assert len(result.preferred_skills) == 4
+    choice = next(s for s in result.preferred_skills if "NimbusBI" in s.name)
+    assert choice.alternatives == ["NimbusBI", "OrbitBI", "NovaBI", "SaturnBI"]
+    assert len(result.experience_requirements) == 1 and result.experience_requirements[0].required
+    assert result.experience_requirements[0].relevant_roles == []
+    assert jd_parser.reconcile_jd_source(result, source) == result
+    assert all(q.text in source for s in result.required_skills + result.preferred_skills for q in s.evidence)
+
+
+@pytest.mark.parametrize("clause", ["Sử dụng thành thạo AlphaDB, BetaDB", "Thành thạo AlphaDB, BetaDB",
+                                    "Proficient in AlphaDB, BetaDB"])
+def test_shared_level_is_recovered_without_a_provider_or_tenure_inference(clause: str) -> None:
+    """A shared source level applies only to the named list, never to adjacent SQL or years."""
+    from src.models.cv import StructuredCV
+    from src.services.matching_service import analyze_match
+
+    result = jd_parser.reconcile_jd_source(StructuredJD(), "Requirements:\n" + clause + "\nSkills: SQL")
+    skills = {s.name: s for s in result.required_skills}
+    assert skills["AlphaDB"].proficiency and skills["BetaDB"].proficiency
+    assert skills["SQL"].proficiency is None
+    assert all(s.minimum_years is None for s in skills.values())
+    score = analyze_match(StructuredCV(skills=[{"name": "AlphaDB"}]), result)
+    match = next(s for s in score.skill_assessments if s.requirement == "AlphaDB")
+    assert match.matched and match.qualification_status == "unknown" and match.credit == 0
+
+
+@pytest.mark.asyncio
+async def test_flattened_parser_keeps_real_experience_and_quarantines_arrangements() -> None:
+    """The guarded one-call parser does not turn office attendance into professional experience."""
+    source = _flattened_knowledge_source()
+    output = StructuredJD(experience_requirements=[{
+        "evidence": [{"text": "Có khả năng làm việc full-time tại văn phòng"}]}])
+    runnable = FakeStructuredRunnable(output)
+    result = await JDParser(FakeLLM(runnable)).parse(source)
+    assert runnable.calls == 1 and len(result.experience_requirements) == 1
+    assert result.experience_requirements[0].required
+    assert result.experience_requirements[0].minimum_years_relevant is None
+    assert "full-time" in next(s.content for s in result.additional_sections if s.title == "source_requirements_review")
+
+
+@pytest.mark.parametrize("clause", ["Biết sử dụng AlphaBI / BetaBI / GammaBI là điểm cộng",
+                                    "Use AlphaBI / BetaBI / GammaBI is preferred"])
+def test_optional_bi_choice_retains_every_product_without_suffix_identity(clause: str) -> None:
+    """The first/last BI options remain whole; local preference words are not product names."""
+    result = jd_parser.reconcile_jd_source(StructuredJD(preferred_skills=[{"name": "BetaBI / GammaBI"}]),
+                                          "Requirements:\n" + clause)
+    assert not result.required_skills
+    assert len(result.preferred_skills) == 1
+    assert result.preferred_skills[0].alternatives == ["AlphaBI", "BetaBI", "GammaBI"]
+
+
+def test_probability_and_statistics_remain_separate_named_knowledge() -> None:
+    """Statistics proves its own concept, not a second probability requirement or strong proficiency."""
+    from src.models.cv import StructuredCV
+    from src.services.matching_service import analyze_match
+
+    jd = jd_parser.reconcile_jd_source(StructuredJD(),
+        "Requirements:\nCó nền tảng vững về xác suất – thống kê và tư duy phân tích")
+    assert {s.name for s in jd.required_skills} == {"Probability", "Statistics"}
+    result = analyze_match(StructuredCV(skills=[{"name": "thống kê"}]), jd)
+    assert not next(s for s in result.skill_assessments if s.requirement == "Probability").matched
+    statistics = next(s for s in result.skill_assessments if s.requirement == "Statistics")
+    assert statistics.matched and statistics.qualification_status == "unknown"
+
+
+@pytest.mark.parametrize("clause", ["Có kinh nghiệm làm việc tương đương", "Full-time professional experience is required"])
+def test_local_experience_requirement_does_not_inherit_nearby_optional_knowledge(clause: str) -> None:
+    """An optional knowledge statement cannot turn a separate experience condition into preferred."""
+    source = "Requirements:\nHiểu biết cơ bản về AlphaDB là lợi thế\n" + clause
+    original = StructuredJD(experience_requirements=[{"required": False, "evidence": [{"text": clause}]}])
+    result = jd_parser.reconcile_jd_source(original, source)
+    assert len(result.experience_requirements) == 1 and result.experience_requirements[0].required
+
+
+def test_short_grounded_experience_quote_does_not_create_a_duplicate_unknown_gate() -> None:
+    """A valid excerpt can cover its own flattened requirement without being the whole line."""
+    quote = "At least 3 years of professional experience in web development"
+    source = "Requirements:\nSkills: Java + " + quote + " + Tools: Docker"
+    original = StructuredJD(experience_requirements=[{"minimum_years_relevant": 3,
+        "relevant_roles": ["Web Developer"], "evidence": [{"text": quote}]}])
+    result = jd_parser.reconcile_jd_source(original, source)
+    assert len(result.experience_requirements) == 1
+    assert result.experience_requirements[0].minimum_years_relevant == 3
+    assert result.experience_requirements[0].relevant_roles == ["Web Developer"]
+
+
 def _java_requirement_source() -> str:
     """Source semantics shared by Java recovery and scoring regression fixtures."""
     return ("Yêu cầu: + JavaScript, jQuery + Các Frameworks như Spring hay Struts, Seasar2, Hibernate,.. "
@@ -696,3 +863,120 @@ def test_canonical_task_qualifier_stays_idempotent_after_source_recovery() -> No
     result = jd_parser.reconcile_jd_source(parsed, source)
     assert next(item for item in result.preferred_skills if item.name == "UX design").proficiency == "tốt"
     assert jd_parser.reconcile_jd_source(result, source) == result
+
+
+@pytest.mark.parametrize("name", ["Kỹ năng giao tiếp", "có kỹ năng tổ chức", "quản lý công việc tốt",
+                                 "Làm việc độc lập", "làm việc nhóm hiệu quả", "analytical skills",
+                                 "Cẩn thận và trung thực", "chủ động", "có trách nhiệm trong công việc",
+                                 "tư duy hệ thống", "thích nghi nhanh", "ownership"])
+def test_behavior_variants_do_not_add_technical_units(name: str) -> None:
+    """Model wording variations cannot change the technical denominator of the same JD."""
+    source = "Requirements:\nSkills: Python\n" + name
+    parsed = StructuredJD(required_skills=[{"name": name}, {"name": "Python"}])
+    result = jd_parser.reconcile_jd_source(parsed, source)
+    assert [item.name for item in result.required_skills] == ["Python"]
+    assert name in next(section.content for section in result.additional_sections
+                        if section.title == "source_requirements_review")
+
+
+def test_communication_protocol_is_not_removed_as_a_behavior_label() -> None:
+    """Behavior filtering uses whole descriptors, not substrings of technical capabilities."""
+    source = "Requirements:\nCommunication protocol design"
+    result = jd_parser.reconcile_jd_source(StructuredJD(required_skills=[{"name": "Communication protocol design"}]), source)
+    assert result.required_skills[0].name == "Communication protocol design"
+
+
+def _quality_requirement_source() -> str:
+    """Independent source fixture for typed frontend stacks and bug-tool examples."""
+    return ("Yêu cầu ứng viên:\nTối thiểu 7 năm làm QA/QC, thế mạnh về automation test, "
+            "ưu tiên có ít nhất 2 năm kinh nghiệm ở vị trí Team Lead hoặc quản lý nhóm.\n"
+            "Có khả năng làm việc với CSDL phổ biến.\nCó khả năng code FE cơ bản (HTML/CSS/JS).\n"
+            "Kỹ năng quản lý Bug chặt chẽ trên các công cụ như AlphaTracker, BetaTracker...\n"
+            "Sử dụng thành thạo các tool AI hỗ trợ phục vụ công việc chuyên môn.")
+
+
+def test_quality_source_recovers_typed_units_without_losing_qualifiers() -> None:
+    """Recover named choices and concepts, without copying role years onto skill requirements."""
+    source = _quality_requirement_source()
+    parsed = StructuredJD(required_skills=[{"name": "HTML / CSS / JS", "alternatives": ["HTML", "CSS", "JS"],
+        "evidence": [{"text": "Có khả năng code FE cơ bản (HTML/CSS/JS)."}]}])
+    result = jd_parser.reconcile_jd_source(parsed, source)
+    requirements = {item.name: item for item in result.required_skills}
+    assert set(requirements) == {"Automation Testing", "Databases", "HTML", "CSS", "JS",
+                                 "AlphaTracker / BetaTracker", "AI-assisted development"}
+    assert requirements["Automation Testing"].proficiency == "thế mạnh"
+    assert requirements["AI-assisted development"].proficiency == "thành thạo"
+    assert all(requirements[name].proficiency == "cơ bản" for name in ("HTML", "CSS", "JS"))
+    assert requirements["AlphaTracker / BetaTracker"].alternatives == ["AlphaTracker", "BetaTracker"]
+    assert all(item.minimum_years is None for item in requirements.values())
+    assert not result.preferred_skills
+    assert jd_parser.reconcile_jd_source(result, source) == result
+
+
+def test_explicit_frontend_or_is_not_converted_into_an_and_stack() -> None:
+    """A typed stack context does not override literal natural-language alternative wording."""
+    result = jd_parser.reconcile_jd_source(StructuredJD(),
+        "Requirements:\nCó khả năng code FE cơ bản (HTML hoặc CSS).")
+    assert len(result.required_skills) == 1
+    assert result.required_skills[0].alternatives == ["HTML", "CSS"]
+    assert result.required_skills[0].proficiency == "cơ bản"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("repairable", [True, False])
+async def test_schema_repair_is_bounded_and_never_exposes_rejected_values(
+    repairable: bool, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """One typed-output repair is allowed; a second malformed response keeps the stable error."""
+    class MalformedRunnable(FakeStructuredRunnable):
+        async def ainvoke(self, messages: list[Any]) -> Any:
+            """Fail only the first attempt when the fixture allows a valid repair."""
+            self.calls += 1
+            self.messages = messages
+            return {"required_skills": "PRIVATE-REJECTED-VALUE"} if self.calls == 1 or not repairable else StructuredJD()
+    runnable = MalformedRunnable()
+    parser = JDParser(FakeLLM(runnable))
+    source = "Requirements:\nSkills: Python\nBuild reliable applications and maintain documented software delivery workflows."
+    if repairable:
+        result = await parser.parse(source)
+        assert [item.name for item in result.required_skills] == ["Python"]
+    else:
+        with pytest.raises(JDParsingError) as error:
+            await parser.parse(source)
+        assert error.value.code == "INVALID_JD_STRUCTURE"
+    assert runnable.calls == 2
+    assert "PRIVATE-REJECTED-VALUE" not in caplog.text
+    assert "PRIVATE-REJECTED-VALUE" not in runnable.messages[-1].content
+    assert "required_skills:list_type" in runnable.messages[-1].content
+
+
+@pytest.mark.asyncio
+async def test_schema_repair_shares_the_original_total_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A repair cannot start a fresh app timeout window or leave its provider running."""
+    cancelled = asyncio.Event()
+    class SlowRepair(FakeStructuredRunnable):
+        async def ainvoke(self, messages: list[Any]) -> Any:
+            """Return a malformed first response, then wait until the shared deadline cancels."""
+            self.calls += 1
+            if self.calls == 1:
+                return {"required_skills": "malformed"}
+            try:
+                await asyncio.sleep(10)
+            finally:
+                cancelled.set()
+    monkeypatch.setattr(jd_parser, "get_settings", lambda: SimpleNamespace(llm_timeout_seconds=.01))
+    runnable = SlowRepair()
+    with pytest.raises(JDParsingError) as error:
+        await JDParser(FakeLLM(runnable)).parse(_valid_jd_text())
+    assert error.value.code == "JD_PARSE_TIMEOUT" and cancelled.is_set() and runnable.calls == 2
+
+
+def test_schema_issue_paths_include_declared_nested_fields_without_values() -> None:
+    """Safe diagnostic paths identify the nested field but exclude rejected personal/provider data."""
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError) as error:
+        StructuredJD.model_validate({"required_skills": [{"name": "Python", "minimum_years": "PRIVATE-VALUE"}]})
+    issue = jd_parser._jd_schema_issues(error.value)
+    assert issue == "required_skills.0.minimum_years:float_parsing"
+    assert "PRIVATE-VALUE" not in issue

@@ -1,162 +1,203 @@
-"""Balanced split plans and append-only checkpoints for a two-key benchmark."""
+"""Append-only single-session journal, strict resume contracts and isolated runtime."""
 from __future__ import annotations
 
 import hashlib
 import json
 import os
-from collections import defaultdict
+import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from benchmark.run_benchmark import Dataset
+from benchmark.pacing import RateLimits
+from benchmark.run_benchmark import METHODS, PROMPT_VERSION, Dataset
 
 
 class SessionSpec(BaseModel):
-    """Only reproducibility settings; never include API keys or key fingerprints."""
+    """Freeze experiment semantics and provider settings without credentials."""
 
     model_config = ConfigDict(extra="forbid")
+    protocol: str = "mvp40-v3-provider-session-v1"
     dataset_sha256: str
-    provider: str
-    model: str
-    embedding_provider: str
-    embedding_model: str
-    temperature: float
+    code_sha256: dict[str, str] = Field(default_factory=dict)
+    case_ids: list[str]
     repetitions: int = Field(default=3, ge=1, le=5)
-    interval: float = Field(default=20, ge=20)
-    provider_timeout: float = Field(gt=0)
+    workers: int = Field(default=3, ge=1, le=6)
+    provider: Literal["openai", "google"] = "openai"
+    model: str = ""
+    temperature: float = 1
+    reasoning_effort: str = ""
+    use_responses_api: bool = False
+    thinking_level: Literal["minimal", "low", "medium", "high"] = "low"
+    prompt_version: str = PROMPT_VERSION
+    endpoint: str = "https://api.openai.com/v1"
+    embedding_provider: Literal["openai", "google"] = "openai"
+    embedding_model: str = "text-embedding-3-small"
+    embedding_endpoint: str = "https://api.openai.com/v1"
+    chat_limits: RateLimits = Field(default_factory=RateLimits)
+    embedding_limits: RateLimits = Field(default_factory=lambda: RateLimits(rpm=120, tpm=200_000, output_tokens=0))
     retries: int = Field(default=3, ge=0, le=5)
-    retry_backoff: float = Field(default=60, ge=60)
-    output_token_limit: int
-    thinking_level: str
-    code_sha256: dict[str, str]
-    parts: list[list[str]]
+    timeout: float = Field(default=120, gt=0)
+    runtime_guards: dict[str, bool | int] = Field(default_factory=dict)
 
 
-def split_cases(dataset: Dataset) -> list[list[str]]:
-    """Balance both projects across JDs while keeping equivalent CV layouts together."""
-    by_jd = defaultdict(list)
-    for case in dataset.cases:
-        by_jd[hashlib.sha256(case.jd_text.encode()).hexdigest()].append(case)
-    parts: list[list[str]] = [[], []]
-    for cases in by_jd.values():
-        groups, local = defaultdict(list), [0, 0]
-        for case in cases:
-            groups[case.equivalent_group or case.id].append(case.id)
-        for group in sorted(groups.values(), key=len, reverse=True):
-            target = min(range(2), key=lambda index: (local[index], len(parts[index]), index))
-            parts[target].extend(group)
-            local[target] += len(group)
-    if not all(parts):
-        raise ValueError("Two-project execution requires two nonempty case partitions")
-    return parts
+def code_fingerprints() -> dict[str, str]:
+    """Identify actual runtime code even when benchmark changes are not committed."""
+    return {path.as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for folder in ("src", "benchmark") for path in sorted(Path(folder).rglob("*.py"))
+            if not {"runs", "reports", "tests", "__pycache__"}.intersection(path.parts)}
 
 
-def record_id(row: dict) -> tuple[str, str, int]:
-    """Identify exactly one planned evaluation; key changes do not create new cases."""
+def safe_endpoint(value: str) -> str:
+    """Reject credential-bearing URLs instead of leaking secrets to manifests."""
+    parts = urlsplit(value)
+    if parts.username or parts.password or parts.query or parts.fragment:
+        raise ValueError("Provider endpoint must not contain credentials, query parameters or fragments")
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("Provider endpoint must be an HTTP(S) URL")
+    return value.rstrip("/")
+
+
+def record_key(row: dict) -> tuple[str, str, int]:
+    """Use one immutable evaluation identity across restarts."""
     return row["case_id"], row["method"], row["repetition"]
 
 
-class SessionStore:
-    """Append rows durably; refuse unrelated directories or incompatible resumes."""
+def jobs(spec: SessionSpec) -> list[tuple[str, str, int]]:
+    """Alternate method order across repetitions and keep every case/method identity."""
+    return [(case_id, method, repetition) for repetition in range(1, spec.repetitions + 1)
+            for case_id in spec.case_ids for method in METHODS[::1 if repetition % 2 else -1]]
 
-    def __init__(self, directory: Path, spec: SessionSpec) -> None:
-        self.directory = directory
-        self.spec = spec
-        self.rows: list[dict] = []
-        self.segments: list[dict] = []
 
-    def open(self) -> None:
-        """Read and verify existing state, or initialize an empty new result directory."""
-        self.directory.mkdir(parents=True, exist_ok=True)
-        manifest = self.directory / "session.json"
-        if manifest.exists():
-            stored = json.loads(manifest.read_text(encoding="utf-8"))
-            if SessionSpec.model_validate(stored["spec"]) != self.spec:
-                raise ValueError("Resume settings/dataset/code changed; use a NEW session directory")
-            self.segments = stored["segments"]
-        else:
-            others = [path for path in self.directory.iterdir() if path.name != ".running.lock"]
-            if others:
-                raise ValueError("Result directory is not a new benchmark session; refusing overwrite")
-            self.save_manifest()
-        self.rows = self._read_rows()
-
-    def _read_rows(self) -> list[dict]:
-        path = self.directory / "raw_outputs.jsonl"
-        if not path.exists():
-            return []
+def read_records(directory: Path) -> list[dict]:
+    """Load the durable journal strictly; a damaged line is never silently discarded."""
+    path = directory / "raw_outputs.jsonl"
+    if not path.exists():
+        return []
+    rows = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         try:
-            rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            rows.append(json.loads(line))
         except json.JSONDecodeError as exc:
-            raise ValueError("Checkpoint JSONL is damaged; preserve it for recovery, do not overwrite") from exc
-        identities = [record_id(row) for row in rows]
-        if len(set(identities)) != len(identities):
-            raise ValueError("Duplicate checkpoint rows; refusing to double-count results")
-        for row in rows:
-            self._validate_row(row)
-        return rows
+            raise ValueError(f"Journal line {number} is incomplete; preserve the file before repairing") from exc
+    return rows
 
-    def _validate_row(self, row: dict) -> None:
-        from benchmark.run_benchmark import METHODS
 
-        part = row.get("part")
-        if part not in (1, 2) or row["case_id"] not in self.spec.parts[part - 1]:
-            raise ValueError("Checkpoint case does not belong to its recorded project slot")
-        if row["method"] not in METHODS or not 1 <= row["repetition"] <= self.spec.repetitions:
-            raise ValueError("Checkpoint contains an unplanned method or repetition")
+def append_record(directory: Path, row: dict) -> None:
+    """Flush each completed evaluation before scheduling more work."""
+    with (directory / "raw_outputs.jsonl").open("a", encoding="utf-8", newline="\n") as stream:
+        stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
 
-    def begin_segment(self, part: int) -> str:
-        """Record a restart/key slot without exporting credentials or their hashes."""
-        from uuid import uuid4
 
-        segment = uuid4().hex
-        self.segments.append({"id": segment, "part": part, "project_slot": part,
-                              "started_at": datetime.now(UTC).isoformat()})
-        self.save_manifest()
-        return segment
-
-    def append(self, row: dict) -> None:
-        """An existing success OR failure is immutable and is not retried on resume."""
-        self._validate_row(row)
-        if record_id(row) in {record_id(previous) for previous in self.rows}:
-            raise ValueError("Already checkpointed; refusing duplicate evaluation")
-        with (self.directory / "raw_outputs.jsonl").open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        self.rows.append(row)
-
-    def save_manifest(self) -> None:
-        """Atomically replace only this session's generated metadata."""
-        value = {"spec": self.spec.model_dump(mode="json"), "segments": self.segments}
-        temporary = self.directory / "session.json.tmp"
-        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        temporary.replace(self.directory / "session.json")
-
-    def complete(self, part: int) -> bool:
-        """Completion means every evaluation was attempted, not that every one passed."""
-        from benchmark.run_benchmark import METHODS
-
-        expected = len(self.spec.parts[part - 1]) * len(METHODS) * self.spec.repetitions
-        return sum(row["part"] == part for row in self.rows) == expected
+def load_manifest(directory: Path, spec: SessionSpec) -> dict:
+    """Refuse mixing datasets, code, providers or protocols in an existing session."""
+    path = directory / "session.json"
+    if path.exists():
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        if manifest.get("spec") != spec.model_dump(mode="json"):
+            raise ValueError("Session configuration/code/dataset changed; use a NEW --session-dir")
+        return manifest
+    if any(path.name != ".running.lock" for path in directory.iterdir()):
+        raise ValueError("Nonempty directory has no valid single-session manifest; use a new directory")
+    manifest = {"spec": spec.model_dump(mode="json"), "started_at": datetime.now(UTC).isoformat(),
+                "commit": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
+                                         text=True, check=False).stdout.strip(),
+                "worktree_dirty": bool(subprocess.run(["git", "status", "--porcelain"], capture_output=True,
+                                                       text=True, check=False).stdout.strip())}
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    return manifest
 
 
 @contextmanager
 def session_lock(directory: Path) -> Iterator[None]:
-    """Prevent concurrent writers; a crash leaves a visible lock for manual recovery."""
-    directory.mkdir(parents=True, exist_ok=True)
+    """An abandoned lock requires checking the old process; never auto-break it."""
     path = directory / ".running.lock"
     try:
-        handle = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        stream = path.open("x", encoding="utf-8")
     except FileExistsError as exc:
-        raise ValueError("Session is locked. Stop its process before recovering a stale .running.lock") from exc
+        raise ValueError("Session locked: check the recorded PID before removing .running.lock") from exc
+    with stream:
+        stream.write(str(os.getpid()))
+        stream.flush()
     try:
-        with os.fdopen(handle, "w", encoding="utf-8") as stream:
-            stream.write(str(os.getpid()))
         yield
     finally:
-        path.unlink(missing_ok=True)
+        path.unlink()
+
+
+@contextmanager
+def benchmark_runtime(directory: Path, spec: SessionSpec) -> Iterator[None]:
+    """Change only this CLI process; restore settings/environment and never write .env."""
+    from src.config import get_settings
+    from src.services.security_controls import benchmark_hourly_exemption
+    settings = get_settings()
+    overrides = dict(ai_provider=spec.provider, model_name=spec.model, llm_temperature=spec.temperature,
+                     openai_reasoning_effort=spec.reasoning_effort, openai_use_responses_api=spec.use_responses_api,
+                     llm_thinking_level=spec.thinking_level,
+                     ai_quota_fallback_enabled=False, ai_tracing_enabled=False,
+                     embedding_provider=spec.embedding_provider, embedding_model=spec.embedding_model,
+                     security_state_path=str(directory / "security.sqlite3"),
+                     llm_timeout_seconds=spec.timeout, llm_max_output_tokens=spec.chat_limits.output_tokens)
+    if spec.provider == "openai":
+        overrides["openai_base_url"] = spec.endpoint
+    if spec.embedding_provider == "openai":
+        overrides["openai_embedding_base_url"] = spec.embedding_endpoint
+    original = {key: getattr(settings, key) for key in overrides}
+    names = ("LANGSMITH_TRACING", "LANGSMITH_TRACING_V2", "LANGCHAIN_TRACING_V2")
+    env = {key: os.environ.get(key) for key in names}
+    try:
+        for key, value in overrides.items():
+            setattr(settings, key, value)
+        os.environ.update({key: "false" for key in names})
+        with benchmark_hourly_exemption():
+            yield
+    finally:
+        for key, value in original.items():
+            setattr(settings, key, value)
+        for key, value in env.items():
+            os.environ.pop(key, None) if value is None else os.environ.__setitem__(key, value)
+
+
+def selected_dataset(dataset: Dataset, case_ids: list[str]) -> Dataset:
+    """Subset without regenerating gold or sending references to model prompts."""
+    selected = dataset.model_copy(deep=True)
+    selected.cases = [case for case in dataset.cases if case.id in case_ids]
+    used = {case.reference.jd_id for case in selected.cases if case.reference}
+    selected.reference_jds = {key: jd for key, jd in dataset.reference_jds.items() if key in used}
+    return Dataset.model_validate(selected.model_dump())
+
+
+def jd_batch_dataset(dataset: Dataset, batch: int) -> Dataset:
+    """Select one numbered JD; inherit approval only from its explicitly approved references."""
+    jd_ids = list(dataset.reference_jds)
+    if not 1 <= batch <= len(jd_ids):
+        raise ValueError(f"--jd-batch must be between 1 and {len(jd_ids)} for this dataset")
+    jd_id = jd_ids[batch - 1]
+    ids = [case.id for case in dataset.cases if case.reference and case.reference.jd_id == jd_id]
+    selected = selected_dataset(dataset, ids)
+    selected.name = f"{dataset.name}-jd-batch-{batch:02d}-{jd_id}"
+    reviews = [selected.reference_jds[jd_id].review, *[case.reference.review for case in selected.cases]]
+    approved = all(review.status == "approved" for review in reviews)
+    selected.label_status = "reviewed" if approved else "provisional"
+    selected.label_reviewers = sorted({review.reviewer for review in reviews if review.reviewer}) if approved else []
+    selected.label_review_notes = (f"JD batch {batch:02d} ({jd_id}): inherited only from approved JD/case reviews. "
+                                   "Other JD approvals are not inherited." if approved else None)
+    return Dataset.model_validate(selected.model_dump())
+
+
+def inspect_session(directory: Path, spec: SessionSpec) -> None:
+    """Check resume compatibility without writing or calling any provider."""
+    path = directory / "session.json"
+    if path.exists():
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        if manifest.get("spec") != spec.model_dump(mode="json"):
+            raise ValueError("Session configuration/code/dataset changed; use a NEW --session-dir")
+        rows = read_records(directory)
+        print(f"Existing journal: {len({record_key(row) for row in rows})}/{len(jobs(spec))} identities")

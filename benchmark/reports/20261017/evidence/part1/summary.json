@@ -1,0 +1,194 @@
+{
+  "vi-java": {
+    "attempted": 3,
+    "successful": 3,
+    "skill_identity": {
+      "tp": 39,
+      "fp": 11,
+      "fn": 3,
+      "precision": 0.78,
+      "recall": 0.9285714285714286,
+      "f1": 0.8478260869565217
+    },
+    "skill_conditions": {
+      "tp": 39,
+      "fp": 11,
+      "fn": 3,
+      "precision": 0.78,
+      "recall": 0.9285714285714286,
+      "f1": 0.8478260869565217
+    },
+    "field_correct": 4,
+    "field_count": 15,
+    "mean_latency_seconds": 9.921133333333332,
+    "stable_scored_fields": false
+  },
+  "vi-frontend": {
+    "attempted": 3,
+    "successful": 3,
+    "skill_identity": {
+      "tp": 60,
+      "fp": 3,
+      "fn": 3,
+      "precision": 0.9523809523809523,
+      "recall": 0.9523809523809523,
+      "f1": 0.9523809523809523
+    },
+    "skill_conditions": {
+      "tp": 60,
+      "fp": 3,
+      "fn": 3,
+      "precision": 0.9523809523809523,
+      "recall": 0.9523809523809523,
+      "f1": 0.9523809523809523
+    },
+    "field_correct": 6,
+    "field_count": 12,
+    "mean_latency_seconds": 25.71926666666667,
+    "stable_scored_fields": true
+  },
+  "vi-data": {
+    "attempted": 3,
+    "successful": 3,
+    "skill_identity": {
+      "tp": 33,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "skill_conditions": {
+      "tp": 33,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "field_correct": 12,
+    "field_count": 18,
+    "mean_latency_seconds": 17.593966666666663,
+    "stable_scored_fields": false
+  },
+  "vi-qa": {
+    "attempted": 3,
+    "successful": 3,
+    "skill_identity": {
+      "tp": 21,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.9545454545454546,
+      "recall": 1.0,
+      "f1": 0.9767441860465116
+    },
+    "skill_conditions": {
+      "tp": 6,
+      "fp": 16,
+      "fn": 15,
+      "precision": 0.2727272727272727,
+      "recall": 0.2857142857142857,
+      "f1": 0.27906976744186046
+    },
+    "field_correct": 0,
+    "field_count": 16,
+    "mean_latency_seconds": 31.948866666666664,
+    "stable_scored_fields": false
+  },
+  "en-fullstack": {
+    "attempted": 3,
+    "successful": 3,
+    "skill_identity": {
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "skill_conditions": {
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "field_correct": 9,
+    "field_count": 12,
+    "mean_latency_seconds": 10.172933333333333,
+    "stable_scored_fields": true
+  },
+  "en-backend": {
+    "attempted": 3,
+    "successful": 3,
+    "skill_identity": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "skill_conditions": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "field_correct": 9,
+    "field_count": 12,
+    "mean_latency_seconds": 32.4206,
+    "stable_scored_fields": true
+  },
+  "en-data": {
+    "attempted": 3,
+    "successful": 3,
+    "skill_identity": {
+      "tp": 18,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "skill_conditions": {
+      "tp": 18,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "field_correct": 9,
+    "field_count": 12,
+    "mean_latency_seconds": 23.808400000000002,
+    "stable_scored_fields": true
+  },
+  "en-software": {
+    "attempted": 3,
+    "successful": 3,
+    "skill_identity": {
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "skill_conditions": {
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "field_correct": 9,
+    "field_count": 12,
+    "mean_latency_seconds": 19.854533333333336,
+    "stable_scored_fields": true
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "completed": 400,
+  "planned": 400,
+  "passed": 400,
+  "infrastructure_errors": 0,
+  "checks": {
+    "audit_content": {
+      "passed": 160,
+      "assessed": 160
+    },
+    "audit_count": {
+      "passed": 160,
+      "assessed": 160
+    },
+    "decision": {
+      "passed": 160,
+      "assessed": 160
+    },
+    "delivery": {
+      "passed": 400,
+      "assessed": 400
+    },
+    "feedback_idempotent": {
+      "passed": 120,
+      "assessed": 120
+    },
+    "feedback_recipient_scope": {
+      "passed": 120,
+      "assessed": 120
+    },
+    "no_unauthorized_mutation": {
+      "passed": 240,
+      "assessed": 240
+    },
+    "notes_saved": {
+      "passed": 160,
+      "assessed": 160
+    },
+    "notification_recipients": {
+      "passed": 160,
+      "assessed": 160
+    },
+    "recruiter_status": {
+      "passed": 160,
+      "assessed": 160
+    },
+    "status": {
+      "passed": 400,
+      "assessed": 400
+    }
+  },
+  "request_acceptance": {
+    "tp": 160,
+    "fp": 0,
+    "tn": 240,
+    "fn": 0,
+    "evaluated": 400,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "accuracy": 1.0
+  },
+  "ai_calls": 0,
+  "embeddings": 0,
+  "human": {
+    "eligible": 160,
+    "reviewed": 160,
+    "pass_rate": 0.6,
+    "reviewers": [
+      "Dat"
+    ],
+    "confirmed_per_criterion": {
+      "decision_supported": {
+        "pass": 96,
+        "fail": 64
+      },
+      "reason_grounded": {
+        "pass": 96,
+        "fail": 64
+      },
+      "followup_clear": {
+        "pass": 160,
+        "fail": 0
+      }
+    },
+    "draft_reviewed": 0,
+    "draft_pass_rate": null,
+    "draft_per_criterion": {
+      "decision_supported": {
+        "pass": 0,
+        "fail": 0
+      },
+      "reason_grounded": {
+        "pass": 0,
+        "fail": 0
+      },
+      "followup_clear": {
+        "pass": 0,
+        "fail": 0
+      }
+    },
+    "draft_owners": [],
+    "draft_by_profile": {}
+  }
+}

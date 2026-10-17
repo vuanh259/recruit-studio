@@ -1,0 +1,17 @@
+[
+  {
+    "requested_by": "Dat",
+    "executed_by": "Codex",
+    "started_at": "2026-10-17T08:58:30.396238+00:00",
+    "mode": "retry_failed_only",
+    "original_code_verified": true,
+    "new_unrelated_files": [
+      "benchmark/run_workflows.py",
+      "benchmark/workflow_adapters.py",
+      "benchmark/workflow_database.py",
+      "benchmark/workflow_dataset.py",
+      "benchmark/workflow_reports.py"
+    ],
+    "session_manifest_modified": false
+  }
+]

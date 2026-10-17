@@ -1,0 +1,68 @@
+{
+  "attempted": 120,
+  "successful": 116,
+  "latency_p95": 76.7633,
+  "rules_passed": 120,
+  "rules_assessed": 120,
+  "fully_llm_generated": 116,
+  "fallback_questions": 4,
+  "question_count": 360,
+  "human_reviewed": 360,
+  "human_reviewers": [
+    "Dat"
+  ],
+  "human_pass_rate": 0.7166666666666667,
+  "ai_assisted_reviewed": 0,
+  "ai_assisted_pass_rate": null,
+  "review_coordinators": [],
+  "ai_assisted_per_criterion": {
+    "grounded": {
+      "pass": 0,
+      "fail": 0
+    },
+    "relevant": {
+      "pass": 0,
+      "fail": 0
+    },
+    "practical": {
+      "pass": 0,
+      "fail": 0
+    },
+    "no_hallucination": {
+      "pass": 0,
+      "fail": 0
+    }
+  },
+  "initial_successful": 113,
+  "retry_attempts": 7,
+  "remaining_fallbacks": [
+    {
+      "case_id": "vi-qa-r00962-match",
+      "repetition": 3,
+      "criteria": [
+        "Automation Testing"
+      ]
+    },
+    {
+      "case_id": "vi-qa-r00118-mismatch",
+      "repetition": 1,
+      "criteria": [
+        "JS"
+      ]
+    },
+    {
+      "case_id": "vi-qa-r00118-mismatch",
+      "repetition": 2,
+      "criteria": [
+        "JS"
+      ]
+    },
+    {
+      "case_id": "vi-qa-r00118-mismatch",
+      "repetition": 3,
+      "criteria": [
+        "JS"
+      ]
+    }
+  ]
+}

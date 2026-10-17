@@ -1,0 +1,197 @@
+{
+  "reviewer": "Dat",
+  "assessed_by": "Codex",
+  "review_method": "ai_assisted",
+  "human_confirmed": true,
+  "human_confirmed_by": "Dat",
+  "human_confirmed_on": "2026-10-17",
+  "confirmation": "Dat confirmed the existing pass/fail labels: chốt nhé. Initial assessments were AI-assisted; confirmation does not change generation contract outcomes.",
+  "results_sha256": "ad74e2970c2679f1e79061b50b91171912634953b4bca96e34415aa5955d68fa",
+  "scope": "Question quality against full frozen CV/JD, not candidate answers. Four flags: grounded, relevant, practical, no_hallucination. P=pass; F=fail.",
+  "rubric": {
+    "grounded": "Based on stated CV skills/work, or an explicitly hypothetical JD scenario. Do not assume the candidate already used a missing technology.",
+    "relevant": "Checks a JD competency or a clearly transferable skill.",
+    "practical": "Concrete, technically coherent and usable in an interview; avoid unrelated tasks forced into one question or false architectural alternatives.",
+    "no_hallucination": "Does not invent employment facts, project scope, achievements or prior use of absent technologies. Hypothetical examples are allowed."
+  },
+  "cases": {
+    "vi-java-r00040-match-format-a": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPFF PPPP", "PPPP FPFF PPPP"],
+      "notes": {"1.2": "CV không nêu PostgreSQL/jQuery; câu hỏi dùng 'bạn thường' và gộp tối ưu SQL với DOM.", "2.2": "Giả định từng làm jQuery/Spring/PostgreSQL và hỏi đồng thời nhiều lớp công nghệ.", "3.2": "Cần đổi thành tình huống giả định; CV chưa chứng minh kinh nghiệm PostgreSQL/jQuery."}
+    },
+    "vi-java-r00040-match-format-b": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPFF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "Hỏi theo thói quen tối ưu PostgreSQL/Spring/Hibernate dù CV chưa nêu các công nghệ này.", "2.2": "Ghép truy vấn PostgreSQL và jQuery/Spring thiếu một bài toán cụ thể; mặc định đã dùng chúng.", "3.2": "'Bạn thường' làm việc với stack cũ là tiền giả định chưa có bằng chứng CV."}
+    },
+    "vi-java-r00904-match": {
+      "flags": ["PPPP FPFF PPPP", "PPPP PPFP PPPP", "PPPP FPFF PPPP"],
+      "notes": {"1.2": "Giả định kinh nghiệm với stack vắng trong CV và gộp UI/framework/database trong một câu.", "2.2": "Tình huống giả định có liên quan JD nhưng trộn tối ưu truy vấn với tích hợp UI/framework, thiếu trọng tâm.", "3.2": "Chưa có bằng chứng jQuery/Spring/PostgreSQL; 'bạn thường' khiến khoảng trống thành kinh nghiệm đã có."}
+    },
+    "vi-java-r00050-hard-neighbor": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPFF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CV chưa nêu JavaScript/jQuery/Spring; hỏi theo kinh nghiệm sẵn có và quá nhiều chủ đề.", "2.2": "Tiền giả định xây giao diện bằng các công nghệ còn thiếu, gộp frontend/backend chưa rõ bài toán.", "3.2": "Cần hỏi 'nếu phải' thay vì mặc định đã có dự án JavaScript/jQuery/Spring."}
+    },
+    "vi-java-r00703-mismatch": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPPF PPPP", "PPPP PPPP PPPP"],
+      "notes": {"1.2": "CV là ML Engineer, chưa có Java/JavaScript/jQuery; câu hỏi mặc định đã tích hợp stack đó và hỏi nhiều việc.", "2.2": "Thiếu bằng chứng frontend JavaScript/jQuery và backend Java; nên diễn đạt giả định.", "3.2": "Câu có 'sẽ tiếp cận' nên không khẳng định đã làm; phù hợp để thăm dò chuyển đổi sang yêu cầu JD."}
+    },
+    "vi-frontend-r00718-match": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPFF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CV có HTML/CSS nhưng chưa nêu JavaScript/SCSS; nên xác minh hoặc đặt giả định thay vì 'bạn thường'.", "2.2": "Giả định stack còn thiếu và gộp performance với quản lý CSS; cần một tình huống cụ thể.", "3.2": "Vue/HTML/CSS có trong CV, nhưng kinh nghiệm JavaScript/SCSS không nên tự khẳng định."}
+    },
+    "vi-frontend-r00069-match": {
+      "flags": ["PPPP FPPF PPFP", "PPPP FPPF PPPP", "PPPP FPPF PPFP"],
+      "notes": {"1.2": "CV chưa nêu CSS3/SCSS/Tailwind; 'bạn thường' mặc định kinh nghiệm chưa có bằng chứng.", "1.3": "Composition API và quản lý state tập trung không phải hai phương án thay thế cùng một trục.", "2.2": "Hỏi kinh nghiệm CSS/SCSS/Tailwind ở dự án cũ khi CV chưa nêu chúng.", "3.2": "Cần xác minh/giả định các công nghệ CSS/SCSS/Tailwind thay vì mặc định đã áp dụng.", "3.3": "Đặt Composition API đối lập global state là đánh đổi kỹ thuật chưa chính xác."}
+    },
+    "vi-frontend-r00727-hard-neighbor": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPFF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "Cụm 'kinh nghiệm ... sẵn có' khẳng định JavaScript/HTML5/CSS3/SCSS dù CV chưa liệt kê.", "2.2": "Giả định stack chưa có bằng chứng; ghép state management và tối ưu CSS trong một câu.", "3.2": "'Trong các dự án trước đây' với HTML5/CSS3/SCSS chưa được CV xác nhận."}
+    },
+    "vi-frontend-r00379-mismatch": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CV Software Tester chưa xác nhận xây giao diện HTML5/CSS3/SCSS; cần hỏi giả định.", "2.2": "Tự gán dự án frontend Vue/HTML/CSS cho ứng viên chỉ nêu công việc QA.", "3.2": "Hỏi Vue/HTML/CSS trong dự án trước như dữ kiện sẵn có là vượt quá bằng chứng CV."}
+    },
+    "vi-frontend-r00782-mismatch": {
+      "flags": ["PPPP PPPP PPPP", "PPPP PPPP PPPP", "PPPP PPPP PPPP"],
+      "notes": {"1.2": "Giả định rõ 'sẽ tiếp cận', không gán Vue cho kinh nghiệm mobile đã có.", "2.2": "Tình huống 'nếu phải' bám sản phẩm giáo dục, Figma/Vue trong JD; không bịa lịch sử ứng viên.", "3.2": "Thăm dò chuyển đổi kỹ năng bằng tình huống tương lai; có liên quan JD."}
+    },
+    "vi-data-R_004343-match-format-a": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPPF PPPP", "PPPP FPFF PPPP"],
+      "notes": {"1.2": "Google Sheets/Canva chưa có trong CV; trộn công cụ trình bày với mô hình xác suất và mặc định đã sử dụng.", "2.2": "'Bạn thường' kết hợp Sheets/Canva chưa được CV chứng minh; nên hỏi khả năng học/chuyển đổi.", "3.2": "Ghép Probability, Sheets, Canva thiếu bài toán riêng; vẫn giả định thói quen sử dụng công cụ còn thiếu."}
+    },
+    "vi-data-R_004343-match-format-b": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPFF PPPP", "PPPP FPFF PPPP"],
+      "notes": {"1.2": "Mặc định đã kết hợp Sheets/Canva/Probability; công cụ và nền tảng xác suất bị gộp máy móc.", "2.2": "Không có bằng chứng dùng Sheets/Canva; yêu cầu làm nổi bật mô hình xác suất bằng công cụ trình bày chưa đủ cụ thể.", "3.2": "CV có Statistics, không xác nhận Sheets/Canva; câu hỏi gán nền tảng Probability và kinh nghiệm kết hợp chưa được nêu."}
+    },
+    "vi-data-R_004223-match": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPFF PPPP", "PPPP PPFP PPPP"],
+      "notes": {"1.2": "Giả định thói quen kết hợp Sheets/Canva với Probability và gộp nhiều tác vụ không rõ trọng tâm.", "2.2": "Tự gán kinh nghiệm Sheets/Canva; mối liên hệ với mô hình xác suất chưa thành một bài toán rõ ràng.", "3.2": "Có giả định tương lai nên không bịa CV, nhưng hỏi 'Probability hay Google Sheets và Canva' trộn kiến thức với công cụ khác chức năng."}
+    },
+    "vi-data-R_004984-hard-neighbor": {
+      "flags": ["PPPP FPPF PPPP", "FPPF FPPF PPPP", "FPPF FPPF PPPP"],
+      "notes": {"1.2": "CV chưa nêu Probability/Statistics/Google Sheets; không nên hỏi theo thói quen đã làm.", "2.1": "CV chỉ ghi 1 năm trong Gaming, không xác nhận dự án hành vi người chơi hay từng viết SQL phức tạp/tối ưu.", "2.2": "Chưa có bằng chứng dùng thống kê trên Google Sheets; nên đặt thành tình huống giả định.", "3.1": "'Dự án game tại công ty cũ' và các bảng báo cáo hiệu suất là phạm vi chưa được CV xác nhận.", "3.2": "Khẳng định đã áp dụng xác suất/thống kê hoặc Sheets trong quá khứ khi CV chưa nêu."}
+    },
+    "vi-data-R_002347-mismatch": {
+      "flags": ["PPPP PPPP PPPP", "PPPP PPFP PPPP", "PPPP PPPP PPPP"],
+      "notes": {"2.2": "Không khẳng định đã dùng Python/Sheets nhưng gộp Probability, công cụ, dữ liệu lớn thiếu một tác vụ cụ thể để ứng viên trả lời."}
+    },
+    "vi-qa-r00278-match": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPFF PPPP", "PPPP FPFF PPPP"],
+      "notes": {"1.2": "Chưa có bằng chứng DB/HTML/CSS; trộn truy vấn dữ liệu với setup giao diện và mặc định thói quen đã làm.", "2.2": "Cần giả định rõ cho kỹ năng thiếu; gộp DB và HTML/CSS/JS thành một tác vụ không cụ thể.", "3.2": "Tiền giả định thường hỗ trợ DB/frontend chưa được CV chứng minh; hỏi quá nhiều nhóm việc."}
+    },
+    "vi-qa-r00962-match": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPFF PPPP", "PPPP FPFF PPPP"],
+      "notes": {"1.2": "CV chưa xác nhận Databases/HTML/CSS; 'bạn thường' và hai đầu việc khác nhau làm câu khó đánh giá.", "2.2": "Nên tách bài toán kiểm tra dữ liệu khỏi sửa HTML/CSS, đồng thời đặt giả định vì chưa có bằng chứng CV.", "3.2": "Cần chuyển câu hỏi từ thói quen đã làm sang tình huống giả định và chọn một nhóm việc cụ thể."}
+    },
+    "vi-qa-r00834-hard-neighbor": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP PPPP PPPP"],
+      "notes": {"1.2": "'Bạn thường' setup HTML/CSS/JS cho đối tác là kinh nghiệm chưa được CV nêu.", "2.2": "Thiếu bằng chứng HTML/CSS/JS; nên diễn đạt 'nếu được giao' thay vì thói quen có sẵn.", "3.2": "Câu thăm dò cách tiếp cận công việc JD, không khẳng định đã có dự án frontend."}
+    },
+    "vi-qa-r00150-mismatch": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPFF PPPP", "PPPP PPFP PPPP"],
+      "notes": {"1.2": "CV frontend chưa nêu automation/database; mặc định đã áp dụng và gộp ba mảng thiếu tình huống rõ.", "2.2": "Mặc định từng xây automation/truy vấn DB, đồng thời ghép thao tác HTML không cùng trọng tâm.", "3.2": "Có 'sẽ tiếp cận' nên không bịa CV, nhưng cần chọn một năng lực thay vì hỏi automation, DB và HTML cùng lúc."}
+    },
+    "vi-qa-r00118-mismatch": {
+      "flags": ["PPPP PPFP PPPP", "PPPP PPFP PPPP", "PPPP PPFP PPPP"],
+      "notes": {"1.1": "Nội dung bám JavaScript, nhưng source là local_fallback; chất lượng nội dung không thay đổi lỗi contract LLM.", "1.2": "Đặt tương lai phù hợp khoảng trống, nhưng ghép automation framework, DB và HTML quá rộng.", "2.1": "Bám kỹ năng JavaScript trong CV; đây vẫn là câu fallback, không được tính là LLM sinh thành công.", "2.2": "Câu giả định chuyển đổi hợp lý, nhưng cần tách dựng automation framework khỏi truy vấn DB/HTML.", "3.1": "Câu fallback bám CV; không che dấu nhãn source và lỗi contract.", "3.2": "Không gán kinh nghiệm quá khứ nhưng gộp ba chủ đề khó có rubric đánh giá riêng."}
+    },
+    "en-j_000003-R_008183-match-format-a": {
+      "flags": ["PPPP PPPP PPPP", "PPPP PPPP PPPP", "PPPP PPPP PPPP"],
+      "notes": {}
+    },
+    "en-j_000003-R_008183-match-format-b": {
+      "flags": ["PPPP PPPP PPPP", "PPPP PPPP PPPP", "PPPP PPPP PPPP"],
+      "notes": {}
+    },
+    "en-j_000003-R_007527-match": {
+      "flags": ["PPPP PPPP PPPP", "PPPP PPPP PPPP", "PPPP PPPP PPPP"],
+      "notes": {}
+    },
+    "en-j_000003-R_008398-hard-neighbor": {
+      "flags": ["PPPP PPFP PPPP", "PPPP PPFP PPPP", "PPPP FPFF PPPP"],
+      "notes": {"1.2": "Đặt hướng tiếp cận với kỹ năng mới nhưng gộp OOP và CI/CD không có một tình huống rõ.", "2.2": "Có 'khi phải tiếp cận', nhưng nguyên lý OOP và pipeline CI/CD là hai nhiệm vụ cần tách riêng.", "3.2": "Hỏi từng làm OOP/CI-CD cho Java như dữ kiện có sẵn dù cả ba còn thiếu trong CV; nhiều chủ đề."}
+    },
+    "en-j_000003-R_007455-mismatch": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CV không nêu Git/CI-CD; không nên mặc định đã có quy trình thường dùng.", "2.2": "Cụm 'pipeline hiện tại' và 'nhóm bạn' tự gán môi trường Git/CI-CD chưa được nêu.", "3.2": "Hỏi workflow Git/CI-CD gần đây nhất như trải nghiệm chắc chắn có; cần hỏi xác minh trước."}
+    },
+    "en-j_000025-R_005403-match": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CV chưa nêu Docker; 'trong dự án trước đây' mặc định đã đóng gói ứng dụng bằng Docker.", "2.2": "Mặc định từng đóng gói/vận hành Docker thay vì hỏi có hay chưa và đặt giả định.", "3.2": "Câu không dấu vẫn hiểu được, nhưng gán quy trình Docker cho dự án trước khi CV chưa xác nhận."}
+    },
+    "en-j_000025-R_008123-match": {
+      "flags": ["PPPP FPPP PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "Vế đầu hỏi 'chưa' đúng cách, nhưng vế sau lại mặc định có thói quen đóng gói; cần điều kiện 'nếu có/ nếu được giao'.", "2.2": "Docker vắng trong CV; hỏi cách thường tối ưu container là tiền giả định chưa có chứng cứ.", "3.2": "CV chưa có Docker; nên hỏi tình huống giả định thay vì thói quen quản lý môi trường đã có."}
+    },
+    "en-j_000025-R_007723-hard-neighbor": {
+      "flags": ["PPPP FPPP PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "Có hỏi kinh nghiệm 'không', nhưng vế tối ưu image cần được đặt điều kiện; chưa hẳn bịa sự kiện quá khứ.", "2.2": "CV chưa nêu Docker; không mặc định đã thường đóng gói backend bằng Docker.", "3.2": "Tự gán công việc chuyển hệ thống cũ sang container, chưa được CV nêu."}
+    },
+    "en-j_000025-R_005658-mismatch": {
+      "flags": ["PPPP PPPP PPPP", "PPPP PPPP PPPP", "PPPP PPPP PPPP"],
+      "notes": {"1.2": "Hỏi 'đã từng ... chưa' cho kỹ năng thiếu, không ép ứng viên nhận đã dùng.", "2.2": "Thăm dò có/không kinh nghiệm DB trước, đúng hướng kiểm chứng khoảng trống.", "3.2": "Cho phép ứng viên trả lời chưa có kinh nghiệm; không tự gán dự án DB."}
+    },
+    "en-j_000025-R_000314-mismatch": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "Databases chưa có bằng chứng; 'anh/chị thường' thiết kế tải cao nên đổi thành tình huống giả định.", "2.2": "Mặc định từng làm DB tải cao/tối ưu truy vấn khi CV không nêu Databases.", "3.2": "Cần xác minh kinh nghiệm DB trước hoặc dùng 'nếu phải' thay cho thói quen đã làm."}
+    },
+    "en-j_000029-R_007126-match": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CV không nêu Excel; hỏi hàm nâng cao như thói quen sẵn có vượt quá bằng chứng.", "2.2": "Thiếu bằng chứng Excel; nên hỏi xác minh hoặc tình huống mới thay vì thường áp dụng.", "3.2": "Không thể từ SQL/Tableau suy ra đã thường dùng Excel nâng cao."}
+    },
+    "en-j_000029-R_003274-match": {
+      "flags": ["PPPP FPPF PPPP", "FPPF FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CV chưa nêu Statistics; không mặc định đã thường kiểm định giả thuyết.", "2.1": "Cụm 'kết quả cải thiện' mặc định thử nghiệm tạo cải thiện, trong khi CV chỉ liệt kê A/B Testing.", "2.2": "Gán kinh nghiệm xử lý phân phối lệch và kiểm định thống kê chưa được nêu.", "3.2": "A/B Testing không đủ chứng minh phương pháp thống kê cụ thể; cần câu giả định/xác minh."}
+    },
+    "en-j_000029-R_003594-match": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CV không nêu Excel; hỏi thói quen hàm/công cụ không có căn cứ CV.", "2.2": "Tự gán Excel/VBA nâng cao cho ứng viên chưa liệt kê các công cụ này.", "3.2": "Cần hỏi có kinh nghiệm Excel hay chưa hoặc đặt giả định tương lai."}
+    },
+    "en-j_000029-R_009863-hard-neighbor": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "Statistics/Tableau vắng trong CV; 'bạn thường' xây dashboard và áp dụng mô hình tạo tiền giả định.", "2.2": "Vế Tableau có hỏi 'chưa', nhưng vế Statistics vẫn gán thói quen chưa có chứng cứ.", "3.2": "Mặc định từng phân tích Statistics/Tableau và xử lý biến nhiễu; cần giả định rõ."}
+    },
+    "en-j_000029-R_007869-mismatch": {
+      "flags": ["PPPP FPPF PPPP", "PPPP PPPP PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "SQL/Tableau chưa có trong CV; không mặc định đã xử lý truy vấn và xây báo cáo bằng hai công cụ đó.", "2.2": "Tình huống 'nếu phải ... sẽ' rõ ràng nên không bịa lịch sử ứng viên.", "3.2": "Chưa có bằng chứng SQL/Tableau; thay hỏi thường dùng bằng giả định công việc mới."}
+    },
+    "en-j_000033-R_008146-match": {
+      "flags": ["PPPP PPPP PPPP", "PPPP PPPP PPPP", "PPPP PPPP PPPP"],
+      "notes": {}
+    },
+    "en-j_000033-R_001893-match": {
+      "flags": ["PPPP FPPF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "CI/CD trong CV không tự chứng minh Git; cần xác minh trước khi hỏi quy trình conflict/review thường dùng.", "2.2": "Chưa có bằng chứng Git, không nên mặc định ứng viên từng xử lý merge conflict phức tạp.", "3.2": "Cần đặt giả định hoặc hỏi có/không Git thay vì gán branching strategy cho ứng viên."}
+    },
+    "en-j_000033-R_007503-hard-neighbor": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPPF PPPP", "PPPP FPFF PPPP"],
+      "notes": {"1.2": "Git/Unit Testing chưa có; đồng thời ghép merge conflict và viết test nghiệp vụ thành hai bài toán.", "2.2": "Mặc định thường dùng Git và Unit Testing dù CV không liệt kê hai kỹ năng.", "3.2": "Tự gán kinh nghiệm Git/test và gộp hai tác vụ độc lập; nên chọn một tình huống giả định."}
+    },
+    "en-j_000033-R_001385-mismatch": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPFF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "Vế Python có hỏi 'chưa', nhưng Git vẫn bị mặc định; gộp conflict và chuyển ngôn ngữ không cùng trọng tâm.", "2.2": "CV chưa nêu Python/Git; câu khẳng định 'dự án trước đây' và ghép conflict với môi trường ảo.", "3.2": "Tự gán lịch sử dự án Python/Git khi CV chỉ nêu Java/CI-CD/OOP/Unit Testing."}
+    },
+    "en-j_000033-R_004286-mismatch": {
+      "flags": ["PPPP FPFF PPPP", "PPPP FPPF PPPP", "PPPP FPPF PPPP"],
+      "notes": {"1.2": "OOP/Git/Unit Testing chưa có bằng chứng; câu mặc định đã làm và gộp nhiều năng lực.", "2.2": "Không nên suy ra OOP/Unit Testing/Git chỉ từ Python/Docker; cần xác minh hoặc hỏi giả định.", "3.2": "'Bạn thường' áp dụng OOP/test trong Git là tiền giả định không được CV xác nhận."}
+    }
+  },
+  "historical": {
+    "f7adf23676af": "FPFF",
+    "fc365908e44f": "PPPP",
+    "f2bed7637637": "PPPP",
+    "e868c91d2ec3": "PPPP",
+    "e299bc3516f6": "PPPP",
+    "f4419e775839": "PPPP",
+    "edc82acbf0e2": "FPPF",
+    "47be87268eb8": "FPFF",
+    "63de9e3319be": "PPPP",
+    "400a41853a97": "PPFP",
+    "1081c45d84b8": "PPPP",
+    "26f3c89d60df": "FPFF",
+    "c96d4128db7b": "PPPP",
+    "00710f2dbadc": "PPPP",
+    "f4de6c673461": "PPPP",
+    "aabdacca6eb8": "PPPP"
+  }
+}

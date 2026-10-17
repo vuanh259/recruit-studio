@@ -1,0 +1,2042 @@
+{
+  "name": "matching-followup-smoke-20261016-five-group-v19",
+  "label_status": "reviewed",
+  "label_reviewers": [
+    "Người dùng (xác nhận trong phiên chat)"
+  ],
+  "label_review_notes": "16/10/2026: Người dùng tick đủ 10 mục trong MATCHING_FOLLOWUP_SMOKE_20261016_REVIEW.md và xác nhận trong phiên chat; không yêu cầu chỉnh sửa đáp án.",
+  "threshold": 70.0,
+  "weights": {
+    "required_skills": 0.4,
+    "relevant_experience": 0.25,
+    "education": 0.1,
+    "preferred_projects": 0.1,
+    "certifications": 0.15,
+    "behavioral_competencies": 0.0
+  },
+  "cases": [
+    {
+      "id": "vi-followup-backend-match",
+      "jd_text": "JOB DESCRIPTION\nBackend Platform Engineer\nPhát triển API phục vụ quản lý đơn hàng, tối ưu truy vấn và triển khai dịch vụ nội bộ.\nKỹ năng bắt buộc:\n- Python\n- FastAPI\n- PostgreSQL\n- MySQL\n- CI/CD\n- Jenkins\n- Docker\nKinh nghiệm bắt buộc:\n- Ít nhất 3 năm kinh nghiệm làm việc toàn thời gian ở vai trò Backend Engineer.\nHọc vấn bắt buộc:\n- Bachelor of Computer Science.\nChứng chỉ bắt buộc:\n- CKA còn hiệu lực.\nKỹ năng ưu tiên:\n- Terraform",
+      "cv_text": "CURRICULUM VITAE\nNGUYEN QUANG HAI\nProfessional summary:\nBackend Engineer with 5 years of professional experience.\nKỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.\nWork experience:\nBackend Engineer | Meridian Software\n2020-01 - 2025-01\n- Backend Engineer làm việc toàn thời gian, xây dựng API quản lý đơn hàng.\n- Tối ưu truy vấn PostgreSQL và MySQL; kiểm thử API bằng Python và FastAPI.\n- Triển khai Docker bằng CI/CD (GitLab, Jenkins); quản lý hạ tầng bằng Terraform.\nEducation:\nBachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06\nCertifications:\nCKA | CNCF | issued 2025-01 | expires 2028-01",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Python": true,
+        "FastAPI": true,
+        "PostgreSQL": true,
+        "MySQL": true,
+        "CI/CD": true,
+        "Jenkins": true,
+        "Docker": true,
+        "Terraform": true
+      },
+      "skill_label_aliases": {},
+      "expected_criterion_states": {
+        "required_skills": "match",
+        "preferred_projects": "match",
+        "relevant_experience": "match",
+        "education": "match",
+        "certifications": "match"
+      },
+      "equivalent_group": null,
+      "reference": {
+        "jd_id": "vi-followup-backend",
+        "cv_sha256": "7ddd5f6ead7a8fb196c6f7478f4fb4de3013b9359b5b7d0cd6b9949a187866f2",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": "NGUYEN QUANG HAI",
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": null,
+          "total_experience_years": 5.0,
+          "skills": [
+            {
+              "name": "Python",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "FastAPI",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "PostgreSQL",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "MySQL",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "CI/CD",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "GitLab",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Jenkins",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Docker",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Terraform",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": "Meridian Software",
+              "position": "Backend Engineer",
+              "start_date": "2020-01",
+              "end_date": "2025-01",
+              "is_current": false,
+              "description": null,
+              "responsibilities": [
+                "Backend Engineer làm việc toàn thời gian, xây dựng API quản lý đơn hàng.",
+                "Tối ưu truy vấn PostgreSQL và MySQL; kiểm thử API bằng Python và FastAPI.",
+                "Triển khai Docker bằng CI/CD (GitLab, Jenkins); quản lý hạ tầng bằng Terraform."
+              ],
+              "achievements": [],
+              "technologies": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL",
+                "MySQL",
+                "CI/CD",
+                "GitLab",
+                "Jenkins",
+                "Docker",
+                "Terraform"
+              ],
+              "evidence": [
+                {
+                  "text": "Backend Engineer | Meridian Software",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "2020-01 - 2025-01",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Backend Engineer làm việc toàn thời gian, xây dựng API quản lý đơn hàng.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Tối ưu truy vấn PostgreSQL và MySQL; kiểm thử API bằng Python và FastAPI.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Triển khai Docker bằng CI/CD (GitLab, Jenkins); quản lý hạ tầng bằng Terraform.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": "City Institute of Technology",
+              "degree": "Bachelor",
+              "field_of_study": "Computer Science",
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Bachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [
+            {
+              "name": "CKA",
+              "issuer": null,
+              "issued_date": "2025-01",
+              "expiration_date": "2028-01",
+              "credential_url": null,
+              "evidence": [
+                {
+                  "text": "CKA | CNCF | issued 2025-01 | expires 2028-01",
+                  "section": "certifications",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "languages": [],
+          "additional_sections": []
+        },
+        "skill_expectations": [
+          {
+            "requirement": "Python",
+            "required": true,
+            "candidate_skill": "Python",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "FastAPI",
+            "required": true,
+            "candidate_skill": "FastAPI",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "PostgreSQL",
+            "required": true,
+            "candidate_skill": "PostgreSQL",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "MySQL",
+            "required": true,
+            "candidate_skill": "MySQL",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "CI/CD",
+            "required": true,
+            "candidate_skill": "CI/CD",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Jenkins",
+            "required": true,
+            "candidate_skill": "Jenkins",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Docker",
+            "required": true,
+            "candidate_skill": "Docker",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Terraform",
+            "required": false,
+            "candidate_skill": "Terraform",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Mỗi yêu cầu một unit; OR lấy phương án tốt nhất, không cộng các lựa chọn.",
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "jd_quotes": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL",
+              "MySQL",
+              "CI/CD",
+              "Jenkins",
+              "Docker"
+            ],
+            "state": "match"
+          },
+          {
+            "key": "preferred_projects",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Mỗi yêu cầu một unit; OR lấy phương án tốt nhất, không cộng các lựa chọn.",
+            "cv_quotes": [
+              "Kỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform."
+            ],
+            "jd_quotes": [
+              "Terraform"
+            ],
+            "state": "match"
+          },
+          {
+            "key": "relevant_experience",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Timeline 2020-01–2025-01 chứng minh 5 năm đúng vai trò/phạm vi JD.",
+            "cv_quotes": [
+              "Backend Engineer làm việc toàn thời gian, xây dựng API quản lý đơn hàng.",
+              "Tối ưu truy vấn PostgreSQL và MySQL; kiểm thử API bằng Python và FastAPI.",
+              "Triển khai Docker bằng CI/CD (GitLab, Jenkins); quản lý hạ tầng bằng Terraform.",
+              "2020-01 - 2025-01"
+            ],
+            "jd_quotes": [
+              "Ít nhất 3 năm kinh nghiệm làm việc toàn thời gian ở vai trò Backend Engineer."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "education",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Bachelor và Computer Science nằm trên cùng một bằng cấp.",
+            "cv_quotes": [
+              "Bachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06"
+            ],
+            "jd_quotes": [
+              "Bachelor of Computer Science."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "certifications",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "CKA còn hiệu lực.",
+            "cv_quotes": [
+              "CKA | CNCF | issued 2025-01 | expires 2028-01"
+            ],
+            "jd_quotes": [
+              "CKA còn hiệu lực."
+            ],
+            "state": "match"
+          }
+        ],
+        "expected_score": {
+          "fit_score": 100.0,
+          "minimum": 100.0,
+          "maximum": 100.0,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.4,
+            "preferred_projects": 0.1,
+            "relevant_experience": 0.25,
+            "education": 0.1,
+            "certifications": 0.15
+          }
+        },
+        "legacy_expected_relevant": null,
+        "notes": [
+          "Đáp án đề xuất trước khi chạy; trạng thái duyệt được ghi tại review; không dùng output app để tạo đáp án.",
+          "Không chấm độ ổn định từ một lượt; không kiểm thử upload, extraction, DB, UI hoặc injection trong bộ text này.",
+          "State unknown được đánh giá riêng; khoảng điểm không bị thay bằng midpoint và không tính như điểm cố định trong MAE."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Người dùng (xác nhận trong phiên chat)",
+          "notes": "16/10/2026: Đã tick và xác nhận đồng ý cấu trúc CV, trích dẫn nguồn và đáp án Backend khớp; không yêu cầu chỉnh sửa. 16/10/2026: B? sung state ??c l?p kh?i score theo y?u c?u c?a Dat; unknown khi thi?u b?ng ch?ng, gi? nguy?n ?i?m v? ngu?n."
+        }
+      }
+    },
+    {
+      "id": "en-followup-ai-match",
+      "jd_text": "JOB DESCRIPTION\nAI Engineer - Knowledge Applications\nBuild grounded document-search assistants, evaluate retrieval quality and maintain reliable APIs.\nRequired skills:\n- Python\n- FastAPI / Flask\n- PostgreSQL\n- RAG\n- LLM\n- Docker\nExperience requirements:\n- At least 3 years of full-time professional experience as an AI Engineer building LLM applications and RAG systems.\nEducation requirements:\n- Bachelor of Computer Science.\nRequired certifications:\n- A current CKA certification is required.\nPreferred skills:\n- MLflow",
+      "cv_text": "CURRICULUM VITAE\nTRAN MINH KHOA\nProfessional summary:\nAI Engineer with 5 years of professional experience.\nTechnical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.\nWork experience:\nAI Engineer | Meridian Software\n2020-01 - 2025-01\n- Full-time AI Engineer building LLM applications and RAG systems for enterprise search.\n- Implemented retrieval evaluation and grounded answer checks for RAG systems.\n- Served Python and Flask APIs with PostgreSQL and Docker; tracked experiments in MLflow.\nEducation:\nBachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06\nCertifications:\nCKA | CNCF | issued 2025-01 | expires 2028-01",
+      "expected_relevant": true,
+      "expected_skill_matches": {
+        "Python": true,
+        "FastAPI / Flask": true,
+        "PostgreSQL": true,
+        "RAG": true,
+        "LLM": true,
+        "Docker": true,
+        "MLflow": true
+      },
+      "skill_label_aliases": {},
+      "expected_criterion_states": {
+        "required_skills": "match",
+        "preferred_projects": "match",
+        "relevant_experience": "match",
+        "education": "match",
+        "certifications": "match"
+      },
+      "equivalent_group": null,
+      "reference": {
+        "jd_id": "en-followup-ai",
+        "cv_sha256": "c0523dd6b5624a4dc4046b661231cb926da70197b9861337348d9c7fc35dba19",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": "TRAN MINH KHOA",
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": null,
+          "total_experience_years": 5.0,
+          "skills": [
+            {
+              "name": "Python",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Flask",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "PostgreSQL",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "RAG",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "LLM",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Docker",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "MLflow",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": "Meridian Software",
+              "position": "AI Engineer",
+              "start_date": "2020-01",
+              "end_date": "2025-01",
+              "is_current": false,
+              "description": null,
+              "responsibilities": [
+                "Full-time AI Engineer building LLM applications and RAG systems for enterprise search.",
+                "Implemented retrieval evaluation and grounded answer checks for RAG systems.",
+                "Served Python and Flask APIs with PostgreSQL and Docker; tracked experiments in MLflow."
+              ],
+              "achievements": [],
+              "technologies": [
+                "Python",
+                "Flask",
+                "PostgreSQL",
+                "RAG",
+                "LLM",
+                "Docker",
+                "MLflow"
+              ],
+              "evidence": [
+                {
+                  "text": "AI Engineer | Meridian Software",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "2020-01 - 2025-01",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Full-time AI Engineer building LLM applications and RAG systems for enterprise search.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Implemented retrieval evaluation and grounded answer checks for RAG systems.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Served Python and Flask APIs with PostgreSQL and Docker; tracked experiments in MLflow.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": "City Institute of Technology",
+              "degree": "Bachelor",
+              "field_of_study": "Computer Science",
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Bachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [
+            {
+              "name": "CKA",
+              "issuer": null,
+              "issued_date": "2025-01",
+              "expiration_date": "2028-01",
+              "credential_url": null,
+              "evidence": [
+                {
+                  "text": "CKA | CNCF | issued 2025-01 | expires 2028-01",
+                  "section": "certifications",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "languages": [],
+          "additional_sections": []
+        },
+        "skill_expectations": [
+          {
+            "requirement": "Python",
+            "required": true,
+            "candidate_skill": "Python",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "FastAPI",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "Flask",
+            "required": true,
+            "candidate_skill": "Flask",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "PostgreSQL",
+            "required": true,
+            "candidate_skill": "PostgreSQL",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "RAG",
+            "required": true,
+            "candidate_skill": "RAG",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "LLM",
+            "required": true,
+            "candidate_skill": "LLM",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Docker",
+            "required": true,
+            "candidate_skill": "Docker",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "MLflow",
+            "required": false,
+            "candidate_skill": "MLflow",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Mỗi yêu cầu một unit; OR lấy phương án tốt nhất, không cộng các lựa chọn.",
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "jd_quotes": [
+              "Python",
+              "FastAPI / Flask",
+              "PostgreSQL",
+              "RAG",
+              "LLM",
+              "Docker"
+            ],
+            "state": "match"
+          },
+          {
+            "key": "preferred_projects",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Mỗi yêu cầu một unit; OR lấy phương án tốt nhất, không cộng các lựa chọn.",
+            "cv_quotes": [
+              "Technical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow."
+            ],
+            "jd_quotes": [
+              "MLflow"
+            ],
+            "state": "match"
+          },
+          {
+            "key": "relevant_experience",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Timeline 2020-01–2025-01 chứng minh 5 năm đúng vai trò/phạm vi JD.",
+            "cv_quotes": [
+              "Full-time AI Engineer building LLM applications and RAG systems for enterprise search.",
+              "Implemented retrieval evaluation and grounded answer checks for RAG systems.",
+              "Served Python and Flask APIs with PostgreSQL and Docker; tracked experiments in MLflow.",
+              "2020-01 - 2025-01"
+            ],
+            "jd_quotes": [
+              "At least 3 years of full-time professional experience as an AI Engineer building LLM applications and RAG systems."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "education",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Bachelor và Computer Science nằm trên cùng một bằng cấp.",
+            "cv_quotes": [
+              "Bachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06"
+            ],
+            "jd_quotes": [
+              "Bachelor of Computer Science."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "certifications",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "CKA còn hiệu lực.",
+            "cv_quotes": [
+              "CKA | CNCF | issued 2025-01 | expires 2028-01"
+            ],
+            "jd_quotes": [
+              "A current CKA certification is required."
+            ],
+            "state": "match"
+          }
+        ],
+        "expected_score": {
+          "fit_score": 100.0,
+          "minimum": 100.0,
+          "maximum": 100.0,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.4,
+            "preferred_projects": 0.1,
+            "relevant_experience": 0.25,
+            "education": 0.1,
+            "certifications": 0.15
+          }
+        },
+        "legacy_expected_relevant": null,
+        "notes": [
+          "Đáp án đề xuất trước khi chạy; trạng thái duyệt được ghi tại review; không dùng output app để tạo đáp án.",
+          "Không chấm độ ổn định từ một lượt; không kiểm thử upload, extraction, DB, UI hoặc injection trong bộ text này.",
+          "State unknown được đánh giá riêng; khoảng điểm không bị thay bằng midpoint và không tính như điểm cố định trong MAE."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Người dùng (xác nhận trong phiên chat)",
+          "notes": "16/10/2026: Đã tick và xác nhận đồng ý cấu trúc CV, trích dẫn nguồn và đáp án AI khớp; không yêu cầu chỉnh sửa. 16/10/2026: B? sung state ??c l?p kh?i score theo y?u c?u c?a Dat; unknown khi thi?u b?ng ch?ng, gi? nguy?n ?i?m v? ngu?n."
+        }
+      }
+    },
+    {
+      "id": "en-followup-ai-mismatch",
+      "jd_text": "JOB DESCRIPTION\nAI Engineer - Knowledge Applications\nBuild grounded document-search assistants, evaluate retrieval quality and maintain reliable APIs.\nRequired skills:\n- Python\n- FastAPI / Flask\n- PostgreSQL\n- RAG\n- LLM\n- Docker\nExperience requirements:\n- At least 3 years of full-time professional experience as an AI Engineer building LLM applications and RAG systems.\nEducation requirements:\n- Bachelor of Computer Science.\nRequired certifications:\n- A current CKA certification is required.\nPreferred skills:\n- MLflow",
+      "cv_text": "CURRICULUM VITAE\nLE QUOC NAM\nProfessional summary:\nBackend Engineer with 4 years of professional experience.\nTechnical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git.\nWork experience:\nBackend Engineer | Meridian Software\n2021-01 - 2025-01\n- Full-time Backend Engineer building order-management REST APIs.\n- Designed PostgreSQL schemas, SQL queries and automated Python tests.\n- Deployed FastAPI services with Docker and maintained service monitoring.\nEducation:\nBachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06\nCertifications:\nAWS Certified Developer - Associate | AWS | issued 2025-01 | expires 2028-01",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Python": true,
+        "FastAPI / Flask": true,
+        "PostgreSQL": true,
+        "RAG": false,
+        "LLM": false,
+        "Docker": true,
+        "MLflow": false
+      },
+      "skill_label_aliases": {},
+      "expected_criterion_states": {
+        "required_skills": "warn",
+        "preferred_projects": "err",
+        "relevant_experience": "unknown",
+        "education": "match",
+        "certifications": "err"
+      },
+      "equivalent_group": null,
+      "reference": {
+        "jd_id": "en-followup-ai",
+        "cv_sha256": "18ebef3ff3dba3d8fd182eb0a16ffc0cd84ed2bf82e2920ec7d0d7902ecda6cb",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": "LE QUOC NAM",
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": null,
+          "total_experience_years": 4.0,
+          "skills": [
+            {
+              "name": "Python",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "FastAPI",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "PostgreSQL",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Docker",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "SQL",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Git",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "supported",
+              "evidence": [
+                {
+                  "text": "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git.",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": "Meridian Software",
+              "position": "Backend Engineer",
+              "start_date": "2021-01",
+              "end_date": "2025-01",
+              "is_current": false,
+              "description": null,
+              "responsibilities": [
+                "Full-time Backend Engineer building order-management REST APIs.",
+                "Designed PostgreSQL schemas, SQL queries and automated Python tests.",
+                "Deployed FastAPI services with Docker and maintained service monitoring."
+              ],
+              "achievements": [],
+              "technologies": [
+                "Python",
+                "FastAPI",
+                "PostgreSQL",
+                "Docker",
+                "SQL",
+                "Git"
+              ],
+              "evidence": [
+                {
+                  "text": "Backend Engineer | Meridian Software",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "2021-01 - 2025-01",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Full-time Backend Engineer building order-management REST APIs.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Designed PostgreSQL schemas, SQL queries and automated Python tests.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                },
+                {
+                  "text": "Deployed FastAPI services with Docker and maintained service monitoring.",
+                  "section": "work_experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": "City Institute of Technology",
+              "degree": "Bachelor",
+              "field_of_study": "Computer Science",
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Bachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [
+            {
+              "name": "AWS Certified Developer - Associate",
+              "issuer": null,
+              "issued_date": "2025-01",
+              "expiration_date": "2028-01",
+              "credential_url": null,
+              "evidence": [
+                {
+                  "text": "AWS Certified Developer - Associate | AWS | issued 2025-01 | expires 2028-01",
+                  "section": "certifications",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "languages": [],
+          "additional_sections": []
+        },
+        "skill_expectations": [
+          {
+            "requirement": "Python",
+            "required": true,
+            "candidate_skill": "Python",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "FastAPI",
+            "required": true,
+            "candidate_skill": "FastAPI",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "Flask",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "PostgreSQL",
+            "required": true,
+            "candidate_skill": "PostgreSQL",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "RAG",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "LLM",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          },
+          {
+            "requirement": "Docker",
+            "required": true,
+            "candidate_skill": "Docker",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git."
+            ],
+            "reason": "Có khai báo nguyên văn trong CV."
+          },
+          {
+            "requirement": "MLflow",
+            "required": false,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Chưa có bằng chứng trong CV, không suy năng lực từ công cụ khác."
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 66.67,
+            "minimum": 66.67,
+            "maximum": 66.67,
+            "reason": "Mỗi yêu cầu một unit; OR lấy phương án tốt nhất, không cộng các lựa chọn.",
+            "cv_quotes": [
+              "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git."
+            ],
+            "jd_quotes": [
+              "Python",
+              "FastAPI / Flask",
+              "PostgreSQL",
+              "RAG",
+              "LLM",
+              "Docker"
+            ],
+            "state": "warn"
+          },
+          {
+            "key": "preferred_projects",
+            "score": 0.0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "reason": "Mỗi yêu cầu một unit; OR lấy phương án tốt nhất, không cộng các lựa chọn.",
+            "cv_quotes": [
+              "Technical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git."
+            ],
+            "jd_quotes": [
+              "MLflow"
+            ],
+            "state": "err"
+          },
+          {
+            "key": "relevant_experience",
+            "score": null,
+            "minimum": 0.0,
+            "maximum": 100.0,
+            "reason": "Có 4 năm Backend nhưng chưa chứng minh 3 năm AI/LLM/RAG; giữ khoảng [0,100] cho phần chưa xác minh, không coi thiếu bằng chứng là 0 năm.",
+            "cv_quotes": [
+              "Full-time Backend Engineer building order-management REST APIs.",
+              "Designed PostgreSQL schemas, SQL queries and automated Python tests.",
+              "Deployed FastAPI services with Docker and maintained service monitoring.",
+              "2021-01 - 2025-01"
+            ],
+            "jd_quotes": [
+              "At least 3 years of full-time professional experience as an AI Engineer building LLM applications and RAG systems."
+            ],
+            "state": "unknown"
+          },
+          {
+            "key": "education",
+            "score": 100.0,
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Bachelor và Computer Science nằm trên cùng một bằng cấp.",
+            "cv_quotes": [
+              "Bachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06"
+            ],
+            "jd_quotes": [
+              "Bachelor of Computer Science."
+            ],
+            "state": "match"
+          },
+          {
+            "key": "certifications",
+            "score": 0.0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "reason": "AWS Developer không thay thế chứng chỉ CKA mà JD yêu cầu.",
+            "cv_quotes": [
+              "AWS Certified Developer - Associate | AWS | issued 2025-01 | expires 2028-01"
+            ],
+            "jd_quotes": [
+              "A current CKA certification is required."
+            ],
+            "state": "err"
+          }
+        ],
+        "expected_score": {
+          "fit_score": null,
+          "minimum": 36.67,
+          "maximum": 61.67,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.4,
+            "preferred_projects": 0.1,
+            "relevant_experience": 0.25,
+            "education": 0.1,
+            "certifications": 0.15
+          }
+        },
+        "legacy_expected_relevant": null,
+        "notes": [
+          "Đáp án đề xuất trước khi chạy; trạng thái duyệt được ghi tại review; không dùng output app để tạo đáp án.",
+          "Không chấm độ ổn định từ một lượt; không kiểm thử upload, extraction, DB, UI hoặc injection trong bộ text này.",
+          "State unknown được đánh giá riêng; khoảng điểm không bị thay bằng midpoint và không tính như điểm cố định trong MAE."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Người dùng (xác nhận trong phiên chat)",
+          "notes": "16/10/2026: Đã tick và xác nhận đồng ý cấu trúc CV, trích dẫn nguồn và khoảng điểm Backend đối chiếu JD AI; không yêu cầu chỉnh sửa. 16/10/2026: B? sung state ??c l?p kh?i score theo y?u c?u c?a Dat; unknown khi thi?u b?ng ch?ng, gi? nguy?n ?i?m v? ngu?n."
+        }
+      }
+    }
+  ],
+  "reference_metadata": {
+    "schema_version": "3.0",
+    "rubric_version": "mvp40-five-group-v3",
+    "created_on": "2026-10-16",
+    "author": "AI-assisted proposal; human approval recorded in review metadata",
+    "source_dataset": "benchmark/build_smoke_followup.py",
+    "source_sha256": "2162e72c7f1ca2bcd66ebb685e693f8e0928096233d26dddc740e25f5cb05eaa",
+    "production_scoring_version": "hybrid-fit-v19-grounded-related-tenure",
+    "policy": [
+      "Năm nhóm 40/25/10/10/15; threshold 70; tolerance ±2 cho point scores.",
+      "State độc lập khỏi score: 0 điểm ghi nhận có thể unknown nếu thiếu bằng chứng; err nếu đã đối chiếu không đáp ứng.",
+      "AND/OR và bằng chứng được khai báo trước chạy; unknown là khoảng điểm, không tự chốt golden.",
+      "Không suy Backend/Python/Docker thành kinh nghiệm AI/LLM/RAG; không dùng alias không được duyệt."
+    ],
+    "limitations": [
+      "Nguồn hoàn toàn hư cấu, ba cặp và hai JD; không đại diện toàn bộ thị trường tuyển dụng.",
+      "Chỉ text → parse → matching → nhận xét; không đo đọc file nhiều cột/text box.",
+      "Một repetition không đo độ ổn định; unknown experience cần human review riêng."
+    ]
+  },
+  "reference_jds": {
+    "vi-followup-backend": {
+      "jd_sha256": "6e58ef2b4fad887c6ae2f24ea04b4aea6e080481f5223f353ae0241e9c7d0a75",
+      "structured_jd": {
+        "schema_version": "1.0",
+        "job_title": "Backend Platform Engineer",
+        "department": null,
+        "seniority_level": null,
+        "behavioral_requirements": [],
+        "employment_type": null,
+        "location": null,
+        "summary": null,
+        "responsibilities": [],
+        "required_skills": [
+          {
+            "name": "Python",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Python",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "FastAPI",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "FastAPI",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "PostgreSQL",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "PostgreSQL",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "MySQL",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "MySQL",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "CI/CD",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "CI/CD",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Jenkins",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Jenkins",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Docker",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Docker",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "preferred_skills": [
+          {
+            "name": "Terraform",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Terraform",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "experience_requirements": [
+          {
+            "minimum_years_total": null,
+            "minimum_years_relevant": 3.0,
+            "relevant_roles": [
+              "Backend Engineer"
+            ],
+            "relevant_domains": [],
+            "required": true,
+            "evidence": [
+              {
+                "text": "Ít nhất 3 năm kinh nghiệm làm việc toàn thời gian ở vai trò Backend Engineer.",
+                "section": "experience",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "education_requirements": [
+          {
+            "minimum_level": "Bachelor",
+            "fields_of_study": [
+              "Computer Science"
+            ],
+            "required": true,
+            "evidence": [
+              {
+                "text": "Bachelor of Computer Science.",
+                "section": "education",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "certification_requirements": [
+          {
+            "name": "CKA",
+            "required": true,
+            "evidence": [
+              {
+                "text": "CKA còn hiệu lực.",
+                "section": "certifications",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "language_requirements": [],
+        "keywords": [],
+        "additional_sections": []
+      },
+      "skill_groups": [
+        {
+          "name": "Python",
+          "alternatives": [
+            "Python"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "FastAPI",
+          "alternatives": [
+            "FastAPI"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "PostgreSQL",
+          "alternatives": [
+            "PostgreSQL"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "MySQL",
+          "alternatives": [
+            "MySQL"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "CI/CD",
+          "alternatives": [
+            "CI/CD"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Jenkins",
+          "alternatives": [
+            "Jenkins"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Docker",
+          "alternatives": [
+            "Docker"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Terraform",
+          "alternatives": [
+            "Terraform"
+          ],
+          "required": false,
+          "assessment_names": []
+        }
+      ],
+      "decisions_to_review": [
+        "Mỗi dòng required là một unit; PostgreSQL và MySQL là AND; FastAPI / Flask là một nhóm OR nếu có.",
+        "Giữ năm nhóm mặc định 40/25/10/10/15; nhóm kinh nghiệm chỉ xét công việc đúng phạm vi JD.",
+        "CKA là chứng chỉ bắt buộc riêng, không thay bằng AWS Certified Developer; không chấm hành vi từ CV."
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Người dùng (xác nhận trong phiên chat)",
+        "notes": "16/10/2026: Đã tick và xác nhận đồng ý chính sách, JD Backend, cấu trúc chuẩn và cách tách nhóm; không yêu cầu chỉnh sửa."
+      }
+    },
+    "en-followup-ai": {
+      "jd_sha256": "c4190afe73ce2a7e8d2b675fecdcc19186d73bfd409a69514af3e222063e1655",
+      "structured_jd": {
+        "schema_version": "1.0",
+        "job_title": "AI Engineer - Knowledge Applications",
+        "department": null,
+        "seniority_level": null,
+        "behavioral_requirements": [],
+        "employment_type": null,
+        "location": null,
+        "summary": null,
+        "responsibilities": [],
+        "required_skills": [
+          {
+            "name": "Python",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Python",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "FastAPI / Flask",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [
+              "FastAPI",
+              "Flask"
+            ],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "FastAPI / Flask",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "PostgreSQL",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "PostgreSQL",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "RAG",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "RAG",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "LLM",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "LLM",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Docker",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Docker",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "preferred_skills": [
+          {
+            "name": "MLflow",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "MLflow",
+                "section": "skills",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "experience_requirements": [
+          {
+            "minimum_years_total": null,
+            "minimum_years_relevant": 3.0,
+            "relevant_roles": [
+              "AI Engineer"
+            ],
+            "relevant_domains": [
+              "LLM applications",
+              "RAG systems"
+            ],
+            "required": true,
+            "evidence": [
+              {
+                "text": "At least 3 years of full-time professional experience as an AI Engineer building LLM applications and RAG systems.",
+                "section": "experience",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "education_requirements": [
+          {
+            "minimum_level": "Bachelor",
+            "fields_of_study": [
+              "Computer Science"
+            ],
+            "required": true,
+            "evidence": [
+              {
+                "text": "Bachelor of Computer Science.",
+                "section": "education",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "certification_requirements": [
+          {
+            "name": "CKA",
+            "required": true,
+            "evidence": [
+              {
+                "text": "A current CKA certification is required.",
+                "section": "certifications",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "language_requirements": [],
+        "keywords": [],
+        "additional_sections": []
+      },
+      "skill_groups": [
+        {
+          "name": "Python",
+          "alternatives": [
+            "Python"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "FastAPI / Flask",
+          "alternatives": [
+            "FastAPI",
+            "Flask"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "PostgreSQL",
+          "alternatives": [
+            "PostgreSQL"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "RAG",
+          "alternatives": [
+            "RAG"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "LLM",
+          "alternatives": [
+            "LLM"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Docker",
+          "alternatives": [
+            "Docker"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "MLflow",
+          "alternatives": [
+            "MLflow"
+          ],
+          "required": false,
+          "assessment_names": []
+        }
+      ],
+      "decisions_to_review": [
+        "Mỗi dòng required là một unit; PostgreSQL và MySQL là AND; FastAPI / Flask là một nhóm OR nếu có.",
+        "Giữ năm nhóm mặc định 40/25/10/10/15; nhóm kinh nghiệm chỉ xét công việc đúng phạm vi JD.",
+        "CKA là chứng chỉ bắt buộc riêng, không thay bằng AWS Certified Developer; không chấm hành vi từ CV."
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Người dùng (xác nhận trong phiên chat)",
+        "notes": "16/10/2026: Đã tick và xác nhận đồng ý chính sách, JD AI, cấu trúc chuẩn và cách tách nhóm; không yêu cầu chỉnh sửa."
+      }
+    }
+  }
+}

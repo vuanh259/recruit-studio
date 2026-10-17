@@ -35,6 +35,11 @@ _NON_WORK_CLAIM = re.compile(
     r"performance tests?|performance testing|(?:team|sales|business|hiring|recruitment) performance)\b"
 )
 _WORK_CAPABILITY_PATTERNS = {
+    "Automation Testing": (
+        r"\b(?:drove|led|lead|leads|own\w*|built|build\w*|design\w*|develop\w*|implement\w*|maintain\w*)\b"
+        r".{0,100}\b(?:test automation|automation (?:suite|strategy)|automated regression (?:suites?|layer))\b",
+        r"\b(?:xay dung|thiet ke|trien khai|duy tri)\b.{0,100}\b(?:kiem thu tu dong|tu dong hoa kiem thu)\b",
+    ),
     "Performance optimization": (
         r"\b(?:optimi[sz]\w*|improv\w*|tun(?:e|ed|ing)|toi uu|cai thien)\b.{0,90}"
         r"\b(?:performance|latency|rendering|memory usage|hieu nang|do tre|su dung bo nho)\b",

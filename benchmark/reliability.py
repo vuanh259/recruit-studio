@@ -1,4 +1,6 @@
 """Transport-only normalization and bounded provider retry, never score repair."""
+from __future__ import annotations
+
 import asyncio
 import random
 import re
@@ -23,13 +25,40 @@ def decode_response(response):
     return MatchAnalysisResponse.model_validate_json(text), bool(fence)
 
 
-def transient_error(exc):
+def error_chain(exc: Exception) -> list[Exception]:
+    """Inspect wrapped provider causes without retaining potentially sensitive messages."""
+    result, seen = [], set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        result.append(exc)
+        exc = exc.__cause__ or exc.__context__
+    return result
+
+
+def failure_info(exc: Exception) -> dict:
+    """Record safe status/code only; permanent billing failures must not be retried."""
+    status, terminal = None, False
+    for cause in error_chain(exc):
+        value = getattr(cause, "status_code", None) or getattr(cause, "code", None)
+        status = value if isinstance(value, int) else status
+        body = getattr(cause, "body", None)
+        error = body.get("error", body) if isinstance(body, dict) else {}
+        code = error.get("code", getattr(cause, "code", "")) if isinstance(error, dict) else ""
+        terminal |= isinstance(code, str) and code in {"insufficient_quota", "billing_hard_limit_reached", "billing_not_active"}
+    return {"status_code": status, "terminal": terminal or status in (400, 401, 403, 404)}
+
+
+def transient_error(exc: Exception) -> bool:
+    """Retry network/temporary overload errors, never hard quota/auth/config failures."""
+    if failure_info(exc)["terminal"]:
+        return False
     seen = set()
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
         if isinstance(exc, (TimeoutError, ConnectionError)):
             return True
-        if "ratelimit" in type(exc).__name__.casefold() or "resourceexhausted" in type(exc).__name__.casefold():
+        if any(name in type(exc).__name__.casefold() for name in
+               ("ratelimit", "resourceexhausted", "apiconnection", "apitimeout")):
             return True
         status = getattr(exc, "status_code", None)
         if status is None:
@@ -66,6 +95,7 @@ class ProviderPacer:
         self.events = []
 
     async def invoke(self, callable_: Any, messages: Any) -> Any:
+        """Retry with one transport owner and safe, per-evaluation attempt events."""
         for attempt in range(self.retries + 1):
             await self._admit(messages)
             self.last_started = monotonic()
@@ -75,12 +105,20 @@ class ProviderPacer:
                 return await callable_(messages)
             except Exception as exc:
                 event["error_type"] = type(exc).__name__
-                event["status_code"] = getattr(exc, "status_code", None)
+                event.update(failure_info(exc))
                 if attempt >= self.retries or not transient_error(exc):
                     raise
                 delay = max(_retry_after(exc), min(self.max_backoff, self.backoff * 2 ** attempt))
+                if delay > self.max_backoff:
+                    event["terminal"] = True  # Defer rather than retry before Retry-After.
+                    event["retry_after_seconds"] = delay
+                    if self.gate is not None:
+                        await self.gate.cooldown(delay)
+                    raise
                 delay += random.uniform(0, self.jitter)
                 event["backoff_seconds"] = round(delay, 3)
+                if self.gate is not None:
+                    await self.gate.cooldown(delay)
                 await asyncio.sleep(delay)
 
     async def _admit(self, messages: Any) -> None:
@@ -144,12 +182,25 @@ def _embedding_batches(values: list[str]) -> list[list[str]]:
 
 
 class PacedLLM:
-    def __init__(self, llm, pacer):
+    """Account structured-output schema tokens without changing provider input."""
+
+    def __init__(self, llm: Any, pacer: ProviderPacer) -> None:
         self.llm = llm
         self.pacer = pacer
+        self.schema = None
 
-    def with_structured_output(self, schema):
-        return PacedLLM(self.llm.with_structured_output(schema), self.pacer)
+    def with_structured_output(self, schema: Any, **options: Any) -> PacedLLM:
+        """Keep the schema for admission estimates; do not send benchmark references."""
+        result = PacedLLM(self.llm.with_structured_output(schema, **options), self.pacer)
+        result.schema = schema.model_json_schema()
+        return result
 
-    async def ainvoke(self, messages):
-        return await self.pacer.invoke(self.llm.ainvoke, messages)
+    async def ainvoke(self, messages: Any) -> Any:
+        """Gate both direct calls and schema-bound parsers."""
+        if self.schema is None:
+            return await self.pacer.invoke(self.llm.ainvoke, messages)
+        return await self.pacer.invoke(self._structured_call, {"messages": messages, "schema": self.schema})
+
+    async def _structured_call(self, value: dict) -> Any:
+        """Only original messages reach the already-bound provider."""
+        return await self.llm.ainvoke(value["messages"])
