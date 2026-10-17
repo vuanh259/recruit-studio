@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from src.api.routes import router
 from src.api.routes.accounts import router as accounts_router
 from src.config import get_settings
-from src.core.database import close_connection_pool
+from src.core.database import close_connection_pool, workspace_connection
 from src.core.tracing import tracing_enabled
 from src.services.evidence_validator import UnsafeDocumentError
 from src.services.security_controls import SecurityLimitsMiddleware
@@ -102,6 +102,24 @@ async def health():
         "screening_engine": engine.version,
         "screening_model": engine.model,
     }
+
+
+@app.get("/health/db")
+def database_health():
+    """Exercise the configured database without exposing connection details."""
+    try:
+        with workspace_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SET LOCAL statement_timeout = '5s'")
+                cur.execute("SELECT 1")
+                if cur.fetchone() != (1,):
+                    raise RuntimeError("Unexpected database probe result")
+    except Exception:
+        # Do not expose credentials, hostnames, or database error messages.
+        logger.warning("Database health probe failed")
+        return JSONResponse(status_code=503, content={"status": "unavailable"},
+                            headers={"Cache-Control": "no-store"})
+    return JSONResponse(content={"status": "ok"}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/", include_in_schema=False)
