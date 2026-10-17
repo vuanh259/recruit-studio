@@ -1,0 +1,49 @@
+{
+  "complete": true,
+  "attempts": 360,
+  "cases": 40,
+  "duplicate_attempts": 0,
+  "errors": {
+    "ValidationError": 7,
+    "HTTPException": 2,
+    "JDParsingError": 1
+  },
+  "methods": {
+    "rule_based": {
+      "successes": 120,
+      "attempts": 120,
+      "precision": 0.8333333333333334,
+      "recall": 0.5,
+      "f1": 0.625,
+      "accuracy": 0.7,
+      "skill_accuracy": 0.4,
+      "skill_coverage": 0.4,
+      "median_seconds": 0.0013,
+      "p95_seconds": 0.0036
+    },
+    "llm_only": {
+      "successes": 112,
+      "attempts": 120,
+      "precision": 0.6744186046511628,
+      "recall": 0.5370370370370371,
+      "f1": 0.5979381443298969,
+      "accuracy": 0.6517857142857143,
+      "skill_accuracy": 0.714795008912656,
+      "skill_coverage": 0.7201426024955436,
+      "median_seconds": 9.0721,
+      "p95_seconds": 11.4847
+    },
+    "recruit_studio": {
+      "successes": 118,
+      "attempts": 120,
+      "precision": 1.0,
+      "recall": 0.10344827586206896,
+      "f1": 0.1875,
+      "accuracy": 0.559322033898305,
+      "skill_accuracy": 0.7423728813559322,
+      "skill_coverage": 0.7423728813559322,
+      "median_seconds": 15.4085,
+      "p95_seconds": 36.4325
+    }
+  }
+}

@@ -4,15 +4,16 @@ import { Check, ExternalLink, FileText, RotateCcw, RefreshCw, X, Send, CheckCirc
 import { api } from '../../services/api.js';
 import { useWorkspace } from '../../context/WorkspaceContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
-import { getEvidenceHighlights } from '../../utils/evidence.js';
+import { getEvidenceHighlights, isExperienceCriterion } from '../../utils/evidence.js';
 import { buildRejectionReasons, createRejectionFeedback, updateRejectionFeedback } from '../../utils/rejectionFeedback.js';
 import Modal from '../ui/Modal.jsx';
 import { candidateStatus } from '../../utils/candidateStatus.js';
 import { Alert, Avatar, Badge, Button, Loading, Score } from '../ui/Primitives.jsx';
 import DocumentPane from './DocumentPane.jsx';
 import TargetProfilePanel from '../workflow/TargetProfilePanel.jsx';
+import { useGuideScreen } from '../../guide/GuideContext.jsx';
 import DocumentViewer from './DocumentViewer.jsx';
-import ScoreExplanation from './ScoreExplanation.jsx';
+import ScoreExplanation, { ExperienceExplanation } from './ScoreExplanation.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
@@ -28,6 +29,8 @@ function EvidenceCard({
   allSkills = [],
   selectedEvidenceIndex = 0,
   onSelectEvidenceIndex,
+  onSelectSkill,
+  selectedSkill,
 }) {
   const review = criterion.recruiter_review;
   const rawEvidence = (criterion.evidence?.length ? criterion.evidence : criterion.quote ? [{ quote: criterion.quote, locator: criterion.locator }] : []).filter(item => item.quote);
@@ -66,9 +69,13 @@ function EvidenceCard({
         <div className="compare-skills-header">
           <span>Yêu cầu kỹ năng ({criterionSkills.filter(s => s.matched).length}/{criterionSkills.length} khớp):</span>
         </div>
-        <div className="compare-skills-chips">
+        <div className="compare-skills-chips" data-guide="detail-skills">
           {criterionSkills.map((skill, sIdx) => (
-            <span
+            <button
+              type="button"
+              aria-pressed={selected && selectedSkill?.requirement === skill.requirement}
+              onClick={event => { event.stopPropagation(); onSelectSkill(skill); }}
+              aria-label={`Đối chiếu yêu cầu ${skill.requirement} trên JD và CV`}
               key={`${skill.requirement}-${sIdx}`}
               className={`skill-chip ${skill.matched ? 'is-matched' : 'is-missing'}`}
               title={skill.matched ? `Khớp với: ${skill.candidate_skill || skill.requirement}` : 'Chưa tìm thấy trong CV'}
@@ -78,7 +85,7 @@ function EvidenceCard({
               {skill.matched && skill.candidate_skill && skill.candidate_skill.toLowerCase() !== skill.requirement.toLowerCase() && (
                 <small>({skill.candidate_skill})</small>
               )}
-            </span>
+            </button>
           ))}
         </div>
       </div>
@@ -127,7 +134,7 @@ function EvidenceCard({
     ) : (
       <p className="compare-no-quote">Chưa có trích dẫn được lưu cho tiêu chí này.</p>
     )}
-    {criterion.explanation && <p className="compare-criterion-explanation">{criterion.explanation}</p>}
+    {criterion.explanation && <p className="compare-criterion-explanation">{isExperienceCriterion(criterion) ? <ExperienceExplanation text={criterion.explanation} /> : criterion.explanation}</p>}
     {!readOnly && <div className="compare-review">
       <span>Kiểm định của recruiter</span>
       <Button variant="outline" className={review === 'accepted' ? 'review-on review-accepted' : ''} aria-pressed={review === 'accepted'} busy={busy} onClick={() => onReview(criterion, 'accepted')}><Check size={14} />{review === 'accepted' ? 'Đã xác nhận' : 'Xác nhận'}</Button>
@@ -147,6 +154,8 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const [tab, setTab] = useState(initialTab);
   const [selectedKey, setSelectedKey] = useState(null);
   const [selectedEvidenceIndex, setSelectedEvidenceIndex] = useState(0);
+  const [selectedSkill, setSelectedSkill] = useState(null);
+  useGuideScreen(isHiringManager ? 'hm_detail' : 'detail');
   const [scrollRequest, setScrollRequest] = useState(0);
   const [reason, setReason] = useState(isHiringManager ? (candidate.manager_notes || '') : (candidate.decision_reason || ''));
   const status = candidateStatus(candidate.recruiter_status);
@@ -328,22 +337,33 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const selectedEvidence = selected?.evidence?.[selectedEvidenceIndex];
   const highlightedSelection = useMemo(() => {
     if (!selected) return null;
+    if (selectedSkill) {
+      const evidence = selectedSkill.evidence?.find(item => item.quote || item.text);
+      return {
+        ...selected, requirement: selectedSkill.requirement, requirements: [selectedSkill.requirement],
+        precise: true, locator: evidence?.locator, missing: !selectedSkill.matched,
+        quote: selectedSkill.matched ? evidence?.quote || evidence?.text || selectedSkill.candidate_skill || selectedSkill.requirement : '',
+      };
+    }
     const quote = selectedEvidence?.quote || selected.quote;
     const linkedRequirements = selectedEvidence?.requirement
       ? [selectedEvidence.requirement]
       : getMatchedSkillsForQuote(quote, info?.skill_assessments || []).map(skill => skill.requirement);
     return {
       ...selected,
+      precise: true,
+      requirement: selectedEvidence?.requirement,
       quote,
       locator: selectedEvidence?.locator || selected.locator,
       requirements: [...new Set(linkedRequirements.filter(Boolean))],
     };
-  }, [selected, selectedEvidence, info?.skill_assessments]);
+  }, [selected, selectedEvidence, selectedSkill, info?.skill_assessments]);
   const jdText = info?.jd_body || (readOnly ? '' : workspace.job?.body || '');
   const cvText = info?.cv_text || '';
   const highlights = useMemo(() => getEvidenceHighlights(jdText, cvText, highlightedSelection), [jdText, cvText, highlightedSelection]);
 
   function showEvidence(criterion, evidenceIndex = 0) {
+    setSelectedSkill(null);
     setSelectedKey(criterion.key);
     setSelectedEvidenceIndex(evidenceIndex);
     setScrollRequest(value => value + 1);
@@ -414,6 +434,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           variant={showHmPanel ? "secondary" : "primary"}
           onClick={() => setShowHmPanel(!showHmPanel)}
           className="hm-footer-toggle-btn"
+          data-guide="detail-hm-notes"
         >
           {showHmPanel ? <PanelRightClose size={16} /> : <MessagesSquare size={16} />}
           <span>{showHmPanel ? 'Thu gọn bảng đánh giá' : '✍️ Nhận xét & Lý do đánh giá của Hiring Manager'}</span>
@@ -426,7 +447,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         )}
       </div>
 
-      <div className="candidate-decision-actions">
+      <div className="candidate-decision-actions" data-guide="detail-decision">
         <Button
           type="button"
           variant="primary"
@@ -460,8 +481,8 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
           maxLength={1000}
         />
       </label>
-      <div className="candidate-decision-actions">
-        {onForward && (
+      <div className="candidate-decision-actions" data-guide="detail-decision">
+        {onForward && !isHiringManager && (
           <Button type="button" variant="outline" onClick={() => onForward(candidate)} title="Chuyển tiếp cho Hiring Manager">
             <Send size={15} />{candidate.forwarded_to_manager ? 'Gửi lại cho HM' : 'Chuyển tiếp HM'}
           </Button>
@@ -483,7 +504,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   return <Modal title="Hồ sơ & bằng chứng" onClose={closeDetail} wide comparison footer={modalFooter}>
     <div ref={containerRef} style={{ '--hm-panel-width': `${hmPanelWidth}px` }} className={`candidate-split-container ${showHmPanel && isHiringManager ? 'is-split-active' : ''}`}>
       <div className="candidate-left-viewport">
-        <div className="candidate-detail-head">
+        <div className="candidate-detail-head" data-guide="detail-score">
           <div className="candidate-cell"><Avatar name={candidate.candidate_name} size="large" /><div><h2 style={candidate.candidate_name?.endsWith(' (INJECTION)') ? { color: 'var(--red)' } : undefined}>{candidate.candidate_name}</h2><p>{candidateEmailLabel(candidate.candidate_email)}</p></div></div>
           <div><span className="eyebrow">ĐIỂM PHÙ HỢP</span><Score value={info?.adjusted_score ?? candidate.adjusted_score ?? candidate.fit_score} tier={info?.match_tier ?? candidate.match_tier} /></div>
         </div>
@@ -614,7 +635,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
         </div>
       </div>
     )}
-    <div className="tabs">
+    <div className="tabs" data-guide="detail-tabs">
       <button className={tab === 'target' ? 'active' : ''} onClick={() => setTab('target')}>Hồ sơ mục tiêu</button>
       <button className={tab === 'compare' ? 'active' : ''} onClick={() => { setScrollRequest(0); setTab('compare'); }}>Đối chiếu JD · CV · Bằng chứng</button>
       <button className={tab === 'explain' ? 'active' : ''} onClick={() => setTab('explain')}>Vì sao AI chấm điểm?</button>
@@ -701,9 +722,10 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       </div>
     ) : tab === 'original' ? <div className="original-cv-tab">{injectionBlocked ? <Alert>INJECTION: Tạm khóa xem trước file gốc để tránh nội dung chủ động. Có thể đối chiếu văn bản ở tab Bằng chứng và yêu cầu ứng viên tải lại CV sạch.</Alert> : <><Alert>{originalError}</Alert>{!original && !originalError ? <Loading /> : original ? <DocumentViewer url={original.url} mime={original.mime} blob={original.blob} filename={candidate.file_name || 'CV.docx'} title={`CV gốc của ${candidate.candidate_name}`} /> : null}</>}</div> : loading ? <Loading /> : !info ? <p className="compare-document-empty">Đợt tuyển này chưa có kết quả sàng lọc. Bạn vẫn có thể xem CV gốc ở tab bên cạnh.</p> : tab === 'explain' ? <ScoreExplanation info={info} onSelectEvidence={showEvidence} /> : <>
       {info?.screening_stale && <div className="stale-notice" role="status"><span>Điểm này đã cũ: JD, tiêu chí, trọng số, nội dung CV hoặc cách tính điểm đã thay đổi sau lần chấm.</span>{canRescreen && <Button type="button" variant="dark" busy={rescreening} disabled={rescreening} onClick={rescreenThis}><RefreshCw size={15} />Chấm lại ngay</Button>}</div>}
-      <p className="compare-instruction">Chọn một tiêu chí hoặc đoạn trích để xem phần tương ứng trong JD và CV. Nội dung gốc luôn được giữ nguyên.</p>
-      <div className="comparison-grid">
-        <section className="compare-evidence" aria-label="Danh sách đánh giá bằng chứng">
+      <p className="compare-instruction">Bấm tiêu chí, từng kỹ năng hoặc đoạn trích để cuộn và bôi đen phần tương ứng trên JD và CV. Kỹ năng thiếu bằng chứng vẫn chỉ đến yêu cầu trên JD.</p>
+      {selectedSkill && <p className="compare-instruction" role="status"><strong>{selectedSkill.requirement}</strong>: {selectedSkill.matched ? highlights.cv.length ? 'Đang đối chiếu bằng chứng CV với yêu cầu JD.' : 'Chưa tìm thấy trích dẫn trong nội dung CV hiện tại.' : 'Chưa có bằng chứng đáp ứng trong CV; xem yêu cầu được đánh dấu trên JD.'}</p>}
+      <div className="comparison-grid" data-guide="detail-documents">
+        <section className="compare-evidence" data-guide="detail-criteria" aria-label="Danh sách đánh giá bằng chứng">
           <div className="compare-evidence-heading"><span className="eyebrow">ĐÁNH GIÁ BẰNG CHỨNG</span><strong>{criteria.length} tiêu chí</strong></div>
           <div className="compare-evidence-scroll">
             {criteria.length ? criteria.map(criterion => (
@@ -715,6 +737,8 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                 allSkills={info?.skill_assessments || []}
                 onSelect={() => showEvidence(criterion, 0)}
                 onSelectEvidenceIndex={idx => showEvidence(criterion, idx)}
+                onSelectSkill={skill => { showEvidence(criterion); setSelectedSkill(skill); }}
+                selectedSkill={selectedSkill}
                 onReview={reviewCriterion}
                 busy={busy}
                 readOnly={readOnly || isHiringManager}
@@ -857,8 +881,9 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                           type="button"
                           className="button button-text hm-tool-btn"
                           onClick={() => {
-                            const quote = selectedEvidence?.quote || selected.quote;
-                            setRejectionSubject(selected.label || rejectionSubject);
+                            // A selected skill chip narrows the subject and quote to that skill.
+                            const quote = highlightedSelection?.quote ?? selectedEvidence?.quote ?? selected.quote;
+                            setRejectionSubject(selectedSkill?.requirement || selected.label || rejectionSubject);
                             setRejectionEvidence(quote || '');
                             setEvidenceSource('CV');
                             setEvidenceConfirmed(false);

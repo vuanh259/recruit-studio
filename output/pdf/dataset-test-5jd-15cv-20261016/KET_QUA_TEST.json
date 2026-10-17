@@ -1,0 +1,253 @@
+{
+  "base_url": "https://recruit-studio-1.onrender.com",
+  "date": "2026-10-16",
+  "source": "michaelozon/candidate-matching-synthetic",
+  "revision": "178ab864dcad9910c5670d43e4bdbbb901a11f18",
+  "scope": "Deployment API test: JD PDF upload, analyze, source-backed skill confirmation, CV PDF upload, default pipeline, candidate list verification. Not a browser UI or HR decision benchmark.",
+  "limitations": [
+    "Synthetic English source, not HR gold labels.",
+    "High/partial/low are selection heuristics, not promised scores.",
+    "Confirmed criteria include explicit source must-have/nice-to-have skills only; no inferred minimum years or degrees.",
+    "No changes to application code, thresholds, provider keys or old recruitment jobs."
+  ],
+  "groups": [
+    {
+      "title": "Software Engineer",
+      "source_job_id": "J_000033",
+      "job_id": "d00a7ce7-6ae7-4bd4-b1bd-60098be5aa3e",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=d00a7ce7-6ae7-4bd4-b1bd-60098be5aa3e&step=4",
+      "candidates": [
+        {
+          "source_resume_id": "R_004992",
+          "expected_band": "high",
+          "application_id": "b751d36b-9f13-4241-a30d-464cb8cd0576",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 72.73,
+          "required_skill_coverage": 100.0,
+          "recommendation": "INTERVIEW",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 7.912,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000144",
+          "expected_band": "partial",
+          "application_id": "2020fb80-d06e-44cf-ac87-f459792e4d12",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 63.64,
+          "required_skill_coverage": 50.0,
+          "recommendation": "REVIEW",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 7.947,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000001",
+          "expected_band": "low",
+          "application_id": "e24f52a8-dfae-4e08-958e-6826f8f9bad5",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 0.0,
+          "required_skill_coverage": 0.0,
+          "recommendation": "NOT_RECOMMENDED",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 6.853,
+          "error": null
+        }
+      ]
+    },
+    {
+      "title": "Backend Engineer",
+      "source_job_id": "J_000028",
+      "job_id": "36b42a96-884e-43f3-afdf-3033e8df8b67",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=36b42a96-884e-43f3-afdf-3033e8df8b67&step=4",
+      "candidates": [
+        {
+          "source_resume_id": "R_005659",
+          "expected_band": "high",
+          "application_id": "829b54c9-e7e0-4c51-bb51-dd4f9f4b815e",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 100.0,
+          "required_skill_coverage": 100.0,
+          "recommendation": "STRONG_MATCH",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 6.846,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000038",
+          "expected_band": "partial",
+          "application_id": "10b1fe2d-a454-438e-b678-60c131585041",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 75.76,
+          "required_skill_coverage": 66.67,
+          "recommendation": "INTERVIEW",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 7.659,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000003",
+          "expected_band": "low",
+          "application_id": "797c1c92-6a7e-4157-906a-8cc41c16502f",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 0.0,
+          "required_skill_coverage": 0.0,
+          "recommendation": "NOT_RECOMMENDED",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 7.11,
+          "error": null
+        }
+      ]
+    },
+    {
+      "title": "Full Stack Engineer",
+      "source_job_id": "J_000003",
+      "job_id": "2ad87199-3752-408b-9834-7e8b7e2f2e40",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=2ad87199-3752-408b-9834-7e8b7e2f2e40&step=4",
+      "candidates": [
+        {
+          "source_resume_id": "R_007527",
+          "expected_band": "high",
+          "application_id": "8620d2c4-4748-41da-a454-85ad8dcf99b0",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 100.0,
+          "required_skill_coverage": 100.0,
+          "recommendation": "STRONG_MATCH",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 7.582,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000511",
+          "expected_band": "partial",
+          "application_id": "bd549385-d303-4f0c-920d-6d8c4656b17d",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 36.36,
+          "required_skill_coverage": 50.0,
+          "recommendation": "NOT_RECOMMENDED",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 7.638,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000004",
+          "expected_band": "low",
+          "application_id": "131c9d63-8369-4b63-8b04-2ccbfc5a2ac6",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 0.0,
+          "required_skill_coverage": 0.0,
+          "recommendation": "NOT_RECOMMENDED",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 8.201,
+          "error": null
+        }
+      ]
+    },
+    {
+      "title": "Data Analyst",
+      "source_job_id": "J_000123",
+      "job_id": "a31c89ff-813d-4742-9e86-9c14fc4ac88b",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=a31c89ff-813d-4742-9e86-9c14fc4ac88b&step=4",
+      "candidates": [
+        {
+          "source_resume_id": "R_006829",
+          "expected_band": "high",
+          "application_id": "25a673a3-7305-4f05-9e99-dd98698789d5",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 72.73,
+          "required_skill_coverage": 100.0,
+          "recommendation": "INTERVIEW",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 10.318,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000150",
+          "expected_band": "partial",
+          "application_id": "a6edda00-2727-4175-bdf9-47cacef8922c",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 70.91,
+          "required_skill_coverage": 60.0,
+          "recommendation": "INTERVIEW",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 9.922,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000006",
+          "expected_band": "low",
+          "application_id": "ae6c7685-2ac6-464b-a66f-dd75ca2e268f",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 0.0,
+          "required_skill_coverage": 0.0,
+          "recommendation": "NOT_RECOMMENDED",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 10.727,
+          "error": null
+        }
+      ]
+    },
+    {
+      "title": "BI Analyst",
+      "source_job_id": "J_000054",
+      "job_id": "519719b7-c774-4b5c-a6d7-4d591fb688eb",
+      "url": "https://recruit-studio-1.onrender.com/workflow?jd=519719b7-c774-4b5c-a6d7-4d591fb688eb&step=4",
+      "candidates": [
+        {
+          "source_resume_id": "R_002698",
+          "expected_band": "high",
+          "application_id": "61784c4c-171f-408c-96f1-0be7cee46abb",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 100.0,
+          "required_skill_coverage": 100.0,
+          "recommendation": "STRONG_MATCH",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 13.203,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000139",
+          "expected_band": "partial",
+          "application_id": "e0d1972b-0f32-40fa-b2dc-83664b3c7834",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 36.36,
+          "required_skill_coverage": 50.0,
+          "recommendation": "NOT_RECOMMENDED",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 11.853,
+          "error": null
+        },
+        {
+          "source_resume_id": "R_000000",
+          "expected_band": "low",
+          "application_id": "8b6f057b-88f4-4915-88f4-4b8478864ced",
+          "upload_http": 200,
+          "pipeline_http": 200,
+          "score": 27.27,
+          "required_skill_coverage": 0.0,
+          "recommendation": "NOT_RECOMMENDED",
+          "scoring_version": "hybrid-fit-v13-language-test-certificates",
+          "seconds": 11.356,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "pipeline_successes": 15,
+  "pipeline_attempts": 15,
+  "historical_input_notice": "Historical results for PDFs before fictional contact details were added. Current PDF bytes have not been retested."
+}

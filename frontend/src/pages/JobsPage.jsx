@@ -25,9 +25,9 @@ export default function JobsPage() {
 
   return <>
     <PageHeading eyebrow="YÊU CẦU TUYỂN DỤNG" title="Một JD rõ ràng." description="Quản lý vị trí, yêu cầu công việc và từng đợt tuyển của bạn.">
-      <Button variant="primary" onClick={() => setEditor({})}><Plus size={18} />Tạo JD mới</Button>
+      <Button variant="primary" data-guide="jd-create" onClick={() => setEditor({})}><Plus size={18} />Tạo JD mới</Button>
     </PageHeading>
-    <div className="list-toolbar">
+    <div className="list-toolbar" data-guide="jd-filter">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm vị trí, phòng ban…" />
       <Select value={status} onChange={setStatus} ariaLabel="Lọc trạng thái JD" options={[
         { value: 'all', label: 'Mọi trạng thái' }, { value: 'OPEN', label: 'Đang tuyển' },
@@ -36,7 +36,7 @@ export default function JobsPage() {
       <span className="result-count">{rows.length} vị trí</span>
     </div>
     <Alert>{error}</Alert>
-    <div className="jobs-grid">{rows.map(job => <article className="job-card" key={job.id}>
+    <div data-guide="jd-list"><div className="jobs-grid">{rows.map(job => <article className="job-card" key={job.id}>
       <header><span className="job-card-icon"><FileText size={22} /></span><Badge status={job.status} /></header>
       <h2>{job.label || job.title}</h2><p>{job.department || 'Chưa có phòng ban'}{job.hiring_manager && ` · ${job.hiring_manager}`}</p>
       <p className="job-body-preview">{job.body}</p>
@@ -53,7 +53,7 @@ export default function JobsPage() {
         ]} />
       </footer>
     </article>)}</div>
-    {!rows.length && <EmptyState title="Chưa tìm thấy vị trí" action={<Button onClick={() => setEditor({})}>Tạo JD mới</Button>}>Thử từ khóa khác hoặc bắt đầu một đợt tuyển mới.</EmptyState>}
+    {!rows.length && <EmptyState title="Chưa tìm thấy vị trí" action={<Button onClick={() => setEditor({})}>Tạo JD mới</Button>}>Thử từ khóa khác hoặc bắt đầu một đợt tuyển mới.</EmptyState>}</div>
     {editor && <JobEditor job={editor.id ? editor : null} onClose={() => setEditor(null)} onSaved={saved => { selectJob(saved.id); setEditor(null); navigate(`/workflow?jd=${saved.id}&step=2`); }} />}
     {deleting && <Modal title="Xóa yêu cầu công việc?" onClose={() => setDeleting(null)}>
       <p className="form-intro">Bạn đang xóa “{deleting.title}”. Hãy kiểm tra các hồ sơ và kết quả của đợt tuyển trước khi tiếp tục.</p>

@@ -4,6 +4,21 @@ const STOP_WORDS = new Set([
   'tren', 'duoi', 'ung', 'vien', 'cong', 'viec', 'phu', 'hop', 'thuc', 'hien',
 ]);
 
+export function isExperienceCriterion(criterion) {
+  return criterion?.key === 'relevant_experience'
+    || String(criterion?.category ?? '').toUpperCase() === 'EXPERIENCE';
+}
+
+export function experienceExplanationLines(text) {
+  const formatted = String(text ?? '')
+    .replace(/[ \t]+(?=Vai trò CV nêu: |JD yêu cầu (?:vai trò|lĩnh vực): )/g, '\n')
+    .replace(/\.[ \t]+(?=Có mục công việc khớp phạm vi đối chiếu|Chưa có bằng chứng công việc xác nhận phạm vi chuyên môn này|Có bằng chứng khớp một phần, nhưng chưa có mục công việc)/g, '.\n');
+  return formatted.split(/\r?\n/).map(line => {
+    const match = /^(Vai trò CV nêu: |JD yêu cầu (?:vai trò|lĩnh vực): )(.+)$/.exec(line);
+    return { label: match?.[1] || '', value: match?.[2] ?? line, bold: Boolean(match) };
+  });
+}
+
 function foldChar(char) {
   return char.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
@@ -223,11 +238,23 @@ export function getEvidenceHighlights(jdText, cvText, criterion) {
   if (!criterion) return { jd: [], cv: [] };
   const label = String(criterion.label || '');
   const quote = String(criterion.quote || '').replace(/^[“"']|[”"']$/g, '');
-  const requirements = Array.isArray(criterion.requirements)
-    ? criterion.requirements.map(String).filter(Boolean)
-    : criterion.requirement ? [String(criterion.requirement)] : [];
-  return {
-    jd: bestLine(jdText, label, quote, 'jd', requirements),
-    cv: bestLine(cvText, label, quote, 'cv'),
-  };
+  const requirement = criterion.requirement || '';
+  const requirements = Array.isArray(criterion.requirements) ? criterion.requirements.map(String).filter(Boolean) : requirement ? [String(requirement)] : [];
+  const jdPhrase = criterion.jd_quote || requirement;
+  const jdMatches = findPhraseRanges(jdText, jdPhrase);
+  const jdLines = contentLines(jdText);
+  const exactJD = jdMatches.map(range => {
+    const line = jdLines.find(item => item.start <= range.start && item.end >= range.start);
+    const normalized = normalizedPhrase(line?.value || '');
+    const score = /\b(?:yeu cau|bat buoc|thanh thao|toi thieu|must|required|requirements)\b/u.test(normalized) ? 2 : 0;
+    return { range, score };
+  }).sort((a, b) => b.score - a.score || a.range.start - b.range.start).slice(0, 1).map(item => item.range);
+  const jd = exactJD.length ? exactJD : bestLine(jdText, label, quote, 'jd', requirements);
+  const cvMatches = criterion.precise ? findPhraseRanges(cvText, quote) : [];
+  const lineNumber = /^\d+$/.test(String(criterion.locator || '')) ? Number(criterion.locator) : null;
+  const sourceLine = lineNumber ? cvText.split('\n').slice(0, lineNumber - 1).join('\n').length + (lineNumber > 1 ? 1 : 0) : null;
+  const nextNewline = sourceLine !== null ? cvText.indexOf('\n', sourceLine) : -1;
+  const sourceLineEnd = nextNewline < 0 ? cvText.length : nextNewline;
+  const exactCV = cvMatches.length ? [cvMatches.find(range => sourceLine !== null && range.start >= sourceLine && range.start < sourceLineEnd) || cvMatches[0]] : [];
+  return { jd, cv: criterion.missing ? [] : exactCV.length ? exactCV : bestLine(cvText, label, quote, 'cv') };
 }

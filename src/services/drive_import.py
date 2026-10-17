@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 import httpx
 from fastapi import HTTPException
 
+from src.services.document_extractor import has_pdf_signature
 from src.services.gdrive_service import drive_service
 
 MIMES = {
@@ -91,7 +92,7 @@ def _download_public_drive_file(file_id: str):
             if match:
                 name = re.sub(r"[\x00-\x1f\x7f]", "", match.group(1)).replace("\\", "/").rsplit("/", 1)[-1][:200]
 
-            if data.startswith(b"%PDF-"):
+            if has_pdf_signature(data):
                 mime = "application/pdf"
                 if not name.lower().endswith(".pdf"):
                     name += ".pdf"

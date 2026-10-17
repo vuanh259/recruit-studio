@@ -66,7 +66,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
       async function worker() {
         while (queue.length) {
           const item = queue.shift();
-          try { await api.preflightResume(item.file); }
+          try { const checked = await api.preflightResume(item.file); item.warnings = checked.warnings || []; }
           catch (err) { rejected.add(item.id); errors.push(`${item.file.name}: ${err.message}`); }
           finally { checkedCount++; setProgress(current => current && { ...current, completed: checkedCount, failed: rejected.size }); }
         }
@@ -78,6 +78,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
           id: item.id, file: item.file, hash: item.hash, source: 'file', label: item.file.name, known,
           status: item.duplicate ? 'duplicate' : known ? 'known' : 'ready',
           error: item.duplicate ? 'Tệp này đã có trong lượt hiện tại.' : '',
+          warnings: item.warnings || [],
         };
       });
       setEntries(current => [...current, ...accepted]);
@@ -232,19 +233,20 @@ export default function ResumeIntake({ confirmed, onComplete }) {
     {!confirmed && <p className="note-panel">Bạn có thể thêm CV trước. Hãy xác nhận tiêu chí ở bước 2 trước khi bắt đầu sàng lọc.</p>}
     {job.status !== 'OPEN' && <p className="note-panel">Đợt tuyển chưa mở. Mở đợt tuyển trong Quản lý JD để tải lên và sàng lọc CV.</p>}
     <fieldset disabled={busy || !ready || checking}>
-      <div className="segmented source-tabs" role="group" aria-label="Nguồn CV">
+      <div className="segmented source-tabs" data-guide="cv-source" role="group" aria-label="Nguồn CV">
         <button type="button" className={source === 'file' ? 'active' : ''} aria-pressed={source === 'file'} onClick={() => setSource('file')}><Upload size={16} />Tải CV từ máy</button>
         <button type="button" className={source === 'drive' ? 'active' : ''} aria-pressed={source === 'drive'} onClick={() => setSource('drive')}><LinkIcon size={16} />Link Google Drive</button>
       </div>
-      {source === 'file' ? <label className={`file-drop cv-drop ${dragging ? 'dragging' : ''}`} onDragOver={event => { event.preventDefault(); if (!busy && ready) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!busy && ready) addFiles(Array.from(event.dataTransfer.files)); }}>
+      {source === 'file' ? <label data-guide="cv-input" className={`file-drop cv-drop ${dragging ? 'dragging' : ''}`} onDragOver={event => { event.preventDefault(); if (!busy && ready) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!busy && ready) addFiles(Array.from(event.dataTransfer.files)); }}>
         <Upload size={32} strokeWidth={1.5} /><strong>{dragging ? 'Thả tệp vào đây để thêm CV' : 'Kéo thả CV vào đây'}</strong><span>hoặc nhấn để chọn tệp từ máy</span><small>PDF hoặc Word (.docx) · Tối đa 10 MB/tệp · 50 CV/lượt</small>
         <input type="file" multiple accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Chọn tệp CV" onChange={event => { addFiles(Array.from(event.target.files || [])); event.target.value = ''; }} />
-      </label> : <div className="cv-drive-panel"><div className="drive-input"><label className="field">Liên kết tệp CV trên Google Drive<input type="url" value={driveUrl} onChange={event => setDriveUrl(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addDrive(); } }} placeholder="https://drive.google.com/file/d/.../view" /></label><Button type="button" onClick={addDrive} disabled={!driveUrl.trim()}><LinkIcon size={16} />Thêm liên kết</Button></div><p className="hint">Dùng liên kết đến một tệp PDF, DOCX hoặc Google Docs, không phải thư mục. Tệp cần cho phép hệ thống đọc qua liên kết hoặc tài khoản Google Drive đã kết nối.</p></div>}
+      </label> : <div className="cv-drive-panel" data-guide="cv-input"><div className="drive-input"><label className="field">Liên kết tệp CV trên Google Drive<input type="url" value={driveUrl} onChange={event => setDriveUrl(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addDrive(); } }} placeholder="https://drive.google.com/file/d/.../view" /></label><Button type="button" onClick={addDrive} disabled={!driveUrl.trim()}><LinkIcon size={16} />Thêm liên kết</Button></div><p className="hint">Dùng liên kết đến một tệp PDF, DOCX hoặc Google Docs, không phải thư mục. Tệp cần cho phép hệ thống đọc qua liên kết hoặc tài khoản Google Drive đã kết nối.</p></div>}
       {!ready && <p role="status" className="hint">Đang khôi phục danh sách CV đã chọn…</p>}
       {entries.length > 0 && <div className="upload-list" aria-label="Danh sách CV đã chọn">{entries.map(entry => <article className="upload-row" key={entry.id}>
         {entry.source === 'drive' ? <LinkIcon size={21} /> : <FileText size={21} />}
         <div className="upload-row-main"><strong>{entry.label}</strong>{entry.source === 'drive' && <a className="cv-source-link" href={entry.url} target="_blank" rel="noreferrer">Xem tệp Drive <ExternalLink size={12} /></a>}{entry.known && <small className="cv-known">Đã lưu: {entry.known.candidate_name} · CV phiên bản {entry.known.cv_version}{entry.known.application_id ? ' · Đã có trong JD này' : ' · Sẽ dùng lại cho JD này'}</small>}{entry.upload && <small className="cv-known">{entry.upload.reused ? 'Dùng CV đã lưu' : 'Đã tải lên kho'} · Phiên bản {entry.upload.cv_version || entry.known?.cv_version || 1}</small>}
           {entry.error && <p className="text-error" role="alert">{entry.error}</p>}
+          {entry.warnings?.map(message => <p className="hint" role="status" key={message}>{message}</p>)}
         </div><Badge tone={['done', 'uploaded', 'known', 'duplicate'].includes(entry.status) ? 'green' : entry.status === 'error' ? 'red' : 'neutral'}>{entry.status === 'known' && entry.known?.application_id ? 'Đã có trong JD' : statuses[entry.status] || 'Sẵn sàng'}</Badge><button type="button" className="icon-button" aria-label={`Bỏ ${entry.label} khỏi danh sách`} onClick={() => setEntries(current => current.filter(row => row.id !== entry.id))}><X size={17} /></button>
       </article>)}</div>}
     </fieldset>
@@ -289,7 +291,7 @@ export default function ResumeIntake({ confirmed, onComplete }) {
         )}
       </section>
     )}
-    <div className="step-footer"><Button type="button" variant="outline" disabled={busy || job.status !== 'OPEN'} onClick={() => setLibraryOpen(true)}>Chọn từ kho ứng viên</Button>{!busy && entries.some(row => ['done', 'duplicate'].includes(row.status)) && <Button type="button" onClick={() => setEntries(current => current.filter(row => !['done', 'duplicate'].includes(row.status)))}>Lượt mới</Button>}{busy && phase === 'uploading' && <Button type="button" onClick={stopUpload}>Dừng upload, sàng lọc CV đã nhận</Button>}<Button type="submit" variant="primary" busy={busy} disabled={!ready || checking || !confirmed || job.status !== 'OPEN' || (!remaining && !candidates.length)}>{busy ? phase === 'uploading' ? 'Đang tải CV…' : 'Đang sàng lọc…' : remaining ? 'Tải lên và sàng lọc' : unscreenedExisting.length ? `Sàng lọc ${unscreenedExisting.length} CV chưa chấm` : 'Xem kết quả'}<ArrowRight size={17} /></Button></div>
+    <div className="step-footer" data-guide="cv-actions"><Button type="button" variant="outline" disabled={busy || job.status !== 'OPEN'} onClick={() => setLibraryOpen(true)}>Chọn từ kho ứng viên</Button>{!busy && entries.some(row => ['done', 'duplicate'].includes(row.status)) && <Button type="button" onClick={() => setEntries(current => current.filter(row => !['done', 'duplicate'].includes(row.status)))}>Lượt mới</Button>}{busy && phase === 'uploading' && <Button type="button" onClick={stopUpload}>Dừng upload, sàng lọc CV đã nhận</Button>}<Button type="submit" variant="primary" busy={busy} disabled={!ready || checking || !confirmed || job.status !== 'OPEN' || (!remaining && !candidates.length)}>{busy ? phase === 'uploading' ? 'Đang tải CV…' : 'Đang sàng lọc…' : remaining ? 'Tải lên và sàng lọc' : unscreenedExisting.length ? `Sàng lọc ${unscreenedExisting.length} CV chưa chấm` : 'Xem kết quả'}<ArrowRight size={17} /></Button></div>
     {libraryOpen && <CandidateLibraryPicker job={job} candidates={candidates} onAttached={candidateAttached} onClose={() => setLibraryOpen(false)} />}
   </form>;
 }

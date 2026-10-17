@@ -20,6 +20,7 @@ async def test_batch_stream_limits_concurrency_and_reports_each_result(monkeypat
     request = BatchScreeningRequest(application_ids=application_ids, concurrency=3)
     active = 0
     maximum_active = 0
+    all_workers_started = asyncio.Event()
 
     @contextmanager
     def connection_factory():
@@ -34,6 +35,9 @@ async def test_batch_stream_limits_concurrency_and_reports_each_result(monkeypat
         nonlocal active, maximum_active
         active += 1
         maximum_active = max(maximum_active, active)
+        if active == request.concurrency:
+            all_workers_started.set()
+        await asyncio.wait_for(all_workers_started.wait(), timeout=2)
         await asyncio.sleep(0.01)
         active -= 1
         if application_id == application_ids[-1]:
@@ -97,6 +101,9 @@ def test_batch_rescreens_when_ai_mode_changes(monkeypatch):
     run["prompt_version"] = batch_screening.matching_prompt_version(
         document_embeddings=True, use_embeddings=True, enhance_with_llm=True,
     )
+    run["explanation"] = {"execution_config": batch_screening.matching_execution_config(
+        document_embeddings=True, use_embeddings=True, enhance_with_llm=True, semantic_threshold=.76,
+    )}
     assert not batch_screening.needs_screening(object(), application_id, request)
 
 

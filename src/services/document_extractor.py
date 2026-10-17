@@ -1,12 +1,14 @@
 import re
+import unicodedata
 from io import BytesIO
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 import pymupdf
 from docx import Document
+from docx.document import Document as WordDocument
 
-from src.models.document import DocumentType, ExtractedDocument
+from src.models.document import DocumentSecurity, DocumentType, ExtractedDocument
 from src.services.docx_text import read_docx_text
 from src.services.evidence_validator import inspect_document_security
 
@@ -18,6 +20,17 @@ MAX_DOCX_ENTRIES = 500
 MAX_EXTRACTED_CHARACTERS = 100_000
 # Văn bản quá ngắn thường là file rỗng hoặc PDF scan chỉ chứa hình ảnh.
 MIN_EXTRACTED_CHARACTERS = 50
+PDFLine = tuple[float, float, float, float, str]
+QUALITY_MESSAGES = {
+    "SPARSE_TEXT": "SPARSE_TEXT: Văn bản trích xuất quá ít; cần kiểm tra nội dung có bị thiếu không.",
+    "UNREADABLE_TEXT": "UNREADABLE_TEXT: Có nhiều ký tự lỗi; cần kiểm tra văn bản trước khi tin kết quả chấm.",
+    "PDF_IMAGE_TEXT": "PDF_IMAGE_TEXT: Có trang chứa ảnh lớn nhưng ít văn bản; chữ trong ảnh có thể chưa được đọc (chưa có OCR).",
+    "PDF_COMPLEX_LAYOUT": "PDF_COMPLEX_LAYOUT: Bố cục phức tạp hoặc chữ xoay; cần đối chiếu thứ tự đọc với file gốc.",
+    "PDF_COLUMN_ORDER": "PDF_COLUMN_ORDER: Đã sắp xếp văn bản theo cột bằng tọa độ; cần kiểm tra thứ tự, nhất là bảng hoặc bố cục không đều.",
+    "PDF_EMPTY_PAGE": "PDF_EMPTY_PAGE: Có trang không đọc được đủ văn bản (trang trống hoặc scan); cần kiểm tra file gốc.",
+    "DOCX_IMAGES": "DOCX_IMAGES: Tệp có hình ảnh; chữ trong ảnh (nếu có) chưa được đọc vì chưa có OCR.",
+    "DOCX_UNSUPPORTED_CONTENT": "DOCX_UNSUPPORTED_CONTENT: Có nội dung nhúng hoặc phần Word chưa hỗ trợ đầy đủ; cần đối chiếu file gốc.",
+}
 
 
 class DocumentExtractionError(ValueError):
@@ -30,28 +43,12 @@ class DocumentExtractionError(ValueError):
 
 
 def extract_document(content: bytes, filename: str, *, minimum_characters: int = MIN_EXTRACTED_CHARACTERS) -> ExtractedDocument:
-    """Đọc text từ nội dung PDF/DOCX và trả về một model thống nhất.
-
-    Hàm nhận bytes thay vì đường dẫn để dùng được với FastAPI UploadFile,
-    Google Drive, object storage và unit test mà không phụ thuộc nguồn file.
-    """
-    # Dừng sớm để không đưa dữ liệu không hợp lệ vào thư viện đọc file.
+    """Extract bounded local text and quality signals, preserving the API contract."""
     if not content:
-        raise DocumentExtractionError(
-            "EMPTY_FILE",
-            "Tep tai len khong co noi dung.",
-        )
-
+        raise DocumentExtractionError("EMPTY_FILE", "Tep tai len khong co noi dung.")
     if len(content) > MAX_FILE_SIZE:
-        raise DocumentExtractionError(
-            "FILE_TOO_LARGE",
-            "Kich thuoc tep khong duoc vuot qua 10 MB.",
-        )
-
-    # Chuẩn hóa đuôi file để .PDF và .pdf được xử lý giống nhau.
+        raise DocumentExtractionError("FILE_TOO_LARGE", "Kich thuoc tep khong duoc vuot qua 10 MB.")
     extension = Path(filename).suffix.lower()
-
-    # Mỗi định dạng có cách đọc riêng nhưng đều trả về ExtractedDocument.
     if extension == ".pdf":
         _validate_pdf_signature(content)
         result = _extract_pdf(content, filename)
@@ -59,22 +56,101 @@ def extract_document(content: bytes, filename: str, *, minimum_characters: int =
         _validate_docx_signature(content)
         result = _extract_docx(content, filename)
     else:
-        raise DocumentExtractionError(
-            "UNSUPPORTED_FILE_TYPE",
-            "Chi ho tro tep PDF va DOCX.",
-        )
-
+        raise DocumentExtractionError("UNSUPPORTED_FILE_TYPE", "Chi ho tro tep PDF va DOCX.")
     if result.character_count > MAX_EXTRACTED_CHARACTERS:
         raise DocumentExtractionError("TEXT_TOO_LARGE", "Van ban vuot qua 100.000 ky tu.")
 
-    # Không chạy OCR trong MVP. PDF không có đủ text sẽ yêu cầu tải lại file.
     if result.character_count < minimum_characters and result.security.status != "INJECTION":
-        raise DocumentExtractionError(
-            "NO_EXTRACTABLE_TEXT",
-            "Khong doc duoc noi dung. Vui long tai PDF hoac DOCX co the chon van ban.",
-        )
-
+        raise DocumentExtractionError("NO_EXTRACTABLE_TEXT", "Khong doc duoc noi dung. Vui long tai PDF hoac DOCX co the chon van ban.")
+    result.warnings = list(dict.fromkeys([*result.warnings, *_text_quality_warnings(result.text)]))
     return result
+
+
+def _text_quality_warnings(text: str) -> list[str]:
+    """Report conservative quality signals, never declare a document complete."""
+    warnings = []
+    if len(text.strip()) < 120:
+        warnings.append(QUALITY_MESSAGES["SPARSE_TEXT"])
+    meaningful = [char for char in text if not char.isspace()]
+    bad = sum(char == "\ufffd" or unicodedata.category(char) == "Co"
+              or (ord(char) < 32 and not char.isspace()) for char in meaningful)
+    if meaningful and bad / len(meaningful) >= .02:
+        warnings.append(QUALITY_MESSAGES["UNREADABLE_TEXT"])
+    return warnings
+
+
+def _pdf_lines(page: pymupdf.Page) -> tuple[list[PDFLine], bool]:
+    """Read bounded text geometry without decoding image pixels or invoking OCR."""
+    data = page.get_text("dict", flags=pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES)
+    lines, rotated = [], False
+    for block in data["blocks"]:
+        for line in block.get("lines", []):
+            text = "".join(span["text"] for span in line["spans"]).strip()
+            if text:
+                lines.append((*line["bbox"], text))
+                rotated |= tuple(line.get("dir", (1, 0))) != (1, 0)
+    if sum(len(line[4]) for line in lines) > MAX_EXTRACTED_CHARACTERS:
+        raise DocumentExtractionError("TEXT_TOO_LARGE", "Van ban vuot qua 100.000 ky tu.")
+    return lines, rotated
+
+
+def _layout_gap(lines: list[PDFLine], axis: int) -> float | None:
+    """Find a whitespace cut; require overlapping, populated columns for X cuts."""
+    intervals = sorted((line[axis], line[axis + 2]) for line in lines)
+    end, candidates = intervals[0][1], []
+    for start, finish in intervals[1:]:
+        if start - end >= (12 if axis == 0 else 3):
+            candidates.append((start - end, (start + end) / 2))
+        end = max(end, finish)
+    for _, cut in sorted(candidates, reverse=True):
+        if axis == 1:
+            return cut
+        left, right = [line for line in lines if line[2] <= cut], [line for line in lines if line[0] >= cut]
+        if min(len(left), len(right)) < 2:
+            continue
+        overlap = min(max(line[3] for line in left), max(line[3] for line in right)) - max(
+            min(line[1] for line in left), min(line[1] for line in right))
+        if overlap > 0:
+            return cut
+    return None
+
+
+def _order_pdf_lines(lines: list[PDFLine], depth: int = 0) -> tuple[list[PDFLine], bool, bool]:
+    """Bounded whitespace partitioning reads columns before rows, preserving headers."""
+    if len(lines) < 2 or depth >= 12 or len(lines) > 4000:
+        return sorted(lines, key=lambda line: (line[1], line[0])), False, depth >= 12 or len(lines) > 4000
+    for axis in (0, 1):
+        cut = _layout_gap(lines, axis)
+        if cut is None:
+            continue
+        first = [line for line in lines if line[axis + 2] <= cut]
+        second = [line for line in lines if line[axis] >= cut]
+        a, columns_a, uncertain_a = _order_pdf_lines(first, depth + 1)
+        b, columns_b, uncertain_b = _order_pdf_lines(second, depth + 1)
+        return a + b, axis == 0 or columns_a or columns_b, uncertain_a or uncertain_b
+    return sorted(lines, key=lambda line: (line[1], line[0])), False, False
+
+
+def _pdf_page_text(page: pymupdf.Page) -> tuple[str, list[str], bool]:
+    """Return geometry-ordered text and non-blocking quality warnings for one page."""
+    lines, rotated = _pdf_lines(page)
+    ordered, columns, uncertain = _order_pdf_lines(lines)
+    text = "\n".join(line[4] for line in ordered)
+    warnings = [QUALITY_MESSAGES["PDF_COMPLEX_LAYOUT"]] if rotated or uncertain else []
+    if columns:
+        warnings.append(QUALITY_MESSAGES["PDF_COLUMN_ORDER"])
+    if len(text.strip()) < 20:
+        warnings.append(QUALITY_MESSAGES["PDF_EMPTY_PAGE"])
+    images = page.get_image_info()
+    image_area = sum((pymupdf.Rect(item["bbox"]) & page.rect).get_area() for item in images)
+    if image_area >= page.rect.get_area() * .2 and len(text.strip()) < 120:
+        warnings.append(QUALITY_MESSAGES["PDF_IMAGE_TEXT"])
+    return text, warnings, columns
+
+
+def has_pdf_signature(content: bytes) -> bool:
+    """Accept a PDF marker only after leading ASCII whitespace within 1,024 bytes."""
+    return content[:1024].lstrip().startswith(b"%PDF-")
 
 
 def _validate_pdf_signature(content: bytes) -> None:
@@ -83,7 +159,7 @@ def _validate_pdf_signature(content: bytes) -> None:
     Header `%PDF-` thường nằm ở đầu file. Cho phép một ít whitespace phía trước
     để không từ chối các PDF hợp lệ do một số công cụ xuất file tạo ra.
     """
-    if not content[:1024].lstrip().startswith(b"%PDF-"):
+    if not has_pdf_signature(content):
         raise DocumentExtractionError(
             "INVALID_PDF_SIGNATURE",
             "Noi dung tep khong dung dinh dang PDF.",
@@ -130,61 +206,60 @@ def _validate_docx_signature(content: bytes) -> None:
 
 
 def _extract_pdf(content: bytes, filename: str) -> ExtractedDocument:
-    """Đọc text layer của PDF trực tiếp từ bộ nhớ, không tạo file tạm."""
+    """Read a bounded PDF in memory, retaining stable public error codes."""
     try:
         with pymupdf.open(stream=content, filetype="pdf") as document:
-            # File có mật khẩu không thể xử lý tự động vì hệ thống không có mật khẩu.
             if document.needs_pass:
-                raise DocumentExtractionError(
-                    "PASSWORD_PROTECTED",
-                    "Khong ho tro PDF co mat khau.",
-                )
-
-            # Giữ ranh giới giữa các trang để parser phía sau dễ đọc hơn.
+                raise DocumentExtractionError("PASSWORD_PROTECTED", "Khong ho tro PDF co mat khau.")
             if document.page_count > 100:
                 raise DocumentExtractionError("TOO_MANY_PAGES", "Tai lieu vuot qua 100 trang.")
-            page_texts = []
-            hidden_texts = []
-            characters = 0
-            for page in document:
-                page_texts.append(page.get_text("text").strip())
-                characters += len(page_texts[-1])
-                if characters > MAX_EXTRACTED_CHARACTERS:
-                    raise DocumentExtractionError("TEXT_TOO_LARGE", "Van ban vuot qua 100.000 ky tu.")
-                hidden_texts.extend(_hidden_pdf_text(page))
-            text = "\n\n".join(value for value in page_texts if value)
-            # Metadata is inspected but never promoted to candidate qualifications.
-            metadata_text = "\n".join(str(value) for value in document.metadata.values() if value)
-            security = inspect_document_security(text + "\n" + metadata_text, hidden_texts=hidden_texts)
-            if document.xref_length() > 20_000:
-                security.reasons.append("PDF_OBJECT_LIMIT")
-            else:
-                for xref in range(1, document.xref_length()):
-                    obj = document.xref_object(xref)
-                    if (re.search(r"/(?:JavaScript|JS|Launch)\b", obj)
-                            or (re.search(r"/EmbeddedFile\b", obj)
-                                and not _is_c2pa_manifest(document, xref))):
-                        security.reasons.append("ACTIVE_DOCUMENT_CONTENT")
-                        break
-            security = type(security).model_validate(security.model_dump())
-
+            text, raw_text, hidden, warnings, columns = _pdf_pages(document)
             return ExtractedDocument(
-                filename=filename,
-                document_type=DocumentType.PDF,
-                text=text,
-                character_count=len(text),
-                page_count=document.page_count,
-                security=security,
+                filename=filename, document_type=DocumentType.PDF, text=text,
+                character_count=len(text), page_count=document.page_count,
+                security=_pdf_security(document, (text + "\n" + raw_text, hidden)),
+                warnings=warnings, metadata={"multi_column_pages": columns},
             )
-    # Không bọc lại lỗi nghiệp vụ vì cần giữ nguyên error code cho API.
     except DocumentExtractionError:
         raise
     except Exception as exc:
-        # Che chi tiết lỗi thư viện, đồng thời giữ nguyên nguyên nhân bằng `from exc`.
-        raise DocumentExtractionError(
-            "INVALID_PDF",
-            "Tep PDF bi hong hoac khong hop le.",
-        ) from exc
+        raise DocumentExtractionError("INVALID_PDF", "Tep PDF bi hong hoac khong hop le.") from exc
+
+
+def _pdf_pages(document: pymupdf.Document) -> tuple[str, str, list[str], list[str], list[int]]:
+    """Keep raw security text alongside ordered text; do not silently truncate pages."""
+    texts, raw, hidden, warnings, columns = [], [], [], [], []
+    characters = 0
+    for number, page in enumerate(document, 1):
+        text, signals, is_columns = _pdf_page_text(page)
+        texts.append(text)
+        raw.append(page.get_text("text").strip())
+        characters += max(len(text), len(raw[-1])) + (2 if len(texts) > 1 else 0)
+        if characters > MAX_EXTRACTED_CHARACTERS:
+            raise DocumentExtractionError("TEXT_TOO_LARGE", "Van ban vuot qua 100.000 ky tu.")
+        hidden.extend(_hidden_pdf_text(page))
+        warnings.extend(signals)
+        if is_columns:
+            columns.append(number)
+    return ("\n\n".join(value for value in texts if value), "\n\n".join(raw), hidden,
+            list(dict.fromkeys(warnings)), columns)
+
+
+def _pdf_security(document: pymupdf.Document, source: tuple[str, list[str]]) -> DocumentSecurity:
+    """Inspect raw/ordered text, metadata and actions independently of layout repair."""
+    text, hidden = source
+    metadata = "\n".join(str(value) for value in document.metadata.values() if value)
+    security = inspect_document_security(text + "\n" + metadata, hidden_texts=hidden)
+    if document.xref_length() > 20_000:
+        security.reasons.append("PDF_OBJECT_LIMIT")
+    else:
+        for xref in range(1, document.xref_length()):
+            obj = document.xref_object(xref)
+            if (re.search(r"/(?:JavaScript|JS|Launch)\b", obj)
+                    or (re.search(r"/EmbeddedFile\b", obj) and not _is_c2pa_manifest(document, xref))):
+                security.reasons.append("ACTIVE_DOCUMENT_CONTENT")
+                break
+    return type(security).model_validate(security.model_dump())
 
 
 def _is_c2pa_manifest(document, xref: int) -> bool:
@@ -220,36 +295,66 @@ def _is_c2pa_manifest(document, xref: int) -> bool:
 
 
 def _extract_docx(content: bytes, filename: str) -> ExtractedDocument:
-    """Đọc paragraph và table của DOCX trực tiếp từ bytes."""
+    """Read Word content, including boxes, retaining independent security checks."""
     try:
         document = Document(BytesIO(content))
         hidden_texts = []
         text = read_docx_text(document, hidden_texts=hidden_texts)
-        props = document.core_properties
-        metadata_text = "\n".join(str(getattr(props, key, "") or "") for key in
-                                  ("title", "subject", "keywords", "comments", "author"))
-        security = inspect_document_security(text + "\n" + metadata_text, hidden_texts=hidden_texts)
         with ZipFile(BytesIO(content)) as archive:
             entries = archive.namelist()
-            if any("vbaproject" in name.casefold() or name.casefold().startswith("word/embeddings/") for name in entries):
-                security.reasons.append("ACTIVE_DOCUMENT_CONTENT")
-            if "word/_rels/settings.xml.rels" in entries:
-                if b"attachedTemplate" in archive.read("word/_rels/settings.xml.rels"):
-                    security.reasons.append("EXTERNAL_TEMPLATE")
-        security = type(security).model_validate(security.model_dump())
-
+            security = _docx_security(document, archive, (text, hidden_texts))
         return ExtractedDocument(
             filename=filename,
             document_type=DocumentType.DOCX,
             text=text,
             character_count=len(text),
             security=security,
+            warnings=_docx_warnings(document, entries),
         )
     except Exception as exc:
         raise DocumentExtractionError(
             "INVALID_DOCX",
             "Tep DOCX bi hong hoac khong hop le.",
         ) from exc
+
+
+def _docx_security(document: WordDocument, archive: ZipFile, source: tuple[str, list[str]]) -> DocumentSecurity:
+    """Preserve metadata, hidden-text, attachment and template quarantine checks."""
+    text, hidden = source
+    props = document.core_properties
+    metadata = "\n".join(str(getattr(props, key, "") or "") for key in
+                         ("title", "subject", "keywords", "comments", "author"))
+    security = inspect_document_security(text + "\n" + _docx_security_text(document) + "\n" + metadata,
+                                         hidden_texts=hidden)
+    if any("vbaproject" in name.casefold() or name.casefold().startswith("word/embeddings/") for name in archive.namelist()):
+        security.reasons.append("ACTIVE_DOCUMENT_CONTENT")
+    if "word/_rels/settings.xml.rels" in archive.namelist():
+        if b"attachedTemplate" in archive.read("word/_rels/settings.xml.rels"):
+            security.reasons.append("EXTERNAL_TEMPLATE")
+    return type(security).model_validate(security.model_dump())
+
+
+def _docx_security_text(document: WordDocument) -> str:
+    """Inspect all box alternatives, including branches omitted from display text."""
+    roots = [document._element]
+    for section in document.sections:
+        roots.extend(container._element for container in (
+            section.header, section.first_page_header, section.even_page_header,
+            section.footer, section.first_page_footer, section.even_page_footer))
+    return "\n".join(node.text for root in dict.fromkeys(roots)
+                     for node in root.iter() if node.tag.endswith(("}t", "}instrText")) and node.text)
+
+
+def _docx_warnings(document: WordDocument, entries: list[str]) -> list[str]:
+    """Flag unreadable image text and unsupported parts without asserting an attack."""
+    warnings = []
+    if any(name.startswith("word/media/") for name in entries):
+        warnings.append(QUALITY_MESSAGES["DOCX_IMAGES"])
+    if any(name.startswith(("word/charts/", "word/footnotes", "word/endnotes")) for name in entries):
+        warnings.append(QUALITY_MESSAGES["DOCX_UNSUPPORTED_CONTENT"])
+    if any(node.tag.endswith(("}altChunk", "}AlternateContent")) for node in document._element.iter()):
+        warnings.append(QUALITY_MESSAGES["DOCX_UNSUPPORTED_CONTENT"])
+    return list(dict.fromkeys(warnings))
 
 
 def _hidden_pdf_text(page) -> list[str]:

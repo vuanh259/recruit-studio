@@ -88,10 +88,10 @@ export default function ResultsPage() {
   return <>
     <PageHeading eyebrow="KẾT QUẢ TUYỂN DỤNG" title={screenedOnly ? 'Xếp hạng CV đã sàng lọc.' : 'Kết quả qua mọi đợt tuyển.'} description="Mỗi dòng là một lần ứng tuyển vào một JD: điểm sàng lọc, phỏng vấn và quyết định. Kho ứng viên gom lịch sử theo từng người.">
       <label className="job-selector"><span>Đợt tuyển</span><Select value={jobId} onChange={changeJob} options={jobOptions} ariaLabel="Chọn đợt tuyển" /></label>
-      <Button onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
+      <Button data-guide="res-export" onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
     </PageHeading>
-    <Metrics items={stats} />
-    <div className="list-toolbar">
+    <Metrics items={stats} guide="res-metrics" />
+    <div className="list-toolbar" data-guide="res-filter">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm ứng viên hoặc JD…" />
       <Select value={status} onChange={setStatus} options={statusOptions} ariaLabel="Lọc trạng thái" />
       <Select value={scoreFilter} onChange={setScoreFilter} options={[{ value: 'all', label: 'Mọi mức điểm' }, { value: 'high', label: 'Từ 85 điểm' }, ...(!screenedOnly ? [{ value: 'unscored', label: 'Chưa sàng lọc' }] : [])]} ariaLabel="Lọc điểm" />

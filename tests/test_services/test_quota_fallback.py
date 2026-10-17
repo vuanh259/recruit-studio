@@ -1,11 +1,11 @@
 import asyncio
-from unittest.mock import Mock, AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from fastapi import HTTPException
 
-from src.services.quota_fallback import QuotaFallbackProvider
 from src.services.ai_diagnostics import raise_provider_limit
+from src.services.quota_fallback import QuotaFallbackProvider
 
 
 def quota_error():

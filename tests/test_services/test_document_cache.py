@@ -24,6 +24,22 @@ def test_cached_extract_reads_identical_bytes_once(monkeypatch):
     assert second.filename == "renamed.pdf"
 
 
+def test_extraction_warnings_survive_serialization_and_cache_without_shared_mutation(monkeypatch):
+    from src.services.document_extractor import QUALITY_MESSAGES
+
+    warning = QUALITY_MESSAGES["PDF_IMAGE_TEXT"]
+    extracted = ExtractedDocument(filename="a.pdf", document_type=DocumentType.PDF,
+                                  text="Python " * 20, character_count=140, warnings=[warning])
+    restored = ExtractedDocument.model_validate_json(extracted.model_dump_json())
+    monkeypatch.setattr(document_cache, "extract_document", lambda *_args: restored)
+    first = document_cache.cached_extract(b"unique-warning", "a.pdf")
+    first.warnings.clear()
+    second = document_cache.cached_extract(b"unique-warning", "b.pdf")
+    assert second.warnings == [warning]
+    second.warnings.clear()
+    assert document_cache.cached_extract(b"unique-warning", "c.pdf").warnings == [warning]
+
+
 def test_cached_extract_does_not_cache_errors(monkeypatch):
     document_cache.clear()
     calls = []

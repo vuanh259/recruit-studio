@@ -17,6 +17,7 @@ from src.core.config import settings as database_settings
 from src.core.tracing import trace_backend, trace_stage
 from src.models.classification import DocumentCategory, DocumentClassification
 from src.models.cv import StructuredCV
+from src.models.document import ExtractedDocument
 from src.models.jd import StructuredJD
 from src.models.processing import (
     DocumentProcessingResponse,
@@ -35,7 +36,7 @@ from src.services.evidence_validator import inspect_cv_security, inspect_documen
 from src.services.jd_parser import JDParser, JDParsingError
 from src.services.llm import get_llm
 
-PARSER_VERSION = "document-pipeline-v2-security"
+PARSER_VERSION = "document-pipeline-v13-work-capabilities"
 EMBEDDING_REVISION = "1"
 DEFAULT_CHUNK_SIZE = 1200
 DEFAULT_CHUNK_OVERLAP = 150
@@ -145,12 +146,8 @@ def chunk_text(
     return chunks
 
 
-async def prepare_cv_document(
-    content: bytes,
-    filename: str,
-    *,
-    parser: CVParser | None = None,
-) -> PreparedCV:
+def _extract_cv_input(content: bytes, filename: str) -> ExtractedDocument:
+    """Trace local extraction without mixing quality warnings with security verdicts."""
     with trace_stage(
         "document.extract_cv_text",
         inputs={"content": content, "filename": filename, "source_type": "cv"},
@@ -160,25 +157,26 @@ async def prepare_cv_document(
         span.set_output({
             "status": extracted.security.status,
             "characters": len(extracted.text),
+            "warnings": extracted.warnings,
         })
-    if extracted.security.status == "INJECTION":
-        return PreparedCV(
-            structured=StructuredCV(security=extracted.security),
-            extracted_text=extracted.text,
-            classification=DocumentClassification(
-                category=DocumentCategory.CV, confidence=0, cv_score=0, jd_score=0,
-                matched_signals=["INJECTION"], reason="INJECTION: không phân tích nội dung bị chặn.",
-            ),
-            chunks=[],
-        )
-    with trace_stage(
-        "document.classify_cv",
-        inputs={"text": extracted.text, "source_type": "cv"},
-        run_type="tool",
-    ) as span:
-        classification = classify_document(extracted.text)
-        _require_category(classification, DocumentCategory.CV)
-        span.set_output(classification)
+    return extracted
+
+
+def _blocked_prepared_cv(extracted: ExtractedDocument) -> PreparedCV:
+    """Quarantine suspect documents before classification, LLM parsing and chunking."""
+    return PreparedCV(
+        structured=StructuredCV(security=extracted.security, extraction_warnings=extracted.warnings),
+        extracted_text=extracted.text,
+        classification=DocumentClassification(
+            category=DocumentCategory.CV, confidence=0, cv_score=0, jd_score=0,
+            matched_signals=["INJECTION"], reason="INJECTION: không phân tích nội dung bị chặn.",
+        ),
+        chunks=[],
+    )
+
+
+async def _parse_cv_input(extracted: ExtractedDocument, parser: CVParser | None) -> StructuredCV:
+    """Attach extractor-owned diagnostics only after source parsing and security checks."""
     try:
         with trace_stage(
             "document.parse_cv",
@@ -191,7 +189,22 @@ async def prepare_cv_document(
         raise DocumentProcessingError(exc.code, exc.message) from exc
     with trace_stage("document.inspect_cv_security", inputs={"source_type": "cv"}, run_type="tool") as span:
         structured.security = inspect_cv_security(structured, extracted.text)
+        structured.extraction_warnings = extracted.warnings
         span.set_output({"status": structured.security.status})
+    return structured
+
+
+async def prepare_cv_document(content: bytes, filename: str, *, parser: CVParser | None = None) -> PreparedCV:
+    """Prepare source-grounded CV data, preserving local warnings and early quarantine."""
+    extracted = _extract_cv_input(content, filename)
+    if extracted.security.status == "INJECTION":
+        return _blocked_prepared_cv(extracted)
+    with trace_stage("document.classify_cv", inputs={"text": extracted.text, "source_type": "cv"},
+                     run_type="tool") as span:
+        classification = classify_document(extracted.text)
+        _require_category(classification, DocumentCategory.CV)
+        span.set_output(classification)
+    structured = await _parse_cv_input(extracted, parser)
     chunks = [] if structured.security.status == "INJECTION" else chunk_text(extracted.text)
     return PreparedCV(
         structured=structured,

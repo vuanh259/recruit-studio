@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from src.models.common import AdditionalSection, LanguageSkill, SourceEvidence
@@ -24,6 +26,7 @@ class CVSkill(BaseModel):
     normalized_name: str | None = None
     proficiency: str | None = None
     years_experience: float | None = Field(default=None, ge=0.0)
+    evidence_status: Literal["unverified", "supported", "rejected"] = "unverified"
     evidence: list[SourceEvidence] = Field(default_factory=list)
 
 
@@ -89,6 +92,7 @@ class StructuredCV(BaseModel):
 
     schema_version: str = "1.0"
     security: DocumentSecurity = Field(default_factory=DocumentSecurity)
+    extraction_warnings: list[str] = Field(default_factory=list, max_length=16)
     personal_info: PersonalInfo = Field(default_factory=PersonalInfo)
     professional_summary: str | None = None
     total_experience_years: float | None = Field(default=None, ge=0.0)

@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -53,6 +54,27 @@ def stored_injection_display(monkeypatch):
     monkeypatch.setattr(manager_decision_insights_service, "get_guidelines_for_job", lambda **_kwargs: {"guidelines": None})
     monkeypatch.setattr(manager_decision_insights_service, "evaluate_candidate_against_hm_history", lambda **_kwargs: {})
     return application_id, job_id, app, cv, row, run
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", [
+    (Decimal("90.00"), Decimal("12.50"), "weighted-contribution", 1, 77.5),
+    (Decimal("90.00"), Decimal("0"), "weighted-contribution", 0, 90.0),
+    (Decimal("90.00"), None, "weighted-contribution", 0, 90.0),
+    (None, Decimal("0"), "weighted-contribution", 0, None),
+    (Decimal("90.00"), Decimal("99.99"), "legacy-fixed-6", 2, 78.0),
+])
+async def test_candidate_list_accepts_postgres_decimal_contributions(client, stored_injection_display, case):
+    """PostgreSQL numeric SUM returns Decimal, not the float used in older mocks."""
+    _, job_id, _, _, row, _ = stored_injection_display
+    score, contribution, policy, rejected, expected = case
+    row.update(fit_score=score, rejected_contribution=contribution, rejected_reviews=rejected,
+               screening_analysis={"review_policy": policy}, security_status="CLEAN",
+               cv_error_code=None, cv_security_status="CLEAN", injection_cv_text=None)
+    response = await client.get(f"/api/v1/jobs/{job_id}/candidates")
+    assert response.status_code == 200, response.text
+    adjusted = response.json()[0]["adjusted_score"]
+    assert adjusted is None if expected is None else adjusted == pytest.approx(expected)
 
 
 @pytest.mark.asyncio

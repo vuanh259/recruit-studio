@@ -15,7 +15,7 @@ class DocumentEngine(Protocol):
 
 
 class TextDocumentEngine:
-    version = "text-extraction-v3-security"
+    version = "text-extraction-v4-layout-quality"
     model = "deterministic"
 
     def extract(self, content, mime):

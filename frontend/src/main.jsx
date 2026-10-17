@@ -18,6 +18,7 @@ import './styles/rubric.css';
 import './styles/brand.css';
 import './styles/refresh.css';
 import './styles/upgrade.css';
+import './styles/guide.css';
 
 function SessionWorkspace({ children }) {
   const { user } = useAuth();

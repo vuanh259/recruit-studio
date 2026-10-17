@@ -128,7 +128,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
 
   return <>
     <PageHeading eyebrow={isHiringManager ? 'HIRING MANAGER WORKSPACE' : 'CANDIDATE WORKSPACE'} title={isHiringManager ? (view === 'approved' ? 'Hồ sơ đã duyệt' : 'Hồ sơ được chuyển tiếp') : headings[view][0]} description={isHiringManager ? 'Kiểm tra bằng chứng đối chiếu CV - JD và đưa ra quyết định duyệt hoặc loại.' : headings[view][1]}>
-      <Button onClick={() => setShowInsights(true)} title="Xem tổng hợp lý do bị loại và cẩm nang sàng lọc từ Hiring Manager"><BookOpen size={17} />Kinh nghiệm từ HM</Button>
+      <Button data-guide="cand-insights" onClick={() => setShowInsights(true)} title="Xem tổng hợp lý do bị loại và cẩm nang sàng lọc từ Hiring Manager"><BookOpen size={17} />Kinh nghiệm từ HM</Button>
       <Button onClick={exportCsv} disabled={!rows.length}><Download size={17} />Xuất CSV</Button>
       {!isHiringManager && <LinkButton to={`/workflow${job ? `?jd=${job.id}&step=3` : ''}`}><Plus size={17} />Thêm hồ sơ</LinkButton>}
     </PageHeading>
@@ -143,7 +143,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
       {!isHiringManager && <label className="job-selector summary-job-select"><span>Đợt tuyển</span><Select value={job?.id || ''} onChange={selectJob} options={jobs.map(item => ({ value: item.id, label: item.label || item.title }))} ariaLabel="Chọn đợt tuyển" /></label>}
     </div>
     <div aria-live="polite"><Alert>{feedbackError}</Alert></div>
-    {unreadFeedback.length > 0 && <section className="feedback-notifications" aria-label="Phản hồi chưa đọc từ Hiring Manager">
+    {unreadFeedback.length > 0 && <section className="feedback-notifications" data-guide="cand-feedback" aria-label="Phản hồi chưa đọc từ Hiring Manager">
       <h2><Bell size={18} />Phản hồi mới từ Hiring Manager <span>{unreadFeedback.length}</span></h2>
       <div className="feedback-notification-list">{unreadFeedback.map(candidate => <article className="feedback-notification" key={candidate.manager_feedback_notification_id}>
         <div><strong>{candidate.candidate_name}</strong><span className={candidate.manager_decision === 'ACCEPTED' ? 'feedback-accepted' : 'feedback-rejected'}>{candidate.manager_decision === 'ACCEPTED' ? 'Chấp thuận' : 'Từ chối'}</span>
@@ -182,7 +182,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
         </div>
       </article>)}</div>
     </section>}
-    <div className="list-toolbar">
+    <div className="list-toolbar" data-guide="cand-filter">
       <SearchInput value={query} onChange={setQuery} placeholder="Tìm tên hoặc email ứng viên…" />
       {isHiringManager && (
         <Select value={senderFilter} onChange={changeSender} options={senderOptions} ariaLabel="Lọc theo người gửi" />
@@ -191,7 +191,7 @@ export default function CandidatesPage({ view = 'candidates' }) {
       <Select value={scoreFilter} onChange={setScoreFilter} options={scoreOptions} ariaLabel="Lọc điểm" />
       <span className="result-count">{rows.length} hồ sơ</span>
     </div>
-    <CandidateTable rows={rows} showJob={isHiringManager || job?.id === 'all'} onOpen={openCandidate} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onRescreen={isHiringManager ? null : row => rescreenCandidate(row).catch(err => setFeedbackError(`${row.candidate_name}: ${err.message}`))} rescreeningIds={rescreeningIds} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} />
+    <div data-guide="cand-table"><CandidateTable rows={rows} showJob={isHiringManager || job?.id === 'all'} onOpen={openCandidate} onInterview={setInterview} onForward={isHiringManager ? null : setForwarding} onRescreen={isHiringManager ? null : row => rescreenCandidate(row).catch(err => setFeedbackError(`${row.candidate_name}: ${err.message}`))} rescreeningIds={rescreeningIds} sort={sort} onSort={() => setSort(value => value === 'desc' ? 'asc' : 'desc')} /></div>
     {selected && <CandidateDetail candidate={selected} onForward={isHiringManager ? null : setForwarding} onClose={() => setSelected(null)} />}
     {interview && <InterviewModal candidate={interview} readOnly={isHiringManager} onClose={() => setInterview(null)} />}
     {forwarding && <ForwardModal candidate={forwarding} onClose={() => setForwarding(null)} />}

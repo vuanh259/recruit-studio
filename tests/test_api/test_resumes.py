@@ -16,6 +16,22 @@ CONTENT = b"%PDF-1.7\nexample"
 CANDIDATE_ID = uuid4()
 
 
+def test_preflight_exposes_local_quality_warnings_without_rejecting_cv(monkeypatch):
+    """The upload UI can warn about incomplete extraction without fabricating injection."""
+    from src.models.document import DocumentType, ExtractedDocument
+    from src.services.document_extractor import QUALITY_MESSAGES
+
+    warning = QUALITY_MESSAGES["PDF_IMAGE_TEXT"]
+    text = "Candidate Backend Developer\nSkills: Python, FastAPI\nWork Experience: Built production APIs\nEducation: Computer Science"
+    extracted = ExtractedDocument(filename="mixed.pdf", document_type=DocumentType.PDF,
+                                  text=text, character_count=len(text), warnings=[warning])
+    monkeypatch.setattr(resumes, "cached_extract", lambda *_args: extracted)
+    response = resumes.preflight_cv(document())
+    assert response["valid"] is True
+    assert response["warnings"] == [warning]
+    assert extracted.security.status == "CLEAN"
+
+
 def document(content=CONTENT, name="cv.pdf", mime="application/pdf"):
     return UploadFile(file=io.BytesIO(content), filename=name, headers=Headers({"content-type": mime}))
 
@@ -377,6 +393,42 @@ def test_invalid_files(content, name, mime, status):
     with pytest.raises(HTTPException) as error:
         resumes.validate_document(document(content, name, mime))
     assert error.value.status_code == status
+
+
+@pytest.mark.parametrize("prefix", [b"", b"\n", b"\r\n", b" \t\r\n", b" " * 1019])
+def test_upload_accepts_bounded_leading_pdf_whitespace(prefix: bytes) -> None:
+    """TopCV-style newline-prefixed PDF bytes must pass the same header rule."""
+    content = prefix + CONTENT
+    received, name, mime = resumes.validate_document(document(content))
+    assert received == content  # Do not strip bytes: offsets, hashes and evidence stay intact.
+    assert name == "cv.pdf"
+    assert mime == "application/pdf"
+
+
+@pytest.mark.parametrize("prefix", [b"<html>", b"garbage", b"\x00", b"\xef\xbb\xbf", b" " * 1020])
+def test_upload_rejects_non_whitespace_or_out_of_window_pdf_header(prefix: bytes) -> None:
+    """A marker somewhere in a file does not make it an accepted PDF."""
+    with pytest.raises(HTTPException) as error:
+        resumes.validate_document(document(prefix + CONTENT))
+    assert error.value.status_code == 422
+    assert error.value.detail == "Invalid PDF signature"
+
+
+@pytest.mark.parametrize("prefix,accepted", [(b"\n", True), (b"<html>", False), (b" " * 1020, False)])
+def test_public_drive_uses_the_same_bounded_pdf_header_rule(monkeypatch, prefix: bytes, accepted: bool) -> None:
+    """Mock transport only; public Drive must not use a different signature policy."""
+    from src.services import drive_import
+
+    content = prefix + CONTENT
+    monkeypatch.setattr(drive_import.httpx, "Client", lambda **_kwargs: MagicMock())
+    monkeypatch.setattr(drive_import, "_stream_public_file", lambda *_args: (content, 'filename="cv.pdf"'))
+    result = drive_import._download_public_drive_file("safe-file-id")
+    assert (result is not None) is accepted
+    if accepted:
+        stream, name, mime = result
+        assert stream.getvalue() == content
+        assert name == "cv.pdf"
+        assert mime == "application/pdf"
 
 
 def test_upload_limit(monkeypatch):

@@ -12,6 +12,8 @@ function documentLines(text) {
 
 export default function DocumentPane({ title, eyebrow, text, ranges, selected, empty, scrollRequest = 0 }) {
   const scrollRef = useRef(null);
+  const rangeKey = ranges.map(range => `${range.start}:${range.end}`).join(',');
+  const hasSelected = Boolean(selected);
   useEffect(() => {
     if (!scrollRequest || !selected || !ranges.length) return;
     const viewport = scrollRef.current;
@@ -21,7 +23,7 @@ export default function DocumentPane({ title, eyebrow, text, ranges, selected, e
     const viewportBox = viewport.getBoundingClientRect();
     const top = viewport.scrollTop + markBox.top - viewportBox.top - viewport.clientHeight / 2 + markBox.height / 2;
     viewport.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-  }, [scrollRequest]);
+  }, [scrollRequest, text, hasSelected, rangeKey]);
 
   return <section className="compare-document" aria-label={title}>
     <header className="compare-document-header">
@@ -30,8 +32,18 @@ export default function DocumentPane({ title, eyebrow, text, ranges, selected, e
     </header>
     <div className="compare-document-scroll" ref={scrollRef}>
       {text ? <div className="compare-document-text">{documentLines(text).map(line => {
-        const active = ranges.some(range => range.start === line.start && range.end === line.end);
-        return <span key={line.index} className={`compare-document-line ${active ? 'is-highlighted' : ''}`} {...(active ? { 'data-evidence-highlight': true } : {})}>{line.value || '\u00a0'}</span>;
+        const matches = ranges.filter(range => range.start < line.end && range.end > line.start);
+        const parts = [];
+        let cursor = 0;
+        for (const range of matches) {
+          const start = Math.max(0, range.start - line.start);
+          const end = Math.min(line.value.length, range.end - line.start);
+          parts.push(line.value.slice(cursor, start));
+          parts.push(<mark key={`${start}-${end}`} data-evidence-highlight>{line.value.slice(start, end)}</mark>);
+          cursor = end;
+        }
+        parts.push(line.value.slice(cursor));
+        return <span key={line.index} className="compare-document-line">{line.value ? parts : '\u00a0'}</span>;
       })}</div>
         : <p className="compare-document-empty">{empty}</p>}
     </div>

@@ -1,0 +1,67 @@
+{
+  "audited_on": "2026-10-15",
+  "protocol": "offline audit v1; no provider calls; no response/score/gold correction",
+  "source": "benchmark/runs/mvp40_v2_gemini_two_projects",
+  "review_bundle": "benchmark/runs/mvp40_v2_gemini_two_projects_review_20261015",
+  "all_checks_passed": true,
+  "checks": {
+    "record_count_360": true,
+    "no_missing": true,
+    "no_unexpected": true,
+    "no_duplicates": true,
+    "json_matches_jsonl": true,
+    "csv_count_and_ids_match": true,
+    "snapshot_matches_current_approved_dataset": true,
+    "source_dataset_hash_matches_manifest": true,
+    "record_metrics_recomputed_equal": true,
+    "summary_recomputed_equal": true,
+    "schema_flags_revalidated": true,
+    "pinned_python_sources_unchanged": true,
+    "parts_and_segment_ids_valid": true,
+    "manifest_spec_matches_metadata": true,
+    "complete_metadata": true,
+    "no_running_lock": true
+  },
+  "pinned_python_sources_checked": 124,
+  "git_head_at_audit": "f4056bbbd5ebe34b9e9acb007a93954aaa9a3496",
+  "git_note": "Live source tree includes uncommitted benchmark changes; exact source provenance is the 124 hashes pinned by session.json, not Git HEAD alone.",
+  "source_files_sha256": {
+    "dataset_snapshot.json": "401f8da011972421f43fe96cdc60c6ca4b9a7b2c0de5469dc30a48051af5c555",
+    "evidence_review.csv": "d31036202877d7b588458c4a699f3c05b1319c908e4035c4cf53444d775328e7",
+    "metadata.json": "06eb498a489b22753cfa63e715ddb641532ae838f09e39b0bda022ca54a36494",
+    "narrative_review.csv": "60041c6ac55e7396b01e6b1766734bcd0ceb332623a65fe95816256051d0e8c0",
+    "pacing.sqlite3": "ad17bb736c3b45eb5c50c7731ee9b11a09863b692c2de87641b69dc10d5df1d0",
+    "raw_outputs.json": "fdbc925ead025433e7eda74c39a9629a881bc5f768331aca854130095cb6ab2d",
+    "raw_outputs.jsonl": "abfec21c15ce4c3c64cb58ce76fdee31a8e5331648026b8b820ac54c468dcf40",
+    "readiness.json": "e600b01f62e43f3084ba46ae71c8496f8a2cfa7fba3ea8b777cca5f64610119e",
+    "readiness.md": "9d892506008e9506324e1771b9d1b0aa7e5fadb84668be3a790b46648647cb23",
+    "results.csv": "9800ee99fc992243c54b1f699836d8562d69ecf206f68f2a322db96a989f1e0b",
+    "review_context.md": "faa0d22f03a80c076ce3f2393e55e8c1266751908b20b78f1638080ff80dff07",
+    "session.json": "d70af86a64ea46b76a84ec1979b5c813370a8596e9e1d2b241edfe0e404e9b31",
+    "summary.json": "9044492cfc0808e253da95640fbd6537ab529561ffd64898dce271cdbb518e04",
+    "summary.md": "119b118fffbe06ee836b324accbd930e42c958aface9fe3deea933a016ee909a"
+  },
+  "counts": {
+    "expected": 360,
+    "recorded": 360,
+    "unique": 360,
+    "valid": 352,
+    "failed": 8,
+    "parts": {
+      "1": 180,
+      "2": 180
+    },
+    "segments": {
+      "7fa41ca13858494da63e4bd9717665cb": 180,
+      "e9482b54e1344520b5a25e1324687625": 66,
+      "da1a085e6b174d15a20a14fa2bddd1a8": 114
+    }
+  },
+  "offline_tests": {
+    "command": "python -m pytest benchmark/tests -q",
+    "passed": 81
+  },
+  "human_output_review_complete": false,
+  "source_file_preservation_checked_after_reports": true,
+  "review_bundle_raw_and_summary_identical": true
+}

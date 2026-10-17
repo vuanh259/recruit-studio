@@ -25,10 +25,11 @@ _vector_cache_lock = Lock()
 class EmbeddingSkillMatcher:
     """Semantic matcher backed by the configured live embeddings provider."""
 
-    def __init__(self, embeddings: Any | None = None) -> None:
+    def __init__(self, embeddings: Any | None = None, *, cache_namespace: str | None = None) -> None:
         settings = get_settings()
         self._cache_model = f"{settings.active_embedding_provider}:{settings.active_embedding_model}" if embeddings is None else None
         if embeddings is not None:
+            self._cache_model = cache_namespace
             self._embeddings = embeddings
             return
         try:
@@ -43,6 +44,8 @@ class EmbeddingSkillMatcher:
         requirements: list[str],
         candidate_skills: list[str],
         threshold: float,
+        *,
+        retain_scores: bool = False,
     ) -> dict[str, SemanticOverride]:
         if not requirements or not candidate_skills:
             return {}
@@ -72,12 +75,26 @@ class EmbeddingSkillMatcher:
             selected = select_skill_pairs(requirements, candidate_skills, scores, threshold)
         except (TypeError, ValueError) as exc:
             raise EmbeddingConfigurationError("Embedding provider returned invalid vectors") from exc
+        if retain_scores:
+            return {
+                normalize_term(requirement): SemanticOverride(
+                    candidate_skill=candidate_skills[max(range(len(row)), key=row.__getitem__)],
+                    similarity=max(row),
+                    candidate_scores={canonical_term(candidate): score
+                                      for candidate, score in zip(candidate_skills, row, strict=True)},
+                ) for requirement, row in zip(requirements, scores, strict=True)
+            }
         return {
             normalize_term(requirements[i]): SemanticOverride(
                 candidate_skill=candidate_skills[pair.candidate_index], similarity=pair.similarity,
             )
             for i, pair in selected.items()
         }
+
+    async def score_matches(self, requirements: list[str], candidate_skills: list[str],
+                            threshold: float) -> dict[str, SemanticOverride]:
+        """Retain the matrix; the scoring core assigns required skills before preferred ones."""
+        return await self.best_matches(requirements, candidate_skills, threshold, retain_scores=True)
 
     async def _embed_values(self, values: list[str]) -> list[list[float]]:
         if self._cache_model is None:

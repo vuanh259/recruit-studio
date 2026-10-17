@@ -11,6 +11,7 @@ from src.core.tracing import trace_backend
 from src.models.cv import StructuredCV
 from src.models.jd import StructuredJD
 from src.models.matching import (
+    CriterionAssessment,
     MatchAnalysisResponse,
     MatchWeights,
 )
@@ -29,12 +30,21 @@ class CriterionReason(BaseModel):
 
 
 class MatchNarrative(BaseModel):
-    explanation: str = Field(default="")
+    explanation: str = Field(min_length=1)
     criterion_reasons: list[CriterionReason] = Field(default_factory=list)
 
 
 class LLMAnalysisError(RuntimeError):
     pass
+
+
+def _criterion_with_reason(criterion: CriterionAssessment, reasons: dict[str, str]) -> CriterionAssessment:
+    """Keep backend experience explanations authoritative; LLM may explain other groups."""
+    if criterion.key == "relevant_experience":
+        return criterion.model_copy(update={"ai_reason": None, "reason_source": "deterministic"})
+    if criterion.key in reasons:
+        return criterion.model_copy(update={"ai_reason": reasons[criterion.key], "reason_source": "llm"})
+    return criterion.model_copy(update={"reason_source": "deterministic"})
 
 
 SYSTEM_PROMPT = """
@@ -89,12 +99,17 @@ class LLMMatchAnalyzer:
         ))
         payload = {
             "technical_score": result.fit_score,
+            "score_maximum": result.score_maximum,
+            "score_status": result.score_status,
             "criteria": [item.model_dump(mode="json") for item in result.criteria],
+            "skill_assessments": [item.model_dump(mode="json") for item in result.skill_assessments],
             "deterministic_strengths": result.strengths,
             "deterministic_gaps": result.gaps,
             "cv": {
                 "total_experience_years": cv.total_experience_years,
-                "skills": [item.name for item in cv.skills],
+                "skills": [{"name": item.name, "years_experience": item.years_experience,
+                            "proficiency": item.proficiency, "evidence_status": item.evidence_status}
+                           for item in cv.skills if item.evidence_status != "rejected"],
                 "work_experience": [
                     {"position": item.position, "company": item.company,
                      "start_date": item.start_date, "end_date": item.end_date,
@@ -112,8 +127,8 @@ class LLMMatchAnalyzer:
             },
             "jd": {
                 "job_title": jd.job_title,
-                "required_skills": [item.name for item in jd.required_skills],
-                "preferred_skills": [item.name for item in jd.preferred_skills],
+                "required_skills": [item.model_dump(mode="json", exclude={"evidence"}) for item in jd.required_skills],
+                "preferred_skills": [item.model_dump(mode="json", exclude={"evidence"}) for item in jd.preferred_skills],
                 "experience_requirements": [
                     item.model_dump(mode="json", exclude={"evidence"})
                     for item in jd.experience_requirements
@@ -145,14 +160,21 @@ class LLMMatchAnalyzer:
             log_ai_failure("matching_provider", exc)
             raise LLMAnalysisError("LLM matching analysis failed") from exc
         reasons = {item.key: item.reason.strip() for item in narrative.criterion_reasons if item.reason.strip()}
+        explanation = narrative.explanation.strip()
+        if not explanation:
+            raise LLMAnalysisError("LLM returned an empty matching explanation")
+        missing = [item.key for item in result.criteria
+                   if item.key != "relevant_experience" and item.key not in reasons]
         enhanced = result.model_copy(
             update={
                 "criteria": [
-                    item.model_copy(update={"ai_reason": reasons[item.key]}) if item.key in reasons else item
+                    _criterion_with_reason(item, reasons)
                     for item in result.criteria
                 ],
-                "explanation": narrative.explanation,
-                "overall_narrative": narrative.explanation,
+                "explanation": explanation,
+                "overall_narrative": explanation,
+                "narrative_status": "degraded" if missing else "complete",
+                "narrative_warnings": ["Một số tiêu chí dùng giải thích theo quy tắc: " + ", ".join(missing)] if missing else [],
             }
         )
         return enhanced

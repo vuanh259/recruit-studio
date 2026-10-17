@@ -11,14 +11,26 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from benchmark.consistency import criterion_metrics, summarize_consistency
 from benchmark.metrics import METRIC_VERSION, evidence_items, quote_metrics, skill_metrics
 from benchmark.quality import quality_summary
-from benchmark.reliability import PacedLLM, ProviderPacer, decode_response
+from benchmark.reference import (
+    CaseReference,
+    JDReference,
+    ReferenceMetadata,
+    reference_metrics,
+    reference_summary,
+    score_state,
+    technical_label,
+    validate_pair_sources,
+    validate_reference,
+    validate_source_quotes,
+)
+from benchmark.reliability import PacedEmbeddings, PacedLLM, ProviderPacer, decode_response
 from src.models.matching import MatchAnalysisRequest, MatchAnalysisResponse, MatchWeights
 
 PROMPT_VERSION = "benchmark-direct-v4"
@@ -34,6 +46,7 @@ class Case(BaseModel):
     expected_skill_matches: dict[str, bool] = Field(default_factory=dict)
     expected_criterion_states: dict[str, Literal["match", "warn", "err", "unknown"]] = Field(default_factory=dict)
     equivalent_group: str | None = None
+    reference: CaseReference | None = None
 
 
 class Dataset(BaseModel):
@@ -45,6 +58,8 @@ class Dataset(BaseModel):
     threshold: float = Field(default=70, ge=0, le=100)
     weights: MatchWeights = Field(default_factory=MatchWeights)
     cases: list[Case] = Field(min_length=1)
+    reference_metadata: ReferenceMetadata | None = None
+    reference_jds: dict[str, JDReference] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def unique_ids(self):
@@ -55,6 +70,45 @@ class Dataset(BaseModel):
                 not self.label_review_notes or not self.label_review_notes.strip()):
             raise ValueError("Reviewed labels require label_reviewers and label_review_notes")
         return self
+
+    @model_validator(mode="after")
+    def valid_references(self) -> Dataset:
+        if not (self.reference_metadata or self.reference_jds or any(c.reference for c in self.cases)):
+            return self
+        if not self.reference_metadata or not self.reference_jds or any(c.reference is None for c in self.cases):
+            raise ValueError("Reference datasets require metadata, JDs and a reference for every case")
+        used = set()
+        for case in self.cases:
+            reference = case.reference
+            if reference.jd_id not in self.reference_jds:
+                raise ValueError("Unknown reference JD ID")
+            jd = self.reference_jds[reference.jd_id]
+            if hashlib.sha256(case.jd_text.encode()).hexdigest() != jd.jd_sha256:
+                raise ValueError("Reference JD hash does not match its source text")
+            used.add(reference.jd_id)
+            validate_reference(reference, jd, self.weights)
+            validate_pair_sources(reference, case.jd_text, case.cv_text)
+            validate_source_quotes(jd.structured_jd, case.jd_text)
+            _validate_reference_labels(case, self.threshold)
+        if used != self.reference_jds.keys():
+            raise ValueError("Unreferenced shared JD")
+        if self.label_status == "reviewed" and (
+            any(c.reference.review.status != "approved" for c in self.cases)
+            or any(jd.review.status != "approved" for jd in self.reference_jds.values())
+        ):
+            raise ValueError("Reviewed reference datasets require approval of every JD and case")
+        return self
+
+
+def _validate_reference_labels(case: Case, threshold: float) -> None:
+    reference = case.reference
+    skills = {item.requirement: item.method != "none" for item in reference.skill_expectations}
+    states = {item.key: score_state(item.score) for item in reference.criterion_expectations
+              if item.score is not None}
+    if case.expected_skill_matches != skills or case.expected_criterion_states != states:
+        raise ValueError("Runner labels differ from the structured reference")
+    if case.expected_relevant != technical_label(reference.expected_score, threshold):
+        raise ValueError("Relevance label differs from the technical score interval")
 
 
 def normalized(text: str) -> str:
@@ -78,18 +132,50 @@ def measurements(result: MatchAnalysisResponse, case: Case, threshold: float, me
         "equivalent_group": case.equivalent_group,
         "jd_sha256": hashlib.sha256(case.jd_text.encode()).hexdigest(),
         **quote_metrics(evidence_items(result, case, method)),
+        **reference_metrics(result, case.reference),
     }
 
 
+class LiveOptions(BaseModel):
+    """Execution options shared by the normal runner and resumable sessions."""
+
+    model_config = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
+    embeddings: bool = False
+    enhance: bool = False
+    interval: float = Field(default=0, ge=0)
+    retries: int = Field(default=0, ge=0)
+    backoff: float = Field(default=30, ge=0)
+    safe_transport: bool = False
+    gate: Any = None
+
+
 class LiveMethods:
-    def __init__(self, weights: MatchWeights, embeddings=False, enhance=False,
-                 interval=0, retries=0, backoff=30):
+    def __init__(self, weights: MatchWeights, **options: Any) -> None:
         from src.services.llm import get_llm
-        self.pacer = ProviderPacer(interval=interval, retries=retries, backoff=backoff)
-        self.llm = PacedLLM(get_llm(), self.pacer)
+
+        self.options = LiveOptions(**options)
+        self.pacer = ProviderPacer(interval=self.options.interval, retries=self.options.retries,
+                                   backoff=self.options.backoff, gate=self.options.gate)
+        provider = get_llm(max_retries=0) if self.options.safe_transport else get_llm()
+        self.llm = PacedLLM(provider, self.pacer)
         self.weights = weights
-        self.embeddings = embeddings
-        self.enhance = enhance
+        self.embeddings = self.options.embeddings
+        self.enhance = self.options.enhance
+        self.embedding_matcher = None
+
+    def _paced_matcher(self) -> Any:
+        if not self.options.safe_transport or not self.embeddings:
+            return None
+        if self.embedding_matcher is None:
+            from src.config import get_settings
+            from src.services.embeddings import get_embeddings
+            from src.services.semantic_matching import EmbeddingSkillMatcher
+
+            settings = get_settings()
+            namespace = f"{settings.active_embedding_provider}:{settings.active_embedding_model}"
+            provider = PacedEmbeddings(get_embeddings(max_retries=0), self.pacer)
+            self.embedding_matcher = EmbeddingSkillMatcher(provider, cache_namespace=namespace)
+        return self.embedding_matcher
 
     async def __call__(self, method: str, case: Case):
         if method == "rule_based":
@@ -134,9 +220,44 @@ class LiveMethods:
         result = await run_match_analysis(MatchAnalysisRequest(
             cv=cv, jd=jd, weights=self.weights,
             use_embeddings=self.embeddings, enhance_with_llm=self.enhance,
-        ), timings=timings, llm_analyzer=LLMMatchAnalyzer(self.llm) if self.enhance else None)
+        ), timings=timings, llm_analyzer=LLMMatchAnalyzer(self.llm) if self.enhance else None,
+            embedding_matcher=self._paced_matcher())
         return {"response": result.model_dump(mode="json"), "parsed_jd": jd.model_dump(mode="json"),
                 "parsed_cv": cv.model_dump(mode="json"), "stage_timings": timings, "usage": None}
+
+
+class EvaluationContext(BaseModel):
+    """Per-record runtime data, never passed to the model."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+    invoke: Any
+    repetition: int
+    threshold: float
+    timeout: float | None
+
+
+async def evaluate(case: Case, method: str, context: EvaluationContext) -> dict:
+    """Evaluate one attempt and preserve invalid output without repairing its score."""
+    started = perf_counter()
+    row = {"case_id": case.id, "method": method, "repetition": context.repetition,
+           "equivalent_group": case.equivalent_group,
+           "jd_sha256": hashlib.sha256(case.jd_text.encode()).hexdigest(),
+           "schema_valid": False, "error_type": None, "raw": None}
+    pacer = getattr(context.invoke, "pacer", None)
+    event_start = len(pacer.events) if pacer else 0
+    try:
+        raw = await asyncio.wait_for(context.invoke(method, case), timeout=context.timeout)
+        row["raw"] = raw
+        result, unfenced = decode_response(raw["response"])
+        row.update(normalization="markdown_fence_removed" if unfenced else "none", raw_schema_valid=not unfenced)
+        row.update(measurements(result, case, context.threshold, method))
+        row["schema_valid"] = True
+    except Exception as exc:
+        row.update(error_type=type(exc).__name__, raw_schema_valid=False)
+    row["provider_events"] = list(pacer.events[event_start:]) if pacer else []
+    row["retry_count"] = sum(e["backoff_seconds"] > 0 for e in row["provider_events"])
+    row["latency_seconds"] = round(perf_counter() - started, 4)
+    return row
 
 
 async def run(dataset: Dataset, invoke, repetitions=3, timeout=180, on_record=None) -> list[dict]:
@@ -145,30 +266,9 @@ async def run(dataset: Dataset, invoke, repetitions=3, timeout=180, on_record=No
         for case in dataset.cases:
             # Alternate execution order to reduce systematic latency bias.
             for method in METHODS[::1 if repetition % 2 == 0 else -1]:
-                started = perf_counter()
-                row = {"case_id": case.id, "method": method, "repetition": repetition + 1,
-                       "equivalent_group": case.equivalent_group,
-                       "jd_sha256": hashlib.sha256(case.jd_text.encode()).hexdigest(),
-                       "schema_valid": False, "error_type": None, "raw": None}
-                pacer = getattr(invoke, "pacer", None)
-                event_start = len(pacer.events) if pacer else 0
-                try:
-                    raw = await asyncio.wait_for(invoke(method, case), timeout=timeout)
-                    row["raw"] = raw
-                    response = raw["response"]
-                    result, unfenced = decode_response(response)
-                    row["normalization"] = "markdown_fence_removed" if unfenced else "none"
-                    row["raw_schema_valid"] = not unfenced
-                    row.update(measurements(result, case, dataset.threshold, method))
-                    row["schema_valid"] = True
-                except Exception as exc:
-                    # Preserve raw invalid output; never turn failed requests into zero scores.
-                    # Avoid exporting provider exception messages that may contain credentials.
-                    row["error_type"] = type(exc).__name__
-                    row["raw_schema_valid"] = False
-                row["provider_events"] = list(pacer.events[event_start:]) if pacer else []
-                row["retry_count"] = sum(e["backoff_seconds"] > 0 for e in row["provider_events"])
-                row["latency_seconds"] = round(perf_counter() - started, 4)
+                context = EvaluationContext(invoke=invoke, repetition=repetition + 1,
+                                            threshold=dataset.threshold, timeout=timeout)
+                row = await evaluate(case, method, context)
                 records.append(row)
                 if on_record is not None:
                     on_record(records)
@@ -212,6 +312,7 @@ def summarize(records: list[dict]) -> dict:
                                   "distinct_recommendations": len({r["recommendation"] for r in case_rows})}
         summary[method] = {
             **quality_summary(rows),
+            **reference_summary(valid),
             "attempts": len(rows), "successes": len(valid),
             "schema_valid_rate": len(valid) / len(rows) if rows else None,
             "raw_schema_valid_rate": sum(r.get("raw_schema_valid", r["schema_valid"]) for r in rows) / len(rows) if rows else None,
@@ -250,7 +351,10 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
                "raw_schema_valid", "normalization", "retry_count", "question_count", "question_levels_complete", "explanation_present",
                "metric_version", "skill_assessment_coverage", "skill_accuracy_assessed_only", "skill_missing_count", "skill_conflict_count",
                "cv_quote_count", "jd_quote_count", "jd_quote_presence_rate", "equivalent_group",
-               "criterion_accuracy", "criterion_assessment_coverage"]
+               "criterion_accuracy", "criterion_assessment_coverage",
+               "reference_review_status", "expected_fit_score", "expected_score_minimum", "expected_score_maximum",
+               "score_absolute_error", "score_within_tolerance", "score_in_reference_interval",
+               "part", "project_slot", "segment_id"]
     with (out / "results.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
@@ -267,6 +371,10 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
     for method, s in summary.items():
         vals = [s[k] for k in ["schema_valid_rate", "relevance_accuracy_valid_only", "skill_accuracy_valid_only", "quote_presence_rate", "mean_latency_all_attempts"]]
         text.append(f"| {method} | {s['successes']}/{s['attempts']} | " + " | ".join("N/A" if v is None else f"{v:.3f}" for v in vals) + " |")
+    if "expected_evaluations" in metadata:
+        text[2:2] = [f"Tiến độ: {metadata['recorded_evaluations']}/{metadata['expected_evaluations']} lượt; "
+                     f"các phần đã chạy đủ: {metadata['completed_parts']}; hoàn tất: {metadata['complete']}.",
+                     "Báo cáo chỉ bao gồm các lượt đã ghi; không kết luận toàn bộ benchmark khi phiên chưa hoàn tất.", ""]
     text += ["", "Chấm evidence_review.csv và narrative_review.csv; chạy python -m benchmark.review <thư_mục_run> để tổng hợp."]
     text += ["Nhất quán giữa CV cùng JD/kỹ năng/nhãn nằm trong summary.json; đồng thuận không đồng nghĩa đúng."]
     text += ["Kỹ năng dùng alias giới hạn; mục thiếu/gộp không được suy đoán. Xem coverage và accuracy trên mục đã đánh giá trong summary.json.",
@@ -299,7 +407,8 @@ def write_reports(out: Path, dataset: Dataset, records: list[dict], metadata: di
             for q in result.interview_questions:
                 writer.writerow(prefix + [f"question_level_{q.level}", q.criterion, q.question, q.reason, "", "", "", ""])
     # Review packets include source documents so reviewers need not reconstruct context.
-    packet = [f"# Hồ sơ duyệt — {dataset.name}", "", "Chưa được duyệt: không phải đáp án chuyên gia."]
+    packet = [f"# Hồ sơ duyệt — {dataset.name}", "",
+              f"Trạng thái nhãn dataset: {dataset.label_status}; output AI vẫn cần kiểm tra bằng chứng."]
     for case in dataset.cases:
         packet += ["", f"## {case.id}", "", "### JD", "", case.jd_text, "", "### CV", "", case.cv_text]
     (out / "review_context.md").write_text("\n".join(packet) + "\n", encoding="utf-8")
@@ -355,8 +464,8 @@ def main():
                 "scope": "uncached AI service pipeline; no document extraction, persistence or UI",
                 "methods": METHODS, "rule_scoring": "keyword coverage, not MatchWeights",
                 "started_at": datetime.now(UTC).isoformat()}
-    invoke = LiveMethods(dataset.weights, args.embeddings, args.enhance_with_llm,
-                         args.request_interval, args.max_retries, args.retry_backoff)
+    invoke = LiveMethods(dataset.weights, embeddings=args.embeddings, enhance=args.enhance_with_llm,
+                         interval=args.request_interval, retries=args.max_retries, backoff=args.retry_backoff)
     out = args.output_root / datetime.now(UTC).strftime("run_%Y%m%dT%H%M%S_%fZ")
     out.mkdir(parents=True, exist_ok=True)
     metadata['worktree_dirty'] = bool(subprocess.run(
