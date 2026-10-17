@@ -98,3 +98,8 @@ Nguồn: thông tin do thành viên nhóm cung cấp khi cập nhật nhật ký
 ## Duy trì nhật ký
 
 Mỗi tuần ghi mục tiêu, kết quả kèm commit/PR, khó khăn/giải pháp, phạm vi kiểm thử, bài học và kế hoạch. Chỉ ghi thời lượng/phân công khi có xác nhận. Nguồn có thể tra bằng `git log --all --date=short --format="%h %ad %an %s"`; phạm vi lịch sử phụ thuộc nhánh và thời điểm checkout.
+
+
+## B? sung ng?y 18/10/2026 ? h?p nh?t main
+
+V? Anh + Codex h?p nh?t c?c nh?nh c?n thi?u, x? l? xung ??t theo h?nh vi v? ki?m th?; ngu?n commit, quy?t ??nh v? k?t qu? chi ti?t t?i [b?n ghi t?ch h?p](integration-main-20261018.md). B? ki?m th? d?ng PostgreSQL t?m, gi? th? nghi?m evidence contract ? ch? ?? opt-in. Kh?ng t?o b?o c?o ??nh gi? ho?c pitch deck m?i.

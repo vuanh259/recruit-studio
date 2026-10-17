@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   ping:
+    if: github.repository == 'vuanh259/recruit-studio' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:

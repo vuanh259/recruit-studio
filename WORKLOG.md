@@ -6,6 +6,12 @@ Cập nhật đến **17/10/2026**. Các mục hồi cứu dẫn commit hoặc b
 
 Bảng theo ngày 11/09–17/10 cùng toàn bộ commit đối chiếu: [docs/worklog.md](docs/worklog.md).
 
+## 2026-10-18 ? H?p nh?t main v? ki?m th? t?ch h?p
+
+| Ng??i th?c hi?n | C?ng vi?c | K?t qu? / b?ng ch?ng |
+|---|---|---|
+| V? Anh + Codex | H?p nh?t c?c nh?nh c?n thi?u, k?t h?p s?a scoring, evidence contract, b?o m?t, giao di?n v? health probe | C?c merge commit `c440a1e`, `3e62eb6`, `7504fdf`, `884bc67`, `cb7a9e1`, `7a21431`, `bad3160`, `91b55eb`; [quy?t ??nh v? ki?m th?](docs/integration-main-20261018.md) |
+
 ## 2026-10-17 — Evidence contract, triển khai và hoàn thiện bàn giao
 
 | Người thực hiện | Công việc | Kết quả / bằng chứng |

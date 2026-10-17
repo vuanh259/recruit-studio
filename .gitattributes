@@ -1,2 +1,6 @@
 
 *.pdf binary
+
+# Benchmark provenance hashes use canonical LF source bytes on every platform.
+benchmark/build_smoke_boundary.py text eol=lf
+benchmark/build_smoke_followup.py text eol=lf

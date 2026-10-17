@@ -32,15 +32,16 @@ export async function request(path, { method = 'GET', body, headers = {}, signal
 }
 
 async function streamBatch(path, body, onEvent, signal) {
+  const token = getToken();
   const timeout = AbortSignal.timeout(15 * 60 * 1000);
   const response = await fetch(`/api/v1${path}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) {
-    if (response.status === 401) window.dispatchEvent(new Event('auth-expired'));
+    if (token === getToken() && response.status === 401) window.dispatchEvent(new Event('auth-expired'));
     const payload = response.headers.get('content-type')?.includes('application/json') ? await response.json() : await response.text();
     const detail = payload?.detail ?? payload;
     const error = new Error(typeof detail === 'string' ? detail : detail?.message || `Yêu cầu thất bại (${response.status}).`);

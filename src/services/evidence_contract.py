@@ -9,11 +9,15 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from src.models.cv import WorkExperience
 from src.models.evidence_contract import (
-    ContractClause, EvidenceContractResult, EvidenceVerdict, EvidenceVerdicts, RequirementContract,
+    ContractClause,
+    EvidenceContractResult,
+    EvidenceVerdict,
+    EvidenceVerdicts,
+    RequirementContract,
 )
 from src.models.jd import StructuredJD
-from src.models.cv import WorkExperience
 from src.models.matching import MatchWeights
 from src.services.evidence_validator import inspect_document_security, require_safe_jd
 from src.services.llm import get_llm

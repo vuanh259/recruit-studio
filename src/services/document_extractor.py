@@ -2,7 +2,7 @@ import re
 import unicodedata
 from io import BytesIO
 from pathlib import Path
-from zipfile import BadZipFile, ZipFile
+from zipfile import BadZipFile, ZipFile, ZipInfo
 
 import pymupdf
 from docx import Document
@@ -167,12 +167,7 @@ def _validate_pdf_signature(content: bytes) -> None:
 
 
 def _validate_docx_signature(content: bytes) -> None:
-    """Xác nhận file là gói DOCX thật thay vì một file ZIP thông thường.
-
-    DOCX dùng chuẩn Office Open XML nên bên trong phải có manifest chung và
-    tài liệu Word chính. Chỉ kiểm tra magic bytes `PK` là chưa đủ vì mọi file
-    ZIP đều có cùng chữ ký đó.
-    """
+    """Validate DOCX structure and archive size before opening Word content."""
     required_entries = {"[Content_Types].xml", "word/document.xml"}
 
     try:
@@ -197,6 +192,11 @@ def _validate_docx_signature(content: bytes) -> None:
             "Tep DOCX chua qua nhieu thanh phan nen khong the xu ly an toan.",
         )
 
+    _validate_docx_archive_size(archive_entries)
+
+
+def _validate_docx_archive_size(archive_entries: list[ZipInfo]) -> None:
+    """Reject DOCX packages whose expanded contents exceed the safe limit."""
     uncompressed_size = sum(entry.file_size for entry in archive_entries)
     if uncompressed_size > MAX_DOCX_UNCOMPRESSED_SIZE:
         raise DocumentExtractionError(
@@ -262,7 +262,7 @@ def _pdf_security(document: pymupdf.Document, source: tuple[str, list[str]]) -> 
     return type(security).model_validate(security.model_dump())
 
 
-def _is_c2pa_manifest(document, xref: int) -> bool:
+def _is_c2pa_manifest(document: pymupdf.Document, xref: int) -> bool:
     """Recognize inert C2PA metadata, without trusting filenames or executing it.
 
     This is a container check, not verification of the manifest's signature.
@@ -357,7 +357,7 @@ def _docx_warnings(document: WordDocument, entries: list[str]) -> list[str]:
     return list(dict.fromkeys(warnings))
 
 
-def _hidden_pdf_text(page) -> list[str]:
+def _hidden_pdf_text(page: pymupdf.Page) -> list[str]:
     """Inspect rendered text traces, including non-rendering and off-page text."""
     hidden = []
     drawings = page.get_drawings()

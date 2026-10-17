@@ -103,7 +103,8 @@ def test_analysis_does_not_invent_technical_requirements(api, monkeypatch):
     response = api.post("/api/v1/jobs/analyze-draft", json={"body": "Accounting and financial reporting experience required for this position."})
     assert response.status_code == 200
     data = response.json()
-    assert data["required_skills"] == ["Accounting and financial reporting"]
+    # Conjoined requirements are atomized; both must remain grounded in the JD.
+    assert data["required_skills"] == ["Accounting", "financial reporting"]
     assert data["preferred_skills"] == []
     assert data["experience_years"] == ""
 

@@ -15,3 +15,10 @@ Bao phủ 14/09–17/10/2026, tổng hợp từ commit, worklog, bản xuất ho
 - **Kế hoạch tiếp:** nhóm review video và tài liệu, nghiệm thu đủ luồng upload → screening → HM review với tài khoản hợp lệ; theo dõi quota và giờ Free của hai service.
 
 Nhật ký theo ngày và kết quả kiểm thử lịch sử: [WORKLOG.md](WORKLOG.md).
+
+
+## B? sung ng?y 18/10/2026
+
+- H?p nh?t c?c nh?nh c?n thi?u v?o main theo y?u c?u c?a V? Anh, x? l? xung ??t d?a tr?n ch?c n?ng v? ki?m th? h?i quy.
+- Gi? evidence contract ? ch? ?? opt-in; b?o to?n c?c c?i ti?n ??c t?i li?u, grounding, phi?n ??ng nh?p v? giao di?n.
+- Ghi l?i ngu?n nh?nh, quy?t ??nh x? l? xung ??t v? k?t qu? ki?m th? t?i [b?n ghi t?ch h?p main](docs/integration-main-20261018.md). Kh?ng th?c hi?n b?o c?o ??nh gi? m?i ho?c pitch deck.

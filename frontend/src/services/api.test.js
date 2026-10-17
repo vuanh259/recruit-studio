@@ -75,3 +75,21 @@ test('CV preflight bounds busy retries and never retries invalid documents', asy
     assert.equal(calls, 1);
   } finally { Object.assign(globalThis, originals); }
 });
+
+
+test('late batch auth failure does not expire a newer account session', async () => {
+  let token = 'old-account';
+  let events = 0;
+  const originals = { fetch: globalThis.fetch, sessionStorage: globalThis.sessionStorage, window: globalThis.window };
+  globalThis.sessionStorage = { getItem: () => token };
+  globalThis.window = { dispatchEvent: () => { events++; } };
+  globalThis.fetch = async (_url, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer old-account');
+    token = 'new-account';
+    return new Response(JSON.stringify({ detail: 'expired' }), { status: 401, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    await assert.rejects(api.batchScreen('job', ['application']), /expired/);
+    assert.equal(events, 0);
+  } finally { Object.assign(globalThis, originals); }
+});

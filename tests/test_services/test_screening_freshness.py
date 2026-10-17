@@ -2,8 +2,6 @@ from types import SimpleNamespace
 
 import pytest
 
-
-
 from src.services import screening_service
 from src.services.document_processing_pipeline import PARSER_VERSION
 from src.services.matching_service import SCORING_VERSION

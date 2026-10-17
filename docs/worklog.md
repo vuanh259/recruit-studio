@@ -264,3 +264,8 @@ Phụ lục giữ nguyên tên tác giả và commit để tra cứu. Ngày tác
 | 2026-10-17 | vuanh259 | `90ccb66` | Ping public c4 URL to keep proxy and application active |
 | 2026-10-17 | vuanh259 | `e0837f1` | Answer Render HEAD probes on public proxy |
 | 2026-10-17 | vuanh259 | `8f278d8` | Validate database health JSON in keepalive monitor |
+
+
+## B? sung ng?y 18/10/2026 ? h?p nh?t main
+
+V? Anh + Codex h?p nh?t c?c nh?nh c?n thi?u, x? l? xung ??t theo h?nh vi v? ki?m th?; ngu?n commit, quy?t ??nh v? k?t qu? chi ti?t t?i [b?n ghi t?ch h?p](integration-main-20261018.md). B? ki?m th? d?ng PostgreSQL t?m, gi? th? nghi?m evidence contract ? ch? ?? opt-in. Kh?ng t?o b?o c?o ??nh gi? ho?c pitch deck m?i.
