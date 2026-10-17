@@ -1,0 +1,8 @@
+.manager-evidence-brief { margin: 16px 0; padding: 16px; border: 1px solid #ccdce4; border-radius: 12px; background: #f3f8fb; color: #193b4b; }
+.manager-evidence-brief h3, .manager-evidence-brief h4 { color: #123e50; margin: 0 0 10px; }
+.decision-evidence-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.manager-evidence-brief article { background: #fff; border: 1px solid #dce6ec; border-radius: 8px; padding: 14px; margin: 10px 0; overflow-wrap: anywhere; }
+.manager-evidence-brief blockquote { border-left: 3px solid #197e91; margin: 8px 0; padding: 4px 12px; white-space: pre-wrap; }
+.interview-evidence-fields { display: grid; gap: 10px; margin: 12px 0; }
+.interview-evidence-fields details, .manager-evidence-brief details { padding: 12px; background: #fff; border-radius: 8px; }
+.manager-rationale-form { display: grid; gap: 12px; padding: 12px 0; }

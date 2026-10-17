@@ -139,8 +139,18 @@ def validate_profiles(reference: WorkflowReference) -> None:
                    for question, score in zip(context["questions"], scores, strict=True)):
                 raise ValueError("Every scored question requires its synthetic answer")
     for profile in reference.manager_profiles.values():
+        validate_evidence_profile(profile)
         if profile["decision"] not in {"ACCEPTED", "REJECTED", "PENDING"} or profile["actor"] not in {
                 "manager", "other_manager", "recruiter", "admin"}:
             raise ValueError("Invalid manager decision/actor")
         if profile["expected_status"] not in {200, 403, 404, 422} or type(profile["forwarded"]) is not bool:
             raise ValueError("Invalid expected status/forwarding flag")
+
+
+def validate_evidence_profile(profile: dict) -> None:
+    """Optional new controls need independent labels and a stable reference level, not saved database IDs."""
+    if 'expected_evidence_warning' in profile and type(profile['expected_evidence_warning']) is not bool:
+        raise ValueError('Evidence warning expectation must be an independently reviewed boolean')
+    if (profile.get('rationale') or {}).get('evidence_source') == 'INTERVIEW':
+        if type(profile.get('interview_level')) is not int or profile['interview_level'] not in (1, 2, 3):
+            raise ValueError('Interview rationale needs an explicit reference level 1-3')

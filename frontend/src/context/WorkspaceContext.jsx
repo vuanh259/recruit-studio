@@ -228,14 +228,14 @@ export function WorkspaceProvider({ children }) {
       : 'Đã xác nhận tiêu chí và chuẩn bị JD để sàng lọc CV.');
   }
 
-  async function decision(candidate, status, reason, rejectionReasons = []) {
+  async function decision(candidate, status, reason, rejectionReasons = [], rationale = null) {
     if (user?.role === 'HIRING_MANAGER') {
       const decisionType = status === 'SHORTLIST' ? 'ACCEPTED' : 'REJECTED';
-      const result = await api.managerDecision(candidate.application_id, decisionType, reason, rejectionReasons);
+      const result = await api.managerDecision(candidate.application_id, decisionType, reason, rejectionReasons, rationale);
       setLiveCandidates(rows => rows.map(row => row.application_id === candidate.application_id
         ? { ...row, recruiter_status: result.recruiter_status, manager_decision: result.manager_decision, manager_notes: result.manager_notes } : row));
       refresh();
-      setNotice('Đã lưu quyết định đánh giá của Hiring Manager.');
+      setNotice(result.evidence_warnings?.length ? 'Đã lưu quyết định của HM; căn cứ vẫn còn nội dung cần xác minh.' : 'Đã lưu quyết định đánh giá của Hiring Manager.');
       return result;
     }
     const result = await api.decision(candidate.application_id, status, reason);

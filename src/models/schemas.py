@@ -218,18 +218,41 @@ class ManagerRejectionReason(BaseModel):
         return self
 
 
+class ManagerRationale(BaseModel):
+    criterion: str = Field(min_length=1, max_length=500)
+    evidence_source: Literal['CV', 'INTERVIEW', 'HM_ASSESSMENT']
+    evidence: str = Field(min_length=1, max_length=2000)
+    interview_id: UUID | None = None
+    assessment: str = Field(min_length=1, max_length=2000)
+    next_step: str = Field(min_length=1, max_length=1000)
+    uncertainty: str = Field(default='', max_length=1000)
+
+    @model_validator(mode='after')
+    def validate_content(self):
+        for key in ('criterion', 'evidence', 'assessment', 'next_step', 'uncertainty'):
+            setattr(self, key, getattr(self, key).strip())
+        if any(not getattr(self, key) for key in ('criterion', 'evidence', 'assessment', 'next_step')):
+            raise ValueError('Cần ghi tiêu chí, căn cứ, nhận định và bước tiếp theo')
+        if self.evidence_source == 'INTERVIEW' and self.interview_id is None:
+            raise ValueError('Cần chọn câu hỏi phỏng vấn làm nguồn bằng chứng')
+        if self.evidence_source != 'INTERVIEW' and self.interview_id is not None:
+            raise ValueError('Chỉ liên kết câu hỏi cho nguồn INTERVIEW')
+        return self
+
+
 class ManagerDecisionRequest(BaseModel):
     """Phản hồi và quyết định của Hiring Manager."""
 
     decision: Literal["ACCEPTED", "REJECTED", "PENDING"] = Field(..., description="Quyết định: ACCEPTED, REJECTED, PENDING")
     notes: str | None = Field(default=None, max_length=2000, description="Ghi chú nhận xét của Hiring Manager")
     rejection_reasons: list[ManagerRejectionReason] = Field(default_factory=list, max_length=10)
+    rationale: ManagerRationale | None = None
 
     @model_validator(mode="after")
     def validate_rejection(self):
         if any(r.evidence_source == "LEGACY" or not r.confirmed for r in self.rejection_reasons):
             raise ValueError("HM cần chọn nguồn bằng chứng và xác nhận đã đối chiếu tiêu chí")
-        if self.decision == "REJECTED" and not (self.notes or "").strip() and not self.rejection_reasons:
+        if self.decision == "REJECTED" and not (self.notes or "").strip() and not self.rejection_reasons and self.rationale is None:
             raise ValueError("Cần ghi lý do từ chối hoặc tiêu chí đã xác minh")
         if self.decision != "REJECTED" and self.rejection_reasons:
             raise ValueError("Chỉ ghi lý do từ chối cho quyết định REJECTED")
@@ -245,6 +268,8 @@ class ManagerDecisionResponse(BaseModel):
     reviewed_at: datetime
     manager_reviewed_at: datetime | None = None
     recruiter_status: str | None = None
+    manager_rationale: dict = Field(default_factory=dict)
+    evidence_warnings: list[str] = Field(default_factory=list)
 
 
 class ManagerFeedbackReadRequest(BaseModel):
@@ -309,6 +334,8 @@ class ScreeningDetailResponse(BaseModel):
     hm_rejection_risk: dict | None = None
     hm_learned_guidelines: dict | None = None
     manager_rejection_reasons: list[ManagerRejectionReason] = Field(default_factory=list)
+    manager_rationale: dict = Field(default_factory=dict)
+    manager_evidence_warnings: list[str] = Field(default_factory=list)
     decision_reason: str | None = None
     forwarded_to_manager: bool = False
     manager_decision: str = "PENDING"
@@ -344,11 +371,25 @@ class InterviewQuestionCreate(BaseModel):
     variant_version: int = Field(0, ge=0, description="Phiên bản câu hỏi khi recruiter bấm tạo lại")
 
 
+class InterviewEvidence(BaseModel):
+    answer_excerpt: str = Field(default='', max_length=3000)
+    observation: str = Field(default='', max_length=2000)
+    score_reason: str = Field(default='', max_length=2000)
+    follow_up: str = Field(default='', max_length=1000)
+
+    @model_validator(mode='after')
+    def trim_fields(self):
+        for key in type(self).model_fields:
+            setattr(self, key, getattr(self, key).strip())
+        return self
+
+
 class InterviewScoreSubmit(BaseModel):
     """Chấm điểm câu hỏi phỏng vấn thang 1–5."""
 
     score: int = Field(..., ge=1, le=5, description="Điểm đánh giá từ 1 đến 5")
-    notes: str | None = Field(None, description="Ghi chú thêm của người phỏng vấn")
+    notes: str | None = Field(None, max_length=10000, description="Ghi chú thêm của người phỏng vấn")
+    evaluation_evidence: InterviewEvidence | None = None
 
 
 class InterviewEvaluationResponse(BaseModel):
@@ -364,6 +405,8 @@ class InterviewEvaluationResponse(BaseModel):
     reason: str | None = None
     score: int | None = None
     notes: str | None = None
+    evaluation_evidence: dict = Field(default_factory=dict)
+    evidence_warnings: list[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 

@@ -9,18 +9,22 @@ import { trackUsage } from '../../services/usage.js';
 import Select from '../ui/Select.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { interviewReasonChoice, interviewReasonNote, interviewScoreReasons } from '../../data/interviewScoreReasons.js';
+import InterviewEvidence from './InterviewEvidence.jsx';
+import { emptyInterviewEvidence, interviewWarnings } from '../../utils/decisionEvidence.js';
 
 function QuestionEditor({ question, onSave, onVariant, busy, locked, readOnly = false }) {
   const [score, setScore] = useState(question.score != null ? String(question.score) : '');
   const [notes, setNotes] = useState(question.notes || '');
   const [reasonChoice, setReasonChoice] = useState(() => interviewReasonChoice(question.notes));
   const [copyStatus, setCopyStatus] = useState('');
+  const [evidence, setEvidence] = useState(() => question.evaluation_evidence || emptyInterviewEvidence());
 
   useEffect(() => {
     setScore(question.score != null ? String(question.score) : '');
     setNotes(question.notes || '');
     setReasonChoice(interviewReasonChoice(question.notes));
-  }, [question.score, question.notes]);
+    setEvidence(question.evaluation_evidence || emptyInterviewEvidence());
+  }, [question.score, question.notes, question.evaluation_evidence]);
 
   function chooseReason(value) {
     const previousPreset = interviewReasonNote(reasonChoice);
@@ -60,12 +64,18 @@ function QuestionEditor({ question, onSave, onVariant, busy, locked, readOnly = 
             </span>
           )}
         </div>
+        <InterviewEvidence evidence={evidence} score={question.score} readOnly />
         <p style={{ margin: 0, fontSize: '0.9rem', color: question.notes ? 'var(--ink)' : 'var(--muted)', fontStyle: question.notes ? 'normal' : 'italic' }}>
           {question.notes || 'Chưa có ghi chú hoặc nhận xét từ HR.'}
         </p>
       </div>
     ) : (
-      <form onSubmit={event => { event.preventDefault(); onSave(question.id, Number(score), notes); }}>
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (interviewWarnings(score, evidence).length && !window.confirm('Căn cứ còn thiếu. Lưu điểm ở trạng thái cần xác minh? Điểm cao không được coi là đã đủ bằng chứng.')) return;
+        onSave(question.id, Number(score), notes, evidence);
+      }}>
+        <InterviewEvidence evidence={evidence} onChange={setEvidence} score={score} />
         <div className="interview-score-row">
           <label className="field">Điểm đánh giá
             <Select value={score} onChange={setScore} ariaLabel="Điểm phỏng vấn" options={[{ value: '', label: 'Chưa chấm' }, ...[1, 2, 3, 4, 5].map(value => ({ value: String(value), label: `${value} / 5` }))]} />
@@ -109,7 +119,7 @@ export default function InterviewModal({ candidate, onClose, readOnly = false })
 
   async function generate() { run(async () => setRows(await api.generateInterviews(candidate.application_id))); }
   async function refreshQuestions() { setActiveQuestionId('all'); await run(async () => setRows(await api.refreshInterviews(candidate.application_id))); setActiveQuestionId(null); }
-  async function score(id, value, notes) { setActiveQuestionId(id); await run(async () => { const result = await api.scoreInterview(id, value, notes); const updated = rows.map(row => row.id === id ? result : row); setRows(updated); updateInterviewScore(candidate.application_id, updated); }); setActiveQuestionId(null); }
+  async function score(id, value, notes, evidence) { setActiveQuestionId(id); await run(async () => { const result = await api.scoreInterview(id, value, notes, evidence); const updated = rows.map(row => row.id === id ? result : row); setRows(updated); updateInterviewScore(candidate.application_id, updated); }); setActiveQuestionId(null); }
   async function variant(question) { setActiveQuestionId(question.id); await run(async () => { const result = await api.variant(question.id); setRows(current => current.map(row => row.id === question.id ? result : row)); }); setActiveQuestionId(null); }
   const answered = rows.filter(row => row.score != null);
   const average = answered.length ? (answered.reduce((sum, row) => sum + row.score, 0) / answered.length).toFixed(1) : (candidate.interview_score != null ? Number(candidate.interview_score).toFixed(1) : '—');

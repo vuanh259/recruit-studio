@@ -6,9 +6,11 @@ from difflib import SequenceMatcher
 
 from fastapi import HTTPException
 from langchain_core.messages import HumanMessage, SystemMessage
+from psycopg2.extras import Json
 from pydantic import BaseModel, Field
 
 from src.config import get_settings
+from src.core.evidence_quality import interview_evidence_warnings
 from src.core.tracing import trace_backend, trace_stage
 from src.services.db_utils import execute, one, rows
 from src.services.evidence_validator import inspect_document_security
@@ -30,11 +32,17 @@ class InterviewDrafts(BaseModel):
 
 def get_interview_questions(application_id, conn):
     one(conn, "SELECT id FROM job_applications WHERE id=%s", (str(application_id),), "Application not found")
-    return rows(
+    questions = rows(
         conn,
         "SELECT * FROM interview_evaluations WHERE application_id=%s ORDER BY level,question_index",
         (str(application_id),),
     )
+    return [with_evidence_warnings(question) for question in questions]
+
+
+def with_evidence_warnings(question):
+    return {**question, 'evidence_warnings': interview_evidence_warnings(
+        question.get('score'), question.get('evaluation_evidence'))}
 
 
 def _terms(text):
@@ -494,12 +502,14 @@ def regenerate_question_variant(evaluation_id, conn):
 
 
 def submit_interview_score(evaluation_id, payload, conn, actor_id):
-    return one(
+    evidence = payload.evaluation_evidence.model_dump() if payload.evaluation_evidence is not None else {}
+    saved = one(
         conn,
-        "UPDATE interview_evaluations SET score=%s,notes=%s,interviewer_id=%s,updated_at=now() WHERE id=%s RETURNING *",
-        (payload.score, payload.notes, actor_id, str(evaluation_id)),
+        "UPDATE interview_evaluations SET score=%s,notes=%s,interviewer_id=%s,evaluation_evidence=%s,updated_at=now() WHERE id=%s RETURNING *",
+        (payload.score, payload.notes, actor_id, Json(evidence), str(evaluation_id)),
         "Question not found",
     )
+    return with_evidence_warnings(saved)
 
 
 def get_scorecard_summary(application_id, conn):
