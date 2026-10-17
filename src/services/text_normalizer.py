@@ -69,6 +69,22 @@ SKILL_ALIASES: dict[str, str] = {
     "weights & biases": "wandb",
     "weights and biases": "wandb",
     "w&b": "wandb",
+    "thống kê": "statistics",
+    "thong ke": "statistics",
+    "xác suất": "probability",
+    "xac suat": "probability",
+    "automation test": "automation testing",
+    "test automation": "automation testing",
+    "automated testing": "automation testing",
+    "kiểm thử tự động": "automation testing",
+    "csdl": "databases",
+    "cơ sở dữ liệu": "databases",
+    "co so du lieu": "databases",
+    "database systems": "databases",
+    "database": "databases",
+    "a / b testing": "a/b testing",
+    "a/ b testing": "a/b testing",
+    "a /b testing": "a/b testing",
 }
 
 
@@ -234,14 +250,16 @@ def normalize_language_requirements(items: list[LanguageRequirement]) -> list[La
     return [item for index, item in enumerate(normalized) if index not in removed]
 
 
-_ATOMIC_COMPOSITES = ("CI/CD", "UI/UX", "QA/QC", "TCP/IP", "I/O", "Weights & Biases", "Weights and Biases")
+_ATOMIC_COMPOSITES = ("CI/CD", "UI/UX", "QA/QC", "TCP/IP", "I/O", "Weights & Biases", "Weights and Biases",
+                      "A/B Testing")
 
 
 def _protect_skill_names(value: str) -> tuple[str, dict[str, str]]:
+    """Protect complete composite identities, never fragments inside neighboring product names."""
     protected = {}
     for i, name in enumerate(_ATOMIC_COMPOSITES):
         token = f"SKILLTOKEN{i}"
-        pattern = re.escape(name).replace("/", r"\s*/\s*")
+        pattern = r"(?<!\w)" + re.escape(name).replace("/", r"\s*/\s*") + r"(?!\w)"
         if re.search(pattern, value, re.IGNORECASE):
             protected[token] = name
             value = re.sub(pattern, token, value, flags=re.IGNORECASE)
@@ -278,11 +296,22 @@ def _requirement_parts(requirement: SkillRequirement) -> list[str]:
     return [_restore_skill_names(part, protected) for part in parts if part.strip()]
 
 
+def _requirement_options(requirement: SkillRequirement, name: str) -> list[str]:
+    """Repair a whole named composite even when a provider incorrectly supplied alternatives."""
+    protected, names = _protect_skill_names(name)
+    if protected in names:
+        return [names[protected]]
+    return requirement.alternatives or skill_requirement_options(name)
+
+
 def _normalize_requirements(requirements: list[SkillRequirement]) -> list[SkillRequirement]:
+    """Expand explicit groups, preserving named composite identities and all source constraints."""
     result, seen = [], {}
     for requirement in requirements:
         for name in _requirement_parts(requirement):
-            options = requirement.alternatives or skill_requirement_options(name)
+            protected, names = _protect_skill_names(name)
+            name = names.get(protected, name)
+            options = _requirement_options(requirement, name)
             key = frozenset(normalize_skill_name(option) for option in options)
             if key in seen:
                 index = seen[key]

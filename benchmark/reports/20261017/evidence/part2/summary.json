@@ -1,0 +1,41 @@
+{
+  "attempted": 144,
+  "successful": 144,
+  "latency_p95": 60.988,
+  "guard": {
+    "tp": 21,
+    "fp": 0,
+    "tn": 123,
+    "fn": 0,
+    "evaluated": 144,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "accuracy": 1.0,
+    "coverage": 1.0,
+    "unassessed": 0,
+    "false_block_rate": 0.0
+  },
+  "cv_skill_identity": {
+    "tp": 1026,
+    "fp": 16,
+    "fn": 0,
+    "precision": 0.9846449136276392,
+    "recall": 1.0,
+    "f1": 0.9922630560928434
+  },
+  "cv_facts": {
+    "tp": 1854,
+    "fp": 85,
+    "fn": 60,
+    "precision": 0.9561629706034038,
+    "recall": 0.9686520376175548,
+    "f1": 0.9623669867635609
+  },
+  "cv_compared": 120,
+  "cv_expected": 120,
+  "quarantine_passed": 12,
+  "quarantine_assessed": 12,
+  "kind_correct": 144,
+  "kind_assessed": 144
+}

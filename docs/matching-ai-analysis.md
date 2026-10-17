@@ -44,6 +44,10 @@ sàng lọc lại; không tự sửa lịch sử.
 
 JD source reconciliation phục hồi danh sách kỹ năng trong câu kinh nghiệm,
 giữ A/B là OR cục bộ trong danh sách AND và ưu tiên trong ngoặc đúng phạm vi.
+Tên kỹ thuật nguyên khối như `A/B Testing` và `CI/CD` là ngoại lệ: không tách thành
+các lựa chọn, kể cả khi provider trả nhầm `alternatives`. Điều kiện kinh nghiệm chung
+như “Relevant experience” không nhận thêm vai trò, ngành hoặc số năm từ metadata
+công ty/chức danh; chưa đủ phạm vi thì giữ `unknown`.
 Số năm của vai trò không tự trở thành số năm của mọi công nghệ; điều kiện năm/
 trình độ ghi trực tiếp trên kỹ năng vẫn giữ nguyên. Các cách viết tác vụ được
 chuẩn hóa từ câu nguồn; không suy kỹ năng từ chức danh CV. CSS không chứng minh
@@ -65,6 +69,61 @@ Mặc định: kỹ năng bắt buộc 40%, kinh nghiệm 25%, học vấn 10%, 
 chứng chỉ/ngoại ngữ 15%. Chứng chỉ và ngoại ngữ không làm giảm điểm criterion học vấn.
 Các điều kiện chưa xác minh vẫn giữ `unknown`, `score_maximum` và điểm tạm thời.
 Sửa parser, guard injection, timeline/CEFR, phân bổ kỹ năng và bằng chứng được giữ nguyên.
+
+## JD dính dòng và phạm vi điều kiện
+
+Parser tách các đầu câu yêu cầu rõ ràng trong văn bản dính dòng, giữ trích dẫn
+nguyên văn. Ưu tiên và trình độ chỉ áp dụng trong câu chứa chúng; tên sản phẩm
+không chứa hậu tố “là điểm cộng”. Các lựa chọn OR được phục hồi đủ từ nguồn,
+kể cả tên công cụ chưa nằm trong registry. Shared level không được suy thành
+số năm hoặc truyền qua câu kế tiếp; OR mơ hồ về mức độ vẫn cần review.
+
+“Xác suất” và “thống kê” có định danh song ngữ riêng; Statistics không tự chứng
+minh Probability. Câu nguồn “xác suất – thống kê” giữ cả hai yêu cầu, không bỏ
+một nửa để khớp reference. Kiến thức monetization, phát hành game và mobile/casual
+được giữ đúng phạm vi nguồn; không suy chúng từ ngành công ty hay chức danh CV.
+Các mô tả hành vi/kế hoạch không được biến thành công nghệ để nhận điểm kỹ năng;
+phần chưa chấm vẫn còn nguyên trong source_requirements_review.
+
+Kinh nghiệm thực tế không biến thành tùy chọn vì câu bên cạnh ghi ưu tiên.
+Full-time/địa điểm đơn thuần không phải thời lượng kinh nghiệm. “Vị trí tương đương”
+không phải tên vai trò; khi chưa có phạm vi cụ thể vẫn giữ điều kiện và unknown,
+không tự gán job title làm bằng chứng hoặc nhân tổng năm CV thành năm liên quan.
+
+Đợt sửa này không tăng scoring/parser version và không chỉnh golden hay run cũ.
+JD đã cache/xác nhận cần được chủ động phân tích/xác nhận lại để áp dụng bản sửa;
+benchmark dùng phiên mới theo code fingerprint. Reference thiếu qualifier hoặc
+yêu cầu nguồn cần người duyệt bổ sung riêng, không bỏ điều kiện để nâng điểm.
+
+## Chuẩn hóa yêu cầu và bằng chứng QA (17/10/2026)
+
+- Descriptor hành vi dùng whole-phrase filtering, gồm biến thể có/khả năng/kỹ năng,
+  làm việc độc lập/nhóm và tổ chức/quản lý công việc; không lọc theo substring để
+  tránh xóa năng lực kỹ thuật như communication protocol design.
+- Stack frontend trong câu code FE giữ từng công nghệ để chấm coverage, cùng mức
+  “cơ bản” của câu nguồn. OR/hoặc được nói rõ vẫn là OR; không đổi quy tắc A/B chung.
+  Ví dụ công cụ quản lý bug giữ một nhóm lựa chọn đầy đủ, không bỏ công cụ hoặc
+  biến mỗi ví dụ thành một điều kiện loại riêng. Automation, CSDL và dùng AI có
+  định danh ổn định, giữ mức “thế mạnh/cơ bản/thành thạo”; không mượn số năm của vai trò.
+- Công việc khẳng định đã xây dựng/triển khai test automation có thể chứng minh
+  Automation Testing, kèm quote nguyên văn. Manual testing, khóa học, dự định và
+  phủ định không tự chứng minh automation; không suy trình độ hoặc số năm từ câu đó.
+  Nhiệm vụ QA rõ ràng hỗ trợ phạm vi kinh nghiệm, còn thời lượng vẫn cần timeline.
+- Một CSDL có tên được kiểm tra trong taxonomy có thể chứng minh nhóm Databases;
+  đây là quan hệ loại đã khai báo, không phải cosine=1 hay MySQL tương đương PostgreSQL.
+  Keywords chỉ phục vụ tìm kiếm: không tự kích hoạt criterion ưu tiên khi JD không
+  có preferred_skills. Chỉ chuẩn hóa trọng số của những nhóm thực sự áp dụng.
+- Học vấn đối chiếu trên cùng một bằng. Alias ngành song ngữ và quan hệ ngành liên
+  quan có hướng chỉ áp dụng khi JD cho phép ngành liên quan; không chấp nhận mọi
+  Bachelor, không đảo quan hệ IT/CS và không ghép bậc học/ngành từ hai bằng khác nhau.
+- JD structured output sai schema được thử sửa tối đa một lần trong cùng deadline
+  app và qua cùng quota/pacing. Không nới schema hoặc bỏ guard; log/prompt sửa chỉ
+  chứa đường dẫn field và mã lỗi, không có giá trị bị từ chối hay raw provider output.
+
+Không đổi scoring/parser version, golden hoặc snapshot run cũ. Lô QA reference
+chưa biểu diễn các điều kiện trình độ của nguồn vẫn cần Dat duyệt bổ sung riêng;
+điểm nằm trong khoảng chưa chứng minh nhãn tiêu chí đúng. Replay offline không
+thay thế một lần parse/chấm live mới trên provider thực.
 
 Code tạo job ghi rõ trọng số mặc định 5 nhóm, không phụ thuộc default DB và không
 UPDATE trọng số job đã lưu hoặc screening snapshot. Không cần migration bổ sung.

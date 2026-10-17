@@ -54,6 +54,8 @@ TECHNOLOGIES = {
 }
 
 CAPABILITIES = {
+    "database": ("databases",),
+    "testing": ("automation testing",),
     "mlops": ("mlops",),
     "data_engineering": (
         "data orchestration", "workflow orchestration", "data pipeline", "etl", "stream processing",
@@ -72,6 +74,7 @@ CAPABILITIES = {
 }
 
 CAPABILITY_TOOLS = {
+    "databases": frozenset(TECHNOLOGIES["database"]),
     "data orchestration": frozenset(("airflow", "prefect", "dagster")),
     "workflow orchestration": frozenset(("airflow", "prefect", "dagster")),
     "dieu phoi du lieu": frozenset(("airflow", "prefect", "dagster")),
@@ -95,6 +98,7 @@ NON_EQUIVALENT_PAIRS = frozenset(
         ("mysql", "postgresql"), ("sqlite", "redis"), ("docker", "kubernetes"),
         ("pytorch", "tensorflow"), ("r", "rag"), ("c", "c++"), ("c++", "c#"),
         ("css", "css3"), ("css", "scss"), ("html", "html5"),
+        ("probability", "statistics"),
     )
 )
 

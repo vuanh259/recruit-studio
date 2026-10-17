@@ -1,0 +1,218 @@
+[
+    {
+        "part":  "part1",
+        "source":  "benchmark/runs/jd_parsing_google_gemini-3-5-flash-lite_1cbee1dd43/results.json",
+        "archive":  "evidence/part1/results.json",
+        "sha256":  "10f7996ad94b08215834ba881e7b3d9651da18d5c3fdf39e5d2ce96c9b597f69"
+    },
+    {
+        "part":  "part1",
+        "source":  "benchmark/runs/jd_parsing_google_gemini-3-5-flash-lite_1cbee1dd43/summary.json",
+        "archive":  "evidence/part1/summary.json",
+        "sha256":  "236a4e3c5a8ab4727d82754723e8f9865aceed2b3a3457b8d8959da20f16e6d8"
+    },
+    {
+        "part":  "part1",
+        "source":  "benchmark/runs/jd_parsing_google_gemini-3-5-flash-lite_1cbee1dd43/session.json",
+        "archive":  "evidence/part1/session.json",
+        "sha256":  "b73438105cf2c0ba3b14bf08c45268892f5a64e76b1019cbaf520947f7efc80f"
+    },
+    {
+        "part":  "part1",
+        "source":  "benchmark/runs/jd_parsing_google_gemini-3-5-flash-lite_1cbee1dd43/metadata.json",
+        "archive":  "evidence/part1/metadata.json",
+        "sha256":  "799fd5caa9e545b6f98923fa479f8a927d6926a5db9b4c5a59a760a9490ea10f"
+    },
+    {
+        "part":  "part1",
+        "source":  "benchmark/runs/jd_parsing_google_gemini-3-5-flash-lite_1cbee1dd43/results.csv",
+        "archive":  "evidence/part1/results.csv",
+        "sha256":  "549ff0df70b4183ff5488934f219db65e5962f0d9153462ba020af9834bf06b9"
+    },
+    {
+        "part":  "part1",
+        "source":  "benchmark/runs/jd_parsing_google_gemini-3-5-flash-lite_1cbee1dd43/differences.json",
+        "archive":  "evidence/part1/differences.json",
+        "sha256":  "c46820e3e2251614ae25e8b7db9bfea54ec6221a658b274637f217c45e574357"
+    },
+    {
+        "part":  "part2",
+        "source":  "benchmark/runs/part2_google_gemini-3-5-flash-lite_579bb61a30/results.json",
+        "archive":  "evidence/part2/results.json",
+        "sha256":  "6a7be3c920c89b8112def634c5a6f627fd10ac348a40631aca4be7f5debc0a3e"
+    },
+    {
+        "part":  "part2",
+        "source":  "benchmark/runs/part2_google_gemini-3-5-flash-lite_579bb61a30/summary.json",
+        "archive":  "evidence/part2/summary.json",
+        "sha256":  "59c15083c7fe72498e39cbfebd3517eb664c1ca0fd18d0e2d4fdd2d35988bbb0"
+    },
+    {
+        "part":  "part2",
+        "source":  "benchmark/runs/part2_google_gemini-3-5-flash-lite_579bb61a30/session.json",
+        "archive":  "evidence/part2/session.json",
+        "sha256":  "7858a85d8056fe5b0f83adad5a3d88e155232deb48a3bbc9979937bbce45edc9"
+    },
+    {
+        "part":  "part2",
+        "source":  "benchmark/runs/part2_google_gemini-3-5-flash-lite_579bb61a30/metadata.json",
+        "archive":  "evidence/part2/metadata.json",
+        "sha256":  "404ae7da5f796303b6bbe75d94757da94e1b1d314bd9ed14568e3209bd3e55a8"
+    },
+    {
+        "part":  "part2",
+        "source":  "benchmark/runs/part2_google_gemini-3-5-flash-lite_579bb61a30/results.csv",
+        "archive":  "evidence/part2/results.csv",
+        "sha256":  "f45c29c8a0698772e943ce114e25016949e6209c1ab754259084dc74ecfb59d3"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/results.json",
+        "archive":  "evidence/part3/results.json",
+        "sha256":  "ad74e2970c2679f1e79061b50b91171912634953b4bca96e34415aa5955d68fa"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/summary.json",
+        "archive":  "evidence/part3/summary.json",
+        "sha256":  "8d3ce529dcbd2b1141c1346be0b3c1419ff29a36cb43e830b43fe81c17c7d35e"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/session.json",
+        "archive":  "evidence/part3/session.json",
+        "sha256":  "09d57b651579443ea0d688a2f814765ee6c422e0c603310082ee7e5cd549bcb6"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/metadata.json",
+        "archive":  "evidence/part3/metadata.json",
+        "sha256":  "6d50242e26f2294140428ef7a493419eca80161f35152a9b471009968e11671a"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/results.csv",
+        "archive":  "evidence/part3/results.csv",
+        "sha256":  "da992e4180c27e56b848866e5de052b638dd3f031932729cc22356eae1838d70"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/question_review.csv",
+        "archive":  "evidence/part3/question_review.csv",
+        "sha256":  "b57c386ce3e30e203864723591ebcfbf85d84d4800e2cef59824c55908b7a235"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/review_assessment.json",
+        "archive":  "evidence/part3/review_assessment.json",
+        "sha256":  "51c61ee1a2430d938708bb13eb0f5e317a11f5ba9cc890bfc5ab2ba9d93afa96"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/retry_provenance.json",
+        "archive":  "evidence/part3/retry_provenance.json",
+        "sha256":  "17b835aaf6674f7dcdd94df0107abef6388fdd53bb9d279de7b1ef2c3a56d252"
+    },
+    {
+        "part":  "part3",
+        "source":  "benchmark/runs/part3_google_gemini-3-5-flash-lite_c8a33a62ca/raw_outputs.jsonl",
+        "archive":  "evidence/part3/raw_outputs.jsonl",
+        "sha256":  "91342f48323aed08059ac28f3c33f4d385e485d895654bcf8304f9f41f8d72be"
+    },
+    {
+        "part":  "part4",
+        "source":  "benchmark/runs/part4_google_gemini-3-5-flash-lite_62b0acbba6/results.json",
+        "archive":  "evidence/part4/results.json",
+        "sha256":  "db6e687ae45a1bb7e08d8e3111f4b1d8989776b3ce3ea503139ed670f67d54df"
+    },
+    {
+        "part":  "part4",
+        "source":  "benchmark/runs/part4_google_gemini-3-5-flash-lite_62b0acbba6/summary.json",
+        "archive":  "evidence/part4/summary.json",
+        "sha256":  "545c52a7e43b9ee06d1aa973804408066b603913125a386a4dd4d65aa23f97a1"
+    },
+    {
+        "part":  "part4",
+        "source":  "benchmark/runs/part4_google_gemini-3-5-flash-lite_62b0acbba6/session.json",
+        "archive":  "evidence/part4/session.json",
+        "sha256":  "07190807500662cd63934dfc612004cd2b0ac5afc37de1adf6b5096a968c6c8a"
+    },
+    {
+        "part":  "part4",
+        "source":  "benchmark/runs/part4_google_gemini-3-5-flash-lite_62b0acbba6/metadata.json",
+        "archive":  "evidence/part4/metadata.json",
+        "sha256":  "e52e5e4eaa2a352bccd24279fcdb4af98561270e495a7cd94cdfa2e5e2a5e2e8"
+    },
+    {
+        "part":  "part4",
+        "source":  "benchmark/runs/part4_google_gemini-3-5-flash-lite_62b0acbba6/results.csv",
+        "archive":  "evidence/part4/results.csv",
+        "sha256":  "bfd5af82502768232dd436c3dbded4cd30c0d66d132b2ce058e816d7f70b636c"
+    },
+    {
+        "part":  "part5",
+        "source":  "benchmark/runs/part5_workflow_f4def7ba2b/results.json",
+        "archive":  "evidence/part5/results.json",
+        "sha256":  "56b5f38605f6f679e37617bab50753f1a46760ec1aac03f13850ceba00fbff12"
+    },
+    {
+        "part":  "part5",
+        "source":  "benchmark/runs/part5_workflow_f4def7ba2b/summary.json",
+        "archive":  "evidence/part5/summary.json",
+        "sha256":  "21c52c6680969d48bb3a1ec0a2d95ecd46b311369d71f6f45adf7a505f3020b3"
+    },
+    {
+        "part":  "part5",
+        "source":  "benchmark/runs/part5_workflow_f4def7ba2b/session.json",
+        "archive":  "evidence/part5/session.json",
+        "sha256":  "4f89cea76139e470ee9383028d77b28d3663c640941b4a80f57569a9bc518828"
+    },
+    {
+        "part":  "part5",
+        "source":  "benchmark/runs/part5_workflow_f4def7ba2b/results.csv",
+        "archive":  "evidence/part5/results.csv",
+        "sha256":  "66dd5068865754d1dfcacec357efd3ac4688fd66bb42c62712e4c94082df07c3"
+    },
+    {
+        "part":  "part5",
+        "source":  "benchmark/runs/part5_workflow_f4def7ba2b/human_review.csv",
+        "archive":  "evidence/part5/human_review.csv",
+        "sha256":  "fbf21adb45a1edbe51830e16a4f30e1145f0c321b3cce326416bd9b222d18d35"
+    },
+    {
+        "part":  "part5",
+        "source":  "benchmark/runs/part5_workflow_f4def7ba2b/business_review_assessment.json",
+        "archive":  "evidence/part5/business_review_assessment.json",
+        "sha256":  "c5b2c1b1a24af07a6a54d0b07ad9fef962401fd1dc496524513814e1706fd275"
+    },
+    {
+        "part":  "part6",
+        "source":  "benchmark/runs/part6_workflow_4968f910be/results.json",
+        "archive":  "evidence/part6/results.json",
+        "sha256":  "3f4bd7d226971e9df6ca7d9313172173dbf501d2c91c6097f94c229126133e74"
+    },
+    {
+        "part":  "part6",
+        "source":  "benchmark/runs/part6_workflow_4968f910be/summary.json",
+        "archive":  "evidence/part6/summary.json",
+        "sha256":  "953f358549a591be7e83a49c7f49cf8cec0492c0acbf50ab644f71cfd9691823"
+    },
+    {
+        "part":  "part6",
+        "source":  "benchmark/runs/part6_workflow_4968f910be/session.json",
+        "archive":  "evidence/part6/session.json",
+        "sha256":  "227f3620710825c9b250a2c8566927506f98ee39c82c3cd3d29899f1a46fd9b3"
+    },
+    {
+        "part":  "part6",
+        "source":  "benchmark/runs/part6_workflow_4968f910be/results.csv",
+        "archive":  "evidence/part6/results.csv",
+        "sha256":  "22876a966695b76ce823a49c91f98846fdb7bf919dccaac3cc9f9a43b09a348d"
+    },
+    {
+        "part":  "part6",
+        "source":  "benchmark/runs/part6_workflow_4968f910be/human_review.csv",
+        "archive":  "evidence/part6/human_review.csv",
+        "sha256":  "89ae17b4e533f63a552a7d6118338fd70ca41ab82f98c0ca7a6d288a96e1fc60"
+    }
+]

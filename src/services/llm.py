@@ -42,8 +42,7 @@ def _build_llm(settings, timeout, retries, sampling_temperature):
             raise AIProviderConfigurationError("Set OPENAI_API_KEY in .env to use OpenAI.")
         from langchain_openai import ChatOpenAI
 
-        sampling = ({"reasoning_effort": settings.openai_reasoning_effort}
-                    if settings.openai_reasoning_effort else {"temperature": sampling_temperature})
+        sampling = _openai_sampling(settings.openai_reasoning_effort, sampling_temperature)
         return GuardedProvider(ChatOpenAI(
             model=model,
             api_key=settings.openai_api_key,
@@ -81,3 +80,11 @@ def _build_llm(settings, timeout, retries, sampling_temperature):
 
         return QuotaFallbackProvider(primary, openai_provider(settings.openai_fallback_model))
     return primary
+
+
+def _openai_sampling(reasoning: str, temperature: float) -> dict[str, str | float]:
+    """Explicit none allows sampling; active reasoning must omit temperature."""
+    sampling = {"reasoning_effort": reasoning} if reasoning else {}
+    if reasoning in ("", "none"):
+        sampling["temperature"] = temperature
+    return sampling

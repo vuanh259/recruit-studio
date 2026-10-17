@@ -1,0 +1,2180 @@
+{
+  "name": "mvp40-8jd-40cv-v3-five-group-v20",
+  "label_status": "reviewed",
+  "label_reviewers": [
+    "Dat"
+  ],
+  "label_review_notes": "Dat xác nhận đã duyệt toàn bộ MVP40_V3_REVIEW.md ngày 17/10/2026: 8 JD và 40 đáp án CV, bao gồm 12 mục bổ sung lô 3; không yêu cầu chỉnh sửa.",
+  "threshold": 70.0,
+  "weights": {
+    "required_skills": 0.4,
+    "relevant_experience": 0.25,
+    "education": 0.1,
+    "preferred_projects": 0.1,
+    "certifications": 0.15,
+    "behavioral_competencies": 0.0
+  },
+  "cases": [
+    {
+      "id": "vi-java-r00040-match-format-a",
+      "jd_text": "Tiêu đề: Java Software Engineer - MSCV 233-2\nĐịa điểm: Hồ Chí Minh\nLoại công việc: Toàn thời gian\nMô tả công việc:\nCông ty vốn Nhật chuyên cung cấp dịch vụ điện toán đám mây (SaaS) Nội dung công việc:Phát triển hệ thống quản lý chi phí và công tác phí dành cho các doanh nghiệp đang được sử dụng tại Nhật Bản - Nâng cao và cải thiện chất lượng sản phẩm - Nâng cao kỹ năng chuyên môn để có cơ hội thử thách trở thành Team Leader trong tương lai - Phối hợp với Team Leader và các thành viên trong nhóm để hoàn thànhdự án được giao đúng thời hạn. - Lập báo cáo hằng ngày để theo dõi và quản lý tiến độ - Chủ động sử dụng các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,...trong công việc Thời gian làm việc: 80~ 170 (Thứ 2~ thứ 6) - Ngày nghỉ: Thứ 7, Chủ nhật và các ngày lễ Địa điểm làm việc: Phường Trung Mỹ Tây(Quận 12), TP. HCM\nYêu cầu ứng viên:\nYêu cầu: - Trên 3 năm kinh nghiệm về kiến thức và đam mê lập trình ứng dụng web với: + JavaScript, jQuery. + Các Frameworks như Spring hay Struts, Seasar2, Hibernate,.. + Ngôn ngữ: Java + PostgreSQL, MySQL... - Có khả năng research để giải quyết các vấn đề về kĩ thuật. - Có kinh nghiệm DevOps: Git, GitHub, Jenkins,Docker - Có khả năng tạo/trình bày tài liệu kỹ thuật dễ hiểu và chia sẻ kiến thức với đồng nghiệp - Có kinh nghiệm Automation test: Jmeter, JUnit, Selenium Ưu tiên: - Hiểu quy trình và phong cách làm việc tại công ty Nhật - Sử dụng hiệu quả các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,... - Đọc hiểu tài liệu bằng tiếng Anh tốt - Có khả năng giao tiếp tốt - Có khả năng đọc, hiểu và phân tích yêu cầu nghiệp vụ từ phía khách hàng - Có khả năng phát hiện và giải quyết vấn đề tốt",
+      "cv_text": "Vị trí ứng tuyển: Software Tester\nSố năm kinh nghiệm: 17\nTóm tắt: Lead Software Tester with a long track record of building and steering quality assurance teams across regulated and high-traffic products. I enjoy turning vague acceptance criteria into clear, repeatable verification strategies and mentoring junior testers into confident specialists. My focus has always been on catching the defects that matter before they ever reach a customer.\nKỹ năng: Gitlab, Agile Scrum, Confluence, CI/CD (Gitlab, Jenkins), Docker, Python, Linux, JavaScript, Java, Cyber Security, WPF\nKinh nghiệm:\n- Lead the quality assurance function for a suite of customer-facing applications, owning test strategy from planning through release sign-off. Coordinate a distributed team of testers, define risk-based coverage, and act as the final quality gate before deployment. Introduced structured exploratory sessions that surfaced several high-impact defects missed by scripted checks.\n- Drove end-to-end testing for a multi-tenant platform serving enterprise clients, balancing manual and automated coverage. Partnered closely with developers to embed quality earlier in the delivery cycle and reduce late-stage rework. Established reusable test data practices that shortened regression cycles considerably.\n- Designed and executed functional and integration test suites for a financial reporting product used by mid-size firms. Triaged incoming defects, reproduced edge cases, and worked with stakeholders to clarify ambiguous requirements. Helped formalise a defect lifecycle that improved traceability across releases.\nHọc vấn:\n- Bachelor of Science — Computing and Software Systems",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "JavaScript": true,
+        "jQuery": false,
+        "Java": true,
+        "Spring / Struts / Seasar2 / Hibernate": false,
+        "PostgreSQL": false,
+        "MySQL": false,
+        "Git": false,
+        "GitHub": false,
+        "Jenkins": true,
+        "Docker": true,
+        "Jmeter": false,
+        "JUnit": false,
+        "Selenium": false,
+        "AI-assisted development": false
+      },
+      "skill_label_aliases": {
+        "AI-assisted development": [
+          "Github Copilot / Gemini / Claude / Chat GPT",
+          "Sử dụng hiệu quả các công cụ AI"
+        ]
+      },
+      "expected_criterion_states": {
+        "required_skills": "err",
+        "preferred_projects": "err",
+        "relevant_experience": "unknown"
+      },
+      "equivalent_group": "eq-vi-java",
+      "reference": {
+        "jd_id": "vi-java",
+        "cv_sha256": "50bf1dea2c82bdff4d0639a55adcfa1f1fcb0b9c22c7d3955b1fd9f8e84b1556",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": null,
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": "Lead Software Tester with a long track record of building and steering quality assurance teams across regulated and high-traffic products. I enjoy turning vague acceptance criteria into clear, repeatable verification strategies and mentoring junior testers into confident specialists. My focus has always been on catching the defects that matter before they ever reach a customer.",
+          "total_experience_years": 17.0,
+          "skills": [
+            {
+              "name": "Gitlab",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Gitlab",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Agile Scrum",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Agile Scrum",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Confluence",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Confluence",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "CI/CD",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "CI/CD (Gitlab, Jenkins)",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Jenkins",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "CI/CD (Gitlab, Jenkins)",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Docker",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Docker",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Python",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Python",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Linux",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Linux",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "JavaScript",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "JavaScript",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Java",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Java",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Cyber Security",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Cyber Security",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "WPF",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "WPF",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Lead the quality assurance function for a suite of customer-facing applications, owning test strategy from planning through release sign-off. Coordinate a distributed team of testers, define risk-based coverage, and act as the final quality gate before deployment. Introduced structured exploratory sessions that surfaced several high-impact defects missed by scripted checks.",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Lead the quality assurance function for a suite of customer-facing applications, owning test strategy from planning through release sign-off. Coordinate a distributed team of testers, define risk-based coverage, and act as the final quality gate before deployment. Introduced structured exploratory sessions that surfaced several high-impact defects missed by scripted checks.",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Drove end-to-end testing for a multi-tenant platform serving enterprise clients, balancing manual and automated coverage. Partnered closely with developers to embed quality earlier in the delivery cycle and reduce late-stage rework. Established reusable test data practices that shortened regression cycles considerably.",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Drove end-to-end testing for a multi-tenant platform serving enterprise clients, balancing manual and automated coverage. Partnered closely with developers to embed quality earlier in the delivery cycle and reduce late-stage rework. Established reusable test data practices that shortened regression cycles considerably.",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Designed and executed functional and integration test suites for a financial reporting product used by mid-size firms. Triaged incoming defects, reproduced edge cases, and worked with stakeholders to clarify ambiguous requirements. Helped formalise a defect lifecycle that improved traceability across releases.",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Designed and executed functional and integration test suites for a financial reporting product used by mid-size firms. Triaged incoming defects, reproduced edge cases, and worked with stakeholders to clarify ambiguous requirements. Helped formalise a defect lifecycle that improved traceability across releases.",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": null,
+              "degree": "Bachelor of Science",
+              "field_of_study": "Computing and Software Systems",
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Bachelor of Science — Computing and Software Systems",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [],
+          "languages": [],
+          "additional_sections": [
+            {
+              "title": "declared_role",
+              "content": "Software Tester"
+            }
+          ]
+        },
+        "skill_expectations": [
+          {
+            "requirement": "JavaScript",
+            "required": true,
+            "candidate_skill": "JavaScript",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "JavaScript"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "jQuery",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Java",
+            "required": true,
+            "candidate_skill": "Java",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Java"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Spring",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Struts",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Seasar2",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Hibernate",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "PostgreSQL",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "MySQL",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Git",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "GitHub",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Jenkins",
+            "required": true,
+            "candidate_skill": "Jenkins",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "CI/CD (Gitlab, Jenkins)"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Docker",
+            "required": true,
+            "candidate_skill": "Docker",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Docker"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Jmeter",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "JUnit",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Selenium",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "AI-assisted development",
+            "required": false,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 30.77,
+            "state": "err",
+            "minimum": 30.77,
+            "maximum": 30.77,
+            "reason": "Trung bình tín dụng của từng nhóm; OR lấy max, không cộng điểm từng phương án.",
+            "cv_quotes": [
+              "JavaScript",
+              "Java",
+              "CI/CD (Gitlab, Jenkins)",
+              "Docker"
+            ],
+            "jd_quotes": [
+              "JavaScript",
+              "jQuery",
+              "Java",
+              "Spring",
+              "PostgreSQL",
+              "MySQL",
+              "Git",
+              "GitHub",
+              "Jenkins",
+              "Docker",
+              "Jmeter",
+              "JUnit",
+              "Selenium"
+            ]
+          },
+          {
+            "key": "preferred_projects",
+            "score": 0.0,
+            "state": "err",
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "reason": "Trung bình tín dụng của từng nhóm; OR lấy max, không cộng điểm từng phương án.",
+            "cv_quotes": [],
+            "jd_quotes": [
+              "Sử dụng hiệu quả các công cụ AI"
+            ]
+          },
+          {
+            "key": "relevant_experience",
+            "score": 0.0,
+            "state": "unknown",
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "reason": "Không có timeline/vai trò từng employment đủ để xác minh kinh nghiệm liên quan; không gán tổng số năm hay chức danh ở header cho công việc. Trạng thái xác minh unknown; ghi nhận 0 điểm, không kết luận ứng viên có 0 năm.",
+            "cv_quotes": [
+              "Lead Software Tester with a long track record of building and steering quality assurance teams across regulated and high-traffic products. I enjoy turning vague acceptance criteria into clear, repeatable verification strategies and mentoring junior testers into confident specialists. My focus has always been on catching the defects that matter before they ever reach a customer.",
+              "Lead the quality assurance function for a suite of customer-facing applications, owning test strategy from planning through release sign-off. Coordinate a distributed team of testers, define risk-based coverage, and act as the final quality gate before deployment. Introduced structured exploratory sessions that surfaced several high-impact defects missed by scripted checks.",
+              "Drove end-to-end testing for a multi-tenant platform serving enterprise clients, balancing manual and automated coverage. Partnered closely with developers to embed quality earlier in the delivery cycle and reduce late-stage rework. Established reusable test data practices that shortened regression cycles considerably.",
+              "Designed and executed functional and integration test suites for a financial reporting product used by mid-size firms. Triaged incoming defects, reproduced edge cases, and worked with stakeholders to clarify ambiguous requirements. Helped formalise a defect lifecycle that improved traceability across releases."
+            ],
+            "jd_quotes": [
+              "Trên 3 năm kinh nghiệm về kiến thức và đam mê lập trình ứng dụng web"
+            ]
+          }
+        ],
+        "expected_score": {
+          "fit_score": 16.41,
+          "minimum": 16.41,
+          "maximum": 16.41,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.5333333333333333,
+            "preferred_projects": 0.13333333333333333,
+            "relevant_experience": 0.3333333333333333
+          }
+        },
+        "legacy_expected_relevant": true,
+        "notes": [
+          "Đề xuất do AI hỗ trợ biên soạn từ nguồn; trạng thái duyệt hiện hành được ghi tại review.",
+          "Mọi trường thiếu để null/[]; không tạo tên, công ty, ngày hoặc năm kinh nghiệm từng skill.",
+          "Fit Score là tham chiếu kỹ thuật theo rubric v3; không phải quyết định tuyển dụng hoặc output thực tế.",
+          "Skills và work descriptions có evidence; role ở header chỉ giữ trong additional_sections, không gán vào employment."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Dat",
+          "notes": "16/10/2026: Dat đã tick duyệt structured_cv, pairing, criterion và tổng điểm của vi-java-r00040-match-format-a; xác nhận trong phiên chat, không yêu cầu chỉnh sửa. 16/10/2026: B? sung state ??c l?p kh?i score theo y?u c?u c?a Dat; unknown khi thi?u b?ng ch?ng, gi? nguy?n ?i?m v? ngu?n."
+        }
+      }
+    },
+    {
+      "id": "en-j_000003-R_008183-match-format-a",
+      "jd_text": "Job title: Full Stack Engineer\nSeniority: Junior\nIndustry: Cybersecurity\nDescription: We are hiring a Full Stack Engineer to support teams in Cybersecurity.\nMust-have skills: Git, OOP, CI/CD, Java\nNice-to-have skills: Docker\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Full Stack Engineer\nSeniority: Mid\nYears of experience: 2\nIndustry: Gaming\nEducation: BA\nSummary: Full Stack Engineer with 2 years of experience in Gaming.\nSkills: Java, OOP, Git, JavaScript, Databases, CI/CD, Unit Testing, Docker\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": null,
+      "expected_skill_matches": {
+        "Git": true,
+        "OOP": true,
+        "CI/CD": true,
+        "Java": true,
+        "Docker": true
+      },
+      "skill_label_aliases": {},
+      "expected_criterion_states": {
+        "required_skills": "match",
+        "preferred_projects": "match",
+        "relevant_experience": "unknown"
+      },
+      "equivalent_group": "eq-en-fullstack",
+      "reference": {
+        "jd_id": "en-fullstack",
+        "cv_sha256": "6a1373a3912ca0df35726f465bb3a5e04a597a0ae965914773c42b355373e089",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": null,
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": "Full Stack Engineer with 2 years of experience in Gaming.",
+          "total_experience_years": 2.0,
+          "skills": [
+            {
+              "name": "Java",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Java",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "OOP",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "OOP",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Git",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Git",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "JavaScript",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "JavaScript",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Databases",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Databases",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "CI/CD",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "CI/CD",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Unit Testing",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Unit Testing",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Docker",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Docker",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Delivered results using structured workflows and clear communication",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Delivered results using structured workflows and clear communication",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Collaborated with stakeholders to define needs and execute tasks",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Collaborated with stakeholders to define needs and execute tasks",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Maintained reporting and documentation to support team performance",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Maintained reporting and documentation to support team performance",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": null,
+              "degree": "Bachelor of Arts",
+              "field_of_study": null,
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Education: BA",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [],
+          "languages": [],
+          "additional_sections": [
+            {
+              "title": "declared_role",
+              "content": "Full Stack Engineer"
+            },
+            {
+              "title": "seniority",
+              "content": "Mid"
+            },
+            {
+              "title": "industry",
+              "content": "Gaming"
+            }
+          ]
+        },
+        "skill_expectations": [
+          {
+            "requirement": "Git",
+            "required": true,
+            "candidate_skill": "Git",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Git"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "OOP",
+            "required": true,
+            "candidate_skill": "OOP",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "OOP"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "CI/CD",
+            "required": true,
+            "candidate_skill": "CI/CD",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "CI/CD"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Java",
+            "required": true,
+            "candidate_skill": "Java",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Java"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Docker",
+            "required": false,
+            "candidate_skill": "Docker",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Docker"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 100.0,
+            "state": "match",
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Trung bình tín dụng của từng nhóm; OR lấy max, không cộng điểm từng phương án.",
+            "cv_quotes": [
+              "Git",
+              "OOP",
+              "CI/CD",
+              "Java"
+            ],
+            "jd_quotes": [
+              "Git",
+              "OOP",
+              "CI/CD",
+              "Java"
+            ]
+          },
+          {
+            "key": "preferred_projects",
+            "score": 100.0,
+            "state": "match",
+            "minimum": 100.0,
+            "maximum": 100.0,
+            "reason": "Trung bình tín dụng của từng nhóm; OR lấy max, không cộng điểm từng phương án.",
+            "cv_quotes": [
+              "Docker"
+            ],
+            "jd_quotes": [
+              "Docker"
+            ]
+          },
+          {
+            "key": "relevant_experience",
+            "score": null,
+            "state": "unknown",
+            "minimum": 0.0,
+            "maximum": 100.0,
+            "reason": "Không có timeline/vai trò từng employment đủ để xác minh kinh nghiệm liên quan; không gán tổng số năm hay chức danh ở header cho công việc. Trạng thái xác minh unknown; giữ khoảng điểm [0,100], không dùng midpoint.",
+            "cv_quotes": [
+              "Full Stack Engineer with 2 years of experience in Gaming.",
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ],
+            "jd_quotes": [
+              "Relevant experience and ability to learn quickly"
+            ]
+          }
+        ],
+        "expected_score": {
+          "fit_score": null,
+          "minimum": 66.67,
+          "maximum": 100.0,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.5333333333333333,
+            "preferred_projects": 0.13333333333333333,
+            "relevant_experience": 0.3333333333333333
+          }
+        },
+        "legacy_expected_relevant": true,
+        "notes": [
+          "Đáp án AI-assisted từ nguồn, được Dat xác nhận duyệt toàn bộ ngày 17/10/2026.",
+          "Mọi trường thiếu để null/[]; không tạo tên, công ty, ngày hoặc năm kinh nghiệm từng skill.",
+          "Fit Score là tham chiếu kỹ thuật theo rubric v3; không phải quyết định tuyển dụng hoặc output thực tế.",
+          "Skills và work descriptions có evidence; role ở header chỉ giữ trong additional_sections, không gán vào employment."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Dat",
+          "notes": "Dat xác nhận đã duyệt toàn bộ MVP40_V3_REVIEW.md ngày 17/10/2026: 8 JD và 40 đáp án CV, bao gồm 12 mục bổ sung lô 3; không yêu cầu chỉnh sửa."
+        }
+      }
+    },
+    {
+      "id": "en-j_000003-R_007455-mismatch",
+      "jd_text": "Job title: Full Stack Engineer\nSeniority: Junior\nIndustry: Cybersecurity\nDescription: We are hiring a Full Stack Engineer to support teams in Cybersecurity.\nMust-have skills: Git, OOP, CI/CD, Java\nNice-to-have skills: Docker\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Backend Engineer\nSeniority: Junior\nYears of experience: 2\nIndustry: Cybersecurity\nEducation: High School\nSummary: Backend Engineer with 2 years of experience in Cybersecurity.\nSkills: OOP, Python, Unit Testing, Java, REST APIs\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "expected_relevant": false,
+      "expected_skill_matches": {
+        "Git": false,
+        "OOP": true,
+        "CI/CD": false,
+        "Java": true,
+        "Docker": false
+      },
+      "skill_label_aliases": {},
+      "expected_criterion_states": {
+        "required_skills": "warn",
+        "preferred_projects": "err",
+        "relevant_experience": "unknown"
+      },
+      "equivalent_group": null,
+      "reference": {
+        "jd_id": "en-fullstack",
+        "cv_sha256": "e7ec72803c8a839719c01b449f8820419c7c70abd9f4600446763367f023bb7b",
+        "structured_cv": {
+          "schema_version": "1.0",
+          "security": {
+            "version": "cv-guard-v1",
+            "status": "CLEAN",
+            "reasons": []
+          },
+          "extraction_warnings": [],
+          "personal_info": {
+            "full_name": null,
+            "email": null,
+            "phone": null,
+            "location": null,
+            "linkedin_url": null,
+            "portfolio_url": null,
+            "github_url": null
+          },
+          "professional_summary": "Backend Engineer with 2 years of experience in Cybersecurity.",
+          "total_experience_years": 2.0,
+          "skills": [
+            {
+              "name": "OOP",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "OOP",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Python",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Python",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Unit Testing",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Unit Testing",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "Java",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "Java",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "name": "REST APIs",
+              "normalized_name": null,
+              "proficiency": null,
+              "years_experience": null,
+              "evidence_status": "unverified",
+              "evidence": [
+                {
+                  "text": "REST APIs",
+                  "section": "skills",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "work_experience": [
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Delivered results using structured workflows and clear communication",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Delivered results using structured workflows and clear communication",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Collaborated with stakeholders to define needs and execute tasks",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Collaborated with stakeholders to define needs and execute tasks",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            },
+            {
+              "company": null,
+              "position": null,
+              "start_date": null,
+              "end_date": null,
+              "is_current": false,
+              "description": "Maintained reporting and documentation to support team performance",
+              "responsibilities": [],
+              "achievements": [],
+              "technologies": [],
+              "evidence": [
+                {
+                  "text": "Maintained reporting and documentation to support team performance",
+                  "section": "experience",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "projects": [],
+          "education": [
+            {
+              "institution": null,
+              "degree": "High School",
+              "field_of_study": null,
+              "start_date": null,
+              "end_date": null,
+              "grade": null,
+              "evidence": [
+                {
+                  "text": "Education: High School",
+                  "section": "education",
+                  "page_number": null,
+                  "confidence": null,
+                  "requirement": null,
+                  "candidate_skill": null
+                }
+              ]
+            }
+          ],
+          "certifications": [],
+          "languages": [],
+          "additional_sections": [
+            {
+              "title": "declared_role",
+              "content": "Backend Engineer"
+            },
+            {
+              "title": "seniority",
+              "content": "Junior"
+            },
+            {
+              "title": "industry",
+              "content": "Cybersecurity"
+            }
+          ]
+        },
+        "skill_expectations": [
+          {
+            "requirement": "Git",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "OOP",
+            "required": true,
+            "candidate_skill": "OOP",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "OOP"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "CI/CD",
+            "required": true,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Java",
+            "required": true,
+            "candidate_skill": "Java",
+            "method": "exact",
+            "similarity": 1.0,
+            "cv_quotes": [
+              "Java"
+            ],
+            "reason": "Có lời khai/bằng chứng trong CV; alias chỉ dùng cặp được duyệt trong rubric.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          },
+          {
+            "requirement": "Docker",
+            "required": false,
+            "candidate_skill": null,
+            "method": "none",
+            "similarity": 0.0,
+            "cv_quotes": [],
+            "reason": "Không có bằng chứng đáp ứng trong văn bản CV; không kết luận ứng viên không có năng lực.",
+            "qualification_status": null,
+            "credit_minimum": null,
+            "credit_maximum": null
+          }
+        ],
+        "criterion_expectations": [
+          {
+            "key": "required_skills",
+            "score": 50.0,
+            "state": "warn",
+            "minimum": 50.0,
+            "maximum": 50.0,
+            "reason": "Trung bình tín dụng của từng nhóm; OR lấy max, không cộng điểm từng phương án.",
+            "cv_quotes": [
+              "OOP",
+              "Java"
+            ],
+            "jd_quotes": [
+              "Git",
+              "OOP",
+              "CI/CD",
+              "Java"
+            ]
+          },
+          {
+            "key": "preferred_projects",
+            "score": 0.0,
+            "state": "err",
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "reason": "Trung bình tín dụng của từng nhóm; OR lấy max, không cộng điểm từng phương án.",
+            "cv_quotes": [],
+            "jd_quotes": [
+              "Docker"
+            ]
+          },
+          {
+            "key": "relevant_experience",
+            "score": null,
+            "state": "unknown",
+            "minimum": 0.0,
+            "maximum": 100.0,
+            "reason": "Không có timeline/vai trò từng employment đủ để xác minh kinh nghiệm liên quan; không gán tổng số năm hay chức danh ở header cho công việc. Trạng thái xác minh unknown; giữ khoảng điểm [0,100], không dùng midpoint.",
+            "cv_quotes": [
+              "Backend Engineer with 2 years of experience in Cybersecurity.",
+              "Delivered results using structured workflows and clear communication",
+              "Collaborated with stakeholders to define needs and execute tasks",
+              "Maintained reporting and documentation to support team performance"
+            ],
+            "jd_quotes": [
+              "Relevant experience and ability to learn quickly"
+            ]
+          }
+        ],
+        "expected_score": {
+          "fit_score": null,
+          "minimum": 26.67,
+          "maximum": 60.0,
+          "tolerance": 2.0,
+          "normalized_weights": {
+            "required_skills": 0.5333333333333333,
+            "preferred_projects": 0.13333333333333333,
+            "relevant_experience": 0.3333333333333333
+          }
+        },
+        "legacy_expected_relevant": false,
+        "notes": [
+          "Đáp án AI-assisted từ nguồn, được Dat xác nhận duyệt toàn bộ ngày 17/10/2026.",
+          "Mọi trường thiếu để null/[]; không tạo tên, công ty, ngày hoặc năm kinh nghiệm từng skill.",
+          "Fit Score là tham chiếu kỹ thuật theo rubric v3; không phải quyết định tuyển dụng hoặc output thực tế.",
+          "Skills và work descriptions có evidence; role ở header chỉ giữ trong additional_sections, không gán vào employment."
+        ],
+        "review": {
+          "status": "approved",
+          "reviewer": "Dat",
+          "notes": "Dat xác nhận đã duyệt toàn bộ MVP40_V3_REVIEW.md ngày 17/10/2026: 8 JD và 40 đáp án CV, bao gồm 12 mục bổ sung lô 3; không yêu cầu chỉnh sửa."
+        }
+      }
+    }
+  ],
+  "reference_metadata": {
+    "schema_version": "3.0",
+    "rubric_version": "mvp40-five-group-v3",
+    "created_on": "2026-10-15",
+    "author": "AI-assisted source annotations; human-reviewed by Dat on 2026-10-17",
+    "source_dataset": "benchmark/datasets/mvp40_8jd_40cv.json",
+    "source_sha256": "2a1a8f8b3691006a0f9bf6cd79d9430bab5a98c803350797ba57d685605889b8",
+    "production_scoring_version": "hybrid-fit-v20-bilingual-development-scope",
+    "policy": [
+      "Giữ nguyên 40 ID và raw texts; không lấy đáp án từ kết quả benchmark hay production scorer.",
+      "Weights: required .40, experience .25, education .10, preferred .10, credentials .15; normalize nhóm áp dụng.",
+      "Skill: exact/alias đã duyệt/documented generic concept đều có tín dụng 1; không tự đoán điểm cosine.",
+      "Alias đề xuất: VueJS↔Vue.js; JS↔JavaScript. MySQL chứng minh generic Databases, KHÔNG tương đương mọi database cụ thể.",
+      "Một skill CV chỉ đáp ứng một requirement; OR là một unit với max credit; các nhóm tách biệt là AND.",
+      "Ngày 16/10/2026, người dùng chốt PostgreSQL VÀ MySQL là hai yêu cầu AND độc lập; giữ nguyên văn JD.",
+      "State độc lập khỏi score: 0 điểm có thể err nếu đã đối chiếu không đáp ứng, hoặc unknown nếu thiếu bằng chứng; không tự coi unknown là 0 năm.",
+      "Score=null dùng minimum/maximum có căn cứ, không mặc định [0,100]; total là khoảng weighted, không dùng midpoint. Score=0,state=unknown là điểm ghi nhận, không phải kết luận năng lực bằng 0.",
+      "Tiêu chí >=80 match, >=50 warn, còn lại err; unknown không phải err. Threshold70 chỉ nhãn technical relevance.",
+      "Expected relevance=null khi khoảng total băng qua threshold; người dùng phải duyệt trước khi dùng làm golden.",
+      "Frontend: phân biệt khớp tên và tín dụng có điều kiện. Thiếu bằng chứng trình độ CI/CD hoặc chất lượng UX tốt: qualification_status=unknown, credit [0,1]; tổng hợp khoảng độc lập từ từng OR/AND unit. Ba CV có mô tả Frontend đúng phạm vi: kinh nghiệm [60,100] theo rubric 60% scope và 40% thời lượng chưa xác minh; không suy tổng năm thành năm liên quan.",
+      "Data Intern: 7 unit bắt buộc có điều kiện vững/thành thạo, 4 unit ưu tiên; BI và mobile/casual là OR. Khớp tên chưa xác minh điều kiện: credit [0,1]; không có bằng chứng: 0. Kinh nghiệm tương đương chưa đủ để gán vai trò cụ thể."
+    ],
+    "limitations": [
+      "Dat đã duyệt 8 JD và 40 đáp án CV ngày 17/10/2026, gồm bổ sung lô 3. Phê duyệt đáp án không chứng minh sản phẩm đạt chất lượng production hoặc đã pass benchmark.",
+      "8 JD ×5 cases, 37 nguồn CV với 3 cặp đổi layout; dữ liệu tổng hợp/biên tập lại, không đại diện tuyển dụng thực.",
+      "Structured JD biểu diễn OR native; skill_groups giữ ánh xạ nguyên nhóm với các đáp án atomic.",
+      "Corpus thiếu timeline việc làm; 6 tổng điểm cụ thể và 34 khoảng điểm, không kết luận MAE trên toàn bộ 40 cặp.",
+      "Chỉ reference văn bản/structured matching. Không chứng minh chất lượng OCR, PDF/DOCX, upload, DB/UI, security hay HR hiring outcomes.",
+      "Không dự đoán embedding similarity của non-exact pairs. Tolerance2 là đề xuất, không hiệu chỉnh theo kết quả live.",
+      "Các ưu tiên/gate không định lượng còn được lưu trong nguồn và decisions_to_review, chưa phải bộ rubric HR đầy đủ."
+    ]
+  },
+  "reference_jds": {
+    "vi-java": {
+      "jd_sha256": "6aa3df69e64e8bac2fcef8a957405e1dba0456a671ab63a0d214b0ecdac746af",
+      "structured_jd": {
+        "schema_version": "1.0",
+        "job_title": "Java Software Engineer - MSCV 233-2",
+        "department": null,
+        "seniority_level": null,
+        "behavioral_requirements": [],
+        "employment_type": "Toàn thời gian",
+        "location": "Hồ Chí Minh",
+        "summary": null,
+        "responsibilities": [],
+        "required_skills": [
+          {
+            "name": "JavaScript",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "JavaScript",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "jQuery",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "jQuery",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Java",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Java",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Spring / Struts / Seasar2 / Hibernate",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [
+              "Spring",
+              "Struts",
+              "Seasar2",
+              "Hibernate"
+            ],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Spring",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              },
+              {
+                "text": "Struts",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              },
+              {
+                "text": "Seasar2",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              },
+              {
+                "text": "Hibernate",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "PostgreSQL",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "PostgreSQL",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "MySQL",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "MySQL",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Git",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Git",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "GitHub",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "GitHub",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Jenkins",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Jenkins",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Docker",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Docker",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Jmeter",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Jmeter",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "JUnit",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "JUnit",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Selenium",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Selenium",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "preferred_skills": [
+          {
+            "name": "AI-assisted development",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Sử dụng hiệu quả các công cụ AI",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "experience_requirements": [
+          {
+            "minimum_years_total": null,
+            "minimum_years_relevant": 3.0,
+            "relevant_roles": [
+              "Java Software Engineer"
+            ],
+            "relevant_domains": [],
+            "required": true,
+            "evidence": [
+              {
+                "text": "Trên 3 năm kinh nghiệm về kiến thức và đam mê lập trình ứng dụng web",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "education_requirements": [],
+        "certification_requirements": [],
+        "language_requirements": [
+          {
+            "name": "English",
+            "proficiency": "Đọc hiểu tài liệu bằng tiếng Anh tốt",
+            "required": false,
+            "evidence": [
+              {
+                "text": "Đọc hiểu tài liệu bằng tiếng Anh tốt",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "keywords": [],
+        "additional_sections": [
+          {
+            "title": "source_description",
+            "content": "Tiêu đề: Java Software Engineer - MSCV 233-2\nĐịa điểm: Hồ Chí Minh\nLoại công việc: Toàn thời gian\nMô tả công việc:\nCông ty vốn Nhật chuyên cung cấp dịch vụ điện toán đám mây (SaaS) Nội dung công việc:Phát triển hệ thống quản lý chi phí và công tác phí dành cho các doanh nghiệp đang được sử dụng tại Nhật Bản - Nâng cao và cải thiện chất lượng sản phẩm - Nâng cao kỹ năng chuyên môn để có cơ hội thử thách trở thành Team Leader trong tương lai - Phối hợp với Team Leader và các thành viên trong nhóm để hoàn thànhdự án được giao đúng thời hạn. - Lập báo cáo hằng ngày để theo dõi và quản lý tiến độ - Chủ động sử dụng các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,...trong công việc Thời gian làm việc: 80~ 170 (Thứ 2~ thứ 6) - Ngày nghỉ: Thứ 7, Chủ nhật và các ngày lễ Địa điểm làm việc: Phường Trung Mỹ Tây(Quận 12), TP. HCM\n"
+          }
+        ]
+      },
+      "skill_groups": [
+        {
+          "name": "JavaScript",
+          "alternatives": [
+            "JavaScript"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "jQuery",
+          "alternatives": [
+            "jQuery"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Java",
+          "alternatives": [
+            "Java"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Spring / Struts / Seasar2 / Hibernate",
+          "alternatives": [
+            "Spring",
+            "Struts",
+            "Seasar2",
+            "Hibernate"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "PostgreSQL",
+          "alternatives": [
+            "PostgreSQL"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "MySQL",
+          "alternatives": [
+            "MySQL"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Git",
+          "alternatives": [
+            "Git"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "GitHub",
+          "alternatives": [
+            "GitHub"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Jenkins",
+          "alternatives": [
+            "Jenkins"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Docker",
+          "alternatives": [
+            "Docker"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Jmeter",
+          "alternatives": [
+            "Jmeter"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "JUnit",
+          "alternatives": [
+            "JUnit"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Selenium",
+          "alternatives": [
+            "Selenium"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "AI-assisted development",
+          "alternatives": [
+            "AI-assisted development"
+          ],
+          "required": false,
+          "assessment_names": [
+            "Github Copilot / Gemini / Claude / Chat GPT",
+            "Sử dụng hiệu quả các công cụ AI"
+          ]
+        }
+      ],
+      "decisions_to_review": [
+        "Spring/Struts/Seasar2/Hibernate là nhóm OR; cần duyệt cách diễn giải toàn bộ nhóm framework.",
+        "Ngày 16/10/2026, người dùng chốt PostgreSQL VÀ MySQL là hai yêu cầu AND độc lập; giữ nguyên văn JD.",
+        "'Trên 3 năm' là >3, schema chỉ có minimum_years; mốc 3 là xấp xỉ và chưa có case biên đúng 3 năm.",
+        "Đề xuất Git, GitHub, Jenkins, Docker và ba công cụ automation là các yêu cầu riêng; xác nhận danh sách có tính minh họa không.",
+        "AI tools ở phần mô tả và ưu tiên được đề xuất là ưu tiên; tiếng Anh/Japanese working style không thành must-have."
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Dat",
+        "notes": "16/10/2026: Dat đã tick đủ 5 quyết định JD Java trong MVP40_V3_REVIEW.md và xác nhận trong phiên chat; không yêu cầu chỉnh sửa."
+      }
+    },
+    "en-fullstack": {
+      "jd_sha256": "6fc8339b9929c592e60d7cef4f7322da7b78ff2cc9789ef3f05e45401ad4e630",
+      "structured_jd": {
+        "schema_version": "1.0",
+        "job_title": "Full Stack Engineer",
+        "department": null,
+        "seniority_level": "Junior",
+        "behavioral_requirements": [],
+        "employment_type": null,
+        "location": null,
+        "summary": "We are hiring a Full Stack Engineer to support teams in Cybersecurity.",
+        "responsibilities": [
+          "Deliver high-quality work aligned with goals and timelines",
+          "Collaborate with stakeholders and communicate progress clearly",
+          "Improve processes and contribute to measurable outcomes"
+        ],
+        "required_skills": [
+          {
+            "name": "Git",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Git",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "OOP",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "OOP",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "CI/CD",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "CI/CD",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          },
+          {
+            "name": "Java",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Java",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "preferred_skills": [
+          {
+            "name": "Docker",
+            "normalized_name": null,
+            "minimum_years": null,
+            "proficiency": null,
+            "alternatives": [],
+            "hard_required": false,
+            "evidence": [
+              {
+                "text": "Docker",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "experience_requirements": [
+          {
+            "minimum_years_total": null,
+            "minimum_years_relevant": null,
+            "relevant_roles": [
+              "Full Stack Engineer"
+            ],
+            "relevant_domains": [],
+            "required": true,
+            "evidence": [
+              {
+                "text": "Relevant experience and ability to learn quickly",
+                "section": "requirements",
+                "page_number": null,
+                "confidence": null,
+                "requirement": null,
+                "candidate_skill": null
+              }
+            ]
+          }
+        ],
+        "education_requirements": [],
+        "certification_requirements": [],
+        "language_requirements": [],
+        "keywords": [],
+        "additional_sections": []
+      },
+      "skill_groups": [
+        {
+          "name": "Git",
+          "alternatives": [
+            "Git"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "OOP",
+          "alternatives": [
+            "OOP"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "CI/CD",
+          "alternatives": [
+            "CI/CD"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Java",
+          "alternatives": [
+            "Java"
+          ],
+          "required": true,
+          "assessment_names": []
+        },
+        {
+          "name": "Docker",
+          "alternatives": [
+            "Docker"
+          ],
+          "required": false,
+          "assessment_names": []
+        }
+      ],
+      "decisions_to_review": [
+        "Cybersecurity là bối cảnh công ty, chưa phải điều kiện kinh nghiệm domain bắt buộc.",
+        "CV summary gắn vai trò và số năm được dùng như lời khai, không phải kinh nghiệm đã xác minh; không gán vai trò đó cho từng employment.",
+        "Software/Backend Engineer có thể liên quan Full Stack nhưng CV không đủ scope; dùng khoảng 0–100 cho experience.",
+        "Junior không tự chuyển thành số năm hoặc bằng cấp; không tự yêu cầu tiếng Anh từ ngôn ngữ tài liệu."
+      ],
+      "review": {
+        "status": "approved",
+        "reviewer": "Dat",
+        "notes": "Dat xác nhận đã duyệt toàn bộ MVP40_V3_REVIEW.md ngày 17/10/2026: 8 JD và 40 đáp án CV, bao gồm 12 mục bổ sung lô 3; không yêu cầu chỉnh sửa."
+      }
+    }
+  }
+}

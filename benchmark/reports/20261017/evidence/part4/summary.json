@@ -1,0 +1,46 @@
+{
+  "attempted": 120,
+  "successful": 120,
+  "latency_p95": 16.2398,
+  "relevance": {
+    "tp": 0,
+    "fp": 0,
+    "tn": 81,
+    "fn": 0,
+    "evaluated": 81,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "accuracy": 1.0
+  },
+  "skill_classification": {
+    "tp": 390,
+    "fp": 0,
+    "tn": 705,
+    "fn": 0,
+    "evaluated": 1095,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "accuracy": 1.0
+  },
+  "skill_labels": 1095,
+  "skill_missing": 0,
+  "unknown_relevance": 39,
+  "arithmetic_assessed": 120,
+  "arithmetic_passed": 120,
+  "arithmetic_max_delta": 0.01,
+  "reference_point_count": 18,
+  "reference_interval_count": 102,
+  "score_mae": 0.0,
+  "score_within_tolerance_rate": 1.0,
+  "score_interval_compatibility_rate": 1.0,
+  "ordered_interval_pairs": 75,
+  "interval_order_accuracy": 1.0,
+  "spearman_points": 1.0,
+  "binary_ranking": {
+    "ndcg_at_3": null,
+    "assessed_groups": 0
+  },
+  "threshold": 70.0
+}
