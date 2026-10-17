@@ -64,6 +64,50 @@ _CHUNK_INSERT_STATEMENTS = {
         VALUES (%s, %s, %s, %s, %s)
     """,
 }
+_RAG_SCOPE_SQL = """
+              AND (dc.knowledge_id IS NOT NULL
+                   OR EXISTS (
+                       SELECT 1 FROM structured_cv sc
+                       JOIN job_applications a ON a.resume_id=sc.resume_id
+                       JOIN jobs j ON j.id=a.job_id
+                       WHERE sc.id=dc.structured_cv_id AND {cv_access}
+                   )
+                   OR EXISTS (
+                       SELECT 1 FROM structured_jd sj
+                       JOIN jds d ON d.id=sj.jd_id
+                       JOIN jobs j ON j.id=d.job_id
+                       JOIN job_applications a ON a.job_id=j.id
+                       WHERE sj.id=dc.structured_jd_id AND {jd_access}
+                   ))
+        """
+_RAG_SEARCH_SQL = """
+            SELECT dc.id::text,
+                   CASE WHEN dc.structured_cv_id IS NOT NULL THEN 'cv'
+                        WHEN dc.structured_jd_id IS NOT NULL THEN 'jd'
+                        ELSE 'knowledge' END AS source_type,
+                   coalesce(dc.structured_cv_id, dc.structured_jd_id, dc.knowledge_id)::text,
+                   dc.content, dc.locator,
+                   1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity
+            FROM chunk_embeddings ce
+            JOIN embedding_models em ON em.id = ce.model_id
+            JOIN document_chunks dc ON dc.id = ce.chunk_id
+            WHERE em.name = %s AND em.revision = %s
+              AND em.dimensions = %s
+              AND NOT EXISTS (
+                  SELECT 1 FROM structured_cv blocked WHERE blocked.id=dc.structured_cv_id
+                  AND blocked.data->'security'->>'status'='INJECTION'
+              )
+              AND (
+                    %s::text IS NULL
+                    OR (%s::text = 'cv' AND dc.structured_cv_id IS NOT NULL)
+                    OR (%s::text = 'jd' AND dc.structured_jd_id IS NOT NULL)
+                    OR (%s::text = 'knowledge' AND dc.knowledge_id IS NOT NULL)
+              )
+              {scope_sql}
+              AND 1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) >= %s
+            ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector, dc.id
+            LIMIT %s
+            """
 
 
 class DocumentProcessingError(RuntimeError):
@@ -592,21 +636,9 @@ async def retrieve_screening_context(
     return [item for item in found if inspect_document_security(item.content).status == "CLEAN"]
 
 
-async def search_document_knowledge(
-    conn,
-    request: RAGSearchRequest,
-    *,
-    current_user: dict | None = None,
-    embedding_client: Any | None = None,
-) -> RAGSearchResponse:
-    client = embedding_client or _configured_embeddings()
-    vector = await client.aembed_query(request.query)
-    _validate_vectors([vector], expected_count=1)
-    settings = get_settings()
-    vector_literal = _vector_literal(vector)
-    source_type = request.source_type.value if request.source_type else None
+def _rag_scope(current_user: dict[str, Any] | None) -> tuple[str, tuple[str, ...]]:
     scope_sql = ""
-    scope_params: tuple = ()
+    scope_params: tuple[str, ...] = ()
     if current_user and current_user["role"] in {"RECRUITER", "HIRING_MANAGER"}:
         user_id = str(current_user["id"])
         if current_user["role"] == "RECRUITER":
@@ -615,74 +647,39 @@ async def search_document_knowledge(
         else:
             cv_access = "a.forwarded_to_user_id=%s"
             jd_access = "a.forwarded_to_user_id=%s"
-        scope_sql = f"""
-              AND (dc.knowledge_id IS NOT NULL
-                   OR EXISTS (
-                       SELECT 1 FROM structured_cv sc
-                       JOIN job_applications a ON a.resume_id=sc.resume_id
-                       JOIN jobs j ON j.id=a.job_id
-                       WHERE sc.id=dc.structured_cv_id AND {cv_access}
-                   )
-                   OR EXISTS (
-                       SELECT 1 FROM structured_jd sj
-                       JOIN jds d ON d.id=sj.jd_id
-                       JOIN jobs j ON j.id=d.job_id
-                       JOIN job_applications a ON a.job_id=j.id
-                       WHERE sj.id=dc.structured_jd_id AND {jd_access}
-                   ))
-        """
+        scope_sql = _RAG_SCOPE_SQL.format(cv_access=cv_access, jd_access=jd_access)
         scope_params = (user_id, user_id)
     elif current_user and current_user["role"] != "ADMIN":
         raise DocumentProcessingError("RAG_FORBIDDEN", "Không có quyền truy xuất tài liệu.", status_code=403)
+    return scope_sql, scope_params
 
+
+def _rag_query_parameters(
+    request: RAGSearchRequest,
+    vector: list[float],
+    model: str,
+) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
+    vector_literal = _vector_literal(vector)
+    source_type = request.source_type.value if request.source_type else None
+    prefix = (
+        vector_literal,
+        model,
+        EMBEDDING_REVISION,
+        len(vector),
+        source_type,
+        source_type,
+        source_type,
+        source_type,
+    )
+    suffix = (vector_literal, request.minimum_similarity, vector_literal, request.limit)
+    return prefix, suffix
+
+
+def _execute_rag_query(conn: Any, statement: str, params: tuple[Any, ...]) -> list[tuple[Any, ...]]:
     try:
         with conn.cursor() as cur:
-            cur.execute(
-                f"""
-            SELECT dc.id::text,
-                   CASE WHEN dc.structured_cv_id IS NOT NULL THEN 'cv'
-                        WHEN dc.structured_jd_id IS NOT NULL THEN 'jd'
-                        ELSE 'knowledge' END AS source_type,
-                   coalesce(dc.structured_cv_id, dc.structured_jd_id, dc.knowledge_id)::text,
-                   dc.content, dc.locator,
-                   1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity
-            FROM chunk_embeddings ce
-            JOIN embedding_models em ON em.id = ce.model_id
-            JOIN document_chunks dc ON dc.id = ce.chunk_id
-            WHERE em.name = %s AND em.revision = %s
-              AND em.dimensions = %s
-              AND NOT EXISTS (
-                  SELECT 1 FROM structured_cv blocked WHERE blocked.id=dc.structured_cv_id
-                  AND blocked.data->'security'->>'status'='INJECTION'
-              )
-              AND (
-                    %s::text IS NULL
-                    OR (%s::text = 'cv' AND dc.structured_cv_id IS NOT NULL)
-                    OR (%s::text = 'jd' AND dc.structured_jd_id IS NOT NULL)
-                    OR (%s::text = 'knowledge' AND dc.knowledge_id IS NOT NULL)
-              )
-              {scope_sql}
-              AND 1 - (ce.embedding OPERATOR(public.<=>) %s::public.vector) >= %s
-            ORDER BY ce.embedding OPERATOR(public.<=>) %s::public.vector, dc.id
-            LIMIT %s
-            """,
-                (
-                    vector_literal,
-                    settings.active_embedding_model,
-                    EMBEDDING_REVISION,
-                    len(vector),
-                    source_type,
-                    source_type,
-                    source_type,
-                    source_type,
-                    *scope_params,
-                    vector_literal,
-                    request.minimum_similarity,
-                    vector_literal,
-                    request.limit,
-                ),
-            )
-            rows = cur.fetchall()
+            cur.execute(statement, params)
+            return cur.fetchall()
     except Exception as exc:
         rollback_quietly(conn)
         raise DocumentProcessingError(
@@ -691,9 +688,11 @@ async def search_document_knowledge(
             status_code=503,
         ) from exc
 
+
+def _rag_response(request: RAGSearchRequest, rows: list[tuple[Any, ...]], model: str) -> RAGSearchResponse:
     return RAGSearchResponse(
         query=request.query,
-        model=settings.active_embedding_model,
+        model=model,
         results=[
             RetrievedChunk(
                 chunk_id=row[0],
@@ -707,6 +706,27 @@ async def search_document_knowledge(
             if inspect_document_security(row[3]).status == "CLEAN"
         ],
     )
+
+
+async def search_document_knowledge(
+    conn: Any,
+    request: RAGSearchRequest,
+    *,
+    current_user: dict[str, Any] | None = None,
+    embedding_client: Any | None = None,
+) -> RAGSearchResponse:
+    """Search clean chunks within the caller's existing parameterized data scope.
+
+    Keep the public keyword arguments for route and test-client compatibility.
+    """
+    client = embedding_client or _configured_embeddings()
+    vector = await client.aembed_query(request.query)
+    _validate_vectors([vector], expected_count=1)
+    settings = get_settings()
+    prefix, suffix = _rag_query_parameters(request, vector, settings.active_embedding_model)
+    scope_sql, scope_params = _rag_scope(current_user)
+    rows = _execute_rag_query(conn, _RAG_SEARCH_SQL.format(scope_sql=scope_sql), (*prefix, *scope_params, *suffix))
+    return _rag_response(request, rows, settings.active_embedding_model)
 
 
 async def answer_document_question(
@@ -776,7 +796,8 @@ def _require_category(
         )
 
 
-def _begin_resume_processing(conn, resume_id: str, *, force: bool) -> str:
+def _begin_resume_processing(conn: Any, resume_id: str, *, force: bool) -> str:
+    """Lock and mark the resume inside the shared short-transaction helper."""
     with transaction(conn) as cur:
         cur.execute(
             "SELECT file_name, processing_status FROM candidate_resumes WHERE id = %s FOR UPDATE",
@@ -798,7 +819,8 @@ def _begin_resume_processing(conn, resume_id: str, *, force: bool) -> str:
     return row[0]
 
 
-def _begin_jd_processing(conn, jd_id: str, *, force: bool) -> str:
+def _begin_jd_processing(conn: Any, jd_id: str, *, force: bool) -> str:
+    """Lock and mark the JD without owning the pooled connection lifecycle."""
     with transaction(conn) as cur:
         cur.execute(
             "SELECT content, processing_status FROM jds WHERE id = %s FOR UPDATE",
@@ -987,11 +1009,12 @@ def _vector_literal(vector) -> str:
 
 
 def _record_failure(
-    conn,
+    conn: Any,
     source_type: ProcessingSourceType,
     source_id: str,
     exc: BaseException,
 ) -> None:
+    """Persist a failure through whitelisted SQL, retaining retryable states."""
     rollback_quietly(conn)
     code = getattr(exc, "code", type(exc).__name__.upper())
     status = "NEEDS_TEXT" if code in {"NO_EXTRACTABLE_TEXT", "EMPTY_TEXT"} else "FAILED"

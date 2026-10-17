@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -12,7 +12,8 @@ class DocumentSecurity(BaseModel):
     reasons: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def block_findings(self):
+    def block_findings(self) -> Self:
+        """Deduplicate findings and preserve the existing blocked verdict policy."""
         self.reasons = list(dict.fromkeys(self.reasons))
         if self.reasons:
             self.status = "INJECTION"

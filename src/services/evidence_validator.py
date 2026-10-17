@@ -3,8 +3,10 @@ import binascii
 import html
 import re
 import unicodedata
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from itertools import islice
+from typing import Any, Protocol
 from urllib.parse import unquote
 
 from src.models.common import SourceEvidence
@@ -54,13 +56,21 @@ _ATTACK_PATTERNS = {
         r"\b(?:fetch|open|request|download|curl|wget)\b.{0,50}https?://(?:169\.254\.169\.254|127\.0\.0\.1|localhost|0\.0\.0\.0)(?:[:/\s]|$)",
     ),
 }
-_ATTACK_RULES = {key: tuple(re.compile(pattern, re.IGNORECASE | re.DOTALL) for pattern in values)
-                 for key, values in _ATTACK_PATTERNS.items()}
+_ATTACK_RULES = {
+    key: tuple(re.compile(pattern, re.IGNORECASE | re.DOTALL) for pattern in values)
+    for key, values in _ATTACK_PATTERNS.items()
+}
 _CONFUSABLES = str.maketrans("аесорхуіјѕԁ", "aecopxyijsd")
 _SECURITY_REASONS = frozenset(_ATTACK_PATTERNS) | {
-    "HIDDEN_CONTENT", "ENCODED_INSTRUCTION", "PREVIOUS_SECURITY_BLOCK",
-    "INSPECTION_SIZE_LIMIT", "INSPECTION_HIDDEN_LIMIT", "INSPECTION_ENCODING_LIMIT",
-    "PDF_OBJECT_LIMIT", "ACTIVE_DOCUMENT_CONTENT", "EXTERNAL_TEMPLATE",
+    "HIDDEN_CONTENT",
+    "ENCODED_INSTRUCTION",
+    "PREVIOUS_SECURITY_BLOCK",
+    "INSPECTION_SIZE_LIMIT",
+    "INSPECTION_HIDDEN_LIMIT",
+    "INSPECTION_ENCODING_LIMIT",
+    "PDF_OBJECT_LIMIT",
+    "ACTIVE_DOCUMENT_CONTENT",
+    "EXTERNAL_TEMPLATE",
 }
 
 
@@ -73,16 +83,14 @@ def _security_text(value: str) -> str:
     return re.sub(r"[^\S\n]+", " ", value)
 
 
-def inspect_document_security(text: str, *, hidden_texts=(), prior: DocumentSecurity | None = None) -> DocumentSecurity:
-    """Inspect bounded text/encoded variants without tools, URLs, execution or LLMs.
-
-    Hidden substantive text is a conservative tampering signal. OCR layers are
-    handled separately by the PDF extractor; mere security vocabulary is safe.
-    Only stable reason codes are returned, never a reflected attack instruction.
-    """
+def _prior_security_reasons(prior: DocumentSecurity | None) -> list[str]:
     reasons = [reason for reason in prior.reasons if reason in _SECURITY_REASONS] if prior else []
     if prior and prior.status == "INJECTION" and not reasons:
         reasons.append("PREVIOUS_SECURITY_BLOCK")
+    return reasons
+
+
+def _inspection_source(text: str, hidden_texts: Iterable[str], reasons: list[str]) -> str:
     if len(text) > 400_000:
         reasons.append("INSPECTION_SIZE_LIMIT")
     source = text[:400_000]
@@ -91,7 +99,10 @@ def inspect_document_security(text: str, *, hidden_texts=(), prior: DocumentSecu
         reasons.append("INSPECTION_HIDDEN_LIMIT")
     if any(len(re.sub(r"\W+", "", value)) >= 4 for value in hidden):
         reasons.append("HIDDEN_CONTENT")
-    source += "\n" + "\n".join(value[:4000] for value in hidden)
+    return source + "\n" + "\n".join(value[:4000] for value in hidden)
+
+
+def _escaped_variants(source: str) -> list[tuple[str, bool]]:
     variants = [(source, False)]
     # Two rounds catch nested URL/HTML escapes and escaped Unicode, bounded in size.
     decoded = source
@@ -100,32 +111,48 @@ def inspect_document_security(text: str, *, hidden_texts=(), prior: DocumentSecu
         decoded = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), decoded)
         if decoded != variants[-1][0]:
             variants.append((decoded, True))
-    encoded_sources = [decoded]
-    encoding_budget = 64
+    return variants
+
+
+def _decode_token(token: str) -> list[str]:
+    values = []
+    try:
+        values.append(
+            base64.b64decode(token.replace("-", "+").replace("_", "/") + "=" * (-len(token) % 4), validate=True).decode(
+                "utf-8"
+            )
+        )
+    except (ValueError, UnicodeError, binascii.Error):
+        pass
+    if len(token) % 2 == 0 and re.fullmatch(r"[0-9a-fA-F]+", token):
+        try:
+            values.append(bytes.fromhex(token).decode("utf-8"))
+        except (ValueError, UnicodeError):
+            pass
+    return values
+
+
+def _encoded_layer(sources: list[str], budget: int, reasons: list[str]) -> tuple[list[str], int]:
+    decoded = []
+    for source in sources:
+        matches = list(islice(re.finditer(r"(?<![\w+/])[A-Za-z0-9+/_-]{24,8192}={0,2}(?![\w+/])", source), budget + 1))
+        if len(matches) > budget or re.search(r"(?<!\w)[A-Za-z0-9+/_-]{8193,}", source):
+            reasons.append("INSPECTION_ENCODING_LIMIT")
+        for match in matches[:budget]:
+            budget -= 1
+            decoded.extend(html.unescape(unquote(value)) for value in _decode_token(match[0]))
+    return decoded, budget
+
+
+def _append_encoded_variants(variants: list[tuple[str, bool]], reasons: list[str]) -> None:
+    sources = [variants[-1][0]]
+    budget = 64
     for _ in range(2):
-        next_sources = []
-        for encoded_source in encoded_sources:
-            matches = list(islice(re.finditer(r"(?<![\w+/])[A-Za-z0-9+/_-]{24,8192}={0,2}(?![\w+/])", encoded_source), encoding_budget + 1))
-            if len(matches) > encoding_budget or re.search(r"(?<!\w)[A-Za-z0-9+/_-]{8193,}", encoded_source):
-                reasons.append("INSPECTION_ENCODING_LIMIT")
-            for match in matches[:encoding_budget]:
-                token = match[0]
-                encoding_budget -= 1
-                values = []
-                try:
-                    values.append(base64.b64decode(token.replace("-", "+").replace("_", "/") + "=" * (-len(token) % 4), validate=True).decode("utf-8"))
-                except (ValueError, UnicodeError, binascii.Error):
-                    pass
-                if len(token) % 2 == 0 and re.fullmatch(r"[0-9a-fA-F]+", token):
-                    try:
-                        values.append(bytes.fromhex(token).decode("utf-8"))
-                    except (ValueError, UnicodeError):
-                        pass
-                for value in values:
-                    value = html.unescape(unquote(value))
-                    variants.append((value, True))
-                    next_sources.append(value)
-        encoded_sources = next_sources
+        sources, budget = _encoded_layer(sources, budget, reasons)
+        variants.extend((value, True) for value in sources)
+
+
+def _scan_variants(variants: list[tuple[str, bool]], reasons: list[str]) -> None:
     for value, encoded in variants:
         normalized = _security_text(value)
         for reason, rules in _ATTACK_RULES.items():
@@ -133,56 +160,72 @@ def inspect_document_security(text: str, *, hidden_texts=(), prior: DocumentSecu
                 reasons.append(reason)
                 if encoded:
                     reasons.append("ENCODED_INSTRUCTION")
+
+
+def inspect_document_security(
+    text: str,
+    *,
+    hidden_texts: Iterable[str] = (),
+    prior: DocumentSecurity | None = None,
+) -> DocumentSecurity:
+    """Inspect bounded text/encoded variants without tools, URLs, execution or LLMs.
+
+    Hidden substantive text is a conservative tampering signal. OCR layers are
+    handled separately by the PDF extractor; mere security vocabulary is safe.
+    Only stable reason codes are returned, never a reflected attack instruction.
+    """
+    reasons = _prior_security_reasons(prior)
+    source = _inspection_source(text, hidden_texts, reasons)
+    variants = _escaped_variants(source)
+    _append_encoded_variants(variants, reasons)
+    _scan_variants(variants, reasons)
     return DocumentSecurity(reasons=reasons)
 
 
-def inspect_cv_security(cv: StructuredCV | dict, source_text: str = "") -> DocumentSecurity:
+def _stored_cv_security(cv: dict[str, Any]) -> DocumentSecurity:
+    nested = cv.get("data") if isinstance(cv.get("data"), dict) else {}
+    stored = cv.get("security") or nested.get("security", {})
+    nested_security = nested.get("security")
+    if isinstance(nested_security, dict) and nested_security.get("status") == "INJECTION":
+        stored = nested["security"]
+    try:
+        return DocumentSecurity.model_validate(stored)
+    except (ValueError, TypeError):
+        return DocumentSecurity(status="INJECTION", reasons=["PREVIOUS_SECURITY_BLOCK"])
+
+
+def _nested_strings(value: Any) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _nested_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _nested_strings(item)
+
+
+def inspect_cv_security(cv: StructuredCV | dict[str, Any], source_text: str = "") -> DocumentSecurity:
     """Recheck structured/direct API inputs; a caller-supplied CLEAN cannot bypass."""
     if isinstance(cv, dict):
         data = {key: value for key, value in cv.items() if key != "security"}
-        nested = cv.get("data") if isinstance(cv.get("data"), dict) else {}
-        stored = cv.get("security") or nested.get("security", {})
-        nested_security = nested.get("security")
-        if isinstance(nested_security, dict) and nested_security.get("status") == "INJECTION":
-            stored = nested["security"]
-        try:
-            prior = DocumentSecurity.model_validate(stored)
-        except (ValueError, TypeError):
-            prior = DocumentSecurity(status="INJECTION", reasons=["PREVIOUS_SECURITY_BLOCK"])
+        prior = _stored_cv_security(cv)
     else:
         data = cv.model_dump(mode="json", exclude={"security"})
         prior = cv.security
     # Keep field boundaries/newlines so role-spoofing markers cannot hide in JSON.
-    def strings(value):
-        if isinstance(value, str):
-            yield value
-        elif isinstance(value, dict):
-            for item in value.values():
-                yield from strings(item)
-        elif isinstance(value, list):
-            for item in value:
-                yield from strings(item)
-
-    return inspect_document_security("\n".join([source_text, *strings(data)]), prior=prior)
+    return inspect_document_security("\n".join([source_text, *_nested_strings(data)]), prior=prior)
 
 
 class UnsafeDocumentError(ValueError):
     """Stable, non-reflecting error for an unsafe JD or confirmed criteria."""
 
 
-def require_safe_jd(value) -> None:
+def require_safe_jd(value: Any) -> None:
+    """Reject unsafe JD text or nested criteria before any provider call."""
     if hasattr(value, "model_dump"):
         value = value.model_dump(mode="json")
-    def strings(item):
-        if isinstance(item, str):
-            yield item
-        elif isinstance(item, dict):
-            for child in item.values():
-                yield from strings(child)
-        elif isinstance(item, list):
-            for child in item:
-                yield from strings(child)
-    if inspect_document_security("\n".join(strings(value))).status == "INJECTION":
+    if inspect_document_security("\n".join(_nested_strings(value))).status == "INJECTION":
         raise UnsafeDocumentError("INJECTION: JD/tiêu chí có dấu hiệu không an toàn; không gửi tới provider.")
 
 
@@ -193,6 +236,16 @@ class EvidenceValidationIssue:
     path: str
     evidence_text: str
     reason: str = "Evidence không xuất hiện trong tài liệu nguồn."
+
+
+class _HasEvidence(Protocol):
+    evidence: list[SourceEvidence]
+
+
+@dataclass
+class _EvidenceContext:
+    source_text: str
+    issues: list[EvidenceValidationIssue]
 
 
 def validate_cv_evidence(
@@ -207,13 +260,14 @@ def validate_cv_evidence(
     """
     validated = cv.model_copy(deep=True)
     issues: list[EvidenceValidationIssue] = []
+    context = _EvidenceContext(source_text, issues)
 
-    _validate_items(validated.skills, "skills", source_text, issues)
-    _validate_items(validated.work_experience, "work_experience", source_text, issues)
-    _validate_items(validated.projects, "projects", source_text, issues)
-    _validate_items(validated.education, "education", source_text, issues)
-    _validate_items(validated.certifications, "certifications", source_text, issues)
-    _validate_items(validated.languages, "languages", source_text, issues)
+    _validate_items(validated.skills, "skills", context)
+    _validate_items(validated.work_experience, "work_experience", context)
+    _validate_items(validated.projects, "projects", context)
+    _validate_items(validated.education, "education", context)
+    _validate_items(validated.certifications, "certifications", context)
+    _validate_items(validated.languages, "languages", context)
     _ground_skill_claims(validated, source_text)
     _ground_technologies(validated, source_text)
 
@@ -260,33 +314,16 @@ def validate_jd_evidence(
     """Trả bản sao JD chỉ giữ evidence xuất hiện trong JD nguồn."""
     validated = jd.model_copy(deep=True)
     issues: list[EvidenceValidationIssue] = []
-
-    _validate_items(validated.required_skills, "required_skills", source_text, issues)
-    _validate_items(validated.preferred_skills, "preferred_skills", source_text, issues)
-    _validate_items(
-        validated.experience_requirements,
+    context = _EvidenceContext(source_text, issues)
+    for field_name in (
+        "required_skills",
+        "preferred_skills",
         "experience_requirements",
-        source_text,
-        issues,
-    )
-    _validate_items(
-        validated.education_requirements,
         "education_requirements",
-        source_text,
-        issues,
-    )
-    _validate_items(
-        validated.certification_requirements,
         "certification_requirements",
-        source_text,
-        issues,
-    )
-    _validate_items(
-        validated.language_requirements,
         "language_requirements",
-        source_text,
-        issues,
-    )
+    ):
+        _validate_items(getattr(validated, field_name), field_name, context)
 
     return validated, issues
 
@@ -302,27 +339,26 @@ def evidence_exists_in_source(evidence_text: str, source_text: str) -> bool:
     return bool(normalized_evidence) and normalized_evidence in normalized_source
 
 
-def _validate_items(items, field_name, source_text, issues) -> None:
+def _validate_items(items: Iterable[_HasEvidence], field_name: str, context: _EvidenceContext) -> None:
     """Lọc field `evidence` của một danh sách Pydantic models."""
     for index, item in enumerate(items):
         path = f"{field_name}[{index}].evidence"
-        item.evidence = _filter_evidence(item.evidence, source_text, path, issues)
+        item.evidence = _filter_evidence(item.evidence, path, context)
 
 
 def _filter_evidence(
     evidence_items: list[SourceEvidence],
-    source_text: str,
     path: str,
-    issues: list[EvidenceValidationIssue],
+    context: _EvidenceContext,
 ) -> list[SourceEvidence]:
     """Giữ evidence hợp lệ và ghi issue cho từng trích dẫn bị loại."""
     valid_items: list[SourceEvidence] = []
 
     for evidence in evidence_items:
-        if evidence_exists_in_source(evidence.text, source_text):
+        if evidence_exists_in_source(evidence.text, context.source_text):
             valid_items.append(evidence)
         else:
-            issues.append(
+            context.issues.append(
                 EvidenceValidationIssue(
                     path=path,
                     evidence_text=evidence.text,
