@@ -1,4 +1,4 @@
-# API reference — Recruit Studio
+# API reference — HireBrief
 
 Có **69 API**. Sinh từ `src.main:app`. Đường dẫn bên dưới tính từ `http://127.0.0.1:8000`.
 

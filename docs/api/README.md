@@ -1,4 +1,4 @@
-# Recruit Studio — Hướng dẫn API và Postman
+# HireBrief — Hướng dẫn API và Postman
 
 Bộ này được sinh từ backend hiện tại bằng `scripts/export_api_reference.py` và kiểm tra bằng `scripts/validate_api_reference.py`. Bắt đầu tại đây, sau đó tra [chi tiết tất cả API và schema](API_REFERENCE.md). Luồng nghiệp vụ và quy tắc frontend nằm ở [backend quickstart](../backend-frontend-quickstart.md).
 
@@ -33,7 +33,7 @@ Migration và các request ghi dữ liệu tác động vào database đang cấ
 ## 3. Import và chạy Postman
 
 1. **Import** hai file JSON collection và environment trong thư mục này.
-2. Chọn environment **Recruit Studio Local**. Điền `login_email` và `login_password` của một tài khoản đang hoạt động (Admin hoặc Recruiter). Giữ mật khẩu ở local; không gửi hoặc commit bản export có giá trị thật.
+2. Chọn environment **HireBrief Local**. Điền `login_email` và `login_password` của một tài khoản đang hoạt động (Admin hoặc Recruiter). Giữ mật khẩu ở local; không gửi hoặc commit bản export có giá trị thật.
 3. Chạy request **01. POST /api/v1/auth/login** trước. Test script lưu `session_token` vào environment; các request sau dùng token này.
 4. Đổi `candidate_name`, `candidate_email` nếu muốn. Không tạo environment variable trùng tên các ID: collection tự quản lý chúng.
 5. Mở folder **01 - Luồng tuyển dụng**, tìm request upload (`POST /api/v1/resumes/upload`). Vào **Body → form-data**, dòng `file`, chọn một PDF/DOCX thật trên máy. Các trường còn lại đã có biến.

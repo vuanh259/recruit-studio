@@ -1,4 +1,4 @@
-# Recruit Studio — database
+# HireBrief — database
 
 Luồng backend và cách gọi API theo wizard: [Hướng dẫn frontend và chạy thử](backend-frontend-quickstart.md).
 

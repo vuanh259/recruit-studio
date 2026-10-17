@@ -1,4 +1,4 @@
-# Recruit Studio: chạy với dịch vụ thật
+# HireBrief: chạy với dịch vụ thật
 
 Backend dùng PostgreSQL/pgvector và OpenAI cho xử lý ngôn ngữ, embedding và matching. Không có
 mock store, dữ liệu mẫu hoặc fallback AI giả lập. Tệp gốc dùng storage provider cấu hình trong

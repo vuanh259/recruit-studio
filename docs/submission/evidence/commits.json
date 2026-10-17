@@ -1,0 +1,1730 @@
+[
+  {
+    "hash": "8f278d85eb9ed1a09a696e58246e2f2569abd5b7",
+    "author_date": "2026-10-17T23:37:25+07:00",
+    "commit_date": "2026-10-17T23:37:25+07:00",
+    "day": "2026-10-17",
+    "author": "vuanh259",
+    "subject": "Validate database health JSON in keepalive monitor"
+  },
+  {
+    "hash": "e0837f12458b28f7e9746f5847e81dc2eab7f413",
+    "author_date": "2026-10-17T23:36:53+07:00",
+    "commit_date": "2026-10-17T23:36:53+07:00",
+    "day": "2026-10-17",
+    "author": "vuanh259",
+    "subject": "Answer Render HEAD probes on public proxy"
+  },
+  {
+    "hash": "90ccb66d7334def6399f0c445cb1dfa501e1124f",
+    "author_date": "2026-10-17T23:35:39+07:00",
+    "commit_date": "2026-10-17T23:35:39+07:00",
+    "day": "2026-10-17",
+    "author": "vuanh259",
+    "subject": "Ping public c4 URL to keep proxy and application active"
+  },
+  {
+    "hash": "a093578312947f748aabd6e40175a9f7ef33772c",
+    "author_date": "2026-10-17T23:34:51+07:00",
+    "commit_date": "2026-10-17T23:34:51+07:00",
+    "day": "2026-10-17",
+    "author": "vuanh259",
+    "subject": "Add public reverse proxy for c4-app-104 Render URL"
+  },
+  {
+    "hash": "19f4320aef4181fc178238ec30280b1f7d3e8ba2",
+    "author_date": "2026-10-17T23:34:01+07:00",
+    "commit_date": "2026-10-17T23:34:01+07:00",
+    "day": "2026-10-17",
+    "author": "vuanh259",
+    "subject": "Add database health probe and scheduled Render keepalive"
+  },
+  {
+    "hash": "3b6d9666c278e5015c79d41ea299adf0b38b015a",
+    "author_date": "2026-10-17T18:35:42+07:00",
+    "commit_date": "2026-10-17T18:35:42+07:00",
+    "day": "2026-10-17",
+    "author": "vuanh259",
+    "subject": "Improve screening evidence handling and add contract benchmark experiment"
+  },
+  {
+    "hash": "1d65f7253dc9b6d949f114783527e72dd9a9d7d7",
+    "author_date": "2026-10-16T21:28:21+07:00",
+    "commit_date": "2026-10-16T21:28:21+07:00",
+    "day": "2026-10-16",
+    "author": "vuanh259",
+    "subject": "Fix Vietnamese development scope matching against English work titles"
+  },
+  {
+    "hash": "e4f9f9077dcd035cfa88de1d1e8da21d6debedb5",
+    "author_date": "2026-10-16T21:22:52+07:00",
+    "commit_date": "2026-10-16T21:22:52+07:00",
+    "day": "2026-10-16",
+    "author": "vuanh259",
+    "subject": "Align route tests with HireBrief and normalize merged file endings"
+  },
+  {
+    "hash": "4e1a47595a65927694d2efd2c7a52c783f2796b4",
+    "author_date": "2026-10-16T21:19:40+07:00",
+    "commit_date": "2026-10-16T21:19:40+07:00",
+    "day": "2026-10-16",
+    "author": "vuanh259",
+    "subject": "Merge expanded JD and CV QA datasets"
+  },
+  {
+    "hash": "b2d06121a27e64b637eff2c474d237559890b38e",
+    "author_date": "2026-10-16T21:18:50+07:00",
+    "commit_date": "2026-10-16T21:18:50+07:00",
+    "day": "2026-10-16",
+    "author": "vuanh259",
+    "subject": "Merge grounded matching and parsing improvements into main"
+  },
+  {
+    "hash": "98973c436d12cc1191f5009e5cf4672f1db7bd5d",
+    "author_date": "2026-10-16T20:10:06+07:00",
+    "commit_date": "2026-10-16T20:10:06+07:00",
+    "day": "2026-10-16",
+    "author": "datpq-alpha",
+    "subject": "style(tests): sort quota fallback imports for CI"
+  },
+  {
+    "hash": "579782ff73f3787aa16273e3297df9b5c1983e40",
+    "author_date": "2026-10-16T19:56:58+07:00",
+    "commit_date": "2026-10-16T19:56:58+07:00",
+    "day": "2026-10-16",
+    "author": "datpq-alpha",
+    "subject": "fix(matching): recover frontend work evidence and deduplicate AI requirements"
+  },
+  {
+    "hash": "295fe531ee3e22c3043c2936e16fc98091ed918b",
+    "author_date": "2026-10-16T18:47:20+07:00",
+    "commit_date": "2026-10-16T18:47:20+07:00",
+    "day": "2026-10-16",
+    "author": "Truong Viet Anh",
+    "subject": "test: enrich JD and CV fixtures and add V2 QA results"
+  },
+  {
+    "hash": "e564ab6f6c0fc1df7c69d6e553a960f361bae963",
+    "author_date": "2026-10-16T17:22:33+07:00",
+    "commit_date": "2026-10-16T17:22:33+07:00",
+    "day": "2026-10-16",
+    "author": "datpq-alpha",
+    "subject": "fix(matching): improve JD matching with Java CVs"
+  },
+  {
+    "hash": "be6c5b54d2456cd85cba3ca27d558668319ecfad",
+    "author_date": "2026-10-16T14:46:42+07:00",
+    "commit_date": "2026-10-16T14:46:42+07:00",
+    "day": "2026-10-16",
+    "author": "Truong Viet Anh",
+    "subject": "test: add JD and CV dataset packs for recruitment QA"
+  },
+  {
+    "hash": "521fb5721c2a7bec1b4c5c3082f749827ecb332c",
+    "author_date": "2026-10-16T02:19:20+07:00",
+    "commit_date": "2026-10-16T02:19:20+07:00",
+    "day": "2026-10-16",
+    "author": "datpq-alpha",
+    "subject": "fix(matching): harden grounded scoring and CV/JD parsing"
+  },
+  {
+    "hash": "28a297a40f22f677ed9426330550fe070015f593",
+    "author_date": "2026-10-15T18:22:00+07:00",
+    "commit_date": "2026-10-15T18:22:00+07:00",
+    "day": "2026-10-15",
+    "author": "datpq-alpha",
+    "subject": "fix(matching): restore four-group scoring and normalize dates and CEFR"
+  },
+  {
+    "hash": "3e1d62d228fdd420e92d84d5140a0aa03cc05beb",
+    "author_date": "2026-10-15T11:44:59+07:00",
+    "commit_date": "2026-10-15T11:44:59+07:00",
+    "day": "2026-10-15",
+    "author": "datpq-alpha",
+    "subject": "fix(matching): correct grounded scoring and CV example injection regressions"
+  },
+  {
+    "hash": "c1def1fe5d7ef7b2ff132263f907df9a3b82b5b4",
+    "author_date": "2026-10-15T09:42:19+07:00",
+    "commit_date": "2026-10-15T09:42:19+07:00",
+    "day": "2026-10-15",
+    "author": "datpq-alpha",
+    "subject": "feat(benchmark): record MVP40 v2 Gemini evaluation"
+  },
+  {
+    "hash": "f4056bbbd5ebe34b9e9acb007a93954aaa9a3496",
+    "author_date": "2026-10-14T20:37:57+07:00",
+    "commit_date": "2026-10-14T20:37:57+07:00",
+    "day": "2026-10-14",
+    "author": "vuanh259",
+    "subject": "Hide product usage item from workspace navigation"
+  },
+  {
+    "hash": "320b023766bdfbd08dd1bbc7287ad07135e4ca59",
+    "author_date": "2026-10-14T20:29:18+07:00",
+    "commit_date": "2026-10-14T20:29:18+07:00",
+    "day": "2026-10-14",
+    "author": "vuanh259",
+    "subject": "Fix candidate detail crash caused by missing guide screen callbacks"
+  },
+  {
+    "hash": "2aaf9f13aa53c5835b5be6f9bf12fe3f250d7a11",
+    "author_date": "2026-10-14T15:01:09+07:00",
+    "commit_date": "2026-10-14T15:01:09+07:00",
+    "day": "2026-10-14",
+    "author": "vuanh259",
+    "subject": "docs: publish completed MVP40 benchmark results and quality limits"
+  },
+  {
+    "hash": "c2d694567cb62ebf34a71a60e53b8034191f9db9",
+    "author_date": "2026-10-14T11:11:26+07:00",
+    "commit_date": "2026-10-14T11:14:00+07:00",
+    "day": "2026-10-14",
+    "author": "Truong Viet Anh",
+    "subject": "Add benchmark quality reports and opt-in product usage analytics"
+  },
+  {
+    "hash": "cfedc6670597afea5cfacb8d82a6669e96c8602e",
+    "author_date": "2026-10-13T16:38:35+07:00",
+    "commit_date": "2026-10-13T16:38:35+07:00",
+    "day": "2026-10-13",
+    "author": "Duy",
+    "subject": "Add an in-app, step-by-step onboarding guide"
+  },
+  {
+    "hash": "307956ef12fab6cc6951f5b8072dda1c93e7d4d0",
+    "author_date": "2026-10-13T16:38:33+07:00",
+    "commit_date": "2026-10-13T16:38:33+07:00",
+    "day": "2026-10-13",
+    "author": "Duy",
+    "subject": "Serve the SPA entry page with no-cache and add the /guide route"
+  },
+  {
+    "hash": "5a8afd2aeb12e8efb857948521a098633969c1de",
+    "author_date": "2026-10-13T16:38:31+07:00",
+    "commit_date": "2026-10-13T16:38:31+07:00",
+    "day": "2026-10-13",
+    "author": "Duy",
+    "subject": "Fix HM \"copy criterion quote\" doing nothing when a skill chip is selected"
+  },
+  {
+    "hash": "d7d87ab5ee4a5fd91aef8b68042bafb1233a2370",
+    "author_date": "2026-10-13T15:02:37+07:00",
+    "commit_date": "2026-10-13T15:02:37+07:00",
+    "day": "2026-10-13",
+    "author": "vuanh259",
+    "subject": "Redesign target profile editor and sample CV layout"
+  },
+  {
+    "hash": "f25597e594ed95e5348549fd03060565fe5dc4fb",
+    "author_date": "2026-10-13T14:30:30+07:00",
+    "commit_date": "2026-10-13T14:30:30+07:00",
+    "day": "2026-10-13",
+    "author": "vuanh259",
+    "subject": "Merge remote-tracking branch 'personal/main' into fix/evidence-navigation-user-guide"
+  },
+  {
+    "hash": "f22fba90af28bfa14da2c60cf9642a0cef0ec767",
+    "author_date": "2026-10-13T14:30:29+07:00",
+    "commit_date": "2026-10-13T14:30:29+07:00",
+    "day": "2026-10-13",
+    "author": "vuanh259",
+    "subject": "Merge origin main into evidence navigation branch"
+  },
+  {
+    "hash": "90c84908a661b5f261f9afad8f8bf149b7482f1a",
+    "author_date": "2026-10-13T14:12:35+07:00",
+    "commit_date": "2026-10-13T14:12:35+07:00",
+    "day": "2026-10-13",
+    "author": "vuanh259",
+    "subject": "Fix CV-JD evidence navigation and add usage guide"
+  },
+  {
+    "hash": "244739ce1691c404fbf0aa937e79c43f3023ddf4",
+    "author_date": "2026-10-13T11:16:07+07:00",
+    "commit_date": "2026-10-13T11:16:28+07:00",
+    "day": "2026-10-13",
+    "author": "vuanh259",
+    "subject": "Add OpenAI fallback when Gemini quota is exhausted"
+  },
+  {
+    "hash": "ff7ad3d176f1886276513581aa56bdfffd32e9b1",
+    "author_date": "2026-10-13T11:16:07+07:00",
+    "commit_date": "2026-10-13T11:16:07+07:00",
+    "day": "2026-10-13",
+    "author": "vuanh259",
+    "subject": "Add OpenAI fallback when Gemini quota is exhausted"
+  },
+  {
+    "hash": "600fd671c767a843570eb67e58f1c6ba726dd230",
+    "author_date": "2026-10-13T10:23:56+07:00",
+    "commit_date": "2026-10-13T10:23:56+07:00",
+    "day": "2026-10-13",
+    "author": "vuanh259",
+    "subject": "docs: credit project owner and record brainstorming draft week"
+  },
+  {
+    "hash": "2e476493ff1229d4cee1ab28c3c0129f8cfc1a34",
+    "author_date": "2026-10-13T10:07:35+07:00",
+    "commit_date": "2026-10-13T10:07:35+07:00",
+    "day": "2026-10-13",
+    "author": "vuanh259",
+    "subject": "docs: complete project deliverables and weekly logs"
+  },
+  {
+    "hash": "8b0aa443451eaee347a6f86d714f20b529dfb3cb",
+    "author_date": "2026-10-12T10:48:58+07:00",
+    "commit_date": "2026-10-12T10:48:58+07:00",
+    "day": "2026-10-12",
+    "author": "vuanh259",
+    "subject": "Remove HM history badges and target profile panel from screening"
+  },
+  {
+    "hash": "2eff830329606176c24bf8b1aef7ea1c308ac0bd",
+    "author_date": "2026-10-12T10:02:57+07:00",
+    "commit_date": "2026-10-12T10:02:57+07:00",
+    "day": "2026-10-12",
+    "author": "Truong Viet Anh",
+    "subject": "Merge tracing and evidence fixes"
+  },
+  {
+    "hash": "08e7c521e337031c9a3b64eacfa5b32c589538b9",
+    "author_date": "2026-10-12T10:01:59+07:00",
+    "commit_date": "2026-10-12T10:01:59+07:00",
+    "day": "2026-10-12",
+    "author": "Truong Viet Anh",
+    "subject": "fix(evidence): link CV quotes to matched JD requirements"
+  },
+  {
+    "hash": "5dfe93a817cc289af3ca74699ec7eb7c2078c7a5",
+    "author_date": "2026-10-12T09:53:31+07:00",
+    "commit_date": "2026-10-12T09:53:31+07:00",
+    "day": "2026-10-12",
+    "author": "vuanh259",
+    "subject": "Preserve HM precedent warnings across scoring engine upgrades"
+  },
+  {
+    "hash": "f630ab4445106cc79916f2815f6771afe3a6d8de",
+    "author_date": "2026-10-12T09:50:06+07:00",
+    "commit_date": "2026-10-12T09:50:06+07:00",
+    "day": "2026-10-12",
+    "author": "Truong Viet Anh",
+    "subject": "feat(tracing): add detailed interview execution spans"
+  },
+  {
+    "hash": "2d163505a507821ce6216e15e023a61084aebb11",
+    "author_date": "2026-10-12T09:42:27+07:00",
+    "commit_date": "2026-10-12T09:42:27+07:00",
+    "day": "2026-10-12",
+    "author": "vuanh259",
+    "subject": "Merge branch 'deploy/landing-target-profiles' into deploy/personal-landing-updates"
+  },
+  {
+    "hash": "3d6b337aff35815965f846fc251eaca4eda0ab9d",
+    "author_date": "2026-10-12T09:40:11+07:00",
+    "commit_date": "2026-10-12T09:40:11+07:00",
+    "day": "2026-10-12",
+    "author": "vuanh259",
+    "subject": "Add campaign selector beside featured candidates"
+  },
+  {
+    "hash": "870e1697f7d485491c9214e9460105bcf38e85d1",
+    "author_date": "2026-10-12T09:40:08+07:00",
+    "commit_date": "2026-10-12T09:40:08+07:00",
+    "day": "2026-10-12",
+    "author": "vuanh259",
+    "subject": "Add campaign selector beside featured candidates"
+  },
+  {
+    "hash": "2347181c288d4d6ac9550e0a27940b991a067208",
+    "author_date": "2026-10-12T09:36:28+07:00",
+    "commit_date": "2026-10-12T09:36:40+07:00",
+    "day": "2026-10-12",
+    "author": "vuanh259",
+    "subject": "Add JD target profiles and hiring manager feedback workflow"
+  },
+  {
+    "hash": "6c8b4c8bc02f966714d6dc6124df05678021879e",
+    "author_date": "2026-10-12T09:36:28+07:00",
+    "commit_date": "2026-10-12T09:36:28+07:00",
+    "day": "2026-10-12",
+    "author": "vuanh259",
+    "subject": "Add JD target profiles and hiring manager feedback workflow"
+  },
+  {
+    "hash": "40a463cf6749a18684ff1d606029b1c41c449a8b",
+    "author_date": "2026-10-12T09:22:20+07:00",
+    "commit_date": "2026-10-12T09:22:20+07:00",
+    "day": "2026-10-12",
+    "author": "Truong Viet Anh",
+    "subject": "Merge branch 'trace' into recruitstudio-main"
+  },
+  {
+    "hash": "2e903862a664d2a1b6675589c171861d79f6d469",
+    "author_date": "2026-10-12T01:30:10+07:00",
+    "commit_date": "2026-10-12T01:30:10+07:00",
+    "day": "2026-10-12",
+    "author": "Claude",
+    "subject": "fix: replace backend status labels with production-style copy"
+  },
+  {
+    "hash": "96322079585b1732dadd35826c0ad2728c3d6c7d",
+    "author_date": "2026-10-12T01:22:22+07:00",
+    "commit_date": "2026-10-12T01:22:22+07:00",
+    "day": "2026-10-12",
+    "author": "Claude",
+    "subject": "feat: redesign landing page and update matching pipeline"
+  },
+  {
+    "hash": "7764868d5b3c86be31adf71e6efce12a4cf515ea",
+    "author_date": "2026-10-11T23:02:09+07:00",
+    "commit_date": "2026-10-11T23:02:09+07:00",
+    "day": "2026-10-11",
+    "author": "Truong Viet Anh",
+    "subject": "Merge remote-tracking branch 'origin/main' into trace"
+  },
+  {
+    "hash": "1c959f73c8bb52b818137ccdc4af2b74294ca599",
+    "author_date": "2026-10-11T00:09:02+07:00",
+    "commit_date": "2026-10-11T00:09:02+07:00",
+    "day": "2026-10-11",
+    "author": "Claude",
+    "subject": "Merge branch 'main' of https://github.com/AI20K-Build-Phase-Cohort-4/P-104"
+  },
+  {
+    "hash": "e394088e628811b7433244c192155ab9e343735e",
+    "author_date": "2026-10-10T21:48:44+07:00",
+    "commit_date": "2026-10-10T21:48:44+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Merge pull request #29 from AI20K-Build-Phase-Cohort-4/fix/hm-feedback-ai-quota"
+  },
+  {
+    "hash": "1ee4881b481bcad99e4d47776543a21569167ef7",
+    "author_date": "2026-10-10T21:37:12+07:00",
+    "commit_date": "2026-10-10T21:45:46+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Preserve provider quota errors and pause CV batches safely"
+  },
+  {
+    "hash": "11f7c5837e46e5a38a1f6c1b00da52a60ad8af08",
+    "author_date": "2026-10-10T21:21:42+07:00",
+    "commit_date": "2026-10-10T21:45:46+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Log safe AI failure metadata for CV parsing and matching"
+  },
+  {
+    "hash": "63e9c1dafbe2b8f9ce06780a16c0bf2c6f6a10b0",
+    "author_date": "2026-10-10T21:05:29+07:00",
+    "commit_date": "2026-10-10T21:45:46+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Normalize HM skill feedback through a durable background queue"
+  },
+  {
+    "hash": "50a3ce482c05156ee151f732e9adc8f499ac9f46",
+    "author_date": "2026-10-10T21:37:12+07:00",
+    "commit_date": "2026-10-10T21:37:12+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Preserve provider quota errors and pause CV batches safely"
+  },
+  {
+    "hash": "bbcff038f354b21a7a3c1a93c40a578b69580a9a",
+    "author_date": "2026-10-10T21:21:42+07:00",
+    "commit_date": "2026-10-10T21:21:42+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Log safe AI failure metadata for CV parsing and matching"
+  },
+  {
+    "hash": "63885df0722a83ae672fa01d8e7db644d2e41d56",
+    "author_date": "2026-10-10T21:05:29+07:00",
+    "commit_date": "2026-10-10T21:05:49+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Normalize HM skill feedback through a durable background queue"
+  },
+  {
+    "hash": "2c76b03ffeeae3707988b6fa3dc0f46dbc9cc4be",
+    "author_date": "2026-10-10T20:34:27+07:00",
+    "commit_date": "2026-10-10T20:34:27+07:00",
+    "day": "2026-10-10",
+    "author": "Truong Viet Anh",
+    "subject": "feat(tracing): add structured workflow spans"
+  },
+  {
+    "hash": "7b41510a86214c50422f1523a94e20185583c5a1",
+    "author_date": "2026-10-10T09:16:38Z",
+    "commit_date": "2026-10-10T09:16:38Z",
+    "day": "2026-10-10",
+    "author": "Claude",
+    "subject": "Bỏ đường quét JD nhanh, luôn dùng parser LLM đầy đủ"
+  },
+  {
+    "hash": "fdcec4f124e7aa1bd2ff96e13b48c07adba973c3",
+    "author_date": "2026-10-10T14:08:11+07:00",
+    "commit_date": "2026-10-10T14:08:11+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Merge pull request #5 from vuanh259/fix/c2pa-pdf-injection-false-positive"
+  },
+  {
+    "hash": "0329868479995f34ce461efc6f1d7f8e8fba025e",
+    "author_date": "2026-10-10T14:08:06+07:00",
+    "commit_date": "2026-10-10T14:08:06+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Merge pull request #28 from AI20K-Build-Phase-Cohort-4/fix/c2pa-pdf-injection-false-positive"
+  },
+  {
+    "hash": "81265d7b9f0671e1e7464fefb0bb9b2252ce6bbc",
+    "author_date": "2026-10-10T13:54:51+07:00",
+    "commit_date": "2026-10-10T13:54:51+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Isolate cancellation unit test from database advisory lock"
+  },
+  {
+    "hash": "40cfcd1aa8c47dbc878b10edf8053ba1f8eea9a7",
+    "author_date": "2026-10-10T13:41:03+07:00",
+    "commit_date": "2026-10-10T13:41:03+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Share frontend build with backend API tests in CI"
+  },
+  {
+    "hash": "d962ff2c629307a8310cf91be10ad8cf96b11652",
+    "author_date": "2026-10-10T13:36:08+07:00",
+    "commit_date": "2026-10-10T13:36:08+07:00",
+    "day": "2026-10-10",
+    "author": "vuanh259",
+    "subject": "Fix false injection flags for PDF C2PA content credentials"
+  },
+  {
+    "hash": "84d13e20dabcc14ea9e0a12b16df9e4d2b4e7b70",
+    "author_date": "2026-10-09T11:24:49+07:00",
+    "commit_date": "2026-10-09T11:24:49+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "Fix async security checks and Gemini schema compatibility"
+  },
+  {
+    "hash": "6094e4489a996879ab4b16804c5a4bd42bd478fd",
+    "author_date": "2026-10-09T10:58:34+07:00",
+    "commit_date": "2026-10-09T10:58:34+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "test(config): isolate gateway config unit tests from ambient environment"
+  },
+  {
+    "hash": "ddf74b81434fa9afd9eb5c6aafda895b79470ddc",
+    "author_date": "2026-10-09T10:54:02+07:00",
+    "commit_date": "2026-10-09T10:54:02+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "Merge pull request #27 from AI20K-Build-Phase-Cohort-4/feature/fixes-hm-flags-ui-workflow"
+  },
+  {
+    "hash": "0470bb6f25ae5405ca8ab628514ea5e0c8ea9727",
+    "author_date": "2026-10-09T10:53:17+07:00",
+    "commit_date": "2026-10-09T10:53:17+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "Merge main into feature/fixes-hm-flags-ui-workflow"
+  },
+  {
+    "hash": "e790e2fc912f9c6b61ba9d758a4c99ff0910f007",
+    "author_date": "2026-10-09T10:48:59+07:00",
+    "commit_date": "2026-10-09T10:48:59+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "Merge pull request #26 from AI20K-Build-Phase-Cohort-4/trace"
+  },
+  {
+    "hash": "8030b98ebe21368ef42e9787cbd88f2d53b058b3",
+    "author_date": "2026-10-09T10:48:26+07:00",
+    "commit_date": "2026-10-09T10:48:26+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "Merge main into trace"
+  },
+  {
+    "hash": "54234374e3863b9dd29311880ad5569f3ec723ee",
+    "author_date": "2026-10-09T10:46:16+07:00",
+    "commit_date": "2026-10-09T10:46:16+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "Merge pull request #25 from AI20K-Build-Phase-Cohort-4/feat/mvp-ai-benchmark"
+  },
+  {
+    "hash": "e6cf8f8f77757f58f50c0c5f6d350551a053edd4",
+    "author_date": "2026-10-09T10:45:20+07:00",
+    "commit_date": "2026-10-09T10:45:20+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "Merge pull request #24 from AI20K-Build-Phase-Cohort-4/feature/recruitment-security-hardening"
+  },
+  {
+    "hash": "b7586352267bfce88a6adf81e7d3aec367c6d694",
+    "author_date": "2026-10-09T10:44:55+07:00",
+    "commit_date": "2026-10-09T10:44:55+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "Merge origin/main into feature/recruitment-security-hardening"
+  },
+  {
+    "hash": "35d479337e13e670df846c4e2dd13fc5b94325e9",
+    "author_date": "2026-10-09T10:42:18+07:00",
+    "commit_date": "2026-10-09T10:42:18+07:00",
+    "day": "2026-10-09",
+    "author": "vuanh259",
+    "subject": "perf: add DB connection pool, async workflow offloading, JD parser timeout and auth session resilience"
+  },
+  {
+    "hash": "cc1d5a7496cf10913d3b1697761d77bc0eb983e4",
+    "author_date": "2026-10-09T10:20:16+07:00",
+    "commit_date": "2026-10-09T10:20:16+07:00",
+    "day": "2026-10-09",
+    "author": "Truong Viet Anh",
+    "subject": "feat: add privacy-safe LangSmith tracing"
+  },
+  {
+    "hash": "098f4f35117792dde3a96ead4e808c227c33a949",
+    "author_date": "2026-10-08T21:11:59+07:00",
+    "commit_date": "2026-10-08T21:11:59+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "Fix HM feedback scoping and recover CV screening workflow"
+  },
+  {
+    "hash": "0235c1b430b965ee9017c7fca0de64535c8882b3",
+    "author_date": "2026-10-08T20:03:01+07:00",
+    "commit_date": "2026-10-08T20:03:01+07:00",
+    "day": "2026-10-08",
+    "author": "Duy",
+    "subject": "feat: add reproducible live AI benchmark for MVP"
+  },
+  {
+    "hash": "38cefc0f69d4e3747e8a743a761918167ec810ec",
+    "author_date": "2026-10-08T16:29:42+07:00",
+    "commit_date": "2026-10-08T16:29:42+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "fix: improve HM rejection flags, optional evidence, HM status display and workflow UX"
+  },
+  {
+    "hash": "dcaa5bd388b3cd9d60c257c16c5d4ab1d9a67cc8",
+    "author_date": "2026-10-08T12:54:03+07:00",
+    "commit_date": "2026-10-08T12:54:03+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "Fix HM rejection warnings for missing skills within grouped criteria"
+  },
+  {
+    "hash": "589d7b2f8aa236fe393f3f705d414624cdf59e54",
+    "author_date": "2026-10-08T11:28:48+07:00",
+    "commit_date": "2026-10-08T11:28:48+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "Merge feature/merge-hr-manager-to-admin: flag candidate criteria matching previous HM rejection reasons for HR review without auto-rejecting"
+  },
+  {
+    "hash": "0be110308f5073ff755e3bf7c9747863821e7d73",
+    "author_date": "2026-10-08T11:22:23+07:00",
+    "commit_date": "2026-10-08T11:22:23+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "refine: optimize HM risk UI conditions and refresh candidate list on evidence verification"
+  },
+  {
+    "hash": "e88f43e45a292eca19879d09cc3691e5cf2f6979",
+    "author_date": "2026-10-08T10:58:36+07:00",
+    "commit_date": "2026-10-08T10:58:36+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "feat: flag candidate criteria matching previous HM rejection reasons for HR review without auto-rejecting"
+  },
+  {
+    "hash": "d1e6d1cd704cb8d68f7398f134add482dbe51a7e",
+    "author_date": "2026-10-08T10:17:04+07:00",
+    "commit_date": "2026-10-08T10:17:04+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "Merge pull request #23 from AI20K-Build-Phase-Cohort-4/feature/merge-hr-manager-to-admin"
+  },
+  {
+    "hash": "6e67296c661f0487cdaf3c96165f80bf0dd67914",
+    "author_date": "2026-10-08T10:13:44+07:00",
+    "commit_date": "2026-10-08T10:13:44+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "Merge remote-tracking branch 'origin/main' into feature/merge-hr-manager-to-admin"
+  },
+  {
+    "hash": "6d7c4dab77e5ef21f8b07492bad6e0aa3d9a7a82",
+    "author_date": "2026-10-08T10:11:37+07:00",
+    "commit_date": "2026-10-08T10:11:37+07:00",
+    "day": "2026-10-08",
+    "author": "vuanh259",
+    "subject": "Merge HR manager role into Admin and repair authentication tests"
+  },
+  {
+    "hash": "86ffe8dc37c39809cf2f6a0d3f1566e97f10a8cf",
+    "author_date": "2026-10-08T00:27:37+07:00",
+    "commit_date": "2026-10-08T00:27:37+07:00",
+    "day": "2026-10-08",
+    "author": "datpq-alpha",
+    "subject": "feat(security): guard JDs and bound AI, API and file processing"
+  },
+  {
+    "hash": "59be064f1e4ee3b8dae07f39d6a44831910c9f7e",
+    "author_date": "2026-10-07T23:57:42+07:00",
+    "commit_date": "2026-10-07T23:57:42+07:00",
+    "day": "2026-10-07",
+    "author": "datpq-alpha",
+    "subject": "feat(security): quarantine injected CVs across all scoring paths"
+  },
+  {
+    "hash": "d49df42ecf09a13095fd554190204b5cb2466e29",
+    "author_date": "2026-10-07T19:00:09+07:00",
+    "commit_date": "2026-10-07T19:00:09+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "docs: add interim MVP40 benchmark report and fix openai_base_url support"
+  },
+  {
+    "hash": "550a60842103e5d1827ff70ccdca441126cc43cb",
+    "author_date": "2026-10-07T17:04:17+07:00",
+    "commit_date": "2026-10-07T17:04:17+07:00",
+    "day": "2026-10-07",
+    "author": "Truong Viet Anh",
+    "subject": "Merge remote-tracking branch 'origin/benchmark' into benchmark"
+  },
+  {
+    "hash": "43757f70ba96db62ba2910bdda3b8ea57e097da4",
+    "author_date": "2026-10-07T17:04:12+07:00",
+    "commit_date": "2026-10-07T17:04:12+07:00",
+    "day": "2026-10-07",
+    "author": "Truong Viet Anh",
+    "subject": "Add 8 JD 40 CV benchmark dataset"
+  },
+  {
+    "hash": "f7b370ea2978f1154bfbe24fa07899761640215f",
+    "author_date": "2026-10-07T12:53:09+07:00",
+    "commit_date": "2026-10-07T12:53:09+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Merge pull request #22 from AI20K-Build-Phase-Cohort-4/fix/enterprise-runtime-regressions"
+  },
+  {
+    "hash": "2b319908f76773b992338fee7715dfab817d4628",
+    "author_date": "2026-10-07T12:52:02+07:00",
+    "commit_date": "2026-10-07T12:52:02+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Fix enterprise runtime regressions and normalize experience evidence"
+  },
+  {
+    "hash": "8daca8a64a5477b3ac6827b0838ad2995d0570e5",
+    "author_date": "2026-10-07T12:41:15+07:00",
+    "commit_date": "2026-10-07T12:41:15+07:00",
+    "day": "2026-10-07",
+    "author": "Truong Viet Anh",
+    "subject": "Merge origin/main into benchmark"
+  },
+  {
+    "hash": "028889204bc8f193870323ed46089b11f9bce754",
+    "author_date": "2026-10-07T12:33:17+07:00",
+    "commit_date": "2026-10-07T12:33:17+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Merge pull request #21 from AI20K-Build-Phase-Cohort-4/fix/semantic-skill-matching"
+  },
+  {
+    "hash": "b583cea1d05687016c4bf0c53fc195e84cdf5a53",
+    "author_date": "2026-10-07T12:32:39+07:00",
+    "commit_date": "2026-10-07T12:32:39+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Support gateway LLM and independent embeddings with live validation"
+  },
+  {
+    "hash": "17343117fd4b34d895ba095fe0c1bed2cbfd1dae",
+    "author_date": "2026-10-07T11:54:55+07:00",
+    "commit_date": "2026-10-07T11:54:55+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Validate integrated scoring on isolated PostgreSQL workflows"
+  },
+  {
+    "hash": "5510c3286ef9dd2251e8782948ef7627c3563162",
+    "author_date": "2026-10-07T11:42:11+07:00",
+    "commit_date": "2026-10-07T11:42:11+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Merge remote-tracking branch 'origin/main' into fix/semantic-skill-matching"
+  },
+  {
+    "hash": "b6b1ed8fd5b36af02bd4760c987fbdda0349f639",
+    "author_date": "2026-10-07T11:42:10+07:00",
+    "commit_date": "2026-10-07T11:42:10+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Refine guarded matching for enterprise HR evidence workflows"
+  },
+  {
+    "hash": "166c8702fb057df6fd9e1a9a3d54603288f96063",
+    "author_date": "2026-10-07T11:41:48+07:00",
+    "commit_date": "2026-10-07T11:41:48+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Merge pull request #20 from AI20K-Build-Phase-Cohort-4/benchmark"
+  },
+  {
+    "hash": "32ed8a0fe4cd0f5449de91ed7d58c4e91879fae4",
+    "author_date": "2026-10-07T11:35:14+07:00",
+    "commit_date": "2026-10-07T11:35:14+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Add compatible-run comparison and skill policy regression probes"
+  },
+  {
+    "hash": "fcbf1f895b5950e2f28f8884ece47fee99b65108",
+    "author_date": "2026-10-07T11:15:32+07:00",
+    "commit_date": "2026-10-07T11:15:32+07:00",
+    "day": "2026-10-07",
+    "author": "vuanh259",
+    "subject": "Improve benchmark v4 case-level readiness and equivalent CV reporting"
+  },
+  {
+    "hash": "3a515a65959fceede70f5fe1a28bc77854f2ce1e",
+    "author_date": "2026-10-07T01:01:21+07:00",
+    "commit_date": "2026-10-07T01:01:21+07:00",
+    "day": "2026-10-07",
+    "author": "Truong Viet Anh",
+    "subject": "Extend benchmark with criterion consistency and evidence readiness reports"
+  },
+  {
+    "hash": "06375276f51a24a6ff3f3faf2ff6097d9dbe6f7c",
+    "author_date": "2026-10-06T23:34:41+07:00",
+    "commit_date": "2026-10-06T23:34:41+07:00",
+    "day": "2026-10-06",
+    "author": "datpq-alpha",
+    "subject": "fix(scoring): guard semantic matching and recover MLOps evidence"
+  },
+  {
+    "hash": "d2580f13187f2788279fece90998a001e1641af0",
+    "author_date": "2026-10-06T21:41:47+07:00",
+    "commit_date": "2026-10-06T21:41:47+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "Fix benchmark skill aliases, evidence sources and label provenance"
+  },
+  {
+    "hash": "1fb6fb51a6857c43787787a6f1ab5d9000ef1cb0",
+    "author_date": "2026-10-06T21:11:19+07:00",
+    "commit_date": "2026-10-06T21:11:19+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "Add benchmark datasets and detailed Vietnamese results report"
+  },
+  {
+    "hash": "6d0d3a89798ea3acc3568b4d09945ceb995758e6",
+    "author_date": "2026-10-06T12:54:53+07:00",
+    "commit_date": "2026-10-06T12:54:53+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "fix: reconcile legacy account migrations with verified history"
+  },
+  {
+    "hash": "984aaad526410b1cc0f4e52c9208135b2c1df2ae",
+    "author_date": "2026-10-06T12:50:00+07:00",
+    "commit_date": "2026-10-06T12:50:00+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "fix: preserve JD selection and persist campaign numbers"
+  },
+  {
+    "hash": "6b27cf591dfb44cb44f2a2eaf0c28ac8c354f973",
+    "author_date": "2026-10-06T11:48:14+07:00",
+    "commit_date": "2026-10-06T11:48:14+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "Merge remote-tracking branch 'origin/fix/recruitment-results-screening-freshness' into feature/hm-sender-filter-and-view-all"
+  },
+  {
+    "hash": "3d89ffd08e563925ac12a5898b167ee7a656bce2",
+    "author_date": "2026-10-06T11:30:58+07:00",
+    "commit_date": "2026-10-06T11:30:58+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "fix: retain HM filters and number conflicting JD campaigns"
+  },
+  {
+    "hash": "868b54f320739951f4af043ed5b4e78850ced56d",
+    "author_date": "2026-10-06T11:14:07+07:00",
+    "commit_date": "2026-10-06T11:14:07+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "feat(hm-workspace): group campaigns by original JD and separate conflicting JDs natively"
+  },
+  {
+    "hash": "50c310687ad73b28c851dcf2376817a1092d17fe",
+    "author_date": "2026-10-06T10:50:53+07:00",
+    "commit_date": "2026-10-06T10:50:53+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "feat(hm-workspace): add sender filter, matching JD across senders, and sender info in notifications"
+  },
+  {
+    "hash": "b1bc87159e8e26d285c86de2917a0666616d2691",
+    "author_date": "2026-10-06T10:32:38+07:00",
+    "commit_date": "2026-10-06T10:32:38+07:00",
+    "day": "2026-10-06",
+    "author": "Duy",
+    "subject": "fix: exclude deleted jobs from results and correct screening freshness"
+  },
+  {
+    "hash": "8b41911ce208b432da2d7b65e92f9bf47aeba15b",
+    "author_date": "2026-10-06T10:25:41+07:00",
+    "commit_date": "2026-10-06T10:25:41+07:00",
+    "day": "2026-10-06",
+    "author": "vuanh259",
+    "subject": "fix: preserve HM feedback and improve resizable review panel"
+  },
+  {
+    "hash": "de073ba0c9520da48281088e941584f50c899a2b",
+    "author_date": "2026-10-06T00:40:32+07:00",
+    "commit_date": "2026-10-06T00:40:32+07:00",
+    "day": "2026-10-06",
+    "author": "Truong Viet Anh",
+    "subject": "Complete benchmark baselines and human review workflow with Vietnamese README"
+  },
+  {
+    "hash": "6e62624f61b47d9ea715cfefac2317e65cc80fc7",
+    "author_date": "2026-10-06T00:25:28+07:00",
+    "commit_date": "2026-10-06T00:25:28+07:00",
+    "day": "2026-10-06",
+    "author": "Truong Viet Anh",
+    "subject": "Add LLM-only versus recruitment pipeline benchmark with reliable retries"
+  },
+  {
+    "hash": "da73e21f08fed21331896b1661a61058f7693436",
+    "author_date": "2026-10-05T22:28:43+07:00",
+    "commit_date": "2026-10-05T22:28:43+07:00",
+    "day": "2026-10-05",
+    "author": "vuanh259",
+    "subject": "fix: verify HM evidence sources and correct benchmark claims"
+  },
+  {
+    "hash": "4d7fdb08c26d6ee1d244bad893aa91ac1fceff6c",
+    "author_date": "2026-10-05T21:23:30+07:00",
+    "commit_date": "2026-10-05T21:23:30+07:00",
+    "day": "2026-10-05",
+    "author": "vuanh259",
+    "subject": "feat(insights): add skill alias normalization, CV quote grounding and quantitative benchmark report"
+  },
+  {
+    "hash": "d475ce296b723fbbe225ad28943de6fa69aa4ea6",
+    "author_date": "2026-10-05T21:16:04+07:00",
+    "commit_date": "2026-10-05T21:16:04+07:00",
+    "day": "2026-10-05",
+    "author": "vuanh259",
+    "subject": "fix(screening): safely handle optional rejection reasons and job_id in manager decision"
+  },
+  {
+    "hash": "7508ad791eb04cb8cc8c206fd05409a9ef22eff0",
+    "author_date": "2026-10-05T21:09:57+07:00",
+    "commit_date": "2026-10-05T21:09:57+07:00",
+    "day": "2026-10-05",
+    "author": "vuanh259",
+    "subject": "Merge branch 'main' into feature/hm-decision-insights"
+  },
+  {
+    "hash": "034c95ae8b8a0be076f0ce549b40711166187dc6",
+    "author_date": "2026-10-05T20:58:59+07:00",
+    "commit_date": "2026-10-05T20:58:59+07:00",
+    "day": "2026-10-05",
+    "author": "vuanh259",
+    "subject": "fix(llm): simplify match narrative schema for Gemini compatibility"
+  },
+  {
+    "hash": "c7c93e360339af7881c8b93123b6f8de6ffbd797",
+    "author_date": "2026-10-05T19:12:43+07:00",
+    "commit_date": "2026-10-05T19:12:43+07:00",
+    "day": "2026-10-05",
+    "author": "vuanh259",
+    "subject": "feat: capture confirmed HM feedback and scoped screening guidance"
+  },
+  {
+    "hash": "86176157665e6ff21c4263bd2c2f1cda6c02c7cf",
+    "author_date": "2026-10-05T17:08:18+07:00",
+    "commit_date": "2026-10-05T17:08:18+07:00",
+    "day": "2026-10-05",
+    "author": "Duy",
+    "subject": "Merge remote-tracking branch 'origin/main' into fix/interview-question"
+  },
+  {
+    "hash": "37ea764b9e0d6e81bc911457fe20071d1066e618",
+    "author_date": "2026-10-05T17:02:08+07:00",
+    "commit_date": "2026-10-05T17:02:08+07:00",
+    "day": "2026-10-05",
+    "author": "Duy",
+    "subject": "fix: generate distinct interview questions"
+  },
+  {
+    "hash": "c11aa6ab96d69d75f67b64c3e9bcb62f7e95d5ea",
+    "author_date": "2026-10-05T14:55:23+07:00",
+    "commit_date": "2026-10-05T14:55:23+07:00",
+    "day": "2026-10-05",
+    "author": "Duy",
+    "subject": "fix: improve CV intake, score explanations and manager feedback"
+  },
+  {
+    "hash": "9d14ecd00c67e2b653fcd1be00256443b5f43f0d",
+    "author_date": "2026-10-04T22:03:11+07:00",
+    "commit_date": "2026-10-04T22:03:42+07:00",
+    "day": "2026-10-04",
+    "author": "vuanh259",
+    "subject": "fix(llm): route google provider models to gemini-3.5-flash-lite to avoid quota exhaustion"
+  },
+  {
+    "hash": "1cc91e493098c58deb257cacc241b7f31e462109",
+    "author_date": "2026-10-04T20:45:06+07:00",
+    "commit_date": "2026-10-04T20:45:06+07:00",
+    "day": "2026-10-04",
+    "author": "vuanh259",
+    "subject": "sync: update deploy repo with latest main"
+  },
+  {
+    "hash": "1323c19caaa7f97b6bb7fb59110ff6270de4b169",
+    "author_date": "2026-10-04T16:01:42+07:00",
+    "commit_date": "2026-10-04T16:01:42+07:00",
+    "day": "2026-10-04",
+    "author": "Duy",
+    "subject": "docs: document actual Recruit Studio architecture"
+  },
+  {
+    "hash": "251d1982bf9c4d999bb3759785b8820b7e9223a0",
+    "author_date": "2026-10-04T15:30:23+07:00",
+    "commit_date": "2026-10-04T15:30:23+07:00",
+    "day": "2026-10-04",
+    "author": "duynguy3n2916",
+    "subject": "Merge pull request #19 from AI20K-Build-Phase-Cohort-4/fix/pipeline-AI"
+  },
+  {
+    "hash": "698fe4c2065198c0b67aa4826ef20fbc5f4201c6",
+    "author_date": "2026-10-04T15:11:41+07:00",
+    "commit_date": "2026-10-04T15:11:41+07:00",
+    "day": "2026-10-04",
+    "author": "Duy",
+    "subject": "perf: prepare JD embeddings and overlap screening AI stages"
+  },
+  {
+    "hash": "ac4edba71a236f09411661e22e1c181bcae23443",
+    "author_date": "2026-10-04T12:16:14+07:00",
+    "commit_date": "2026-10-04T12:16:14+07:00",
+    "day": "2026-10-04",
+    "author": "duynguy3n2916",
+    "subject": "Merge pull request #18 from AI20K-Build-Phase-Cohort-4/fix/candidate-library-picker-alignment"
+  },
+  {
+    "hash": "33277996b98e3061f76e16deb62260d7b2834f00",
+    "author_date": "2026-10-04T12:13:38+07:00",
+    "commit_date": "2026-10-04T12:13:38+07:00",
+    "day": "2026-10-04",
+    "author": "Duy",
+    "subject": "Merge origin/main into fix/candidate-library-picker-alignment"
+  },
+  {
+    "hash": "6793626f5886ce4272e04684f2f8521154859ef2",
+    "author_date": "2026-10-04T12:11:37+07:00",
+    "commit_date": "2026-10-04T12:11:37+07:00",
+    "day": "2026-10-04",
+    "author": "Duy",
+    "subject": "fix: align candidate library picker avatar and footer"
+  },
+  {
+    "hash": "1a143a6e8d59451addb69edd4a74cf099972b111",
+    "author_date": "2026-10-04T11:23:01+07:00",
+    "commit_date": "2026-10-04T11:23:01+07:00",
+    "day": "2026-10-04",
+    "author": "Duy",
+    "subject": "Merge fix/2(docx) with checksum-safe HR manager migration"
+  },
+  {
+    "hash": "8f41c302f70898322cc0e040897aa4debee3f2f9",
+    "author_date": "2026-10-04T11:11:49+07:00",
+    "commit_date": "2026-10-04T11:11:49+07:00",
+    "day": "2026-10-04",
+    "author": "Duy",
+    "subject": "Merge fix/interview-score-reason-presets into main"
+  },
+  {
+    "hash": "891c57a9a74dc20582e0171994fa71d0bbc43016",
+    "author_date": "2026-10-04T11:04:04+07:00",
+    "commit_date": "2026-10-04T11:04:04+07:00",
+    "day": "2026-10-04",
+    "author": "Duy",
+    "subject": "Merge fix/batch-screening-performance into main"
+  },
+  {
+    "hash": "858bc89f6973b98e06ede80ecab35477aad9d41a",
+    "author_date": "2026-10-04T10:57:36+07:00",
+    "commit_date": "2026-10-04T10:57:36+07:00",
+    "day": "2026-10-04",
+    "author": "vuanh259",
+    "subject": "docs: document Recruit Studio setup, environment and sample queries"
+  },
+  {
+    "hash": "75620642008cecbf7f599960891178feeb055aed",
+    "author_date": "2026-10-04T09:47:21+07:00",
+    "commit_date": "2026-10-04T09:47:21+07:00",
+    "day": "2026-10-04",
+    "author": "Truong Viet Anh",
+    "subject": "Fix stuck CV processing and preserve workspace across pooled transactions"
+  },
+  {
+    "hash": "ac686c6f99486f473be294740d150d47dcec11ce",
+    "author_date": "2026-10-04T01:29:27+07:00",
+    "commit_date": "2026-10-04T01:29:27+07:00",
+    "day": "2026-10-04",
+    "author": "datpq-alpha",
+    "subject": "fix(interview): add shared score reason presets"
+  },
+  {
+    "hash": "7998b8f55e56fc33fd69baf1c66093b12b6718ef",
+    "author_date": "2026-10-04T01:27:42+07:00",
+    "commit_date": "2026-10-04T01:27:42+07:00",
+    "day": "2026-10-04",
+    "author": "datpq-alpha",
+    "subject": "fix(screening): optimize batch scoring workflow"
+  },
+  {
+    "hash": "2bb7846823415a25427ad18f11758feae154b52b",
+    "author_date": "2026-10-04T00:22:39+07:00",
+    "commit_date": "2026-10-04T01:25:31+07:00",
+    "day": "2026-10-04",
+    "author": "datpq-alpha",
+    "subject": "fix(frontend): stabilize job picker and inline CV selection"
+  },
+  {
+    "hash": "29b918d19ceba77bf2e646cdefd809e38fa89ba8",
+    "author_date": "2026-10-04T00:48:49+07:00",
+    "commit_date": "2026-10-04T00:48:49+07:00",
+    "day": "2026-10-04",
+    "author": "Truong Viet Anh",
+    "subject": "Fix DOCX CV detection and reapplication; restore branding and AI logging"
+  },
+  {
+    "hash": "325dc7cfb495269ecd7f600de3b9452ea2ff59b2",
+    "author_date": "2026-10-04T00:28:05+07:00",
+    "commit_date": "2026-10-04T00:28:05+07:00",
+    "day": "2026-10-04",
+    "author": "vuanh259",
+    "subject": "Merge branch 'main' into sync/recruit-studio-cv-name"
+  },
+  {
+    "hash": "07dd1e37733e469cbf86de93a060fa470676884c",
+    "author_date": "2026-10-04T00:26:32+07:00",
+    "commit_date": "2026-10-04T00:26:32+07:00",
+    "day": "2026-10-04",
+    "author": "vuanh259",
+    "subject": "Merge pull request #17 from AI20K-Build-Phase-Cohort-4/fix/cv_name"
+  },
+  {
+    "hash": "6d9069b201cce1d7b0cc3cf7f03a9e140d953730",
+    "author_date": "2026-10-04T00:25:29+07:00",
+    "commit_date": "2026-10-04T00:25:29+07:00",
+    "day": "2026-10-04",
+    "author": "vuanh259",
+    "subject": "fix: resolve candidate names consistently from CV content"
+  },
+  {
+    "hash": "c007b5309c3992a7064a442df9d3317dde2f5077",
+    "author_date": "2026-10-04T00:16:04+07:00",
+    "commit_date": "2026-10-04T00:16:04+07:00",
+    "day": "2026-10-04",
+    "author": "vuanh259",
+    "subject": "Merge pull request #16 from AI20K-Build-Phase-Cohort-4/fix/cv_name"
+  },
+  {
+    "hash": "ca6830923f44df0a2cf180f065bbd671621733c1",
+    "author_date": "2026-10-04T00:06:54+07:00",
+    "commit_date": "2026-10-04T00:06:54+07:00",
+    "day": "2026-10-04",
+    "author": "vuanh259",
+    "subject": "fix: derive candidate names from CV content"
+  },
+  {
+    "hash": "8fb5da23d91e808040a7d902ff3fdc3c619521b3",
+    "author_date": "2026-10-03T20:38:50+07:00",
+    "commit_date": "2026-10-03T20:38:50+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #4 from feature/forward-manager-and-scorecard-fix"
+  },
+  {
+    "hash": "fe3a31b60c12c7698553e3d8d56830d1a91b6976",
+    "author_date": "2026-10-03T20:38:45+07:00",
+    "commit_date": "2026-10-03T20:38:45+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #15 from feature/forward-manager-and-scorecard-fix"
+  },
+  {
+    "hash": "ceac34cb38bd5f8be29908f2e6022fd34fc831b2",
+    "author_date": "2026-10-03T20:36:59+07:00",
+    "commit_date": "2026-10-03T20:36:59+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "feat: display interview questions, scores, and HR evaluations for Hiring Manager"
+  },
+  {
+    "hash": "a3459c062deaaf0595d6ab6092c67a83d0dbaf09",
+    "author_date": "2026-10-03T20:19:17+07:00",
+    "commit_date": "2026-10-03T20:19:17+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #3 from feature/forward-manager-and-scorecard-fix"
+  },
+  {
+    "hash": "ae5ce0c0bcb6d99b16f4ac929f2386a508a27b23",
+    "author_date": "2026-10-03T20:19:11+07:00",
+    "commit_date": "2026-10-03T20:19:11+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #14 from feature/forward-manager-and-scorecard-fix"
+  },
+  {
+    "hash": "d67427e81ce79d78cf0c66656aaf9447774b244d",
+    "author_date": "2026-10-03T20:18:26+07:00",
+    "commit_date": "2026-10-03T20:18:26+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "fix: scope candidate results and talent pool library per user account"
+  },
+  {
+    "hash": "0f0381f15a6756445ebe46c1f90f5c0609bb065f",
+    "author_date": "2026-10-03T19:47:40+07:00",
+    "commit_date": "2026-10-03T19:47:40+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #2 from feature/forward-manager-and-scorecard-fix"
+  },
+  {
+    "hash": "5f6cdabeab1316012eebb92c263e888453defc69",
+    "author_date": "2026-10-03T19:47:36+07:00",
+    "commit_date": "2026-10-03T19:47:36+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #13 from feature/forward-manager-and-scorecard-fix"
+  },
+  {
+    "hash": "a625d7f92cd927edd77e6c756fef2712eb02611c",
+    "author_date": "2026-10-03T19:46:04+07:00",
+    "commit_date": "2026-10-03T19:46:04+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "feat: add hiring manager decision notifications and stop hiring button"
+  },
+  {
+    "hash": "901ae5d49f672c134b32568d20ed50ecaca67f94",
+    "author_date": "2026-10-03T19:20:11+07:00",
+    "commit_date": "2026-10-03T19:20:11+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "feat: add user creation modal in team page and role selector on register page"
+  },
+  {
+    "hash": "4070ee8e67b91895c4e539a4f6da6b2b657d712e",
+    "author_date": "2026-10-03T19:12:02+07:00",
+    "commit_date": "2026-10-03T19:12:02+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge remote-tracking branch 'personal/main'"
+  },
+  {
+    "hash": "53e7a45feade7cfe0307d6986a3ad63155ca096a",
+    "author_date": "2026-10-03T19:11:44+07:00",
+    "commit_date": "2026-10-03T19:11:44+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "feat: support hiring manager login, role management, and evaluation workflow"
+  },
+  {
+    "hash": "09d521eac41adf939bd033f17e522dbf04c174eb",
+    "author_date": "2026-10-03T18:58:40+07:00",
+    "commit_date": "2026-10-03T18:58:40+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #1 from vuanh259/feature/forward-manager-and-scorecard-fix"
+  },
+  {
+    "hash": "5e2ce1e6ad01d58e2eba047a5a6b893292b1776c",
+    "author_date": "2026-10-03T18:58:38+07:00",
+    "commit_date": "2026-10-03T18:58:38+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #12 from AI20K-Build-Phase-Cohort-4/feature/forward-manager-and-scorecard-fix"
+  },
+  {
+    "hash": "6c2358ba736521ecfd16c64282c73b0689bb3e20",
+    "author_date": "2026-10-03T18:29:42+07:00",
+    "commit_date": "2026-10-03T18:29:42+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "feat: add application forward to hiring manager and fix scorecard persistence"
+  },
+  {
+    "hash": "f6067b760fe5b50abf38013151ab1831ffa19444",
+    "author_date": "2026-10-03T12:20:47+07:00",
+    "commit_date": "2026-10-03T12:20:47+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "fix(resumes): scope hash check by recruiter ownership with fallback to direct upload"
+  },
+  {
+    "hash": "dfb822149302679ecc27b15f6b1554b96eab811f",
+    "author_date": "2026-10-03T11:39:40+07:00",
+    "commit_date": "2026-10-03T11:39:40+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "fix(backend): restore user-scoped job and screening service functions"
+  },
+  {
+    "hash": "736267fcf316f11e6b5f568cfb5df670d13dcfb8",
+    "author_date": "2026-10-03T11:19:59+07:00",
+    "commit_date": "2026-10-03T11:19:59+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge remote-tracking branch 'origin/feature/matching-ai-analysis' into main"
+  },
+  {
+    "hash": "1f869e136ba01c194f2227200f0d2d02dffb5057",
+    "author_date": "2026-10-03T11:15:40+07:00",
+    "commit_date": "2026-10-03T11:15:40+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "fix(frontend): add levelRubric.js and update gitignore for frontend data"
+  },
+  {
+    "hash": "adbc36d98ce9b7c160e71e67c7790acf6bb66f5d",
+    "author_date": "2026-10-03T11:04:33+07:00",
+    "commit_date": "2026-10-03T11:04:33+07:00",
+    "day": "2026-10-03",
+    "author": "datpq-alpha",
+    "subject": "fix(frontend): restore level rubric data"
+  },
+  {
+    "hash": "bf8ee6cb67f561ab0eb5db7ed6644fbccf424886",
+    "author_date": "2026-10-03T10:42:44+07:00",
+    "commit_date": "2026-10-03T10:42:44+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "docs: add Hugging Face Spaces docker metadata to README.md"
+  },
+  {
+    "hash": "f840ee28549a87f36dd868dfacb8e026063d9245",
+    "author_date": "2026-10-03T10:15:44+07:00",
+    "commit_date": "2026-10-03T10:15:44+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "fix(llm): pass thinking_level only for models supporting thinking"
+  },
+  {
+    "hash": "e06b4e1365f0b6a65b86f3d4b1f6f2dd9cb5a1e2",
+    "author_date": "2026-10-03T10:02:08+07:00",
+    "commit_date": "2026-10-03T10:02:08+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #11 from AI20K-Build-Phase-Cohort-4/feature/matching-ai-analysis"
+  },
+  {
+    "hash": "1e69ac867d203ced0cc9f501c2c8804bb3d9eef0",
+    "author_date": "2026-10-03T10:01:56+07:00",
+    "commit_date": "2026-10-03T10:01:56+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #10 from AI20K-Build-Phase-Cohort-4/feature/recruit-studio-workflow"
+  },
+  {
+    "hash": "0d97d0e25a02f3240abbc462c11393d80c36ae4d",
+    "author_date": "2026-10-03T10:01:38+07:00",
+    "commit_date": "2026-10-03T10:01:38+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge branch 'main' into feature/recruit-studio-workflow (prioritizing workflow logic and UI)"
+  },
+  {
+    "hash": "c41fbf9a82ad10ea4568c428f138081e8cd8c972",
+    "author_date": "2026-10-03T10:00:48+07:00",
+    "commit_date": "2026-10-03T10:00:48+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #9 from AI20K-Build-Phase-Cohort-4/feature/recruit-studio-frontend"
+  },
+  {
+    "hash": "d77884e67ebed07799c98878b238784e139e738e",
+    "author_date": "2026-10-03T10:00:31+07:00",
+    "commit_date": "2026-10-03T10:00:31+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge branch 'main' into feature/recruit-studio-frontend"
+  },
+  {
+    "hash": "59c6deed6adc26f3db2412ef8b34f644057564d0",
+    "author_date": "2026-10-03T10:00:02+07:00",
+    "commit_date": "2026-10-03T10:00:02+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #8 from AI20K-Build-Phase-Cohort-4/feature/backend-flow-scaffold"
+  },
+  {
+    "hash": "4e969115370a9bc6b33860a1f6fcd24699242e3c",
+    "author_date": "2026-10-03T09:59:47+07:00",
+    "commit_date": "2026-10-03T09:59:47+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #7 from AI20K-Build-Phase-Cohort-4/feature/document-processing"
+  },
+  {
+    "hash": "fce583e471073a7393855cd1ff69d6117af0f4b0",
+    "author_date": "2026-10-03T09:59:34+07:00",
+    "commit_date": "2026-10-03T09:59:34+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #6 from AI20K-Build-Phase-Cohort-4/feature/interview-scorecard-analytics"
+  },
+  {
+    "hash": "78975026007f88827ec5b4aff2df7b8bc4fa9b2a",
+    "author_date": "2026-10-03T09:59:18+07:00",
+    "commit_date": "2026-10-03T09:59:18+07:00",
+    "day": "2026-10-03",
+    "author": "vuanh259",
+    "subject": "Merge pull request #5 from AI20K-Build-Phase-Cohort-4/feature/resume-drive-upload"
+  },
+  {
+    "hash": "3c04cf14a01e12428f298aa68757761d1ed25c70",
+    "author_date": "2026-10-03T08:52:47+07:00",
+    "commit_date": "2026-10-03T08:52:47+07:00",
+    "day": "2026-10-03",
+    "author": "datpq-alpha",
+    "subject": "fix(matching): harden queries and optimize skill scoring"
+  },
+  {
+    "hash": "3095c6052f287727a9037eafd6698497e6132b5a",
+    "author_date": "2026-10-02T22:53:56+07:00",
+    "commit_date": "2026-10-02T22:53:56+07:00",
+    "day": "2026-10-02",
+    "author": "Duy",
+    "subject": "feat: display required skills in score explanation and comparison, add docx preview, and polish UI"
+  },
+  {
+    "hash": "a307c5a1f3bc74e63afc32ab3cac9b4df3ff04f8",
+    "author_date": "2026-10-02T17:50:17+07:00",
+    "commit_date": "2026-10-02T17:50:17+07:00",
+    "day": "2026-10-02",
+    "author": "Duy",
+    "subject": "feat: build recruit studio workflow and account access"
+  },
+  {
+    "hash": "234d7b92afff590e0ad08119ee29ece2b87fdf82",
+    "author_date": "2026-10-02T01:18:43+07:00",
+    "commit_date": "2026-10-02T01:18:43+07:00",
+    "day": "2026-10-02",
+    "author": "vuanh259",
+    "subject": "feat: add direct HR-manager collaboration and harden recruitment workflows"
+  },
+  {
+    "hash": "c9eecfa49132ce19aad7f4ad6d5d45846dd2bb97",
+    "author_date": "2026-10-01T20:01:27+07:00",
+    "commit_date": "2026-10-01T20:01:27+07:00",
+    "day": "2026-10-01",
+    "author": "Duy",
+    "subject": "fix: clean storage service lint"
+  },
+  {
+    "hash": "c07664e343f2fd1be3bff97f5506a1e3d3682689",
+    "author_date": "2026-10-01T19:59:43+07:00",
+    "commit_date": "2026-10-01T19:59:43+07:00",
+    "day": "2026-10-01",
+    "author": "Duy",
+    "subject": "Merge feature/matching-ai-analysis into feature/recruit-studio-frontend"
+  },
+  {
+    "hash": "6347e3a275008be15515ebc0720981ffe04d394b",
+    "author_date": "2026-10-01T18:55:35+07:00",
+    "commit_date": "2026-10-01T18:55:35+07:00",
+    "day": "2026-10-01",
+    "author": "vuanh259",
+    "subject": "feat: multi-tenant organizations and HR/Hiring Manager collaborative workflow"
+  },
+  {
+    "hash": "703e83397c8b21dc9e3618c033373621f21c6d86",
+    "author_date": "2026-10-01T15:28:44+07:00",
+    "commit_date": "2026-10-01T15:28:44+07:00",
+    "day": "2026-10-01",
+    "author": "vuanh259",
+    "subject": "feat: add Google Drive CV import and optimize seamless JD upload transitions"
+  },
+  {
+    "hash": "3d7240514fb70d452b8aeb7e1d6b36486439ca20",
+    "author_date": "2026-09-30T20:53:05+07:00",
+    "commit_date": "2026-09-30T20:53:05+07:00",
+    "day": "2026-09-30",
+    "author": "vuanh259",
+    "subject": "feat: complete recruit studio workflow integration with Neon and Supabase storage"
+  },
+  {
+    "hash": "684b0bc32205c2ce556077574bbe3bd1dce00589",
+    "author_date": "2026-09-30T16:32:07+07:00",
+    "commit_date": "2026-09-30T16:32:07+07:00",
+    "day": "2026-09-30",
+    "author": "vuanh259",
+    "subject": "Complete Supabase storage and local demo workflow"
+  },
+  {
+    "hash": "b754033192fe1e8ed64d715842cbb7ee20378143",
+    "author_date": "2026-09-30T10:46:34+07:00",
+    "commit_date": "2026-09-30T10:46:34+07:00",
+    "day": "2026-09-30",
+    "author": "datpq-alpha",
+    "subject": "ci: target main after removing develop branch"
+  },
+  {
+    "hash": "2129316ed0a59f99c6a5ab0768f8f5c00ca66189",
+    "author_date": "2026-09-30T10:37:06+07:00",
+    "commit_date": "2026-09-30T10:37:06+07:00",
+    "day": "2026-09-30",
+    "author": "datpq-alpha",
+    "subject": "refactor(matching): reuse document skill normalization"
+  },
+  {
+    "hash": "eb70d96c48f1caec99a8f21ce218f377a8b6776e",
+    "author_date": "2026-09-30T09:45:31+07:00",
+    "commit_date": "2026-09-30T10:34:36+07:00",
+    "day": "2026-09-30",
+    "author": "Duy",
+    "subject": "feat(document): harden parsing and validate evidence"
+  },
+  {
+    "hash": "7840615e5b1ca8daedf904fd80a59438e003f96e",
+    "author_date": "2026-09-30T09:55:34+07:00",
+    "commit_date": "2026-09-30T09:55:34+07:00",
+    "day": "2026-09-30",
+    "author": "vuanh259",
+    "subject": "docs(api): add API reference and Postman integration workflows"
+  },
+  {
+    "hash": "a1c2ae5932fc19f53a3b8f200cd0eeb7fd97d81d",
+    "author_date": "2026-09-30T09:49:13+07:00",
+    "commit_date": "2026-09-30T09:49:13+07:00",
+    "day": "2026-09-30",
+    "author": "Duy",
+    "subject": "Merge remote-tracking branch 'origin/main' into feature/document-processing"
+  },
+  {
+    "hash": "b8710d1d9ff5523c08801ad3bc746a9deec007a4",
+    "author_date": "2026-09-30T09:45:31+07:00",
+    "commit_date": "2026-09-30T09:45:31+07:00",
+    "day": "2026-09-30",
+    "author": "Duy",
+    "subject": "feat(document): harden parsing and validate evidence"
+  },
+  {
+    "hash": "e47a2f71dfa0e5960b68c040625659c3655c77f1",
+    "author_date": "2026-09-30T00:38:00+07:00",
+    "commit_date": "2026-09-30T00:38:00+07:00",
+    "day": "2026-09-30",
+    "author": "Truong Viet Anh",
+    "subject": "feat: integrate Recruit Studio frontend and Gemini backend"
+  },
+  {
+    "hash": "de62d4ed0a24d9ea114bd6f1f235693dbf89a48a",
+    "author_date": "2026-09-29T23:24:49+07:00",
+    "commit_date": "2026-09-29T23:24:49+07:00",
+    "day": "2026-09-29",
+    "author": "Truong Viet Anh",
+    "subject": "Merge remote-tracking branch 'origin/feature/matching-ai-analysis'"
+  },
+  {
+    "hash": "ca322f82daa8a46fc6c3593bc52520671f9852ba",
+    "author_date": "2026-09-29T23:24:06+07:00",
+    "commit_date": "2026-09-29T23:24:06+07:00",
+    "day": "2026-09-29",
+    "author": "Truong Viet Anh",
+    "subject": "Merge remote-tracking branch 'origin/docs'"
+  },
+  {
+    "hash": "f565221ee24664f5dcfeb429fd9f2c432402d817",
+    "author_date": "2026-09-29T21:10:43+07:00",
+    "commit_date": "2026-09-29T21:10:43+07:00",
+    "day": "2026-09-29",
+    "author": "vuanh259",
+    "subject": "Merge pull request #3 from AI20K-Build-Phase-Cohort-4/feature/backend-flow-scaffold"
+  },
+  {
+    "hash": "1c29544f7737b61e9c9c30beb93956d588646a66",
+    "author_date": "2026-09-29T21:07:28+07:00",
+    "commit_date": "2026-09-29T21:07:28+07:00",
+    "day": "2026-09-29",
+    "author": "vuanh259",
+    "subject": "fix(backend): persist recruitment workflow in PostgreSQL"
+  },
+  {
+    "hash": "a4b03709dfd1921fad55a524954fcaf4a18437b6",
+    "author_date": "2026-09-29T20:46:28+07:00",
+    "commit_date": "2026-09-29T20:46:28+07:00",
+    "day": "2026-09-29",
+    "author": "datpq-alpha",
+    "subject": "ci: run checks for pull requests into develop"
+  },
+  {
+    "hash": "8212f46f355a8f6e248b405ded52135c421e0995",
+    "author_date": "2026-09-19T12:05:09+07:00",
+    "commit_date": "2026-09-29T20:44:38+07:00",
+    "day": "2026-09-19",
+    "author": "vuanh259",
+    "subject": "fix(scripts): prevent UTF-8 BOM when generating pre-push hook on Windows"
+  },
+  {
+    "hash": "e83f8838f0664c60f5cd35aee399335503bc4044",
+    "author_date": "2026-09-19T11:37:19+07:00",
+    "commit_date": "2026-09-29T20:44:38+07:00",
+    "day": "2026-09-19",
+    "author": "vuanh259",
+    "subject": "fix(scripts): support antigravity-cli path and probe local venv python"
+  },
+  {
+    "hash": "2263e77c6a7b8946c94c760e70a833268eca87ef",
+    "author_date": "2026-09-29T20:34:00+07:00",
+    "commit_date": "2026-09-29T20:34:00+07:00",
+    "day": "2026-09-29",
+    "author": "datpq-alpha",
+    "subject": "feat(document): integrate processing and RAG pipeline"
+  },
+  {
+    "hash": "95c492321bedb55f135f4c2caf6d78a5d2d98a86",
+    "author_date": "2026-09-29T20:13:14+07:00",
+    "commit_date": "2026-09-29T20:13:14+07:00",
+    "day": "2026-09-29",
+    "author": "datpq-alpha",
+    "subject": "test(matching): add opt-in live integration suite"
+  },
+  {
+    "hash": "b93813279832fdf8ffe5a1795155a2d031679cdd",
+    "author_date": "2026-09-29T19:42:38+07:00",
+    "commit_date": "2026-09-29T19:42:38+07:00",
+    "day": "2026-09-29",
+    "author": "datpq-alpha",
+    "subject": "feat(matching): add explainable AI analysis pipeline"
+  },
+  {
+    "hash": "8b9edcf0ff36c519aa99ed0d2acba374b0483c50",
+    "author_date": "2026-09-29T17:46:46+07:00",
+    "commit_date": "2026-09-29T17:46:46+07:00",
+    "day": "2026-09-29",
+    "author": "vuanh259",
+    "subject": "docs: cap nhat architecture va worklog theo backend flow moi"
+  },
+  {
+    "hash": "1d861e31c10167dfb4f8c46059d3b6ba68c959b9",
+    "author_date": "2026-09-29T17:46:40+07:00",
+    "commit_date": "2026-09-29T17:46:40+07:00",
+    "day": "2026-09-29",
+    "author": "vuanh259",
+    "subject": "test(api): them bo unit va integration tests bao phu cac luong tuyen dung"
+  },
+  {
+    "hash": "e125a91db320a4415138ed6917590ff767fbcd6a",
+    "author_date": "2026-09-29T17:46:35+07:00",
+    "commit_date": "2026-09-29T17:46:35+07:00",
+    "day": "2026-09-29",
+    "author": "vuanh259",
+    "subject": "feat(api): them endpoints thong luong jobs, candidates, screening, interviews va analytics"
+  },
+  {
+    "hash": "dfa2021b16bee34ad17ff664874549068548e0c8",
+    "author_date": "2026-09-29T17:46:29+07:00",
+    "commit_date": "2026-09-29T17:46:29+07:00",
+    "day": "2026-09-29",
+    "author": "vuanh259",
+    "subject": "feat(services): xay dung core services cho jobs, screening, interviews va analytics"
+  },
+  {
+    "hash": "95085a836dd4fdb13b6bdcea8da43c18414fcced",
+    "author_date": "2026-09-29T17:46:22+07:00",
+    "commit_date": "2026-09-29T17:46:22+07:00",
+    "day": "2026-09-29",
+    "author": "vuanh259",
+    "subject": "feat(models): bo sung schemas cho toan bo pipeline recruit studio"
+  },
+  {
+    "hash": "ec806cee5a9b390ca72951baf3482cda6e8b8fbb",
+    "author_date": "2026-09-29T15:13:33+07:00",
+    "commit_date": "2026-09-29T15:13:33+07:00",
+    "day": "2026-09-29",
+    "author": "Duy",
+    "subject": "feat(document): add structured CV and JD parsers"
+  },
+  {
+    "hash": "0773e5b5640e6d8ddf1780b74d343b43218a19a6",
+    "author_date": "2026-09-29T14:59:12+07:00",
+    "commit_date": "2026-09-29T14:59:12+07:00",
+    "day": "2026-09-29",
+    "author": "Duy",
+    "subject": "feat(document): add extraction classification and schemas"
+  },
+  {
+    "hash": "ffc7935b72d45aadb5abf46abbb88106153dcb26",
+    "author_date": "2026-09-29T12:30:54+07:00",
+    "commit_date": "2026-09-29T12:30:54+07:00",
+    "day": "2026-09-29",
+    "author": "vuanh259",
+    "subject": "feat(db): bo sung interview scorecard, campaign analytics va dong bo workflow jobs"
+  },
+  {
+    "hash": "33f16ac3403f95fc8205f122a8baf46079c8c5f6",
+    "author_date": "2026-09-28T14:47:37+07:00",
+    "commit_date": "2026-09-28T14:50:35+07:00",
+    "day": "2026-09-28",
+    "author": "vuanh259",
+    "subject": "feat(api): add resume upload and Drive streaming"
+  },
+  {
+    "hash": "db41ad41c08bb6379d461c161ef509abb0a5be7e",
+    "author_date": "2026-09-19T12:05:09+07:00",
+    "commit_date": "2026-09-19T12:05:09+07:00",
+    "day": "2026-09-19",
+    "author": "vuanh259",
+    "subject": "fix(scripts): prevent UTF-8 BOM when generating pre-push hook on Windows"
+  },
+  {
+    "hash": "7c073e3e52e4e866cce012363dd4f157accb5d44",
+    "author_date": "2026-09-19T11:37:19+07:00",
+    "commit_date": "2026-09-19T11:37:19+07:00",
+    "day": "2026-09-19",
+    "author": "vuanh259",
+    "subject": "fix(scripts): support antigravity-cli path and probe local venv python"
+  },
+  {
+    "hash": "73433bca996ee7370c9d5ab38a8be26813dabdc2",
+    "author_date": "2026-09-19T11:14:34+07:00",
+    "commit_date": "2026-09-19T11:14:34+07:00",
+    "day": "2026-09-19",
+    "author": "vuanh259",
+    "subject": "docs: update worklog for repo setup"
+  },
+  {
+    "hash": "0bbcb6c9c9274ddcff841ad29e638c49269f2539",
+    "author_date": "2026-09-11T14:07:00Z",
+    "commit_date": "2026-09-11T14:07:00Z",
+    "day": "2026-09-11",
+    "author": "phoenix-mentor[bot]",
+    "subject": "Initial commit"
+  }
+]

@@ -1,5 +1,5 @@
 ---
-title: Recruit Studio
+title: HireBrief
 emoji: 🚀
 colorFrom: blue
 colorTo: indigo
@@ -7,30 +7,61 @@ sdk: docker
 app_port: 8000
 ---
 
-# Recruit Studio — P-104
+# HireBrief — P-104
 
 Ứng dụng hỗ trợ tuyển dụng: quản lý mô tả công việc (JD), xử lý CV, đối chiếu CV–JD, giải thích điểm phù hợp và hỗ trợ đánh giá phỏng vấn. Dự án được phát triển trong VinUni AI20K Build Phase.
 
 Backend sử dụng FastAPI, Pydantic và PostgreSQL/pgvector; frontend sử dụng React 19 và Vite. Các bước xử lý AI tích hợp OpenAI hoặc Google theo cấu hình.
 
-## Hồ sơ bàn giao dự án
 
-| Hạng mục | Tài liệu |
-|---|---|
-| Tổng quan, cài đặt và chạy thử | README này; [backend quickstart](docs/backend-frontend-quickstart.md) |
-| Kiến trúc hệ thống | [Architecture](ARCHITECTURE.md), [sơ đồ và luồng](docs/architecture_diagram.md), [SVG tổng thể](docs/architecture/system-overview.svg) |
-| Đặc tả và thiết kế | [Yêu cầu, nghiệp vụ, dữ liệu, API và nghiệm thu](docs/specification-and-design.md) |
-| Nhật ký tuần | [Weekly logs](docs/weekly-logs.md), [journal](JOURNAL.md), [worklog theo ngày](WORKLOG.md) |
-| Kiểm chứng chất lượng | [Benchmark và phạm vi đánh giá](benchmark/README.md), [CI](.github/workflows/ci.yml) |
+## Problem
 
-### Chức năng chính
+Recruiter phải đọc nhiều CV với cách trình bày khác nhau, đối chiếu thủ công với JD và tổng hợp nhận xét cho Hiring Manager. Tiêu chí đánh giá dễ thiếu nhất quán, còn một điểm số tổng không đủ giải thích ứng viên đáp ứng hoặc thiếu yêu cầu nào. Phản hồi và quyết định qua nhiều vòng cũng khó theo dõi khi nằm ở nhiều công cụ.
 
-- Quản lý JD và xác nhận tiêu chí trước khi chấm; upload hoặc tái sử dụng CV PDF/DOCX.
-- Screening có Fit Score, bằng chứng đối chiếu từng yêu cầu và lịch sử phiên bản; HR review và quyết định.
-- Chuyển hồ sơ cho Hiring Manager, ghi phản hồi, phỏng vấn và scorecard.
-- Theo dõi campaign, analytics, kho CV và quản trị tài khoản theo vai trò.
+HireBrief (tên kỹ thuật trước đây: Recruit Studio) tập trung JD, CV, tiêu chí, bằng chứng và phản hồi vào một quy trình. AI hỗ trợ đọc và phân tích; recruiter xác nhận tiêu chí, kiểm tra bằng chứng và quyết định tuyển dụng.
 
-AI hỗ trợ phân tích và giải thích; điểm được tính bằng code, người dùng quyết định tuyển dụng. PostgreSQL/pgvector, storage và AI provider là các dịch vụ cần cấu hình riêng. Phạm vi và giới hạn chi tiết nằm trong tài liệu đặc tả.
+## Solution
+
+HireBrief tập trung JD, tiêu chí, CV và quyết định trong một workspace. Recruiter xác nhận tiêu chí, AI hỗ trợ phân tích tài liệu, code tính Fit Score và hệ thống hiển thị bằng chứng để người dùng kiểm tra. Hiring Manager nhận hồ sơ, phản hồi và đánh giá phỏng vấn trên cùng dữ liệu.
+
+1. Tạo JD và xác nhận tiêu chí có trọng số.
+2. Upload hoặc tái sử dụng CV; trích xuất nội dung PDF/DOCX.
+3. Screening theo JD với điểm, nguồn bằng chứng và giải thích.
+4. HR review, chuyển hồ sơ cho HM, lưu phản hồi và scorecard.
+
+AI không tự quyết định tuyển dụng. Chưa có số liệu khảo sát được xác minh về thời gian tiết kiệm, người dùng thật hoặc quy mô thị trường; không dùng số ca benchmark như số người dùng.
+
+![Giao diện đăng nhập HireBrief](docs/assets/hirebrief-login.jpg)
+
+### Kiến trúc hệ thống
+
+![Kiến trúc HireBrief](docs/architecture/system-overview.svg)
+
+React gọi FastAPI; PostgreSQL/pgvector lưu dữ liệu và embedding, storage lưu tệp gốc. Scoring dùng services; LangGraph phục vụ luồng chat riêng. Chi tiết tại [architecture](ARCHITECTURE.md).
+
+## Target user
+
+**Người dùng chính:** Recruiter/HR. **Người dùng phụ:** Hiring Manager; Admin vận hành workspace.
+
+| Người dùng | Nhu cầu | Cách sản phẩm hỗ trợ |
+|---|---|---|
+| Recruiter / HR | Sàng lọc hồ sơ theo yêu cầu từng vị trí và giải thích shortlist | Phân tích JD/CV, tiêu chí có trọng số, Fit Score và bằng chứng đối chiếu |
+| Hiring Manager | Review hồ sơ được chuyển, phản hồi và đánh giá phỏng vấn | Xem hồ sơ, nhận xét theo tiêu chí, câu hỏi phỏng vấn và scorecard |
+| Admin | Quản lý tài khoản và quyền truy cập của đội tuyển dụng | Quản trị người dùng và phân quyền theo vai trò |
+
+## Tech Stack
+
+| Thành phần | Công nghệ | Mục đích |
+|---|---|---|
+| Frontend | React 19, React Router 7, Vite 6, Lucide | Giao diện workspace, điều hướng và build tài nguyên tĩnh |
+| Backend | Python 3.11, FastAPI, Uvicorn, Pydantic | API, xác thực dữ liệu và phục vụ frontend |
+| Database | PostgreSQL, pgvector, psycopg2 | Dữ liệu tuyển dụng, phiên bản đánh giá và truy hồi vector |
+| AI và orchestration | OpenAI / Google Gemini, LangChain, LangGraph | Parse CV/JD, hỗ trợ matching, giải thích và câu hỏi phỏng vấn |
+| Xử lý tài liệu | PyMuPDF, python-docx, docx-preview | Đọc PDF/DOCX và xem trước tài liệu |
+| Storage | Supabase Storage hoặc Google Drive | Lưu tệp CV/JD theo cấu hình |
+| Triển khai | Docker multi-stage, Render | Build frontend/backend và cung cấp HTTPS |
+| Kiểm thử và CI | pytest, Ruff, Node test runner, GitHub Actions | Regression, lint, build và kiểm tra định kỳ |
+| Tracing tùy chọn | LangSmith | Theo dõi pipeline khi được bật cấu hình |
 
 ## Setup instructions
 
@@ -118,6 +149,75 @@ docker compose logs -f backend
 ```
 
 Dockerfile tự build frontend. Compose hiện chỉ có backend, không tạo PostgreSQL hoặc storage. `DATABASE_URL` phải truy cập được từ container; nếu database chạy trên máy host với Docker Desktop, dùng `host.docker.internal` thay cho `localhost`. Nếu dùng Google Drive, cần cung cấp tệp service account vào container và đặt `GDRIVE_KEY_PATH` tương ứng.
+
+## Team
+
+**Magician — T-104 / repository P-104**, VinUni AI20K Build Phase.
+
+| Thành viên | MSSV | Vai trò và đóng góp ghi nhận | Git author |
+|---|---|---|---|
+| Nguyễn Vũ Anh | 2A202602502 | Đội trưởng; tích hợp backend, database, triển khai và tài liệu | `vuanh259` |
+| Trương Việt Anh | 2A202602444 | Frontend, Gemini, benchmark và dữ liệu QA | `Truong Viet Anh` |
+| Nguyễn Thành Duy | 2A202602804 | Extraction, parser CV/JD, UI tài khoản và screening freshness | `Duy` |
+| Phạm Quang Đạt | 2A202602704 | Matching, scoring, RAG, kiểm thử và bảo mật pipeline | `datpq-alpha` |
+
+Tên/đội trưởng lấy từ activity.txt; tiền tố MSSV được thành viên xác nhận. Đóng góp đối chiếu với Git và [nhật ký tuần](docs/weekly-logs.md), không phải phân công độc quyền.
+
+## Live URL / Deploy
+
+| Hạng mục | Liên kết |
+|---|---|
+| Sản phẩm đang chạy — URL chính | **https://c4-app-104.onrender.com** |
+| Đăng nhập | https://c4-app-104.onrender.com/login |
+| Swagger API | https://c4-app-104.onrender.com/docs |
+| Kiểm tra kết nối database | https://c4-app-104.onrender.com/health/db |
+| URL cũ vẫn hoạt động | https://recruit-studio-1.onrender.com |
+
+Cập nhật 17/10/2026: hai service Render chạy ứng dụng độc lập từ repo triển khai `vuanh259/recruit-studio`, nhánh `main`, dùng chung database và storage. Service mới build `Dockerfile` ở thư mục gốc, không còn chuyển tiếp qua service cũ. URL cũ được giữ hoạt động theo yêu cầu của nhóm.
+
+Render dùng gói Free nên lần mở đầu có thể cần chờ khởi động. Workflow [keep-alive trong repo triển khai](https://github.com/vuanh259/recruit-studio/blob/main/.github/workflows/keep-alive.yml) đặt lịch gọi `/health/db` mỗi 5 phút trên URL chính; lịch GitHub Actions có thể trễ, không bảo đảm dịch vụ luôn thức. Các service Free dùng chung hạn mức giờ chạy của workspace. Không lưu API key hay thông tin đăng nhập trong README.
+
+## Video demo
+
+**[Demo_Project.mp4 — video demo 3 phút](https://drive.google.com/file/d/1Vzb-zsfsRHuBOFR3gpQENfUVDdMD0tqb/view)**.
+
+[Thư mục Drive](https://drive.google.com/drive/folders/1JhcX5xND3m75_W5fjc0xeRTE0oqjQcq3). Trang Drive xác nhận bất kỳ ai có liên kết đều truy cập được, không yêu cầu đăng nhập. Bản local cùng tên/kích thước có thời lượng 03:00, Full HD 1920×1080, H.264/AAC. Xem [hồ sơ video và checklist](docs/video-demo.md).
+
+## Deliverables Checklist
+
+| # | Hạng mục | Hồ sơ và trạng thái |
+|---|---|---|
+| 1 | Source code | [src](src/), [dependencies](requirements.txt), Dockerfile và CI hiện có; hướng dẫn setup bên dưới |
+| 2 | README | Đã bổ sung Problem, Solution, Target user, Tech Stack, Setup, Team và link sản phẩm |
+| 3 | Architecture | [Mermaid và thành phần](docs/architecture_diagram.md), [SVG](docs/architecture/system-overview.svg) |
+| 4 | AI logs | [Metadata và cách kiểm tra](docs/ai-logs.md); log phát triển có, trace runtime công khai chưa xác nhận |
+| 5 | Live URL | [c4-app-104.onrender.com](https://c4-app-104.onrender.com); [runbook](docs/deployment.md); đã kiểm tra UI/database, chưa nghiệm thu đủ luồng có tài khoản BTC |
+| 6 | Video demo | [Demo_Project.mp4](https://drive.google.com/file/d/1Vzb-zsfsRHuBOFR3gpQENfUVDdMD0tqb/view), 3 phút; [hồ sơ video](docs/video-demo.md) |
+| 7 | Pitch deck | Tạm hoãn theo yêu cầu; chưa đánh dấu hoàn tất |
+| 8 | Weekly journal | [JOURNAL](JOURNAL.md), [nhật ký tuần](docs/weekly-logs.md), [điểm vào trong docs](docs/journal.md) |
+| 9 | Worklog | [WORKLOG](WORKLOG.md), [bảng theo ngày và commit](docs/worklog.md) |
+| 10 | Báo cáo đánh giá | Tạm hoãn theo yêu cầu; không sửa `eval/results/report.md` |
+
+[Báo cáo bàn giao PDF](docs/submission/HireBrief_P104_Bao_cao_ban_giao.pdf), [bản Markdown](docs/submission/BAO_CAO_BAN_GIAO.md) và [bảng kiểm trước khi nộp](docs/submission/CHECKLIST.md) ghi rõ các phần cần xác nhận. Việc xuất bản hồ sơ trên GitHub không thay thế bước nộp cho BTC.
+
+## Hồ sơ bàn giao dự án
+
+| Hạng mục | Tài liệu |
+|---|---|
+| Tổng quan, cài đặt và chạy thử | README này; [backend quickstart](docs/backend-frontend-quickstart.md) |
+| Kiến trúc hệ thống | [Architecture](ARCHITECTURE.md), [sơ đồ và luồng](docs/architecture_diagram.md), [SVG tổng thể](docs/architecture/system-overview.svg) |
+| Đặc tả và thiết kế | [Yêu cầu, nghiệp vụ, dữ liệu, API và nghiệm thu](docs/specification-and-design.md) |
+| Nhật ký tuần | [Weekly logs](docs/weekly-logs.md), [journal](JOURNAL.md), [worklog theo ngày](WORKLOG.md) |
+| Kiểm chứng chất lượng | [Benchmark và phạm vi đánh giá](benchmark/README.md), [CI](.github/workflows/ci.yml) |
+
+### Chức năng chính
+
+- Quản lý JD và xác nhận tiêu chí trước khi chấm; upload hoặc tái sử dụng CV PDF/DOCX.
+- Screening có Fit Score, bằng chứng đối chiếu từng yêu cầu và lịch sử phiên bản; HR review và quyết định.
+- Chuyển hồ sơ cho Hiring Manager, ghi phản hồi, phỏng vấn và scorecard.
+- Theo dõi campaign, analytics, kho CV và quản trị tài khoản theo vai trò.
+
+AI hỗ trợ phân tích và giải thích; điểm được tính bằng code, người dùng quyết định tuyển dụng. PostgreSQL/pgvector, storage và AI provider là các dịch vụ cần cấu hình riêng. Phạm vi và giới hạn chi tiết nằm trong tài liệu đặc tả.
 
 ## Env vars
 

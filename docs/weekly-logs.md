@@ -1,10 +1,12 @@
 # Nhật ký tuần — Team P-104
 
-Cập nhật 13/10/2026. Nhật ký tổng hợp từ Git, [WORKLOG.md](../WORKLOG.md) và thông tin nhóm cung cấp về giai đoạn brainstorm/demo. Tên người đóng góp theo Git author hoặc xác nhận của nhóm; không suy ra số giờ chưa được xác nhận. Tuần tính từ thứ Hai đến Chủ nhật.
+Cập nhật 17/10/2026. Nhật ký tổng hợp từ Git, [WORKLOG.md](../WORKLOG.md), bản xuất hoạt động nhóm `activity.txt` do nhóm cung cấp và các lần kiểm tra triển khai trong phiên làm việc. Tên người đóng góp theo Git author hoặc xác nhận của nhóm; không suy ra số giờ chưa được xác nhận. Tuần tính từ thứ Hai đến Chủ nhật.
 
 ## 14–20/09/2026 — Thiết lập môi trường
 
 **Mục tiêu:** chuẩn bị repository, Python và logging.
+
+**Hoạt động nhóm trước triển khai:** bản xuất hoạt động ghi đội Magician có đủ bốn thành viên ngày 12/09, Nguyễn Vũ Anh là đội trưởng. Các stand-up 14–15/09 ghi nghiên cứu/lọc đề tài và tìm dữ liệu; tối 16/09 nhóm chọn BO-01 — AI Agent sàng lọc và chấm điểm CV theo JD. Ngày 17–19/09 tiếp tục nghiên cứu hướng triển khai, sản phẩm tương tự và chuẩn bị Gate G1; có ghi nhận mentor duty 19/09. Stand-up 20/09 nêu kế hoạch trao đổi phân vai, nhận feedback và khảo sát người dùng, chưa đủ bằng chứng để ghi khảo sát đã hoàn thành.
 
 **Hoàn thành:** vuanh259 thiết lập môi trường/worklog (`73433bc`, 19/09), sửa cách tìm antigravity CLI/venv (`7c073e3`) và UTF-8 BOM của pre-push hook Windows (`db41ad4`).
 
@@ -68,7 +70,7 @@ Nguồn: thông tin do thành viên nhóm cung cấp khi cập nhật nhật ký
 
 **Hướng tiếp nối:** hồ sơ mục tiêu, liên kết quote với JD và tài liệu bàn giao.
 
-## 12–18/10/2026 — Hoàn thiện sản phẩm và tài liệu (đến 13/10)
+## 12–18/10/2026 — Hoàn thiện sản phẩm và tài liệu (đến 17/10)
 
 **Mục tiêu:** làm rõ kết quả chấm và đóng gói tài liệu.
 
@@ -76,11 +78,22 @@ Nguồn: thông tin do thành viên nhóm cung cấp khi cập nhật nhật ký
 
 **Cập nhật tài liệu 13/10:** README/mục lục bàn giao, sơ đồ worker và thành phần, đặc tả/thiết kế, nhật ký tuần từ lịch sử. Kết quả kiểm tra lượt tài liệu ghi trong WORKLOG cùng commit.
 
+| Ngày | Kết quả và bằng chứng |
+|---|---|
+| 14/10 | Báo cáo benchmark MVP40 và giới hạn chất lượng (`2aaf9f1`, `c2d6945`); sửa lỗi màn chi tiết ứng viên (`320b023`), điều chỉnh điều hướng (`f4056bb`) |
+| 15/10 | Benchmark MVP40 v2 (`c1def1f`); sửa grounded scoring, ví dụ injection, cách tính bốn nhóm, ngày và CEFR (`3e1d62d`, `28a297a`) |
+| 16/10 | Harden parsing/scoring, phục hồi bằng chứng frontend và loại yêu cầu AI trùng (`521fb57`, `579782f`); bổ sung bộ JD/CV QA (`be6c5b5`, `295fe53`); sửa đối chiếu phạm vi phát triển tiếng Việt với chức danh tiếng Anh (`1d65f72`) |
+| 17/10 | Thử nghiệm evidence contract opt-in (`3b6d966`); thêm `/health/db`, hai regression tests đạt và workflow ping (`19f4320`, `8f278d8`, repo triển khai `vuanh259/recruit-studio`); deploy URL `c4-app-104.onrender.com`, chuyển từ proxy sang app độc lập bằng cấu hình Render, giữ service cũ hoạt động |
+
+**Video và bàn giao 17/10:** xác nhận tệp `Demo_Project.mp4` có trong [thư mục demo](https://drive.google.com/drive/folders/1JhcX5xND3m75_W5fjc0xeRTE0oqjQcq3). Bổ sung README với Problem, Target user, bảng Tech Stack, Team và link chạy thật. Đối chiếu 17 biến cấu hình giữa hai service; cả hai endpoint database trả `status=ok`. Không ghi nhận kiểm thử AI/storage end-to-end từ kết quả health này.
+
+**Giới hạn đánh giá:** các benchmark 14–15/10 có báo cáo và protocol riêng; không so trực tiếp v1/v2 để khẳng định cải thiện. Evidence contract 17/10 vẫn là thử nghiệm opt-in, chưa đạt các mốc pilot theo báo cáo. Các số lượng test ở những tuần trước là kết quả lịch sử của từng lượt chạy.
+
 **Khó khăn/giải pháp:** local branch khác main và nhật ký còn template → làm nhánh tài liệu riêng từ main, đối chiếu source/commit.
 
 **Bài học:** phân biệt tính năng API với UI; số liệu test phải gắn lượt chạy và phạm vi.
 
-**Kế hoạch đề xuất, chưa xác nhận hoàn thành:** nghiệm thu staging đầy đủ; thử quota/queue recovery với cấu hình thật; team review tài liệu; ghi nhật ký ngay mỗi tuần thay vì hồi cứu.
+**Kế hoạch tiếp, chưa xác nhận hoàn thành:** nghiệm thu đầy đủ upload → parse → screening → HM review trên URL mới; thử quota/queue recovery với cấu hình thật; team review video/tài liệu và quyền xem Drive; theo dõi giờ Free của hai service; ghi nhật ký ngay mỗi tuần thay vì hồi cứu. Chưa có nội dung cho ngày 18/10.
 
 ## Duy trì nhật ký
 

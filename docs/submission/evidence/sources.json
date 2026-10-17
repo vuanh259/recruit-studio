@@ -1,0 +1,41 @@
+{
+  "activity": {
+    "name": "activity.txt",
+    "sha256": "94f862a317fbe0bb84b47931fa5a4f282813323687daf9b64364c048a88eed64",
+    "coverage": "11–20/09/2026"
+  },
+  "checklist_pdf": {
+    "name": "P-104 - Việc cần làm trước khi nộp cho BTC.pdf",
+    "sha256": "1e965ebcee61fab3760ab2ef68126387b5c44af44e30ad5e9bcdcc47568b1541",
+    "pages": 4
+  },
+  "technical_book": {
+    "url": "https://phoenix.note.transformerlabs.ai/technical-book/chapter-13",
+    "observed": "17/10/2026",
+    "note": "Trang đầu ghi Cohort 3, bộ chọn tài khoản Cohort 4; không tự suy ra trọng số chấm Cohort 4."
+  },
+  "git": {
+    "refs": [
+      "HEAD",
+      "origin/main",
+      "personal/main"
+    ],
+    "timezone": "UTC+07:00",
+    "commit_count": 216,
+    "note": "Ngày tác giả để tổng hợp công việc; ngày commit giữ trong JSON. Commit không tự chứng nhận đã triển khai."
+  },
+  "team_ids": {
+    "source": "Thành viên xác nhận tiền tố MSSV chung và mã Nguyễn Vũ Anh trong hội thoại",
+    "prefix": "2A2026"
+  },
+  "video": {
+    "url": "https://drive.google.com/file/d/1Vzb-zsfsRHuBOFR3gpQENfUVDdMD0tqb/view",
+    "file": "Demo_Project.mp4",
+    "local_bytes": 74770607,
+    "duration_seconds": 180,
+    "resolution": "1920x1080",
+    "fps": 30,
+    "share_status": "Bất kỳ ai có liên kết, không yêu cầu đăng nhập; quan sát trên Drive",
+    "note": "Thông số đọc từ bản local cùng tên/kích thước; không khẳng định đối chiếu hash với bản Drive."
+  }
+}

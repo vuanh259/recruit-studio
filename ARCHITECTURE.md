@@ -1,8 +1,8 @@
-# Architecture Document — Recruit Studio (HireBrief)
+# Architecture Document — HireBrief
 
 ## System Overview
 
-Recruit Studio là ứng dụng tuyển dụng gồm giao diện React/Vite và API FastAPI. Dữ liệu nghiệp vụ, các bản phân tích CV/JD và vector được lưu trong PostgreSQL với pgvector; tệp gốc nằm ở Supabase Storage hoặc Google Drive. Luồng chấm CV dùng các service xử lý tài liệu, matching và RAG để tạo điểm phù hợp cùng lời giải thích có bằng chứng; LangGraph phục vụ riêng endpoint chat.
+HireBrief là ứng dụng tuyển dụng gồm giao diện React/Vite và API FastAPI. Dữ liệu nghiệp vụ, các bản phân tích CV/JD và vector được lưu trong PostgreSQL với pgvector; tệp gốc nằm ở Supabase Storage hoặc Google Drive. Luồng chấm CV dùng các service xử lý tài liệu, matching và RAG để tạo điểm phù hợp cùng lời giải thích có bằng chứng; LangGraph phục vụ riêng endpoint chat.
 
 ## Architecture Diagram
 

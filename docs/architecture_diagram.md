@@ -1,11 +1,11 @@
-# Sơ đồ kiến trúc Recruit Studio
+# Sơ đồ kiến trúc HireBrief
 
 Tài liệu kiến trúc đầy đủ nằm ở [ARCHITECTURE.md](../ARCHITECTURE.md). Trang này chỉ tóm tắt
 sơ đồ thành phần và hai luồng chính. ERD nằm ở [database.md](database.md).
 
 ## Thành phần hệ thống
 
-![Kiến trúc tổng thể Recruit Studio](architecture/system-overview.svg)
+![Kiến trúc tổng thể HireBrief](architecture/system-overview.svg)
 
 Sơ đồ SVG xem được trực tiếp trên GitHub hoặc trình duyệt; Mermaid dưới đây là bản nguồn mô tả chi tiết.
 

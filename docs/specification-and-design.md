@@ -1,10 +1,10 @@
-# Đặc tả và thiết kế — Recruit Studio (P-104)
+# Đặc tả và thiết kế — HireBrief (P-104)
 
 Ngày cập nhật: 13/10/2026. Tài liệu mô tả mã nguồn trên `origin/main` tại commit `8b0aa44`; yêu cầu được đối chiếu với router, service và migrations trong repository.
 
 ## 1. Mục tiêu và phạm vi
 
-Recruit Studio hỗ trợ team tuyển dụng quản lý JD, chuẩn hóa CV, đối chiếu yêu cầu với bằng chứng, đánh giá phỏng vấn và phối hợp với Hiring Manager. Điểm phù hợp giúp ưu tiên hồ sơ; người dùng chịu trách nhiệm xác minh bằng chứng và quyết định tuyển dụng.
+HireBrief hỗ trợ team tuyển dụng quản lý JD, chuẩn hóa CV, đối chiếu yêu cầu với bằng chứng, đánh giá phỏng vấn và phối hợp với Hiring Manager. Điểm phù hợp giúp ưu tiên hồ sơ; người dùng chịu trách nhiệm xác minh bằng chứng và quyết định tuyển dụng.
 
 Phạm vi gồm tài khoản, JD và tiêu chí có phiên bản, upload PDF/DOCX, screening, review bằng chứng, chuyển hồ sơ, phản hồi HM, phỏng vấn, analytics và tái sử dụng CV. Không bao gồm OCR, quyết định tuyển dụng tự động, MFA, xác minh email hay cách ly tenant hoàn chỉnh. Hồ sơ năng lực mục tiêu có API và phiên bản lưu trữ; panel hồ sơ mục tiêu và badge lịch sử HM đã được gỡ khỏi màn screening trong commit `8b0aa44`.
 
