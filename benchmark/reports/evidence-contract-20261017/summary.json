@@ -1,0 +1,302 @@
+{
+  "scope": "Opt-in evidence-contract experiment; provisional synthetic labels, not independent HR evaluation.",
+  "records": 18,
+  "alternative_valid": 18,
+  "alternative_errors": [],
+  "synthetic": {
+    "baseline": {
+      "valid": 12,
+      "attempts": 12,
+      "expected_counts": {
+        "SUPPORTED": 6,
+        "NOT_SUPPORTED": 3,
+        "REVIEW": 3
+      },
+      "three_way_correct": 3,
+      "review_count": 0,
+      "decisive_count": 12,
+      "positive_detected_at_70": 0,
+      "positive_cases": 6,
+      "false_positive_at_70": 0,
+      "negative_cases": 3,
+      "per_case": [
+        {
+          "id": "warehouse-clear",
+          "expected": "SUPPORTED",
+          "score": 69.23,
+          "maximum": 69.23,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "warehouse-paraphrase",
+          "expected": "SUPPORTED",
+          "score": 69.23,
+          "maximum": 69.23,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "warehouse-negative",
+          "expected": "NOT_SUPPORTED",
+          "score": 0.0,
+          "maximum": 0.0,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "warehouse-unknown",
+          "expected": "REVIEW",
+          "score": 0.0,
+          "maximum": 38.46,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "maintenance-clear",
+          "expected": "SUPPORTED",
+          "score": 38.46,
+          "maximum": 38.46,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "maintenance-paraphrase",
+          "expected": "SUPPORTED",
+          "score": 38.46,
+          "maximum": 38.46,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "maintenance-negative",
+          "expected": "NOT_SUPPORTED",
+          "score": 0.0,
+          "maximum": 0.0,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "maintenance-unknown",
+          "expected": "REVIEW",
+          "score": 0.0,
+          "maximum": 38.46,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "finance-clear",
+          "expected": "SUPPORTED",
+          "score": 38.46,
+          "maximum": 38.46,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "finance-paraphrase",
+          "expected": "SUPPORTED",
+          "score": 38.46,
+          "maximum": 38.46,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "finance-negative",
+          "expected": "NOT_SUPPORTED",
+          "score": 0.0,
+          "maximum": 0.0,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "finance-unknown",
+          "expected": "REVIEW",
+          "score": 0.0,
+          "maximum": 38.46,
+          "decision": "NOT_SUPPORTED"
+        }
+      ]
+    },
+    "alternative": {
+      "valid": 12,
+      "attempts": 12,
+      "expected_counts": {
+        "SUPPORTED": 6,
+        "NOT_SUPPORTED": 3,
+        "REVIEW": 3
+      },
+      "three_way_correct": 8,
+      "review_count": 7,
+      "decisive_count": 5,
+      "positive_detected_at_70": 2,
+      "positive_cases": 6,
+      "false_positive_at_70": 0,
+      "negative_cases": 3,
+      "per_case": [
+        {
+          "id": "warehouse-clear",
+          "expected": "SUPPORTED",
+          "score": 100.0,
+          "maximum": 100.0,
+          "decision": "SUPPORTED"
+        },
+        {
+          "id": "warehouse-paraphrase",
+          "expected": "SUPPORTED",
+          "score": 61.54,
+          "maximum": 100.0,
+          "decision": "REVIEW"
+        },
+        {
+          "id": "warehouse-negative",
+          "expected": "NOT_SUPPORTED",
+          "score": 0.0,
+          "maximum": 0.0,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "warehouse-unknown",
+          "expected": "REVIEW",
+          "score": 0.0,
+          "maximum": 100.0,
+          "decision": "REVIEW"
+        },
+        {
+          "id": "maintenance-clear",
+          "expected": "SUPPORTED",
+          "score": 100.0,
+          "maximum": 100.0,
+          "decision": "SUPPORTED"
+        },
+        {
+          "id": "maintenance-paraphrase",
+          "expected": "SUPPORTED",
+          "score": 61.54,
+          "maximum": 100.0,
+          "decision": "REVIEW"
+        },
+        {
+          "id": "maintenance-negative",
+          "expected": "NOT_SUPPORTED",
+          "score": 0.0,
+          "maximum": 0.0,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "maintenance-unknown",
+          "expected": "REVIEW",
+          "score": 0.0,
+          "maximum": 100.0,
+          "decision": "REVIEW"
+        },
+        {
+          "id": "finance-clear",
+          "expected": "SUPPORTED",
+          "score": 61.54,
+          "maximum": 100.0,
+          "decision": "REVIEW"
+        },
+        {
+          "id": "finance-paraphrase",
+          "expected": "SUPPORTED",
+          "score": 61.54,
+          "maximum": 100.0,
+          "decision": "REVIEW"
+        },
+        {
+          "id": "finance-negative",
+          "expected": "NOT_SUPPORTED",
+          "score": 0.0,
+          "maximum": 0.0,
+          "decision": "NOT_SUPPORTED"
+        },
+        {
+          "id": "finance-unknown",
+          "expected": "REVIEW",
+          "score": 0.0,
+          "maximum": 100.0,
+          "decision": "REVIEW"
+        }
+      ]
+    }
+  },
+  "known_regression": {
+    "en-j_000003-R_007527-match": {
+      "baseline": {
+        "scores": [
+          66.67,
+          66.67,
+          66.67
+        ],
+        "mean": 66.67,
+        "maxima": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "decisions": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "alternative": {
+        "scores": [
+          66.67,
+          66.67,
+          66.67
+        ],
+        "mean": 66.67,
+        "maxima": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "decisions": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      }
+    },
+    "vi-qa-r00278-match": {
+      "baseline": {
+        "scores": [
+          17.18,
+          17.18,
+          17.18
+        ],
+        "mean": 17.18,
+        "maxima": [
+          29.74,
+          29.74,
+          29.74
+        ],
+        "decisions": [
+          "NOT_SUPPORTED",
+          "NOT_SUPPORTED",
+          "NOT_SUPPORTED"
+        ]
+      },
+      "alternative": {
+        "scores": [
+          34.67,
+          34.67,
+          34.67
+        ],
+        "mean": 34.67,
+        "maxima": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "decisions": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      }
+    }
+  },
+  "validation_issues": {
+    "unverified_scoped_duration": 5,
+    "unconfirmed_jd": 6
+  },
+  "limitations": [
+    "New scoring protocol uses binary documentary support, not prior cosine/alias credit.",
+    "Baseline parses CV; alternative judges raw CV against a pinned JD contract. This is an architecture comparison.",
+    "Known cases are development regression, never held-out quality evidence.",
+    "Synthetic new cases use repeated patterns and provisional authored labels; no independent generalization claim.",
+    "Exact quote validation does not certify semantic entailment. Human review is pending.",
+    "High review rate must be considered alongside recall and false positives."
+  ]
+}

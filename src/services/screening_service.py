@@ -69,7 +69,7 @@ def weighted_review_policy(policy: str | None) -> bool:
     """Keep saved review rules; a missing policy safely falls back to legacy behavior."""
     return isinstance(policy, str) and (policy == "weighted-contribution" or policy.startswith((
         "hybrid-fit-v14-", "hybrid-fit-v15-", "hybrid-fit-v16-",
-        "hybrid-fit-v17-", "hybrid-fit-v18-", "hybrid-fit-v19-", "hybrid-fit-v20-",
+        "hybrid-fit-v17-", "hybrid-fit-v18-", "hybrid-fit-v19-", "hybrid-fit-v20-", "hybrid-fit-v21-", "hybrid-fit-v22-", "hybrid-fit-v23-",
     )))
 
 

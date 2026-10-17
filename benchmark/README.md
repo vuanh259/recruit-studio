@@ -4,6 +4,12 @@ Benchmark dùng 8 JD và 40 cặp CV–JD, chấm theo năm nhóm 40/25/10/10/15
 Runner đọc provider/model từ `.env`, hỗ trợ OpenAI và Gemini trong một phiên
 có checkpoint, resume, giới hạn worker và điều tiết RPM/TPM.
 
+Thử nghiệm mới: [Evidence contract ngày 17/10/2026](BAO_CAO_EVIDENCE_CONTRACT_20261017.md)
+và [cách chạy/policy](../docs/evidence-contract-experiment.md). Đây là nhánh thử nghiệm opt-in,
+chưa đạt các mốc pilot; không trộn điểm với protocol benchmark lịch sử.
+
+Chạy Gemini bằng **hai key thuộc hai project**, chia 20 + 20 case, giãn chung 20 giây và ghi nối tiếp: [hướng dẫn hai lượt](TWO_PROJECTS.md). Runner mới có checkpoint/chạy tiếp, không sửa `.env` hay reset quota nội bộ.
+
 - [Hướng dẫn cấu hình và chạy](SINGLE_SESSION.md).
 - [Benchmark riêng phần 2–4, CV tái dựng và duyệt câu hỏi](MODULES.md).
 - [Phần 5–6: phỏng vấn và HR review trên DB test, không gọi AI](WORKFLOWS.md).
