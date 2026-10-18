@@ -4,3 +4,11 @@
 # Benchmark provenance hashes use canonical LF source bytes on every platform.
 benchmark/build_smoke_boundary.py text eol=lf
 benchmark/build_smoke_followup.py text eol=lf
+
+# These frozen datasets were reviewed with CRLF byte hashes. Keep those exact
+# bytes on Linux and Windows without changing source text, gold or approvals.
+benchmark/datasets/mvp40_8jd_40cv.json text eol=crlf
+benchmark/datasets/mvp40_8jd_40cv_v3.json text eol=crlf
+benchmark/datasets/mvp40_8jd_40cv_v3_smoke.json text eol=crlf
+benchmark/datasets/matching_boundary_smoke_20261016.json text eol=crlf
+benchmark/datasets/matching_followup_smoke_20261016.json text eol=crlf
