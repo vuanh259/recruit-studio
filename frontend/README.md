@@ -36,3 +36,28 @@ Vite dev server chuyển tiếp `/api` và `/health` đến FastAPI tại `127.0
 - Lỗi từ backend được hiển thị trực tiếp. Giao diện không thay bằng dữ liệu mẫu, điểm mẫu hay ứng viên mẫu.
 
 Chi tiết vai trò và quyền truy cập: [accounts.md](../docs/accounts.md). Danh sách API: [API reference](../docs/api/API_REFERENCE.md).
+
+## Kiểm thử và coverage
+
+Dùng Node 20.19+ hoặc Node 22.12+; CI dùng Node 22. Trong `frontend/`:
+
+```bash
+npm ci
+npm test
+npm run test:session
+npm run test:ui
+npm run test:coverage
+npm run build
+```
+
+- Test cũ dùng Node test runner; test React nằm trong `tests/`, dùng Vitest, Testing Library và jsdom.
+- Chạy offline, không cần backend, Docker, `.env` hay API key. API/LLM được thay bằng test doubles;
+  test vẫn thực thi component, router, hook, context và IndexedDB giả lập.
+- Coverage tính **mọi file JS/JSX trong `src/`**, kể cả file chưa nạp, chỉ loại file test.
+  Ngưỡng toàn frontend: **line và statement >=80%**; thiếu ngưỡng sẽ làm lệnh và CI thất bại.
+  Branch/function coverage được báo riêng, không đồng nghĩa cũng đạt 80%.
+- JSON và HTML sinh tại `eval/results/frontend-react-coverage/`; kết quả từng test tại
+  `eval/results/frontend-react-tests.json`. Mở `index.html` trong thư mục coverage để xem dòng còn thiếu.
+- Bao phủ đăng nhập/phân quyền UI, chọn đợt tuyển, quy trình 4 bước, thêm CV, injection warning,
+  đối chiếu bằng chứng, phỏng vấn, chuyển hồ sơ, HM review và analytics có đồng ý.
+  Đây không phải E2E trình duyệt, kiểm tra CSS hay xác minh LLM thật.

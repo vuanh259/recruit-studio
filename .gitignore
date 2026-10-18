@@ -44,6 +44,9 @@ logs/
 htmlcov/
 .coverage
 coverage.xml
+/eval/results/frontend-react-coverage/*
+!/eval/results/frontend-react-coverage/coverage-summary.json
+!/eval/results/frontend-react-coverage/coverage-final.json
 local-workflow-result.json
 
 

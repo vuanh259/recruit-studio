@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test:session": "node --test src/services/api.test.js",
+    "test:ui": "vitest run",
+    "test:coverage": "vitest run --coverage --reporter=default --reporter=json --outputFile=../eval/results/frontend-react-tests.json",
     "test": "node --test src/utils/candidateStatus.test.js src/utils/evidence.test.js src/utils/format.test.js src/data/interviewScoreReasons.test.js src/utils/rejectionFeedback.test.js src/utils/jobGrouping.test.js src/utils/workspaceFilters.test.js src/utils/resumeWorkflow.test.js src/guide/guideContent.test.js src/guide/GuideContext.test.js src/services/usage.test.js"
   },
   "dependencies": {
@@ -19,6 +21,13 @@
     "react-router-dom": "^7.1.0"
   },
   "devDependencies": {
-    "vite": "^6.0.0"
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.8",
+    "@vitest/coverage-v8": "^4.1.12",
+    "fake-indexeddb": "^6.2.6",
+    "jsdom": "^26.1.0",
+    "vite": "^6.0.0",
+    "vitest": "^4.1.12"
   }
 }
