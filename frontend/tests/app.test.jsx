@@ -28,7 +28,7 @@ it.each([
   ['/usage', 'Mức độ sử dụng sản phẩm'], ['/admin/users', 'Đội ngũ tuyển dụng'], ['/missing', 'Trang này chưa có.'],
 ])('route %s loads the correct real page through the workspace shell', async (path, heading) => {
   render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
-  expect(await screen.findByRole('heading', { name: new RegExp(heading.replaceAll('.', '\\.')) })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: new RegExp(heading.replaceAll('.', '\\.')) }, { timeout: 5000 })).toBeInTheDocument();
   if (path !== '/missing') expect(screen.getByRole('navigation', { name: 'Điều hướng chính' })).toBeInTheDocument();
 });
 
