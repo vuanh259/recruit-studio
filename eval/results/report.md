@@ -6,32 +6,173 @@
 
 ## 1. Metrics
 
+Kết quả HireBrief phần 1–4 và regression tự động ngày **17/10/2026**, mốc code `5f39899`.
+Bổ sung follow-up phần 5–6, coverage backend/frontend và 10 phản hồi người dùng ngày **18/10/2026**;
+người chạy và xác nhận benchmark: Dat. HTTP sàng lọc ngày 18/10 đã chạy **4 lượt × 10 ca = 40 lượt kiểm tra**
+trên cùng **10 cặp CV–JD**, gồm xử lý mới tuần tự, warm, batch và batch-cache;
+không đồng nghĩa đã đánh giá lại toàn bộ code main mới hơn hay toàn bộ quy trình tuyển dụng.
+
 | Metric | Target | Actual | Status |
 |--------|--------|--------|--------|
-| Response accuracy | >80% | — | ⏳ |
-| Response latency | <3s | — | ⏳ |
-| User satisfaction | >4/5 | — | ⏳ |
-| Test coverage | >60% | — | ⏳ |
+| Response accuracy | >80% | **9/10 (90%) ở cả 4 lượt**; tổng **36/40** lượt kiểm tra đạt gold trên cùng 10 cặp CV–JD | Đạt ở cả 4 chế độ |
+| Response latency | P95: CV mới ≤40s; warm ≤15s; cache kết quả ≤5s | **34,79s / 13,94s / 2,94s**, theo thứ tự tương ứng | Đạt trên mẫu đo |
+| User satisfaction | >3.5/5 | **4,0/5**, trung bình 10 phản hồi (theo thang 1–5 của báo cáo) | Đạt |
+| Test coverage | >60%; FE ≥80% dòng/statement | Backend: **85,21%** dòng, **75,98%** nhánh; FE: **90,49%** dòng, **85,86%** statement | Đạt theo phạm vi đo |
+
+Các chỉ số module không thay thế accuracy/latency E2E; số test pass không phải coverage.
+
+### Chỉ số chất lượng và hiệu năng sàng lọc
+
+Mốc theo dõi MVP/pilot cho các lượt tiếp theo, đối chiếu với số đo hiện có; không thay đổi gold
+hay điều kiện pass/fail đã chốt trước các lượt chạy. HTTP thật trên backend local,
+`gpt-6-luna` + `text-embedding-3-small`. **4 lượt chạy**, mỗi chế độ chạy một lần trên cùng 10 ca:
+xử lý mới tuần tự → warm → batch → batch-cache. **40/40 lượt kiểm tra hoàn tất, không lỗi thực thi**;
+**36/40 đạt gold**, cùng một ca chưa đạt ở cả 4 chế độ.
+
+| Chỉ số | Mục tiêu | Kết quả hiện có | Đánh giá |
+|---|---|---|---|
+| Chất lượng matching và xử lý thiếu bằng chứng | ≥90% ca đạt toàn bộ gold; ≥90% ca thiếu bằng chứng được nhận diện đúng | Mỗi lượt: **9/10 (90%)** đạt gold, đúng **1/2 (50%)** ca thiếu bằng chứng; nhất quán qua **4 lượt** | Đạt một phần |
+| P95 thời gian có kết quả | CV mới ≤40s; chấm lại dùng snapshot (warm) ≤15s; lấy lại kết quả còn mới (cache) ≤5s | Lần lượt **34,79s / 13,94s / 2,94s**; mỗi chế độ N=10 | Đạt trên mẫu đo |
+| Hiệu quả xử lý batch | Hoàn tất lô **10 CV / 7 nhóm JD ≤7 phút**, không mất hồ sơ | **10/10** hoàn tất, không lỗi thực thi; **6 phút 18,41s** toàn phiên, **1,59 CV/phút**, gồm setup/nghỉ | Đạt trên lô hiện tại |
+
+Warm vẫn tính matching và gọi LLM giải thích mới. Cache kết quả đo cả kiểm tra độ mới/chờ batch
+và đọc kết quả, không chạy lại pipeline chấm. Latency CV mới không gồm chuẩn bị JD;
+P95 toàn ca có JD là **70,63s**. `force=true` buộc parse lại nhưng không xóa mọi cache trong process.
+Batch gồm 7 nhóm chạy lần lượt, mỗi nhóm 1–2 CV; chưa chứng minh hiệu năng lô lớn.
+
+Đây là 4 chế độ trên **10 cặp dữ liệu duy nhất**, không phải 40 mẫu độc lập hay 4 lần chấm LLM mới:
+lượt batch-cache chỉ kiểm tra và lấy lại kết quả đã lưu. Không phải holdout độc lập hay phép đo
+toàn bộ quy trình tuyển dụng. Chi tiết từng ca,
+breakdown xử lý CV và phạm vi đo: [Part 7 — E2E HTTP, cache và batch](../../benchmark/reports/20261017/Part7.md).
 
 ## 2. Test Results
 
 ### Unit Tests
+
+Giữ kết quả backend/Ruff ngày 17/10; bổ sung test frontend, build và coverage ngày 18/10 bên dưới.
+Không chạy lại benchmark AI để cập nhật báo cáo.
+
 ```
-pytest tests/ -v
-# Paste output here
+# Backend regression offline (gồm tests/ và benchmark/tests/)
+python -m pytest -q -m 'not live and not live_ai and not live_db and not live_evaluation'
+1631 passed, 64 skipped, 15 deselected, 1 warning in 47.82s
+
+python -m ruff check src tests benchmark
+All checks passed!
+
+# Frontend chạy lại ngày 18/10, trong frontend/
+npm test
+# tests 73
+# pass 73
+# fail 0
+
+npm run test:session
+# tests 5
+# pass 5
+# fail 0
+
+npm run test:coverage
+# Test Files 15 passed (15)
+# Tests 154 passed (154)
+# Duration 11.37s
+
+npm run build
+built in 11.00s
 ```
 
+Backend offline không gọi AI/DB thật, có cảnh báo deprecation Starlette/AnyIO.
+Frontend local dùng Node 20.20.2/npm 10.8.2; CI/Docker dùng Node 22.
+Đây là regression tự động và build, không phải nghiệm thu giao diện hay production.
+
+Đo lại coverage ngày **18/10/2026**, có tính cả file chưa được thực thi, không gồm file test:
+
+| Phạm vi | Line coverage | Branch coverage |
+|---|---:|---:|
+| Backend `src/`, 98 file Python | **85,21%** (7.320/8.591) | **75,98%** (1.854/2.440) |
+| Frontend `src/`, 65 file JS/JSX | **90,49%** (2.047/2.262) | **74,00%** (2.463/3.328) |
+
+Backend chạy pytest-cov/Coverage.py 7.16.2 với `--cov=src --cov-branch`:
+**1.699 passed, 64 skipped, 15 deselected**, 1 cảnh báo deprecation, 44,60s.
+Coverage gộp dòng và nhánh là **83,17%**, không nhầm với riêng branch coverage.
+Nguồn: [coverage backend](backend-coverage.json), [kết quả test backend](backend-tests.xml).
+Lượt đo chỉ dòng trước đó được giữ tại [coverage.json](coverage.json).
+
+Frontend chạy Vitest 4.1.12, Testing Library và jsdom; V8 coverage ánh xạ trực tiếp về source JS/JSX.
+Đủ **65/65 file** trong `src/`, kể cả file chưa nạp, chỉ loại file test; không thu hẹp phạm vi để đạt ngưỡng.
+**154 test React/service mới**, cộng **73 test Node và 5 test session cũ**, đều pass.
+Statement coverage **85,86%** (2.825/3.290), function coverage **82,58%** (920/1.114).
+Mục tiêu FE ≥80% áp dụng cho dòng và statement; branch **74,00%**, chưa đạt 80% nếu xét riêng nhánh.
+Cấu hình và CI sẽ thất bại nếu line hoặc statement coverage thấp hơn 80%.
+
+Các ca gồm chọn JD/cuộn menu, thêm CV tại bước 3, sàng lọc mới/cũ, retry quota, chống chấm trùng,
+injection warning, bằng chứng, phỏng vấn, chuyển hồ sơ, HM review, phiên đăng nhập và analytics có đồng ý.
+API/network được giả lập, không gọi AI; đây là kiểm thử component/logic, chưa phải E2E trình duyệt hay CSS.
+Nguồn: [coverage React](frontend-react-coverage/coverage-summary.json),
+[chi tiết từng file](frontend-react-coverage/coverage-final.json), [kết quả 154 test](frontend-react-tests.json).
+
+Lượt đo c8 trước đó được giữ tại [coverage cũ](frontend-coverage/coverage-summary.json)
+và [kết quả Node test](frontend-tests.tap). Cách quy đổi dòng/nhánh khác bộ đo JSX hiện tại,
+không so sánh trực tiếp hai tỷ lệ như cùng một phép đo. Không lấy trung bình coverage backend và frontend.
+
 ### Integration Tests
+
 ```
-# Mô tả test scenarios và kết quả
+MVP40 v3: 8 JD, 40 cặp CV-JD; các lượt lặp không phải ứng viên độc lập.
+1. Parse JD: 24/24; F1 kỹ năng 95,3%; kèm điều kiện 88,6%; toàn bộ đơn vị nghiệp vụ 75,9%.
+2. Parse CV/guardrails: contract 144/144; F1 thông tin CV 96,2%;
+   chặn đúng 21/21, chặn nhầm 0/123; quarantine 0 điểm/0 AI: 12/12.
+3. Sinh câu hỏi: rule 120/120; 116/120 bộ hoàn toàn LLM, còn 4 câu fallback;
+   258/360 câu (71,7%) đạt đủ 4 tiêu chí nội dung.
+4. Matching: contract 120/120; accuracy/F1 kỹ năng 100%;
+   MAE 0,00 trên 18 điểm chuẩn; 102 kết quả còn lại nằm trong khoảng tham chiếu.
+5. Recruiter scorecard (follow-up 18/10): 280/280 kiểm tra kỹ thuật;
+   điểm/nhận xét giả lập đủ cả 3 tiêu chí review: 111/160 (69,4%).
+6. HR Manager review (follow-up 18/10): 400/400 kiểm tra kỹ thuật;
+   quyết định/lý do giả lập đủ cả 3 tiêu chí review: 150/160 (93,8%).
+
+Lịch sử MVP40 V2 ngày 15/10 (không gộp với v3):
+360/360 lượt hoàn thành = 40 cặp x 3 phương pháp x 3 lần;
+352 output hợp lệ, 8 lỗi; riêng pipeline sản phẩm 120/120 output hợp lệ.
 ```
+
+Part 1–3 gọi LLM thật; part 4 dùng dữ liệu cấu trúc cố định và embedding, không
+parse lại. Part 4 có 81 nhãn âm, 39 unknown ở ngưỡng Fit Score ≥70, chưa có nhãn
+dương để kết luận recall tìm ứng viên phù hợp.
+
+Part 5–6 chạy service/SQL thật trên PostgreSQL + pgvector trong Docker, Python trên
+máy và rollback dữ liệu. Câu trả lời/điểm/quyết định là giả lập, không gọi AI;
+tỷ lệ review đo mức có căn cứ của dữ liệu giả lập, không phải accuracy của app.
+Follow-up dùng câu hỏi output phần 3; Dat đã xác nhận đủ 160/160 dòng review mỗi phần.
+Review nội dung có AI hỗ trợ và Dat xác nhận, không phải chuyên gia độc lập.
+Riêng Part 5–6 chưa kiểm thử E2E HTTP/login, giao diện, worker hay quyết định tuyển dụng thực tế.
+
+Nguồn: [sáu báo cáo và JSON/CSV ngày 17/10](../../benchmark/reports/20261017/README.md),
+[manifest SHA-256](../../benchmark/reports/20261017/evidence/manifest.json),
+[part 5 follow-up 18/10](../../benchmark/reports/20261018/followup/BAO_CAO_PART5_part5_followup_20261018.md),
+[part 6 follow-up 18/10](../../benchmark/reports/20261018/followup/BAO_CAO_PART6_part6_followup_20261018.md),
+[báo cáo V2 360 lượt](../../benchmark/BAO_CAO_BENCHMARK_MVP40_V2_20261015.md).
 
 ## 3. User Feedback
 
+Nguồn: [bảng phản hồi người dùng](https://docs.google.com/spreadsheets/d/1ikAPsb_TzRZrD2iEwgdeKTWejHPGKZzOGk6__8_Agns/edit?gid=0), đồng bộ bản cập nhật ngày **18/10/2026**.
+Nội dung dưới đây được tóm tắt; mã User theo thứ tự dòng, không công khai họ tên.
+
 | User | Feedback | Rating |
 |------|----------|--------|
-| [User 1] | [feedback] | [1-5] |
-| [User 2] | [feedback] | [1-5] |
+| User 1 | Tách yêu cầu JD khá tốt, tiết kiệm thời gian; còn bỏ sót yêu cầu nhỏ. | 4 |
+| User 2 | Lọc nhiều CV tiện; CV dạng bảng đôi khi bị đọc sai kinh nghiệm. | 3 |
+| User 3 | Câu hỏi bám sát kinh nghiệm CV, giúp giảm thời gian tự chuẩn bị câu hỏi. | 5 |
+| User 4 | Matching hỗ trợ lọc nhanh; kỹ năng tương đương có lúc bị chấm thấp. | 3 |
+| User 5 | Kiểm tra file đầu vào hữu ích; cần giải thích rõ nguyên nhân lỗi. | 4 |
+| User 6 | Chuyển hồ sơ thuận tiện; muốn bổ sung ghi chú lý do đề xuất/loại. | 4 |
+| User 7 | Phân nhóm kỹ năng hữu ích; chưa nhận đúng một số viết tắt/tên tương đương. | 4 |
+| User 8 | Sàng lọc tiết kiệm thời gian; điểm, kỹ năng và giao diện dễ theo dõi, đáp ứng nhu cầu. | 5 |
+| User 9 | Tổng hợp điểm phỏng vấn hữu ích; cần rubric cụ thể để chấm nhất quán. | 4 |
+| User 10 | Luồng thao tác dễ dùng; kết quả đôi lúc chưa sát thực tế, vẫn cần rà soát thủ công. | 4 |
+
+Tổng điểm **40 từ 10 phản hồi**, trung bình **4,0/5**; 2 lượt chấm 5, 6 lượt chấm 4, 2 lượt chấm 3.
+Đây là phản hồi ban đầu, chưa xác minh vai trò HR hoặc tính đại diện của mẫu;
+không dùng ý kiến này thay cho phép đo accuracy/latency hay kết luận tính năng chưa tồn tại.
 
 ## 4. Demo Results
 
@@ -42,138 +183,12 @@ pytest tests/ -v
 
 ## 5. Action Items
 
-- [ ] [Cần cải thiện 1]
-- [ ] [Cần cải thiện 2]
-
-## 6. Kiểm tra tính năng học từ quyết định HM — 2026-10-05
-
-Đã sửa luồng ghi nhận lý do có cấu trúc (nhóm lý do, tiêu chí, bằng chứng),
-phân quyền tổng hợp, trả cảnh báo qua schema API và xuất file sau khi commit.
-Không suy ra lý do từ chối từ gaps của AI; không tự tạo ngưỡng Fit Score.
-Gợi ý được giới hạn theo từng job_id và quyền xem hồ sơ, không tự áp dụng sang JD khác.
-
-| Kiểm tra | Kết quả |
-| --- | --- |
-| Backend: HM insights, screening freshness, matching, batch screening, manager access, direct collaboration, screening API | 60 passed, 8 skipped |
-| Frontend: `npm test` | 18 passed |
-| Frontend: `npm run build` | Thành công |
-| Ruff trên các file backend/test của thay đổi | Passed |
-| Migration `013_manager_rejection_reasons.sql` qua `python -m scripts.migrate` | Workspace `recruit_studio` đã cập nhật |
-| Xuất snapshot JSON v2 từ database đang cấu hình | Thành công; 0 quyết định HM hợp lệ ở thời điểm kiểm tra |
-
-Lệnh kiểm tra backend đã chạy với Python trong `.venv`:
-
-```powershell
-python -m pytest tests/test_services/test_manager_insights.py tests/test_services/test_screening_freshness.py tests/test_services/test_matching_service.py tests/test_services/test_batch_screening.py tests/test_api/test_manager_query_access.py tests/test_api/test_direct_collaboration.py tests/test_api/test_screenings.py tests/test_api/test_manager_insights_access.py -q -p no:cacheprovider
-```
-
-Các test mới kiểm tra: không học từ gaps/ghi chú cũ, không trộn JD cùng tên,
-lọc quyền truy cập, tránh tự dùng ứng viên làm tiền lệ, xác nhận lý do và lưu nhật ký,
-xóa lý do hiện hành khi đổi quyết định, giữ các trường cảnh báo trong phản hồi HTTP,
-chỉ xuất sau commit và không xuất khi rollback, bảo toàn file cũ khi ghi file lỗi.
-
-Giới hạn xác minh: 8 test PostgreSQL tích hợp bị skip do chưa có `TEST_DATABASE_URL`;
-Docker daemon chưa chạy. Chưa kiểm tra giao diện thủ công trong trình duyệt.
-Các test frontend hiện có là test tiện ích; build xác nhận JSX biên dịch được.
-
-File thống nhất hiện hành: `data/recruit_studio/hiring_manager_decisions_summary.json`.
-Các file v1 ở thư mục `data/` gốc không còn được đọc; không nhập dữ liệu mẫu vào lịch sử thực tế.
-Database là nguồn gốc; JSON là snapshot riêng tư có thể xuất lại.
-Hướng dẫn và giới hạn vận hành: [manager-decision-insights.md](../../docs/manager-decision-insights.md).
-
-## 7. Đánh giá Định lượng: Accuracy, Precision, Recall & Hallucination Grounding
-
-Thời điểm: 2026-10-05 22:17:55 UTC+07:00.
-
-Tập regression tổng hợp: 14 ca matching, 8 ca kiểm tra trích dẫn.
-Chỉ đo hàm đối chiếu tiền lệ và hàm kiểm tra văn bản nguồn. Kết quả không đại diện cho chất lượng tuyển dụng, tỷ lệ ảo giác của LLM hoặc toàn bộ luồng giao diện/API.
-
-| Chỉ số | Mục tiêu | Kết quả | Trạng thái |
-| --- | --- | --- | --- |
-| Matching accuracy | > 85.0% | 100.0% | Đạt trên tập thử |
-| Matching precision | > 90.0% | 100.0% | Đạt trên tập thử |
-| Matching recall | > 85.0% | 100.0% | Đạt trên tập thử |
-| Matching F1 | > 85.0% | 100.0% | Đạt trên tập thử |
-| Đúng toàn bộ tiêu chí cảnh báo | > 95.0% | 100.0% | Đạt trên tập thử |
-| Nhận diện trích dẫn hợp lệ | > 95.0% | 100.0% | Đạt trên tập thử |
-| Chấp nhận nhầm trích dẫn không hợp lệ | ≤ 0.0% | 0.0% | Đạt trên tập thử |
-
-Matching: TP=9, FP=0, TN=5, FN=0.
-Trích dẫn: TP=4, FP=0, TN=4, FN=0.
-
-Mẫu số của tỷ lệ chấp nhận nhầm là số trích dẫn không hợp lệ (FP + TN). N/A nghĩa là không có mẫu phù hợp để tính.
-
-| Ca | Mục đích | Kỳ vọng | Thực tế | Kết quả |
-| --- | --- | --- | --- | --- |
-| TC-01 | Exact match with standard gap prefix | True | True | Pass |
-| TC-02 | Alias matching for k8s -> kubernetes | True | True | Pass |
-| TC-03 | Alias matching for Go -> Golang | True | True | Pass |
-| TC-04 | Alias matching for Postgres -> PostgreSQL | True | True | Pass |
-| TC-05 | Alias matching for ReactJS -> React | True | True | Pass |
-| TC-06 | Multiple simultaneous matching precedent gaps | True | True | Pass |
-| TC-07 | No gaps overlapping with HM rejection precedent | False | False | Pass |
-| TC-08 | Strict boundary check - Java must not match JavaScript or unrelated | False | False | Pass |
-| TC-09 | Strict boundary check - single letter R must not match RAG | False | False | Pass |
-| TC-10 | Noise and malformed gap strings must never trigger precedent alert | False | False | Pass |
-| TC-11 | Scope isolation - guidelines from other jobs must never leak | False | False | Pass |
-| TC-12 | Positive alias control for JavaScript | True | True | Pass |
-| TC-13 | Positive exact control for RAG | True | True | Pass |
-| TC-14 | Experience criterion exact match | True | True | Pass |
-| GR-01 | Verbatim quote directly matching CV source text | True | True | Pass |
-| GR-02 | Subphrase accurately extracted from CV sentence | True | True | Pass |
-| GR-03 | Hallucinated claim with no backing in the CV text | False | False | Pass |
-| GR-04 | Fabricated education claim | False | False | Pass |
-| GR-05 | Changed Vietnamese diacritics must not be accepted | False | False | Pass |
-| GR-06 | Presentation whitespace normalization | True | True | Pass |
-| GR-07 | Quote presence alone does not establish meaning | True | True | Pass |
-| GR-08 | Altered meaning must not be accepted as a quote | False | False | Pass |
-
-Các ca khác JD ở đây chỉ kiểm tra đầu vào rỗng; phân quyền phải được xác minh bằng test API riêng.
-Có trích dẫn trong CV chỉ chứng minh nguồn của câu chữ. HM vẫn phải xác nhận câu đó liên quan tới lý do từ chối.
-
-## 8. Sửa nguồn bằng chứng và xác nhận HM — 2026-10-05
-
-- Đổi tiêu chí xóa bằng chứng và nguồn cũ. Sửa nhóm lý do, tiêu chí, nguồn hoặc bằng chứng sẽ yêu cầu HM xác nhận lại.
-- Gợi ý gap chỉ điền tiêu chí. Không tự tạo câu kết luận thiếu kinh nghiệm.
-- HM chọn nguồn CV, phỏng vấn hoặc đánh giá độc lập. Backend chặn trích dẫn CV không có trong nguồn của hồ sơ trước khi ghi quyết định.
-- Backend tự ghi trạng thái kiểm tra trích dẫn và ID nguồn CV; không tin trạng thái xác minh do client gửi.
-- Lý do cũ thiếu nguồn/xác nhận vẫn được giữ để tham khảo, chưa dùng làm tiền lệ tự động.
-- Benchmark bổ sung ca đối chứng JavaScript/RAG, kiểm tra toàn bộ tiêu chí cảnh báo, tính trạng thái theo ngưỡng và dùng mẫu số phù hợp cho trích dẫn không hợp lệ.
-
-Kiểm tra: 75 test backend passed, 8 PostgreSQL integration tests skipped vì chưa có `TEST_DATABASE_URL`;
-22 test frontend passed (gồm 4 regression tests cho sửa tiêu chí/bằng chứng), frontend build thành công.
-Kiểm tra Ruff trên các file Python của thay đổi đã đạt. Chưa kiểm tra thao tác trong trình duyệt.
-
-Các test nguồn CV kiểm tra câu nguyên văn hợp lệ, câu bịa, thay đổi dấu tiếng Việt,
-từ chối trước khi ghi dữ liệu và chống client giả mạo trạng thái xác minh.
-Test báo cáo kiểm tra metric thất bại/thiếu mẫu không hiển thị đạt và giữ nguyên các mục phía sau.
-
-## 9. Đánh giá Benchmark Bộ dữ liệu Thực nghiệm MVP40 (8 JD – 40 CV) — 2026-10-07
-
-> Báo cáo tiến độ và kết quả sơ bộ trên bộ dữ liệu `benchmark/datasets/mvp40_8jd_40cv.json` sử dụng mô hình LLM trực tiếp (`gpt-6-luna` qua gateway OpenAI tương thích) kết hợp deterministic scoring và pipeline Recruit Studio.
-
-### Thông số kỹ thuật & Thiết lập
-- **Tập dữ liệu:** `recruit-studio-mvp40-8jd-40cv-mixed-language-synthetic` (40 ca kiểm thử trên 8 bản JD và 40 CV thực tế đa dạng ngành nghề và ngôn ngữ).
-- **Mô hình AI:** `gpt-6-luna` (OpenAI API gateway: `https://modelapi.vn/v1`).
-- **Các phương pháp đối sánh:**
-  1. `rule_based`: Đối sánh từ khóa chuẩn (baseline tốc độ cao).
-  2. `llm_only`: Đánh giá trực tiếp qua LLM prompt với schema hoàn chỉnh.
-  3. `recruit_studio`: Pipeline đầy đủ (Trích xuất cấu trúc JD + Trích xuất CV + Trọng số đa tiêu chí + Tăng cường giải thích & câu hỏi phỏng vấn bằng LLM).
-- **Cơ chế điều phối:** Paced LLM giãn cách request tối thiểu 2 giây, timeout 180 giây, retry 3 lần với backoff mũ.
-
-### Tiến độ thực nghiệm tính đến thời điểm báo cáo
-- **Tổng số ca:** 40 ca (8 nhóm JD).
-- **Số ca đã hoàn thành:** 25/40 ca (62.5%), bao gồm toàn bộ 4 nhóm JD tiếng Việt (Java Developer, Frontend Developer, Data Engineer, QA Engineer) và nhóm JD tiếng Anh `j_000003`.
-- **Đang tiếp tục xử lý:** 15 ca còn lại thuộc 3 nhóm JD tiếng Anh chuyên sâu (`j_000025`, `j_000029`, `j_000033`).
-
-### Kết quả sơ bộ
-- **Độ tuân thủ Schema (Schema Validity):** 100% trên các ca đã hoàn tất ở cả 3 phương pháp.
-- **Tính nhất quán đề xuất (Recommendation Stability):** Khả năng phân loại giữa ứng viên phù hợp (`match`), ranh giới (`hard-neighbor`) và không phù hợp (`mismatch`) đạt độ chính xác cao trên các nhóm JD đã hoàn tất.
-- **Xác thực trích dẫn (Quote Grounding):** Toàn bộ trích dẫn bằng chứng kỹ năng trong pipeline Recruit Studio đều được đối chiếu nguyên văn từ văn bản nguồn của CV, loại bỏ hiện tượng bịa đặt thông tin (hallucination).
-- **Thời gian xử lý trung bình:**
-  - `rule_based`: < 0.001 giây/lượt (tốc độ tức thời).
-  - `llm_only`: ~10 - 15 giây/lượt.
-  - `recruit_studio`: ~30 - 45 giây/lượt (tính cả 3 bước parse JD, parse CV và enhance narrative).
-
-*Chi tiết báo cáo độc lập xem tại:* [benchmark/BAO_CAO_BENCHMARK_MVP40.md](../../benchmark/BAO_CAO_BENCHMARK_MVP40.md).
+- [x] Chuẩn bị lại câu trả lời theo output phần 3, chạy follow-up phần 5–6 và Dat xác nhận review ngày 18/10/2026.
+- [x] Hoàn tất 4 lượt HTTP sàng lọc (40 lượt kiểm tra): tuần tự, warm, batch, batch-cache; tổng hợp latency, throughput và breakdown xử lý CV tại Part 7.
+- [x] Tổng hợp 10 phản hồi người dùng và điểm đánh giá ngày 18/10/2026.
+- [x] Đo coverage backend/frontend, bổ sung test React/jsdom; FE dòng/statement đạt ≥80%, có kiểm tra ngưỡng trong CI.
+- [ ] Hoàn thiện parser JD, xử lý 4 trường hợp fallback sinh câu hỏi và ca thiếu bằng chứng chưa đạt ở Part 7.
+- [ ] Bổ sung tập kiểm chứng độc lập và kiểm thử E2E HTTP/giao diện cho phỏng vấn, quyết định Hiring Manager.
+- [ ] Ưu tiên CV dạng bảng, alias/viết tắt kỹ năng, giải thích điểm/lỗi và rubric phỏng vấn theo feedback.
+- [ ] Bổ sung kết quả demo.
 

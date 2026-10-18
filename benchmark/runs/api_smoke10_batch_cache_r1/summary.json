@@ -1,0 +1,80 @@
+{
+  "planned": 10,
+  "recorded": 10,
+  "completed": 10,
+  "passed": 9,
+  "accuracy": 0.9,
+  "mode_verified": 10,
+  "cache_hits": 10,
+  "latency_seconds": {
+    "count": 10,
+    "mean": 1.9936435,
+    "median": 1.8117165000000002,
+    "p95": 2.942265
+  },
+  "processing_wall_seconds": 14.490121,
+  "total_session_wall_seconds": 44.51076,
+  "completed_per_minute": 41.40752171772755,
+  "completed_per_minute_total": 13.479886661112953,
+  "groups": [
+    {
+      "case_ids": [
+        "vi-java-r00040-match-format-a"
+      ],
+      "count": 1,
+      "setup_seconds": 5e-06,
+      "wall_seconds": 1.739678
+    },
+    {
+      "case_ids": [
+        "en-j_000003-R_008183-match-format-a",
+        "en-j_000003-R_007455-mismatch"
+      ],
+      "count": 2,
+      "setup_seconds": 0.000224,
+      "wall_seconds": 2.942322
+    },
+    {
+      "case_ids": [
+        "vi-followup-backend-match"
+      ],
+      "count": 1,
+      "setup_seconds": 3.4e-05,
+      "wall_seconds": 1.536312
+    },
+    {
+      "case_ids": [
+        "en-followup-ai-match",
+        "en-followup-ai-mismatch"
+      ],
+      "count": 2,
+      "setup_seconds": 2.6e-05,
+      "wall_seconds": 2.47758
+    },
+    {
+      "case_ids": [
+        "vi-boundary-data-overlap"
+      ],
+      "count": 1,
+      "setup_seconds": 6.1e-05,
+      "wall_seconds": 1.553659
+    },
+    {
+      "case_ids": [
+        "en-boundary-devops-expired",
+        "en-boundary-devops-mismatch"
+      ],
+      "count": 2,
+      "setup_seconds": 3.7e-05,
+      "wall_seconds": 2.356764
+    },
+    {
+      "case_ids": [
+        "vi-data-R_004343-match-format-a"
+      ],
+      "count": 1,
+      "setup_seconds": 6.1e-05,
+      "wall_seconds": 1.883806
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "planned": 10,
+  "recorded": 10,
+  "completed": 10,
+  "passed": 9,
+  "accuracy": 0.9,
+  "mode_verified": 10,
+  "cache_hits": 10,
+  "latency_seconds": {
+    "count": 10,
+    "mean": 9.7652257,
+    "median": 9.204716999999999,
+    "p95": 13.944228
+  },
+  "processing_wall_seconds": 97.653219,
+  "total_session_wall_seconds": 142.67995,
+  "completed_per_minute": 6.144190699950197,
+  "completed_per_minute_total": 4.205215939590672,
+  "groups": [
+    {
+      "case_ids": [
+        "vi-java-r00040-match-format-a"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 13.944285
+    },
+    {
+      "case_ids": [
+        "en-j_000003-R_008183-match-format-a"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 7.334797
+    },
+    {
+      "case_ids": [
+        "en-j_000003-R_007455-mismatch"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 7.962608
+    },
+    {
+      "case_ids": [
+        "vi-followup-backend-match"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 9.548723
+    },
+    {
+      "case_ids": [
+        "en-followup-ai-match"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 9.324247
+    },
+    {
+      "case_ids": [
+        "en-followup-ai-mismatch"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 9.085371
+    },
+    {
+      "case_ids": [
+        "vi-boundary-data-overlap"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 10.97232
+    },
+    {
+      "case_ids": [
+        "en-boundary-devops-expired"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 8.663375
+    },
+    {
+      "case_ids": [
+        "en-boundary-devops-mismatch"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 9.00686
+    },
+    {
+      "case_ids": [
+        "vi-data-R_004343-match-format-a"
+      ],
+      "count": 1,
+      "setup_seconds": 0,
+      "wall_seconds": 11.810633
+    }
+  ]
+}

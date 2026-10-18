@@ -75,12 +75,64 @@ async def test_llm_cannot_invent_extraction_warnings(monkeypatch):
     assert prepared.structured.extraction_warnings == []
 
 
+@pytest.mark.asyncio
+async def test_cv_timing_context_isolated_across_concurrent_tasks_and_errors() -> None:
+    """Every CV owns independent numeric timings and resets its context even after failure."""
+    import asyncio
+
+    from src.models.processing import DocumentProcessingResponse
+
+    @document_processing_pipeline._record_cv_timings
+    async def run(stage: str, fail: bool = False) -> DocumentProcessingResponse:
+        with document_processing_pipeline._measure_cv_stage(stage):
+            await asyncio.sleep(.001)
+            if fail:
+                raise RuntimeError("fixture failure")
+        return DocumentProcessingResponse(source_id=stage, source_type="cv", structured_id="snapshot", revision=1, chunk_count=0)
+    left, right = await asyncio.gather(run("left"), run("right"))
+    assert "left" in left.timings_seconds and "right" not in left.timings_seconds
+    assert "right" in right.timings_seconds and "left" not in right.timings_seconds
+    for result in (left, right):
+        values = result.timings_seconds
+        assert values["total"] == pytest.approx(sum(value for key, value in values.items() if key != "total"), abs=.00001)
+    with pytest.raises(RuntimeError, match="fixture failure"):
+        await run("failure", True)
+    assert document_processing_pipeline._cv_timings.get() is None
+
+
+@pytest.mark.asyncio
+async def test_cv_processing_returns_all_measured_substages_without_changing_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Real orchestration captures extraction/parser/guard/chunk/embed/DB boundaries with offline doubles."""
+    from src.models.document import DocumentType, ExtractedDocument
+
+    extracted = ExtractedDocument(filename="cv.pdf", document_type=DocumentType.PDF,
+                                  text=CV_TEXT, character_count=len(CV_TEXT))
+    monkeypatch.setattr(document_processing_pipeline, "_resume_processing_lock", lambda *_: nullcontext())
+    monkeypatch.setattr(document_processing_pipeline, "_begin_resume_processing", lambda *a, **k: "cv.pdf")
+    monkeypatch.setattr(document_processing_pipeline, "cached_extract", lambda *_: extracted)
+    captured = []
+    def persist(*args):
+        captured.append(args[2])
+        return "snapshot", 1, 1
+    async def embed(*args):
+        return [[1.0]]
+    monkeypatch.setattr(document_processing_pipeline, "_persist_cv", persist)
+    monkeypatch.setattr(document_processing_pipeline, "_generate_embeddings", embed)
+    result = await document_processing_pipeline.process_resume_document(object(), "resume", b"fixture", parser=FakeCVParser(), embed=True)
+    assert set(result.timings_seconds) == {"db_begin", "extraction_and_local_guard", "classification",
+        "llm_parse_and_validation", "post_parse_security", "chunking", "embedding", "db_persistence", "other_seconds", "total"}
+    assert result.chunk_count == len(captured[0].chunks) and captured[0].extracted_text == CV_TEXT
+    assert all(value >= 0 for value in result.timings_seconds.values())
+    assert captured[0].structured.security.status == "CLEAN"
+
+
 def test_extraction_pipeline_helpers_follow_function_style() -> None:
     """New orchestration helpers follow the project's length and typing rules."""
     import ast
     import inspect
 
-    names = {"_extract_cv_input", "_blocked_prepared_cv", "_parse_cv_input", "prepare_cv_document"}
+    names = {"_extract_cv_input", "_blocked_prepared_cv", "_parse_cv_input", "prepare_cv_document",
+             "_measure_cv_stage", "_record_cv_timings", "_start_cv_processing", "_prepare_and_persist_cv"}
     tree = ast.parse(inspect.getsource(document_processing_pipeline))
     for node in tree.body:
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name not in names:

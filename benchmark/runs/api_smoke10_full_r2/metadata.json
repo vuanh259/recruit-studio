@@ -1,0 +1,11 @@
+{
+  "started_at": "2026-10-18T05:38:52.568459+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "reference_sha256": "2bc32840efceb077765ba36185e3cbdb120cb053aa407ca47e159e034db9bcaa",
+  "force_reparse": true,
+  "repetitions": 1,
+  "request_timeout_seconds": 180,
+  "inter_case_pause_seconds": 5,
+  "runner_sha256": "8897f540b47aa8631a331fbeb4cc122633e7b84768b4647d6b43940d35047543",
+  "case_limit": 10
+}

@@ -1,0 +1,129 @@
+{
+  "completed": 280,
+  "planned": 280,
+  "passed": 280,
+  "infrastructure_errors": 0,
+  "checks": {
+    "answered_questions": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "attribution": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "average_score": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "level1_average": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "level2_average": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "level3_average": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "manager_denied": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "manager_no_mutation": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "notes_saved": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "offer_ready_threshold": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "other_recruiter_denied": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "other_recruiter_no_mutation": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "preserved_questions": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "scores_saved": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "status": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "total_questions": {
+      "passed": 280,
+      "assessed": 280
+    },
+    "total_score": {
+      "passed": 280,
+      "assessed": 280
+    }
+  },
+  "request_acceptance": {
+    "tp": 200,
+    "fp": 0,
+    "tn": 80,
+    "fn": 0,
+    "evaluated": 280,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "accuracy": 1.0
+  },
+  "ai_calls": 0,
+  "embeddings": 0,
+  "human": {
+    "eligible": 160,
+    "reviewed": 160,
+    "pass_rate": 0.69375,
+    "reviewers": [
+      "Dat"
+    ],
+    "confirmed_per_criterion": {
+      "score_supported": {
+        "pass": 151,
+        "fail": 9
+      },
+      "evidence_complete": {
+        "pass": 111,
+        "fail": 49
+      },
+      "comment_useful": {
+        "pass": 151,
+        "fail": 9
+      }
+    },
+    "draft_reviewed": 0,
+    "draft_pass_rate": null,
+    "draft_per_criterion": {
+      "score_supported": {
+        "pass": 0,
+        "fail": 0
+      },
+      "evidence_complete": {
+        "pass": 0,
+        "fail": 0
+      },
+      "comment_useful": {
+        "pass": 0,
+        "fail": 0
+      }
+    },
+    "draft_owners": [],
+    "draft_by_profile": {}
+  }
+}

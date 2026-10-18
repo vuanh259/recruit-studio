@@ -18,6 +18,7 @@ class ProcessDocumentRequest(BaseModel):
 
 
 class DocumentProcessingResponse(BaseModel):
+    timings_seconds: dict[str, float] = Field(default_factory=dict)
     security: DocumentSecurity = Field(default_factory=DocumentSecurity)
     source_id: str
     source_type: ProcessingSourceType

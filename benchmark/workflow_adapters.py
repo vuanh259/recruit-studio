@@ -81,7 +81,7 @@ def score_profile(conn: Any, application: str, inputs: tuple) -> dict:
 
 def interview_payload(question: dict, score: int, answer: str) -> InterviewScoreSubmit:
     """Use only separately authored evidence in the reviewed reference, never infer it from a number."""
-    return InterviewScoreSubmit(score=score, notes=answer,
+    return InterviewScoreSubmit(score=score, notes=score_notes(question, score, answer),
                                 evaluation_evidence=question.get('score_evidence', {}).get(str(score)))
 
 
@@ -99,14 +99,22 @@ def compare_scorecard(conn: Any, application: str, summaries: tuple) -> dict:
 def interview_evidence(question: dict, score: int, answer: str) -> dict:
     """Retain the scored answer and comment so humans can assess more than arithmetic."""
     return {"question": question["question"], "criterion": question["criterion"],
-            "answer": answer, "score": score, "comment": answer}
+            "answer": answer, "score": score,
+            "comment": question.get("recruiter_comments", {}).get(str(score), answer),
+            "notes": score_notes(question, score, answer)}
+
+
+def score_notes(question: dict, score: int, answer: str) -> str:
+    """New fixtures separate observed answer and recruiter draft comment; legacy notes stay unchanged."""
+    comment = question.get("recruiter_comments", {}).get(str(score))
+    return f"Câu trả lời giả lập: {answer}\nNhận xét recruiter (nháp): {comment}" if comment else answer
 
 
 def saved_score_checks(saved: list[dict], evidence: list[dict], users: dict) -> dict:
     """Persist both evidence notes and the exact interviewer identity, not just a mean score."""
     scored = [item for item in saved if item["score"] is not None]
     return {"attribution": all(str(item["interviewer_id"]) == users["recruiter"]["id"] for item in scored),
-            "notes_saved": [item["notes"] for item in scored] == [item["answer"] for item in evidence]}
+            "notes_saved": [item["notes"] for item in scored] == [item.get("notes", item["answer"]) for item in evidence]}
 
 
 def score_permission_checks(conn: Any, question: dict, users: dict) -> dict:

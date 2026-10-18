@@ -1,0 +1,420 @@
+{
+  "name": "http-upload-to-screening-10",
+  "status": "approved",
+  "reviewer": "Dat",
+  "reviewed_on": "2026-10-18",
+  "threshold": 70.0,
+  "fair_accuracy": 0.7,
+  "fair_completion": 0.9,
+  "fair_p95_seconds": 40.0,
+  "cases": [
+    {
+      "id": "vi-java-r00040-match-format-a",
+      "source_dataset": "benchmark/datasets/mvp40_8jd_40cv_v3_smoke.json",
+      "source_case_id": "vi-java-r00040-match-format-a",
+      "source_sha256": "2a1226c015646a85210925c39713d881d0a652bf1c25a81cd3de97d59b743d5d",
+      "jd_text": "Tiêu đề: Java Software Engineer - MSCV 233-2\nĐịa điểm: Hồ Chí Minh\nLoại công việc: Toàn thời gian\nMô tả công việc:\nCông ty vốn Nhật chuyên cung cấp dịch vụ điện toán đám mây (SaaS) Nội dung công việc:Phát triển hệ thống quản lý chi phí và công tác phí dành cho các doanh nghiệp đang được sử dụng tại Nhật Bản - Nâng cao và cải thiện chất lượng sản phẩm - Nâng cao kỹ năng chuyên môn để có cơ hội thử thách trở thành Team Leader trong tương lai - Phối hợp với Team Leader và các thành viên trong nhóm để hoàn thànhdự án được giao đúng thời hạn. - Lập báo cáo hằng ngày để theo dõi và quản lý tiến độ - Chủ động sử dụng các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,...trong công việc Thời gian làm việc: 80~ 170 (Thứ 2~ thứ 6) - Ngày nghỉ: Thứ 7, Chủ nhật và các ngày lễ Địa điểm làm việc: Phường Trung Mỹ Tây(Quận 12), TP. HCM\nYêu cầu ứng viên:\nYêu cầu: - Trên 3 năm kinh nghiệm về kiến thức và đam mê lập trình ứng dụng web với: + JavaScript, jQuery. + Các Frameworks như Spring hay Struts, Seasar2, Hibernate,.. + Ngôn ngữ: Java + PostgreSQL, MySQL... - Có khả năng research để giải quyết các vấn đề về kĩ thuật. - Có kinh nghiệm DevOps: Git, GitHub, Jenkins,Docker - Có khả năng tạo/trình bày tài liệu kỹ thuật dễ hiểu và chia sẻ kiến thức với đồng nghiệp - Có kinh nghiệm Automation test: Jmeter, JUnit, Selenium Ưu tiên: - Hiểu quy trình và phong cách làm việc tại công ty Nhật - Sử dụng hiệu quả các công cụ AI như Github copilot, Gemini, Claude, Chat GPT,... - Đọc hiểu tài liệu bằng tiếng Anh tốt - Có khả năng giao tiếp tốt - Có khả năng đọc, hiểu và phân tích yêu cầu nghiệp vụ từ phía khách hàng - Có khả năng phát hiện và giải quyết vấn đề tốt",
+      "cv_text": "Vị trí ứng tuyển: Software Tester\nSố năm kinh nghiệm: 17\nTóm tắt: Lead Software Tester with a long track record of building and steering quality assurance teams across regulated and high-traffic products. I enjoy turning vague acceptance criteria into clear, repeatable verification strategies and mentoring junior testers into confident specialists. My focus has always been on catching the defects that matter before they ever reach a customer.\nKỹ năng: Gitlab, Agile Scrum, Confluence, CI/CD (Gitlab, Jenkins), Docker, Python, Linux, JavaScript, Java, Cyber Security, WPF\nKinh nghiệm:\n- Lead the quality assurance function for a suite of customer-facing applications, owning test strategy from planning through release sign-off. Coordinate a distributed team of testers, define risk-based coverage, and act as the final quality gate before deployment. Introduced structured exploratory sessions that surfaced several high-impact defects missed by scripted checks.\n- Drove end-to-end testing for a multi-tenant platform serving enterprise clients, balancing manual and automated coverage. Partnered closely with developers to embed quality earlier in the delivery cycle and reduce late-stage rework. Established reusable test data practices that shortened regression cycles considerably.\n- Designed and executed functional and integration test suites for a financial reporting product used by mid-size firms. Triaged incoming defects, reproduced edge cases, and worked with stakeholders to clarify ambiguous requirements. Helped formalise a defect lifecycle that improved traceability across releases.\nHọc vấn:\n- Bachelor of Science — Computing and Software Systems",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {
+        "AI-assisted development": [
+          "Github Copilot / Gemini / Claude / Chat GPT",
+          "Sử dụng hiệu quả các công cụ AI"
+        ]
+      },
+      "expected": {
+        "conclusion": "not_fit",
+        "minimum": 16.41,
+        "maximum": 16.41,
+        "tolerance": 2.0,
+        "skills": {
+          "JavaScript": true,
+          "jQuery": false,
+          "Java": true,
+          "Spring / Struts / Seasar2 / Hibernate": false,
+          "PostgreSQL": false,
+          "MySQL": false,
+          "Git": false,
+          "GitHub": false,
+          "Jenkins": true,
+          "Docker": true,
+          "Jmeter": false,
+          "JUnit": false,
+          "Selenium": false,
+          "AI-assisted development": false
+        },
+        "criteria": {
+          "required_skills": "err",
+          "preferred_projects": "err",
+          "relevant_experience": "unknown"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "en-j_000003-R_008183-match-format-a",
+      "source_dataset": "benchmark/datasets/mvp40_8jd_40cv_v3_smoke.json",
+      "source_case_id": "en-j_000003-R_008183-match-format-a",
+      "source_sha256": "2a1226c015646a85210925c39713d881d0a652bf1c25a81cd3de97d59b743d5d",
+      "jd_text": "Job title: Full Stack Engineer\nSeniority: Junior\nIndustry: Cybersecurity\nDescription: We are hiring a Full Stack Engineer to support teams in Cybersecurity.\nMust-have skills: Git, OOP, CI/CD, Java\nNice-to-have skills: Docker\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Full Stack Engineer\nSeniority: Mid\nYears of experience: 2\nIndustry: Gaming\nEducation: BA\nSummary: Full Stack Engineer with 2 years of experience in Gaming.\nSkills: Java, OOP, Git, JavaScript, Databases, CI/CD, Unit Testing, Docker\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "insufficient_evidence",
+        "minimum": 66.67,
+        "maximum": 100.0,
+        "tolerance": 2.0,
+        "skills": {
+          "Git": true,
+          "OOP": true,
+          "CI/CD": true,
+          "Java": true,
+          "Docker": true
+        },
+        "criteria": {
+          "required_skills": "match",
+          "preferred_projects": "match",
+          "relevant_experience": "unknown"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "en-j_000003-R_007455-mismatch",
+      "source_dataset": "benchmark/datasets/mvp40_8jd_40cv_v3_smoke.json",
+      "source_case_id": "en-j_000003-R_007455-mismatch",
+      "source_sha256": "2a1226c015646a85210925c39713d881d0a652bf1c25a81cd3de97d59b743d5d",
+      "jd_text": "Job title: Full Stack Engineer\nSeniority: Junior\nIndustry: Cybersecurity\nDescription: We are hiring a Full Stack Engineer to support teams in Cybersecurity.\nMust-have skills: Git, OOP, CI/CD, Java\nNice-to-have skills: Docker\nResponsibilities:\n- Deliver high-quality work aligned with goals and timelines\n- Collaborate with stakeholders and communicate progress clearly\n- Improve processes and contribute to measurable outcomes\nRequirements:\n- Relevant experience and ability to learn quickly\n- Strong communication and ownership mindset\n- Comfort working with tools, data, and cross-functional teams",
+      "cv_text": "Role: Backend Engineer\nSeniority: Junior\nYears of experience: 2\nIndustry: Cybersecurity\nEducation: High School\nSummary: Backend Engineer with 2 years of experience in Cybersecurity.\nSkills: OOP, Python, Unit Testing, Java, REST APIs\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "not_fit",
+        "minimum": 26.67,
+        "maximum": 60.0,
+        "tolerance": 2.0,
+        "skills": {
+          "Git": false,
+          "OOP": true,
+          "CI/CD": false,
+          "Java": true,
+          "Docker": false
+        },
+        "criteria": {
+          "required_skills": "warn",
+          "preferred_projects": "err",
+          "relevant_experience": "unknown"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "vi-followup-backend-match",
+      "source_dataset": "benchmark/datasets/matching_followup_smoke_20261016.json",
+      "source_case_id": "vi-followup-backend-match",
+      "source_sha256": "80bb11aa2de7525ee79197628c6353f9f439f92c1df51fdc38f9865bc8ba8097",
+      "jd_text": "JOB DESCRIPTION\nBackend Platform Engineer\nPhát triển API phục vụ quản lý đơn hàng, tối ưu truy vấn và triển khai dịch vụ nội bộ.\nKỹ năng bắt buộc:\n- Python\n- FastAPI\n- PostgreSQL\n- MySQL\n- CI/CD\n- Jenkins\n- Docker\nKinh nghiệm bắt buộc:\n- Ít nhất 3 năm kinh nghiệm làm việc toàn thời gian ở vai trò Backend Engineer.\nHọc vấn bắt buộc:\n- Bachelor of Computer Science.\nChứng chỉ bắt buộc:\n- CKA còn hiệu lực.\nKỹ năng ưu tiên:\n- Terraform",
+      "cv_text": "CURRICULUM VITAE\nNGUYEN QUANG HAI\nProfessional summary:\nBackend Engineer with 5 years of professional experience.\nKỹ năng: Python, FastAPI, PostgreSQL, MySQL, CI/CD (GitLab, Jenkins), Docker, Terraform.\nWork experience:\nBackend Engineer | Meridian Software\n2020-01 - 2025-01\n- Backend Engineer làm việc toàn thời gian, xây dựng API quản lý đơn hàng.\n- Tối ưu truy vấn PostgreSQL và MySQL; kiểm thử API bằng Python và FastAPI.\n- Triển khai Docker bằng CI/CD (GitLab, Jenkins); quản lý hạ tầng bằng Terraform.\nEducation:\nBachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06\nCertifications:\nCKA | CNCF | issued 2025-01 | expires 2028-01",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "fit",
+        "minimum": 100.0,
+        "maximum": 100.0,
+        "tolerance": 2.0,
+        "skills": {
+          "Python": true,
+          "FastAPI": true,
+          "PostgreSQL": true,
+          "MySQL": true,
+          "CI/CD": true,
+          "Jenkins": true,
+          "Docker": true,
+          "Terraform": true
+        },
+        "criteria": {
+          "required_skills": "match",
+          "preferred_projects": "match",
+          "relevant_experience": "match",
+          "education": "match",
+          "certifications": "match"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "en-followup-ai-match",
+      "source_dataset": "benchmark/datasets/matching_followup_smoke_20261016.json",
+      "source_case_id": "en-followup-ai-match",
+      "source_sha256": "80bb11aa2de7525ee79197628c6353f9f439f92c1df51fdc38f9865bc8ba8097",
+      "jd_text": "JOB DESCRIPTION\nAI Engineer - Knowledge Applications\nBuild grounded document-search assistants, evaluate retrieval quality and maintain reliable APIs.\nRequired skills:\n- Python\n- FastAPI / Flask\n- PostgreSQL\n- RAG\n- LLM\n- Docker\nExperience requirements:\n- At least 3 years of full-time professional experience as an AI Engineer building LLM applications and RAG systems.\nEducation requirements:\n- Bachelor of Computer Science.\nRequired certifications:\n- A current CKA certification is required.\nPreferred skills:\n- MLflow",
+      "cv_text": "CURRICULUM VITAE\nTRAN MINH KHOA\nProfessional summary:\nAI Engineer with 5 years of professional experience.\nTechnical skills: Python, Flask, PostgreSQL, RAG, LLM, Docker, MLflow.\nWork experience:\nAI Engineer | Meridian Software\n2020-01 - 2025-01\n- Full-time AI Engineer building LLM applications and RAG systems for enterprise search.\n- Implemented retrieval evaluation and grounded answer checks for RAG systems.\n- Served Python and Flask APIs with PostgreSQL and Docker; tracked experiments in MLflow.\nEducation:\nBachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06\nCertifications:\nCKA | CNCF | issued 2025-01 | expires 2028-01",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "fit",
+        "minimum": 100.0,
+        "maximum": 100.0,
+        "tolerance": 2.0,
+        "skills": {
+          "Python": true,
+          "FastAPI / Flask": true,
+          "PostgreSQL": true,
+          "RAG": true,
+          "LLM": true,
+          "Docker": true,
+          "MLflow": true
+        },
+        "criteria": {
+          "required_skills": "match",
+          "preferred_projects": "match",
+          "relevant_experience": "match",
+          "education": "match",
+          "certifications": "match"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "en-followup-ai-mismatch",
+      "source_dataset": "benchmark/datasets/matching_followup_smoke_20261016.json",
+      "source_case_id": "en-followup-ai-mismatch",
+      "source_sha256": "80bb11aa2de7525ee79197628c6353f9f439f92c1df51fdc38f9865bc8ba8097",
+      "jd_text": "JOB DESCRIPTION\nAI Engineer - Knowledge Applications\nBuild grounded document-search assistants, evaluate retrieval quality and maintain reliable APIs.\nRequired skills:\n- Python\n- FastAPI / Flask\n- PostgreSQL\n- RAG\n- LLM\n- Docker\nExperience requirements:\n- At least 3 years of full-time professional experience as an AI Engineer building LLM applications and RAG systems.\nEducation requirements:\n- Bachelor of Computer Science.\nRequired certifications:\n- A current CKA certification is required.\nPreferred skills:\n- MLflow",
+      "cv_text": "CURRICULUM VITAE\nLE QUOC NAM\nProfessional summary:\nBackend Engineer with 4 years of professional experience.\nTechnical skills: Python, FastAPI, PostgreSQL, Docker, SQL, Git.\nWork experience:\nBackend Engineer | Meridian Software\n2021-01 - 2025-01\n- Full-time Backend Engineer building order-management REST APIs.\n- Designed PostgreSQL schemas, SQL queries and automated Python tests.\n- Deployed FastAPI services with Docker and maintained service monitoring.\nEducation:\nBachelor of Computer Science | City Institute of Technology | 2015-09 - 2019-06\nCertifications:\nAWS Certified Developer - Associate | AWS | issued 2025-01 | expires 2028-01",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "not_fit",
+        "minimum": 36.67,
+        "maximum": 61.67,
+        "tolerance": 2.0,
+        "skills": {
+          "Python": true,
+          "FastAPI / Flask": true,
+          "PostgreSQL": true,
+          "RAG": false,
+          "LLM": false,
+          "Docker": true,
+          "MLflow": false
+        },
+        "criteria": {
+          "required_skills": "warn",
+          "preferred_projects": "err",
+          "relevant_experience": "unknown",
+          "education": "match",
+          "certifications": "err"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "vi-boundary-data-overlap",
+      "source_dataset": "benchmark/datasets/matching_boundary_smoke_20261016.json",
+      "source_case_id": "vi-boundary-data-overlap",
+      "source_sha256": "2fd6375963e88f6e49fe6bdc52417999bd853199d6cfc9f1c2e02bc2d6201f91",
+      "jd_text": "JOB DESCRIPTION\nData Engineer - Analytics Platform\nXây dựng nền tảng phân tích bán lẻ, pipeline dữ liệu và kiểm soát chất lượng dữ liệu.\nKỹ năng bắt buộc:\n- Python\n- SQL\n- PostgreSQL\n- Apache Airflow\n- Docker\nKỹ năng ưu tiên:\n- Apache Spark\n- dbt\nKinh nghiệm:\nÍt nhất 6 năm kinh nghiệm làm Data Engineer; thời gian công việc trùng nhau chỉ tính một lần.\nHọc vấn:\nBachelor of Computer Science.\nChứng chỉ:\nChứng chỉ AWS Certified Solutions Architect - Associate còn hiệu lực.",
+      "cv_text": "CURRICULUM VITAE\nHOANG MINH DUC\nProfessional summary:\nData Engineer xây dựng pipeline dữ liệu và nền tảng báo cáo cho doanh nghiệp bán lẻ.\nKỹ năng: Python, SQL, PostgreSQL, Apache Airflow, Docker, Apache Spark, dbt.\nWork experience:\nData Engineer | Harbor Analytics\n01/2019 - 01/2022\n- Data Engineer phát triển pipeline bằng Python, SQL và Apache Airflow.\n- Xây dựng bảng phân tích PostgreSQL; vận hành Docker và kiểm thử dữ liệu bằng dbt.\nData Engineer | Orion Data Services\n01/2021 - 01/2025\n- Data Engineer phát triển xử lý dữ liệu bằng Apache Spark.\n- Tối ưu pipeline Python và kiểm soát chất lượng dữ liệu bằng dbt.\nEducation:\nBachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06\nCertifications:\nAWS Certified Solutions Architect - Associate | issued 2025-01 | expires 2028-01",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "fit",
+        "minimum": 100.0,
+        "maximum": 100.0,
+        "tolerance": 2.0,
+        "skills": {
+          "Python": true,
+          "SQL": true,
+          "PostgreSQL": true,
+          "Apache Airflow": true,
+          "Docker": true,
+          "Apache Spark": true,
+          "dbt": true
+        },
+        "criteria": {
+          "required_skills": "match",
+          "preferred_projects": "match",
+          "relevant_experience": "match",
+          "education": "match",
+          "certifications": "match"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "en-boundary-devops-expired",
+      "source_dataset": "benchmark/datasets/matching_boundary_smoke_20261016.json",
+      "source_case_id": "en-boundary-devops-expired",
+      "source_sha256": "2fd6375963e88f6e49fe6bdc52417999bd853199d6cfc9f1c2e02bc2d6201f91",
+      "jd_text": "JOB DESCRIPTION\nDevOps Engineer - Release Infrastructure\nMaintain deployment infrastructure, release automation and production observability.\nRequired skills:\n- Kubernetes\n- Docker\n- Terraform\n- AWS\n- GitHub Actions / Jenkins\n- Prometheus\nPreferred skills:\n- Ansible\n- Grafana\nExperience requirements:\nAt least 4 years of professional experience as a DevOps Engineer.\nEducation requirements:\nBachelor of Computer Science.\nRequired certifications:\nA current CKS certification is required; CKA or CKAD is not a substitute.",
+      "cv_text": "CURRICULUM VITAE\nPHAM GIA LINH\nProfessional summary:\nDevOps Engineer operating release infrastructure and service monitoring.\nTechnical skills: Kubernetes, Docker, Terraform, AWS, Jenkins, Prometheus, Ansible, Grafana.\nWork experience:\nDevOps Engineer | Atlas Release Systems\n2020-02 - 2025-02\n- DevOps Engineer maintaining Kubernetes deployments and Docker images on AWS.\n- Managed Terraform infrastructure and Jenkins pipelines; monitored services with Prometheus and Grafana.\n- Automated host configuration using Ansible.\nEducation:\nBachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06\nCertifications:\nCKS (expired) | issued 2022-01 | expires 2024-01",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "fit",
+        "minimum": 85.0,
+        "maximum": 85.0,
+        "tolerance": 2.0,
+        "skills": {
+          "Kubernetes": true,
+          "Docker": true,
+          "Terraform": true,
+          "AWS": true,
+          "GitHub Actions / Jenkins": true,
+          "Prometheus": true,
+          "Ansible": true,
+          "Grafana": true
+        },
+        "criteria": {
+          "required_skills": "match",
+          "preferred_projects": "match",
+          "relevant_experience": "match",
+          "education": "match",
+          "certifications": "err"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "en-boundary-devops-mismatch",
+      "source_dataset": "benchmark/datasets/matching_boundary_smoke_20261016.json",
+      "source_case_id": "en-boundary-devops-mismatch",
+      "source_sha256": "2fd6375963e88f6e49fe6bdc52417999bd853199d6cfc9f1c2e02bc2d6201f91",
+      "jd_text": "JOB DESCRIPTION\nDevOps Engineer - Release Infrastructure\nMaintain deployment infrastructure, release automation and production observability.\nRequired skills:\n- Kubernetes\n- Docker\n- Terraform\n- AWS\n- GitHub Actions / Jenkins\n- Prometheus\nPreferred skills:\n- Ansible\n- Grafana\nExperience requirements:\nAt least 4 years of professional experience as a DevOps Engineer.\nEducation requirements:\nBachelor of Computer Science.\nRequired certifications:\nA current CKS certification is required; CKA or CKAD is not a substitute.",
+      "cv_text": "CURRICULUM VITAE\nDO ANH TU\nProfessional summary:\nDevOps Engineer maintaining container images and infrastructure definitions.\nTechnical skills: Docker, Terraform, AWS, GitLab CI.\nWork experience:\nDevOps Engineer | Nimbus Retail\n- Maintained Docker images and Terraform definitions on AWS.\n- Operated release pipelines with GitLab CI.\nEducation:\nBachelor of Computer Science | Riverside Institute | 2014-09 - 2018-06\nCertifications:\nCKAD | issued 2025-01 | expires 2028-01",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15,
+        "behavioral_competencies": 0.0
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "not_fit",
+        "minimum": 30.0,
+        "maximum": 55.0,
+        "tolerance": 2.0,
+        "skills": {
+          "Kubernetes": false,
+          "Docker": true,
+          "Terraform": true,
+          "AWS": true,
+          "GitHub Actions / Jenkins": false,
+          "Prometheus": false,
+          "Ansible": false,
+          "Grafana": false
+        },
+        "criteria": {
+          "required_skills": "warn",
+          "preferred_projects": "err",
+          "relevant_experience": "unknown",
+          "education": "match",
+          "certifications": "err"
+        }
+      },
+      "reviewed": true
+    },
+    {
+      "id": "vi-data-R_004343-match-format-a",
+      "source_dataset": "benchmark/datasets/mvp40_8jd_40cv_v3.json",
+      "source_case_id": "vi-data-R_004343-match-format-a",
+      "source_sha256": "244d38c62963de60f3e24d8d37ea4c040e6252e520f9a790c4db75a5955555d0",
+      "jd_text": "Tiêu đề: Data Analyst Intern (Game Industry)\nĐịa điểm: Hà Nội\nLoại công việc: Toàn thời gian\nMô tả công việc:\nLên kế hoạch, thực thi và phân tích sâu kết quả A/B test (gameplay, MO), thiết lập tracking và remote config cho các sản phẩm game. Theo dõi hiệu suất game, phân tích chỉ số (retention, funnel, LTV...) và đề xuất cải tiến vận hành. Dựa vào dữ liệu, hỗ trợ ra quyết định xây dựng luồng monetization: thiết kế shop IAP, hỗ trợ quảng cáo IAA, cấu hình network ads. Xử lý, phân tích dữ liệu thô và trực quan hóa theo yêu cầu từ các bộ phận. Phối hợp với các team để tư vấn về sản phẩm dựa trên dữ liệu, báo cáo kết quả và chia sẻ insight nội bộ.\nYêu cầu ứng viên:\nKiến thức (Knowledge) Có nền tảng vững về xác suất – thống kê và tư duy phân tích Có khả năng làm việc full- time 100% tại văn phòng Sinh viên năm cuối hoặc mới tốt nghiệp các chuyên ngành Phân tích dữ liệu, Phân tích kinh doanh, Thống kê, Toán- Tin, Khoa học máy tính hoặc lĩnh vực liên quan Hiểu biết cơ bản về Monetization model và quy trình phát hành game là lợi thế Có kinh nghiệm làm việc thực tế tại vị trí tương đương Ưu tiên ứng viên có hiểu biết về game mobile hoặc casual Kỹ năng (Skill) Thành thạo các công cụ phân tích dữ liệu như SQL, Python Biết sử dụng Power BI / Tableau / Looker / AppScript là điểm cộng Tỉ mỉ, có kỹ năng tổ chức và quản lý công việc tốt Sử dụng thành thạo Google Sheets, Excel, Canva Giao tiếp tiếng Anh thành thạo Kỹ năng phân tích và lập kế hoạch tốt, có khả năng chuyển hóa dữ liệu phức tạp thành insight thực tiễn Có khả năng làm việc độc lập và làm việc nhóm hiệu quả Kỹ năng giao tiếp tốt bằng cả ngôn ngữ nói và viết Thái độ (Attitude) Cẩn thận, trung thực Tích cực, chủ động và có trách nhiệm trong công việc Có thể làm việc trong môi trường tốc độ cao Cam kết gắn bó lâu dài với công ty Thích nghi nhanh, có khả năng chịu được áp lực công việc Tư duy hệ thống, độc lập, khả năng tự học và quản lý công việc cá nhân tốt",
+      "cv_text": "Vị trí ứng tuyển: Business Analyst\nSeniority: Senior\nYears of experience: 12\nIndustry: Logistics\nEducation: MSc\nSummary: Business Analyst with 12 years of experience in Logistics.\nSkills: ETL, Statistics, Excel, Data Visualization, Pandas, Python, Tableau, SQL\nExperience:\n- Delivered results using structured workflows and clear communication\n- Collaborated with stakeholders to define needs and execute tasks\n- Maintained reporting and documentation to support team performance",
+      "weights": {
+        "required_skills": 0.4,
+        "relevant_experience": 0.25,
+        "education": 0.1,
+        "preferred_projects": 0.1,
+        "certifications": 0.15
+      },
+      "aliases": {},
+      "expected": {
+        "conclusion": "insufficient_evidence",
+        "minimum": 2.5,
+        "maximum": 75.36,
+        "tolerance": 2.0,
+        "skills": {
+          "Probability": false,
+          "Statistics": true,
+          "SQL": true,
+          "Python": true,
+          "Google Sheets": false,
+          "Excel": true,
+          "Canva": false,
+          "Power BI / Tableau / Looker / AppScript": true,
+          "Game monetization": false,
+          "Game publishing": false,
+          "Mobile games / Casual games": false
+        },
+        "criteria": {
+          "required_skills": "unknown",
+          "preferred_projects": "err",
+          "relevant_experience": "unknown",
+          "education": "unknown",
+          "certifications": "unknown"
+        }
+      },
+      "reviewed": true
+    }
+  ]
+}

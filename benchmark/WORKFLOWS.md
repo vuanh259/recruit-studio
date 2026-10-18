@@ -1,5 +1,8 @@
 # Benchmark phần 5–6
 
+Để chạy lại với đáp án theo từng câu hỏi nguồn part 3, dùng [bộ follow-up và hướng dẫn mới](WORKFLOW_FOLLOWUP.md).
+Bộ này ở reference riêng, không ghi đè `workflow_v3.json` hoặc các kết quả đã chạy.
+
 Dùng `workflow_v3.json` liên kết **40 cặp CV/JD của v3**, nhưng rubric, câu trả lời
 và tình huống HR là **giả lập mới, chưa được chuyên gia duyệt**. Việc Dat đã duyệt
 matching v3 không tự duyệt bộ này. Không lấy điểm matching để suy ra điểm phỏng vấn.

@@ -1,0 +1,400 @@
+TAP version 13
+# Subtest: interview score reasons expose three score bands and one custom option
+ok 1 - interview score reasons expose three score bands and one custom option
+  ---
+  duration_ms: 3.0776
+  ...
+# Subtest: saved presets round-trip while free text remains custom
+ok 2 - saved presets round-trip while free text remains custom
+  ---
+  duration_ms: 0.3596
+  ...
+# Subtest: guide provider exposes the screen lifecycle used by candidate details
+ok 3 - guide provider exposes the screen lifecycle used by candidate details
+  ---
+  duration_ms: 1308.3023
+  ...
+# Subtest: page keys follow the workflow step and role
+ok 4 - page keys follow the workflow step and role
+  ---
+  duration_ms: 2.5707
+  ...
+# Subtest: dashboard steps depend on role and pages without steps return null
+ok 5 - dashboard steps depend on role and pages without steps return null
+  ---
+  duration_ms: 0.203
+  ...
+# Subtest: the recruiter journey walks the workflow in order and then ends
+ok 6 - the recruiter journey walks the workflow in order and then ends
+  ---
+  duration_ms: 1.5051
+  ...
+# Subtest: every journey page has a route, a title and steps
+ok 7 - every journey page has a route, a title and steps
+  ---
+  duration_ms: 0.3283
+  ...
+# Subtest: steps anchor to data-guide attributes only
+ok 8 - steps anchor to data-guide attributes only
+  ---
+  duration_ms: 1.8365
+  ...
+# Subtest: late auth failure from old account does not expire the new session
+ok 9 - late auth failure from old account does not expire the new session
+  ---
+  duration_ms: 68.0862
+  ...
+# Subtest: provider quota keeps its code and retry delay without retrying pipeline
+ok 10 - provider quota keeps its code and retry delay without retrying pipeline
+  ---
+  duration_ms: 1.0025
+  ...
+# Subtest: CV preflight waits for Retry-After and retains the file on retry
+ok 11 - CV preflight waits for Retry-After and retains the file on retry
+  ---
+  duration_ms: 5.4182
+  ...
+# Subtest: CV preflight bounds busy retries and never retries invalid documents
+ok 12 - CV preflight bounds busy retries and never retries invalid documents
+  ---
+  duration_ms: 1.7809
+  ...
+# Subtest: late batch auth failure does not expire a newer account session
+ok 13 - late batch auth failure does not expire a newer account session
+  ---
+  duration_ms: 0.6246
+  ...
+# Subtest: Only allowlisted successful workflows can be mapped
+ok 14 - Only allowlisted successful workflows can be mapped
+  ---
+  duration_ms: 2.8752
+  ...
+# Subtest: legacy candidate statuses remain visible in the three-state workflow
+ok 15 - legacy candidate statuses remain visible in the three-state workflow
+  ---
+  duration_ms: 2.8889
+  ...
+# Subtest: injection CVs show a red warning even after successful processing and screening
+ok 16 - injection CVs show a red warning even after successful processing and screening
+  ---
+  duration_ms: 0.5227
+  ...
+# Subtest: injection warning takes precedence over failed or unscored states
+ok 17 - injection warning takes precedence over failed or unscored states
+  ---
+  duration_ms: 0.3366
+  ...
+# Subtest: ordinary CVs retain their valid, failed and pending labels
+ok 18 - ordinary CVs retain their valid, failed and pending labels
+  ---
+  duration_ms: 0.2968
+  ...
+# Subtest: actual React renderer formats UUID-keyed API criteria and safely escapes role text
+ok 19 - actual React renderer formats UUID-keyed API criteria and safely escapes role text
+  ---
+  duration_ms: 903.7013
+  ...
+# Subtest: experience criterion detection supports persisted UUID keys without changing review identity
+ok 20 - experience criterion detection supports persisted UUID keys without changing review identity
+  ---
+  duration_ms: 0.1418
+  ...
+# Subtest: stored one-line experience messages get the same four lines without changing their wording
+ok 21 - stored one-line experience messages get the same four lines without changing their wording
+  ---
+  duration_ms: 0.9231
+  ...
+# Subtest: experience formatting bolds only CV and JD values and preserves every sentence
+ok 22 - experience formatting bolds only CV and JD values and preserves every sentence
+  ---
+  duration_ms: 0.2064
+  ...
+# Subtest: experience line formatting preserves punctuation, blank lines and literal untrusted text
+ok 23 - experience line formatting preserves punctuation, blank lines and literal untrusted text
+  ---
+  duration_ms: 0.1337
+  ...
+# Subtest: accent and whitespace normalization maps highlights back to the original text
+ok 24 - accent and whitespace normalization maps highlights back to the original text
+  ---
+  duration_ms: 0.4055
+  ...
+# Subtest: selecting a criterion highlights one complete JD and CV line
+ok 25 - selecting a criterion highlights one complete JD and CV line
+  ---
+  duration_ms: 1.2742
+  ...
+# Subtest: never highlights a CV line when the cited quote is absent
+ok 26 - never highlights a CV line when the cited quote is absent
+  ---
+  duration_ms: 0.4805
+  ...
+# Subtest: education evidence favors the requirement sentence over a repeated heading
+ok 27 - education evidence favors the requirement sentence over a repeated heading
+  ---
+  duration_ms: 4.2773
+  ...
+# Subtest: a quote spanning hard newlines highlights every source line it covers
+ok 28 - a quote spanning hard newlines highlights every source line it covers
+  ---
+  duration_ms: 0.3155
+  ...
+# Subtest: missing evidence leaves the documents readable without fabricated matches
+ok 29 - missing evidence leaves the documents readable without fabricated matches
+  ---
+  duration_ms: 0.1571
+  ...
+# Subtest: a generic JD heading alone is not marked as a requirement
+ok 30 - a generic JD heading alone is not marked as a requirement
+  ---
+  duration_ms: 0.4051
+  ...
+# Subtest: required skills highlight the concrete JD requirement as well as the CV evidence
+ok 31 - required skills highlight the concrete JD requirement as well as the CV evidence
+  ---
+  duration_ms: 0.5003
+  ...
+# Subtest: linked requirements beat an unrelated generic framework cue
+ok 32 - linked requirements beat an unrelated generic framework cue
+  ---
+  duration_ms: 0.4442
+  ...
+# Subtest: experience highlights the JD years and role requirement
+ok 33 - experience highlights the JD years and role requirement
+  ---
+  duration_ms: 0.2966
+  ...
+# Subtest: experience never highlights an education line that shares words with the CV company
+ok 34 - experience never highlights an education line that shares words with the CV company
+  ---
+  duration_ms: 0.4378
+  ...
+# Subtest: a CV quote wrapped across a hard line break highlights every line it covers
+ok 35 - a CV quote wrapped across a hard line break highlights every line it covers
+  ---
+  duration_ms: 0.4156
+  ...
+# Subtest: an education quote highlights the whole degree block in the CV and the JD
+ok 36 - an education quote highlights the whole degree block in the CV and the JD
+  ---
+  duration_ms: 0.4656
+  ...
+# Subtest: one generic shared word does not select an unrelated line
+ok 37 - one generic shared word does not select an unrelated line
+  ---
+  duration_ms: 0.1516
+  ...
+# Subtest: does not mark a skill inside a different word
+ok 38 - does not mark a skill inside a different word
+  ---
+  duration_ms: 0.0922
+  ...
+# Subtest: selecting a missing skill locates its JD requirement without highlighting CV
+ok 39 - selecting a missing skill locates its JD requirement without highlighting CV
+  ---
+  duration_ms: 0.262
+  ...
+# Subtest: precise evidence preserves the entire multiline source quote
+ok 40 - precise evidence preserves the entire multiline source quote
+  ---
+  duration_ms: 0.2545
+  ...
+# Subtest: skill navigation prefers a requirement over an earlier incidental mention
+ok 41 - skill navigation prefers a requirement over an earlier incidental mention
+  ---
+  duration_ms: 0.2785
+  ...
+# Subtest: a line locator disambiguates repeated CV evidence
+ok 42 - a line locator disambiguates repeated CV evidence
+  ---
+  duration_ms: 0.1464
+  ...
+# Subtest: a combined credentials criterion highlights the requirement line, not the heading above it
+ok 43 - a combined credentials criterion highlights the requirement line, not the heading above it
+  ---
+  duration_ms: 1.3523
+  ...
+# Subtest: experience evidence in the JD highlights the requirement line, not a job description sentence
+ok 44 - experience evidence in the JD highlights the requirement line, not a job description sentence
+  ---
+  duration_ms: 0.5589
+  ...
+# Subtest: technical candidate addresses are hidden but real email remains visible
+ok 45 - technical candidate addresses are hidden but real email remains visible
+  ---
+  duration_ms: 2.0091
+  ...
+# Subtest: criteria normalization preserves order while removing duplicates
+ok 46 - criteria normalization preserves order while removing duplicates
+  ---
+  duration_ms: 1.7312
+  ...
+# Subtest: experience criteria keep commas inside one requirement
+ok 47 - experience criteria keep commas inside one requirement
+  ---
+  duration_ms: 0.2123
+  ...
+# Subtest: weights must be valid and total exactly 100 percent
+ok 48 - weights must be valid and total exactly 100 percent
+  ---
+  duration_ms: 0.805
+  ...
+# Subtest: confirmed criteria preserve typed qualifiers and comma-containing labels without mutation
+ok 49 - confirmed criteria preserve typed qualifiers and comma-containing labels without mutation
+  ---
+  duration_ms: 0.3522
+  ...
+# Subtest: resume file validation accepts PDF and DOCX within 10 MiB
+ok 50 - resume file validation accepts PDF and DOCX within 10 MiB
+  ---
+  duration_ms: 0.4659
+  ...
+# Subtest: role labels never inherit global numbers from a different role
+ok 51 - role labels never inherit global numbers from a different role
+  ---
+  duration_ms: 12.5319
+  ...
+# Subtest: unusual role titles do not collide with JavaScript object properties
+ok 52 - unusual role titles do not collide with JavaScript object properties
+  ---
+  duration_ms: 3.6945
+  ...
+# Subtest: reordered role data produces identical labels and unknown job never gets number zero
+ok 53 - reordered role data produces identical labels and unknown job never gets number zero
+  ---
+  duration_ms: 0.3363
+  ...
+# Subtest: HR labels use permanent numbers and distinguish records without a migrated number
+ok 54 - HR labels use permanent numbers and distinguish records without a migrated number
+  ---
+  duration_ms: 0.1755
+  ...
+# Subtest: jobs with same title and identical JD content are detected as same original JD
+ok 55 - jobs with same title and identical JD content are detected as same original JD
+  ---
+  duration_ms: 0.4711
+  ...
+# Subtest: jobs with same title but different JD content are separated into different campaigns
+ok 56 - jobs with same title but different JD content are separated into different campaigns
+  ---
+  duration_ms: 0.1885
+  ...
+# Subtest: groupJobsByOriginalJd groups matching JDs and keeps conflicting titles separated with distinctive labels
+ok 57 - groupJobsByOriginalJd groups matching JDs and keeps conflicting titles separated with distinctive labels
+  ---
+  duration_ms: 0.3978
+  ...
+# Subtest: conflicting JDs from the same HR have numbered labels stable across response order
+ok 58 - conflicting JDs from the same HR have numbered labels stable across response order
+  ---
+  duration_ms: 0.2067
+  ...
+# Subtest: matching titles without JD content cannot prove a shared original JD
+ok 59 - matching titles without JD content cannot prove a shared original JD
+  ---
+  duration_ms: 0.1449
+  ...
+# Subtest: optional empty feedback is allowed and returns empty list
+ok 60 - optional empty feedback is allowed and returns empty list
+  ---
+  duration_ms: 2.6459
+  ...
+# Subtest: feedback with subject allows empty evidence and submission confirms HM assessment
+ok 61 - feedback with subject allows empty evidence and submission confirms HM assessment
+  ---
+  duration_ms: 0.3003
+  ...
+# Subtest: complete feedback sends trimmed evidence and its explicit source
+ok 62 - complete feedback sends trimmed evidence and its explicit source
+  ---
+  duration_ms: 0.3726
+  ...
+# Subtest: changing criterion resets evidence to empty
+ok 63 - changing criterion resets evidence to empty
+  ---
+  duration_ms: 0.2215
+  ...
+# Subtest: selecting a suggested gap sets subject and resets evidence
+ok 64 - selecting a suggested gap sets subject and resets evidence
+  ---
+  duration_ms: 0.1654
+  ...
+# Subtest: new quote updates evidence
+ok 65 - new quote updates evidence
+  ---
+  duration_ms: 0.1245
+  ...
+# Subtest: empty optional CV evidence uses HM assessment without invented quote
+ok 66 - empty optional CV evidence uses HM assessment without invented quote
+  ---
+  duration_ms: 0.1409
+  ...
+# Subtest: updating one reason preserves other saved reasons
+ok 67 - updating one reason preserves other saved reasons
+  ---
+  duration_ms: 0.2276
+  ...
+# Subtest: editing the same reason with case and whitespace changes does not duplicate it or mutate saved data
+ok 68 - editing the same reason with case and whitespace changes does not duplicate it or mutate saved data
+  ---
+  duration_ms: 0.1433
+  ...
+# Subtest: evidence without subject fails instead of silently dropping entered text
+ok 69 - evidence without subject fails instead of silently dropping entered text
+  ---
+  duration_ms: 0.8876
+  ...
+# Subtest: preflight quality warnings stay with the accepted CV without blocking upload
+ok 70 - preflight quality warnings stay with the accepted CV without blocking upload
+  ---
+  duration_ms: 10.3147
+  ...
+# Subtest: duplicate attachments are screened once and all rows complete
+ok 71 - duplicate attachments are screened once and all rows complete
+  ---
+  duration_ms: 1.1802
+  ...
+# Subtest: 503 leaves all duplicate attachments retryable
+ok 72 - 503 leaves all duplicate attachments retryable
+  ---
+  duration_ms: 0.9888
+  ...
+# Subtest: unexpected refresh exception releases UI and request locks
+ok 73 - unexpected refresh exception releases UI and request locks
+  ---
+  duration_ms: 0.1816
+  ...
+# Subtest: upload failure never invokes screening
+ok 74 - upload failure never invokes screening
+  ---
+  duration_ms: 0.1662
+  ...
+# Subtest: stop after upload still screens the attached CV
+ok 75 - stop after upload still screens the attached CV
+  ---
+  duration_ms: 0.176
+  ...
+# Subtest: senders sharing a display name remain separate accounts
+ok 76 - senders sharing a display name remain separate accounts
+  ---
+  duration_ms: 1.5868
+  ...
+# Subtest: a selected sender stays visible when switching to a campaign with no matching rows
+ok 77 - a selected sender stays visible when switching to a campaign with no matching rows
+  ---
+  duration_ms: 0.2661
+  ...
+# Subtest: loading or removing the last matching candidate does not replace the selected sender
+ok 78 - loading or removing the last matching candidate does not replace the selected sender
+  ---
+  duration_ms: 0.718
+  ...
+1..78
+# tests 78
+# suites 0
+# pass 78
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1497.5584

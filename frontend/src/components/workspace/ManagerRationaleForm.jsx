@@ -4,7 +4,7 @@ import { interviewQuote } from '../../utils/decisionEvidence.js';
 export default function ManagerRationaleForm({ value, onChange, interviews = [], criteria = [] }) {
   const id = useId();
   const change = (key, text) => onChange({ ...value, [key]: text });
-  const labels = [...new Set([...criteria.map(item => item.label), ...interviews.map(item => item.criterion)])];
+  const labels = [...new Set([...criteria.map(item => item.label), ...interviews.map(item => item.criterion)].filter(Boolean))];
   return <fieldset className="manager-rationale-form"><legend>Căn cứ cho cả chấp thuận và từ chối</legend>
     <p>Không dùng riêng điểm tổng để kết luận. Chọn nguồn và ghi nhận định của chính bạn; hệ thống chỉ kiểm tra trích dẫn có tồn tại trong nguồn đã lưu.</p>
     <label className="field">Tiêu chí JD đang đánh giá<input list={id} value={value.criterion} maxLength={500} onChange={event => change('criterion', event.target.value)} /><datalist id={id}>{labels.map(label => <option key={label} value={label} />)}</datalist></label>

@@ -1,0 +1,11 @@
+﻿case_id,expected,actual,pass,elapsed_seconds,error,reviewer,score,failures,completed,full_case_elapsed_seconds,jd_setup_seconds
+vi-java-r00040-match-format-a,not_fit,not_fit,True,34.7934,,Dat,16.41,,True,70.6301,35.8302
+en-j_000003-R_008183-match-format-a,insufficient_evidence,insufficient_evidence,True,24.7913,,Dat,66.67,,True,38.2254,13.4334
+en-j_000003-R_007455-mismatch,not_fit,not_fit,True,19.3135,,Dat,26.67,,True,31.0996,11.7855
+vi-followup-backend-match,fit,fit,True,32.0923,,Dat,100.0,,True,47.1988,15.1054
+en-followup-ai-match,fit,fit,True,27.7349,,Dat,100.0,,True,41.7801,14.0447
+en-followup-ai-mismatch,not_fit,not_fit,True,27.166,,Dat,36.67,,True,42.1619,14.9953
+vi-boundary-data-overlap,fit,fit,True,34.4466,,Dat,100.0,,True,48.3031,13.8561
+en-boundary-devops-expired,fit,fit,True,29.9793,,Dat,85.0,,True,44.7442,14.7639
+en-boundary-devops-mismatch,not_fit,not_fit,True,25.839,,Dat,45.0,,True,40.4626,14.623
+vi-data-R_004343-match-format-a,insufficient_evidence,not_fit,False,27.7761,,Dat,0.0,conclusion;score_range;criterion:preferred_projects,True,54.753,26.9757

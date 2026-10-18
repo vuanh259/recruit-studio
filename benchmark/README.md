@@ -13,7 +13,11 @@ Chạy Gemini bằng **hai key thuộc hai project**, chia 20 + 20 case, giãn c
 - [Hướng dẫn cấu hình và chạy](SINGLE_SESSION.md).
 - [Benchmark riêng phần 2–4, CV tái dựng và duyệt câu hỏi](MODULES.md).
 - [Phần 5–6: phỏng vấn và HR review trên DB test, không gọi AI](WORKFLOWS.md).
+- [Chạy lại phần 5–6 với đáp án bám từng câu hỏi part 3](WORKFLOW_FOLLOWUP.md).
+- [Đo chung accuracy/latency qua API thật — 10 ca, duyệt trước chạy](API_EVALUATION.md).
+- [Đo chi tiết xử lý CV, snapshot cache, batch và batch-cache](API_EVALUATION.md#6-so-sánh-snapshot-cache-và-batch-trên-cùng-10-ca).
 - [Báo cáo sáu phần và bằng chứng ngày 17/10/2026](reports/20261017/README.md).
+- [Phần 7 — E2E HTTP, snapshot cache, batch và cache kết quả ngày 18/10/2026](reports/20261017/Part7.md).
 - [Smoke theo 8 lô JD — 5 CV/lô, duyệt và test lại từng nhóm](JD_BATCHES.md).
 - [Dataset, rubric và cách duyệt đáp án](datasets/MVP40_V3.md).
 - [Phiếu duyệt](datasets/MVP40_V3_REVIEW.md).

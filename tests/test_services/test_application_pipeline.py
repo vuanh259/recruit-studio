@@ -8,6 +8,18 @@ from src.services import application_pipeline
 APPLICATION_ID = UUID("00000000-0000-0000-0000-000000000001")
 
 
+def test_cv_breakdown_accounts_for_outer_overhead_without_faking_cached_parse_times() -> None:
+    """Document subtotal plus outer readiness/storage overhead explains the measured CV wall time."""
+    result = SimpleNamespace(timings_seconds={"llm_parse_and_validation": 2.0, "other_seconds": .5, "total": 2.5})
+    stats = application_pipeline._cv_processing_metrics(result, 3.0)
+    assert stats["cv_snapshot_reparsed"] is True
+    assert stats["cv_processing_breakdown"]["document_total"] == 2.5
+    assert stats["cv_processing_breakdown"]["readiness_storage_and_overhead"] == .5
+    assert stats["cv_processing_breakdown"]["total"] == 3.0
+    cached = application_pipeline._cv_processing_metrics(None, .2)
+    assert cached == {"cv_processing": .2, "cv_snapshot_reparsed": False, "cv_processing_breakdown": {}}
+
+
 def test_quarantined_cv_is_ready_without_chunks_or_embeddings():
     from src.services.document_processing_pipeline import PARSER_VERSION
 
@@ -149,9 +161,11 @@ async def test_pipeline_processes_documents_then_runs_matching(monkeypatch, embe
     assert calls[2][-1]["use_embeddings"] is True
     assert calls[2][-1]["enhance_with_llm"] is True
     assert set(result["timings_seconds"]) == {
-        "cv_processing", "jd_processing", "matching", "matching_breakdown", "total",
+        "cv_processing", "cv_snapshot_reparsed", "cv_processing_breakdown", "jd_processing", "matching", "matching_breakdown", "total",
     }
-    assert all(value >= 0 for key, value in result["timings_seconds"].items() if key != "matching_breakdown")
+    assert all(value >= 0 for value in result["timings_seconds"].values() if type(value) in (int, float))
+    assert result["timings_seconds"]["cv_snapshot_reparsed"] is True
+    assert result["timings_seconds"]["cv_processing_breakdown"] == {}
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-10-18T06:27:19.927989+00:00",
+  "mode": "warm",
+  "base_url": "http://127.0.0.1:8000",
+  "case_limit": 10,
+  "concurrency": 3,
+  "reference_sha256": "2bc32840efceb077765ba36185e3cbdb120cb053aa407ca47e159e034db9bcaa",
+  "source": {
+    "directory": "benchmark\\runs\\api_smoke10_full_r2",
+    "sha256": {
+      "reference.json": "5264cbee62bb638247dae709462757308007f62284a3c8b549fe3c7ff1d47c94",
+      "raw_outputs.jsonl": "7d473797d57719623c11478996f9f87cb1b1031fb04e809aa1ceeb3dd0450efe",
+      "metadata.json": "80641f95014d33c755ae1692b891c8b580bdd635cca39518fb17ddbc02df5fef"
+    }
+  },
+  "runner_sha256": "49486f388c6362ef2eef01281067583c89ed68ece0f049644ff5fa1b44fd9a29",
+  "backend": {
+    "ai_mode": "live",
+    "ai_provider": "openai",
+    "model": "gpt-6-luna",
+    "embedding_model": "text-embedding-3-small",
+    "screening_engine": "text-evidence-v1"
+  }
+}

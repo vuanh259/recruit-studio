@@ -22,14 +22,19 @@ Requirement = SkillRequirement | ExperienceRequirement | EducationRequirement | 
 _YEARS = re.compile(r"(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*(?:năm|years?)", re.I)
 
 
+def _experience_label(item: ExperienceRequirement) -> str:
+    """Fall back to a verbatim source quote without inferring missing experience fields."""
+    parts = [value for value in [*item.relevant_roles, *item.relevant_domains] if value.strip()]
+    for value, suffix in ((item.minimum_years_total, ""), (item.minimum_years_relevant, " liên quan")):
+        if value is not None:
+            parts.insert(0, f"Tối thiểu {value:g} năm kinh nghiệm{suffix}")
+    return " · ".join(parts) or next((quote.text for quote in item.evidence if quote.text.strip()), "")
+
+
 def requirement_label(item: Requirement) -> str:
     """A readable, stable label; structured fields remain the scoring contract."""
     if isinstance(item, ExperienceRequirement):
-        parts = [*item.relevant_roles, *item.relevant_domains]
-        for value, suffix in ((item.minimum_years_total, ""), (item.minimum_years_relevant, " liên quan")):
-            if value is not None:
-                parts.insert(0, f"Tối thiểu {value:g} năm kinh nghiệm{suffix}")
-        text = " · ".join(parts)
+        text = _experience_label(item)
     elif isinstance(item, EducationRequirement):
         text = " · ".join(filter(None, [item.minimum_level, *item.fields_of_study]))
     elif isinstance(item, LanguageRequirement):
