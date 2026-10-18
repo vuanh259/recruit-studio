@@ -266,6 +266,6 @@ Phụ lục giữ nguyên tên tác giả và commit để tra cứu. Ngày tác
 | 2026-10-17 | vuanh259 | `8f278d8` | Validate database health JSON in keepalive monitor |
 
 
-## B? sung ng?y 18/10/2026 ? h?p nh?t main
+## Bổ sung ngày 18/10/2026 - hợp nhất main
 
-V? Anh + Codex h?p nh?t c?c nh?nh c?n thi?u, x? l? xung ??t theo h?nh vi v? ki?m th?; ngu?n commit, quy?t ??nh v? k?t qu? chi ti?t t?i [b?n ghi t?ch h?p](integration-main-20261018.md). B? ki?m th? d?ng PostgreSQL t?m, gi? th? nghi?m evidence contract ? ch? ?? opt-in. Kh?ng t?o b?o c?o ??nh gi? ho?c pitch deck m?i.
+Vũ Anh hợp nhất các nhánh còn thiếu, xử lý xung đột và kiểm thử. Nguồn commit, quyết định và kết quả tại [bản ghi tích hợp](integration-main-20261018.md). Bộ kiểm thử dùng PostgreSQL tạm; thử nghiệm evidence contract giữ ở chế độ opt-in. Đây là kết quả của đợt tích hợp, trước đợt hoàn thiện báo cáo đánh giá và pitch deck.
