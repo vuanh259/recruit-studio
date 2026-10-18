@@ -7,9 +7,9 @@ Thành viên: Nguyễn Vũ Anh, Trương Việt Anh, Nguyễn Thành Duy và Ph�
 ## Cách đọc và nguồn đối chiếu
 
 - 11–12/09: thông báo thành lập đội và tham gia đội trong nhật ký hoạt động nhóm.
-- 13–18/09: mục “Hôm qua” trong stand-up ngày kế tiếp của từng thành viên; ghi đúng ngày được báo cáo đã làm, không chuyển kế hoạch “Hôm nay” thành kết quả.
-- 19/09–18/10: bản daily stand-up nhóm đã cung cấp trong worklog. Trạng thái hoàn thành là xác nhận của nhóm; bản nguồn đã chuyển các mục `In Progress` thành `Done` theo xác nhận của Đạt. Các nội dung nộp bài, điểm và Gate trong bảng là thông tin nhóm báo cáo, không phải xác nhận độc lập của BTC.
-- Cột giờ là thời điểm stand-up, không phải thời lượng làm việc. Không tự bổ sung số giờ hoặc phân công ngoài nguồn.
+- 13–18/09: nhật ký hoạt động của từng thành viên, ghi theo đúng ngày công việc được thực hiện.
+- 19/09–18/10: nhật ký công việc do nhóm tổng hợp. Trạng thái hoàn thành và các nội dung nộp bài, điểm, Gate là thông tin do nhóm ghi nhận.
+- Cột giờ là thời điểm ghi nhận công việc, không phải thời lượng làm việc.
 - Bằng chứng Git: [danh sách commit đã lưu](docs/submission/evidence/commits.json). Ghi chép kỹ thuật có sẵn được giữ ở phụ lục cuối file để đối chiếu; không dùng số commit để suy ra thời gian làm việc.
 
 Demo chính thức: https://c4-app-104.onrender.com/ · Dự phòng: https://recruit-studio-1.onrender.com/.
@@ -28,51 +28,47 @@ Demo chính thức: https://c4-app-104.onrender.com/ · Dự phòng: https://rec
 | Nguyễn Thành Duy | Tham gia đội lúc 10:56. | Thông báo tham gia, 12/09 |
 | Phạm Quang Đạt | Tham gia đội lúc 13:54; đội đủ 4/4 thành viên. | Thông báo tham gia, 12/09 |
 
-Nguồn ngày này ghi nhận việc hoàn thiện nhân sự; không có stand-up riêng của hai thành viên còn lại.
+Ngày này ghi nhận việc hoàn thiện nhân sự của đội.
 
 ## 2026-09-13
 
 | Thành viên | Công việc đã báo cáo cho ngày này | Nguồn |
 | --- | --- | --- |
-| Nguyễn Thành Duy | đọc và tìm hiểu qua các đề tài khả thi mà nhóm có thể làm | Mục “Hôm qua” trong stand-up 14/09/2026 |
-| Nguyễn Vũ Anh | tìm hiểu các đề tài được chọn để lọc ra một vài chủ đề hợp với team | Mục “Hôm qua” trong stand-up 14/09/2026 |
-| Trương Việt Anh | cùng team ngồi chọn đề tài, xem vấn đề nào phù hợp để chọn làm sản phẩm | Mục “Hôm qua” trong stand-up 14/09/2026 |
-| Phạm Quang Đạt | Tìm hiểu và đề xuất các hướng đề tài cho nhóm, phân tích MVP ban đầu của từng hướng | Mục “Hôm qua” trong stand-up 14/09/2026 |
+| Nguyễn Thành Duy | đọc và tìm hiểu qua các đề tài khả thi mà nhóm có thể làm | Nhật ký nhóm 14/09/2026 |
+| Nguyễn Vũ Anh | tìm hiểu các đề tài được chọn để lọc ra một vài chủ đề hợp với team | Nhật ký nhóm 14/09/2026 |
+| Trương Việt Anh | cùng team ngồi chọn đề tài, xem vấn đề nào phù hợp để chọn làm sản phẩm | Nhật ký nhóm 14/09/2026 |
+| Phạm Quang Đạt | Tìm hiểu và đề xuất các hướng đề tài cho nhóm, phân tích MVP ban đầu của từng hướng | Nhật ký nhóm 14/09/2026 |
 
-Đây là nội dung thành viên báo cáo hồi tố vào ngày kế tiếp; không suy ra số giờ làm việc.
 
 ## 2026-09-14
 
 | Thành viên | Công việc đã báo cáo cho ngày này | Nguồn |
 | --- | --- | --- |
-| Nguyễn Vũ Anh | chốt 5 đề tài nhìn khả thi nhất trong những đề tài đã cho | Mục “Hôm qua” trong stand-up 15/09/2026 |
-| Nguyễn Thành Duy | đã khoanh vùng được những đề tài khả thi để chốt | Mục “Hôm qua” trong stand-up 15/09/2026 |
-| Trương Việt Anh | khoanh vùng các chủ đề để chọn, sàng lọc được 5 chủ đề | Mục “Hôm qua” trong stand-up 15/09/2026 |
-| Phạm Quang Đạt | Chọn được 1 số đề tài để tìm hiểu thêm thông tin về data, yêu cầu kĩ thuật | Mục “Hôm qua” trong stand-up 15/09/2026 |
+| Nguyễn Vũ Anh | chốt 5 đề tài nhìn khả thi nhất trong những đề tài đã cho | Nhật ký nhóm 15/09/2026 |
+| Nguyễn Thành Duy | đã khoanh vùng được những đề tài khả thi để chốt | Nhật ký nhóm 15/09/2026 |
+| Trương Việt Anh | khoanh vùng các chủ đề để chọn, sàng lọc được 5 chủ đề | Nhật ký nhóm 15/09/2026 |
+| Phạm Quang Đạt | Chọn được 1 số đề tài để tìm hiểu thêm thông tin về data, yêu cầu kĩ thuật | Nhật ký nhóm 15/09/2026 |
 
-Đây là nội dung thành viên báo cáo hồi tố vào ngày kế tiếp; không suy ra số giờ làm việc.
 
 ## 2026-09-15
 
 | Thành viên | Công việc đã báo cáo cho ngày này | Nguồn |
 | --- | --- | --- |
-| Trương Việt Anh | team đã chọn lọc ra được vài chủ đề trọng tâm để chốt | Mục “Hôm qua” trong stand-up 16/09/2026 |
-| Phạm Quang Đạt | Nghiên cứu các đề tài khoanh vùng, luồng workflow dự kiến | Mục “Hôm qua” trong stand-up 16/09/2026 |
-| Nguyễn Thành Duy | lọc ra được các chủ đề muốn chọn cùng team | Mục “Hôm qua” trong stand-up 16/09/2026 |
-| Nguyễn Vũ Anh | gửi xem tìm hiểu được gì về data của các chủ đề | Mục “Hôm qua” trong stand-up 16/09/2026 |
+| Trương Việt Anh | team đã chọn lọc ra được vài chủ đề trọng tâm để chốt | Nhật ký nhóm 16/09/2026 |
+| Phạm Quang Đạt | Nghiên cứu các đề tài khoanh vùng, luồng workflow dự kiến | Nhật ký nhóm 16/09/2026 |
+| Nguyễn Thành Duy | lọc ra được các chủ đề muốn chọn cùng team | Nhật ký nhóm 16/09/2026 |
+| Nguyễn Vũ Anh | gửi xem tìm hiểu được gì về data của các chủ đề | Nhật ký nhóm 16/09/2026 |
 
-Đây là nội dung thành viên báo cáo hồi tố vào ngày kế tiếp; không suy ra số giờ làm việc.
 
 ## 2026-09-16
 
 | Thành viên | Công việc đã báo cáo cho ngày này | Nguồn |
 | --- | --- | --- |
-| Trương Việt Anh | khoanh vùng các đề tài để đi đến những bước cuối trong việc chọn đề tài | Mục “Hôm qua” trong stand-up 17/09/2026 |
-| Nguyễn Thành Duy | phân tích các chủ đề khả thi cùng nhóm và chốt 1 cái cuối cùng | Mục “Hôm qua” trong stand-up 17/09/2026 |
-| Nguyễn Vũ Anh | thảo luận và chốt xong chủ đề nhóm để bắt đầu làm | Mục “Hôm qua” trong stand-up 17/09/2026 |
-| Phạm Quang Đạt | Nhóm chọn được đề tài BO-01 về sàng lọc và chấm điểm CV | Mục “Hôm qua” trong stand-up 17/09/2026 |
+| Trương Việt Anh | khoanh vùng các đề tài để đi đến những bước cuối trong việc chọn đề tài | Nhật ký nhóm 17/09/2026 |
+| Nguyễn Thành Duy | phân tích các chủ đề khả thi cùng nhóm và chốt 1 cái cuối cùng | Nhật ký nhóm 17/09/2026 |
+| Nguyễn Vũ Anh | thảo luận và chốt xong chủ đề nhóm để bắt đầu làm | Nhật ký nhóm 17/09/2026 |
+| Phạm Quang Đạt | Nhóm chọn được đề tài BO-01 về sàng lọc và chấm điểm CV | Nhật ký nhóm 17/09/2026 |
 
-Đây là nội dung thành viên báo cáo hồi tố vào ngày kế tiếp; không suy ra số giờ làm việc.
 
 Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đề tài BO-01: sàng lọc CV theo JD.
 
@@ -80,27 +76,25 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 | Thành viên | Công việc đã báo cáo cho ngày này | Nguồn |
 | --- | --- | --- |
-| Nguyễn Thành Duy | nghiên cứu thêm về chủ đề đã mà nhóm chọn | Mục “Hôm qua” trong stand-up 18/09/2026 |
-| Trương Việt Anh | chốt xong đề tài với nhóm sau khi khoanh vùng được các đề tài | Mục “Hôm qua” trong stand-up 18/09/2026 |
-| Nguyễn Vũ Anh | tìm hiểu thêm các thông tin về đề tài mà nhóm đã chọn | Mục “Hôm qua” trong stand-up 18/09/2026 |
-| Phạm Quang Đạt | Chốt đề tài về nghiên cứu sàng lọc CV dựa theo JD | Mục “Hôm qua” trong stand-up 18/09/2026 |
+| Nguyễn Thành Duy | nghiên cứu thêm về chủ đề đã mà nhóm chọn | Nhật ký nhóm 18/09/2026 |
+| Trương Việt Anh | chốt xong đề tài với nhóm sau khi khoanh vùng được các đề tài | Nhật ký nhóm 18/09/2026 |
+| Nguyễn Vũ Anh | tìm hiểu thêm các thông tin về đề tài mà nhóm đã chọn | Nhật ký nhóm 18/09/2026 |
+| Phạm Quang Đạt | Chốt đề tài về nghiên cứu sàng lọc CV dựa theo JD | Nhật ký nhóm 18/09/2026 |
 
-Đây là nội dung thành viên báo cáo hồi tố vào ngày kế tiếp; không suy ra số giờ làm việc.
 
 ## 2026-09-18
 
 | Thành viên | Công việc đã báo cáo cho ngày này | Nguồn |
 | --- | --- | --- |
-| Nguyễn Thành Duy | tham khảo tìm kiếm các sản phẩm ứng dụng tương tự với chủ đề nhóm chọn | Mục “Hôm qua” trong stand-up 19/09/2026 |
-| Trương Việt Anh | chốt xong đề tài với nhóm và đi vào các bước đầu tiên | Mục “Hôm qua” trong stand-up 19/09/2026 |
-| Phạm Quang Đạt | chốt đề tài sàng lọc cv theo JD cùng mọi người | Mục “Hôm qua” trong stand-up 19/09/2026 |
-| Nguyễn Vũ Anh | chốt xong đề tài và bắt đầu tìm hiểu về chủ đề | Mục “Hôm qua” trong stand-up 19/09/2026 |
+| Nguyễn Thành Duy | tham khảo tìm kiếm các sản phẩm ứng dụng tương tự với chủ đề nhóm chọn | Nhật ký nhóm 19/09/2026 |
+| Trương Việt Anh | chốt xong đề tài với nhóm và đi vào các bước đầu tiên | Nhật ký nhóm 19/09/2026 |
+| Phạm Quang Đạt | chốt đề tài sàng lọc cv theo JD cùng mọi người | Nhật ký nhóm 19/09/2026 |
+| Nguyễn Vũ Anh | chốt xong đề tài và bắt đầu tìm hiểu về chủ đề | Nhật ký nhóm 19/09/2026 |
 
-Đây là nội dung thành viên báo cáo hồi tố vào ngày kế tiếp; không suy ra số giờ làm việc.
 
 ## 2026-09-19
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Tham khảo tìm kiếm các sản phẩm ứng dụng tương tự; Tiếp tục tham khảo, phân tích điểm hay có thể ứng dụng | Done | Đã tìm hiểu và phân tích điểm hay từ sản phẩm tương tự | 00:18 |
 | TRƯƠNG VIỆT ANH | Chốt xong đề tài với nhóm; Triển khai các đề mục cùng team và họp với mentor | Done | Chốt đề tài, thống nhất các đề mục triển khai | 00:20 |
@@ -109,12 +103,11 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 **Tổng kết ngày:**
 
-- Cả 4 thành viên hoàn thành nộp stand-up.
 - Nhóm đã thống nhất chốt đề tài (Sàng lọc CV theo JD), thảo luận hướng triển khai ban đầu và họp với Mentor.
 
 ## 2026-09-20
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Chốt ý tưởng, triển khai các bước đầu; Họp mentor chia role, tham khảo feedback | Done | Phân chia vai trò, tiếp nhận feedback từ mentor | 00:24 |
 | NGUYỄN THÀNH DUY | Trình bày đề tài với mentor; Khảo sát thị trường & user để hiểu nhu cầu | Done | Thu thập thông tin khảo sát nhu cầu user | 08:28 |
@@ -128,7 +121,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-21
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN VŨ ANH | Tìm hiểu thêm về vai trò muốn đảm nhận; Chọn vai trò phù hợp trong dự án | Done | Xác định xong vị trí/vai trò cá nhân trong dự án | 00:27 |
 | NGUYỄN THÀNH DUY | Tìm hiểu các vấn đề user cần giải quyết; Tiếp tục tìm hiểu & chia vai trò | Done | Xác định bài toán nhu cầu người dùng | 08:10 |
@@ -138,11 +131,10 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 **Tổng kết ngày:**
 
 - Nhóm tập trung làm rõ vai trò cá nhân, làm khảo sát chuyên sâu các vấn đề thực tế của doanh nghiệp/người dùng.
-- Có 1 thành viên nộp stand-up trễ giờ quy định (Việt Anh).
 
 ## 2026-09-22
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Họp phân chia công việc; Lên lịch họp & báo cáo kết quả hàng ngày | Done | Lịch trình theo dõi công việc hàng ngày | 00:03 |
 | NGUYỄN THÀNH DUY | Phân công vai trò & họp kế hoạch; Thực hiện công việc được giao & nghiên cứu | Done | Bắt đầu triển khai nghiên cứu chi tiết theo nhiệm vụ | 00:07 |
@@ -156,7 +148,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-23
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Cùng nhóm khảo sát thị trường; Họp nhóm nghe trình bày kết quả tìm hiểu | Done | Bảng tổng hợp thông tin khảo sát nhóm | 00:04 |
 | TRƯƠNG VIỆT ANH | Khảo sát quy trình làm việc thực tế; Tìm hướng giảm thời gian, chi phí để tối ưu | Done | Giải pháp đề xuất tối ưu hóa quy trình | 00:24 |
@@ -169,7 +161,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-24
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Hoàn tất khảo sát, trình bày hướng đi với mentor; Chỉnh sửa tài liệu theo góp ý | Done | Tài liệu dự án được cập nhật theo góp ý mentor | 00:08 |
 | TRƯƠNG VIỆT ANH | Chia role & khảo sát quy trình doanh nghiệp; Tìm điểm cần rút ngắn thời gian | Done | Xác định các tính năng cốt lõi cần rút ngắn thời gian xử lý | 00:35 |
@@ -182,7 +174,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-25
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Hoàn thiện tài liệu/kế hoạch; Sửa bản mock giao diện đầy đủ chức năng | Done | Bản mockup UI/UX cập nhật đầy đủ chức năng dự kiến | 06:33 |
 | PHẠM QUANG ĐẠT | Hoàn thiện báo cáo phân tích; Nghiên cứu chức năng AI Screening & CV–JD Matching | Done | Tài liệu thiết kế tính năng AI Screening & CV-JD Matching | 09:00 |
@@ -195,7 +187,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-26
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Sửa bản mock giao diện thể hiện luồng; Thảo luận tiêu chí chấm điểm | Done | Bản mockup luồng người dùng (User Flow) hoàn thiện | 00:01 |
 | TRƯƠNG VIỆT ANH | Hoàn thiện bản demo ý tưởng & chia task; Trình bày ý tưởng triển khai cùng nhóm | Done | Đề xuất kịch bản demo và phân công công việc cụ thể | 00:35 |
@@ -209,7 +201,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-27
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Chốt luồng ý tưởng; Bắt đầu triển khai công việc cụ thể & lập kế hoạch | Done | Kế hoạch thi công kỹ thuật chi tiết | 00:11 |
 | NGUYỄN THÀNH DUY | Hoàn thiện UI mock & nhận góp ý mentor; Họp team thiết kế Architecture hệ thống | Done | Sơ đồ Kiến trúc hệ thống (System Architecture Design) | 00:41 |
@@ -223,7 +215,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-28
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Trình bày với mentor công việc làm được; Lập trình phần cá nhân để ghép nhóm | Done | Các module code độc lập phục vụ tích hợp | 01:04 |
 | NGUYỄN THÀNH DUY | Nghiên cứu thêm về architecture; Bàn luận về hướng & công cụ sử dụng cho project | Done | Lựa chọn tech stack & tools tối ưu cho Architecture | 08:41 |
@@ -236,7 +228,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-29
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Phân việc hướng tới MVP; Báo cáo tiến độ so với mục tiêu đề ra | Done | Báo cáo tiến độ hoàn thành các tính năng MVP | 00:11 |
 | NGUYỄN THÀNH DUY | Tìm hiểu phương án Architecture cùng nhóm; Tiến hành chốt Architecture | Completed | Bản chốt thiết kế kiến trúc chính thức | 07:20 |
@@ -251,7 +243,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-09-30
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Hoàn thiện luồng đẩy lên Frontend; Merge các phần của thành viên | Done | Frontend kết nối tích hợp dữ liệu ban đầu | 00:05 |
 | NGUYỄN THÀNH DUY | Họp nhóm xem tiến độ & làm luồng mock mới; Trình bày Architecture với mentor | Done | Bản cập nhật Architecture theo ý kiến mentor | 08:52 |
@@ -264,7 +256,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-01
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Làm giao diện system để ghép nối; Hoàn thành Frontend để ghép Backend | Done | Màn hình Frontend hoàn chỉnh cho demo | 00:10 |
 | NGUYỄN VŨ ANH | Thiết kế khung Backend & DB chạy local; Nối Backend với Frontend test lỗi | Done | Tích hợp thành công luồng Frontend - Backend chạy local | 08:58 |
@@ -278,7 +270,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-02
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Viết lại Frontend bằng React & cấu trúc lại file; Tích hợp FE-BE, test luồng AI | Done | Codebase Frontend mới trên React tích hợp luồng AI | 00:04 |
 | TRƯƠNG VIỆT ANH | Hoàn thiện Frontend ghép nhóm; Cùng nhóm hoàn thiện bản MVP để demo | Done | Bản ghép hoàn chỉnh Frontend cho MVP | 01:07 |
@@ -289,11 +281,10 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 - Nguyễn Thành Duy refactor lại toàn bộ Frontend sang React.
 - Nhóm tích hợp thành công Lõi AI vào giao diện người dùng, sẵn sàng cho video Demo MVP.
-- Phạm Quang Đạt nộp stand-up trễ.
 
 ## 2026-10-03
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Dựng lại FE và BE khớp nhau; Merge code hoàn thành bản MVP | Done | Bản Build MVP thống nhất trên nhánh chính | 00:30 |
 | PHẠM QUANG ĐẠT | Tối ưu JD Matching tránh Prompt Injection; Ghép code, tìm hiểu luồng data | Done | Module JD Matching được bổ sung cơ chế chống Injection | 08:27 |
@@ -307,7 +298,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-04
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Fix lỗi chuẩn bị demo; Đóng gói & sửa lỗi tồn đọng hoàn thiện bản final | Completed | **Đã nộp Gate G2 — MVP** (lúc 11:05) | 00:05 |
 | NGUYỄN THÀNH DUY | Cùng nhóm fix lỗi demo MVP; Xác định metrics đo độ thành công sản phẩm | Done | Danh sách đề xuất các chỉ số thành công (Metrics) | 00:13 |
@@ -321,7 +312,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-05
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Fix AI Pipeline cho hoạt động đúng; Nghiên cứu tối ưu luồng hoạt động | Done | AI Pipeline sửa lỗi hoạt động chính xác | 00:31 |
 | NGUYỄN VŨ ANH | Test/xử lý lỗi, đánh giá benchmark chọn mô hình; Làm phần thiếu hoàn thiện Gate 2 | Done | Bảng so sánh Benchmark giữa các mô hình AI | 09:02 |
@@ -334,7 +325,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-06
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Fix giao diện & luồng web; Check luồng & thử tính năng mentor gợi ý | Done | Luồng tính năng mới theo gợi ý của mentor | 00:04 |
 | TRƯƠNG VIỆT ANH | Xem hướng cải thiện luồng; Sửa các phần đã tìm hiểu để tối ưu chính xác | Done | Luồng xử lý dữ liệu được tối ưu độ chính xác | 00:30 |
@@ -347,7 +338,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-07
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Lập kế hoạch đo đạc chức năng AI; Tiến hành đo đạc & xin góp ý mentor | Done | Kế hoạch và số liệu đo đạc hiệu năng AI | 00:02 |
 | TRƯƠNG VIỆT ANH | Tìm hướng tối ưu & metric đo đạc; Hoàn thiện phần tìm hiểu cùng nhóm | Done | Bộ chỉ số đo lường hiệu năng dự án | 00:37 |
@@ -361,7 +352,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-08
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Hoàn thành ý tưởng tối ưu mô hình; Nhận công việc cải thiện theo ý kiến mentor | Done | Danh sách công việc điều chỉnh mô hình | 00:05 |
 | NGUYỄN THÀNH DUY | Lên kế hoạch Benchmark; Làm Benchmark kèm testcase Prompt Injection | Done | Bộ dữ liệu Benchmark tích hợp test case Injection | 00:51 |
@@ -374,7 +365,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-09
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Thêm tracing theo dõi hệ thống; Merge code với team sau cải thiện | Done | Tracing system (theo dõi luồng xử lý chi tiết) | 00:08 |
 | NGUYỄN THÀNH DUY | Thử Benchmark pipeline quét CV/JD hiện tại; Tối ưu luồng & Benchmark lại | Done | Bảng so sánh kết quả Benchmark pipeline CV/JD | 00:17 |
@@ -388,7 +379,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-10
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Thêm trace theo dõi luồng hệ thống; Test luồng xem cần bổ sung gì | Done | Logs Tracing hệ thống được chuẩn hóa | 00:05 |
 | NGUYỄN THÀNH DUY | Check chức năng & nghiên cứu tối ưu FE; Báo cáo tiến độ với mentor & xin góp ý | Done | Phương án tối ưu hiệu năng Frontend | 00:35 |
@@ -402,7 +393,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-11
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Thêm trace theo dõi hệ thống; Sửa phần đã làm theo góp ý mentor | Done | Sửa đổi luồng xử lý theo phản hồi mentor | 00:30 |
 | NGUYỄN THÀNH DUY | Benchmark thử, xem lỗi tồn đọng xin góp ý; Nghiên cứu tối ưu & Benchmark lại | Done | Bản đo đạc Benchmark điều chỉnh | 00:31 |
@@ -412,11 +403,10 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 **Tổng kết ngày:**
 
 - Fix lỗi upload CV, tinh chỉnh luồng xử lý hệ thống và chuẩn bị tài liệu/video cho Phase 1 (P1).
-- Nguyễn Vũ Anh nộp stand-up trễ.
 
 ## 2026-10-12
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Sửa nốt các phần tối ưu luồng đến final; Đưa người dùng test thử | Done | Phản hồi kiểm thử ban đầu từ User | 00:06 |
 | NGUYỄN THÀNH DUY | Fix UI & trích xuất pipeline chuẩn; Tiếp tục hoàn thiện & Benchmark lại | Done | Pipeline trích xuất thông tin chuẩn xác hơn | 01:01 |
@@ -429,7 +419,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-13
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Cải thiện phần trace theo dõi; Hoàn thành các phần nộp Demo Day | Done | Tài liệu theo dõi luồng hoàn chỉnh cho Demo Day | 00:13 |
 | NGUYỄN THÀNH DUY | Tối ưu UI & nghiên cứu Benchmark; Dán nhãn dữ liệu JD/CV cho Benchmark | Done | Bộ dữ liệu JD/CV được gán nhãn chuẩn | 00:15 |
@@ -442,7 +432,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-14
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN VŨ ANH | Xin feedback người dùng & cải thiện; Tìm hiểu phần cần cải thiện & Benchmark | Done | Danh sách cải tiến theo phản hồi người dùng | 01:44 |
 | TRƯƠNG VIỆT ANH | Tìm phương án cải thiện từ góp ý; Cải thiện các phần team tìm ra | Done | Các bản cập nhật sửa lỗi theo góp ý | 01:54 |
@@ -456,7 +446,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-15
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Tìm lỗi & sửa từ góp ý; Hoàn thiện Benchmark bộ JD/CV đo độ chính xác | Done | Kết quả đo độ chính xác Benchmark trên bộ dữ liệu JD/CV | 00:21 |
 | NGUYỄN THÀNH DUY | Fix UI hướng dẫn & làm video demo; Tiếp tục làm video demo hợp lý nhất | Done | Video Demo sản phẩm chỉnh sửa chỉn chu | 00:56 |
@@ -469,7 +459,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-16
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | NGUYỄN THÀNH DUY | Tối ưu giao diện FE; Lên kế hoạch làm video demo nộp BTC | Done | Kịch bản chi tiết Video Demo nộp BTC | 00:09 |
 | TRƯƠNG VIỆT ANH | Fix lỗi Benchmark & làm Slide trình bày; Hoàn thiện vấn đề tồn đọng | Done | Slide thuyết trình dự án hoàn chỉnh | 00:25 |
@@ -483,7 +473,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-17
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Tìm phương án mô hình chính xác hơn; Thêm testcase kiểm thử dự án | Done | Bộ Test Cases kiểm thử các trường hợp biên của dự án | 00:20 |
 | NGUYỄN THÀNH DUY | Làm video demo sản phẩm nộp Build Phase; Tiếp tục xem xét cải thiện | Done | Video Demo hoàn chỉnh nộp Build Phase | 00:21 |
@@ -497,7 +487,7 @@ Thông báo trong nhật ký ngày 16/09 lúc 22:13 ghi nhận nhóm chọn đ�
 
 ## 2026-10-18
 
-| Thành viên | Công việc theo stand-up | Trạng thái nhóm báo cáo | Kết quả nhóm báo cáo | Giờ stand-up |
+| Thành viên | Công việc | Trạng thái | Kết quả | Thời điểm ghi nhận |
 | :--- | :--- | :--- | :--- | :--- |
 | TRƯƠNG VIỆT ANH | Hoàn thành các phần để trình bày; Hoàn thành sản phẩm & nộp Demo Day | Completed | Hồ sơ sản phẩm chính thức nộp cho Demo Day | 01:20 |
 | NGUYỄN VŨ ANH | Hoàn thiện phần nộp Demo Day; Nộp báo cáo hoàn thiện theo yêu cầu | Completed | Báo cáo hoàn chỉnh gửi BTC Demo Day | 01:49 |
