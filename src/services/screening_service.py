@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from psycopg2.extras import Json
 
 from src.config import get_settings
+from src.core.evidence_quality import manager_evidence_warnings
 from src.models.schemas import WeightsConfig
 from src.services.candidate_identity import injection_candidate_name
 from src.services.db_utils import execute, one, rows
@@ -592,6 +593,8 @@ def get_screening_detail(application_id, conn, current_user=None):
         "hm_rejection_risk": hm_risk,
         "hm_learned_guidelines": hm_info,
         "manager_rejection_reasons": app.get("manager_rejection_reasons") or [],
+        "manager_rationale": app.get('manager_rationale') or {},
+        "manager_evidence_warnings": manager_evidence_warnings(app.get('manager_rationale')),
     }
 
 
@@ -692,8 +695,9 @@ def forward_application_to_manager(application_id, payload, conn, actor_id):
         "manager_decision=CASE WHEN %s THEN manager_decision ELSE 'PENDING' END, "
         "manager_notes=CASE WHEN %s THEN manager_notes ELSE NULL END, "
         "manager_reviewed_at=CASE WHEN %s THEN manager_reviewed_at ELSE NULL END, "
-        "manager_rejection_reasons=CASE WHEN %s THEN manager_rejection_reasons ELSE '[]'::jsonb END WHERE id=%s",
-        (recipient, actor_id, same_recipient, same_recipient, same_recipient, same_recipient, str(application_id)),
+        "manager_rejection_reasons=CASE WHEN %s THEN manager_rejection_reasons ELSE '[]'::jsonb END, "
+        "manager_rationale=CASE WHEN %s THEN manager_rationale ELSE '{}'::jsonb END WHERE id=%s",
+        (recipient, actor_id, same_recipient, same_recipient, same_recipient, same_recipient, same_recipient, str(application_id)),
     )
     execute(
         conn,
@@ -738,8 +742,12 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
         or (actor["role"] != "ADMIN" and str(app.get("forwarded_to_user_id")) != str(actor_id))
     ):
         raise HTTPException(403, "Hồ sơ này chưa được gửi cho bạn")
+    from src.services.decision_evidence import verified_manager_rationale
+
+    rationale = verified_manager_rationale(application_id, app, getattr(payload, 'rationale', None), conn)
+    evidence_warnings = manager_evidence_warnings(rationale)
     now_ts = datetime.now(UTC)
-    note_text = (payload.notes or "").strip()
+    note_text = (payload.notes or rationale.get('assessment') or "").strip()
     new_recruiter_status = (
         "SHORTLIST"
         if payload.decision == "ACCEPTED"
@@ -769,14 +777,14 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
     execute(
         conn,
         "UPDATE job_applications SET manager_decision=%s, manager_notes=%s, manager_reviewed_at=%s, recruiter_status=%s, "
-        "manager_rejection_reasons=%s WHERE id=%s",
+        "manager_rationale=%s,manager_rejection_reasons=%s WHERE id=%s",
         (payload.decision, note_text if note_text else None, now_ts, new_recruiter_status,
-         Json([r.model_dump(mode="json") for r in rejection_reasons]), str(application_id)),
+         Json(rationale), Json([r.model_dump(mode="json") for r in rejection_reasons]), str(application_id)),
     )
     event = one(
         conn,
-        "INSERT INTO application_status_history(application_id,actor_id,old_status,new_status,reason,reason_category) "
-        "VALUES (%s,%s,%s,%s,%s,%s) RETURNING created_at",
+        "INSERT INTO application_status_history(application_id,actor_id,old_status,new_status,reason,reason_category,decision_context) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING created_at",
         (
             str(application_id),
             actor_id,
@@ -785,6 +793,7 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
             f"Hiring Manager quyết định: {payload.decision}. Ghi chú: {note_text or 'Không có'}"
             + (f". Lý do đã xác minh: {reason_audit}" if reason_audit else ""),
             "INTERVIEW_SCORE" if payload.decision == "ACCEPTED" else "OTHER",
+            Json({'rationale': rationale, 'evidence_warnings': evidence_warnings}),
         ),
     )
     if payload.decision in ("ACCEPTED", "REJECTED") and app.get("job_id"):
@@ -805,6 +814,8 @@ def submit_manager_decision(application_id, payload, conn, actor_id):
         "reviewed_at": event["created_at"],
         "manager_reviewed_at": event["created_at"],
         "recruiter_status": new_recruiter_status,
+        "manager_rationale": rationale,
+        "evidence_warnings": evidence_warnings,
     }
 
 

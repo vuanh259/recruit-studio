@@ -29,7 +29,7 @@ from benchmark.workflow_reports import export_results
 class WorkflowSpec(BaseModel):
     """Freeze real code/migrations, reviewed scenarios and operator, without any DB credentials."""
 
-    protocol: str = "overview-workflow-1"
+    protocol: str = "overview-workflow-2-evidence-context"
     part: int = Field(ge=5, le=6)
     operator: str = Field(min_length=1)
     case_ids: list[str]

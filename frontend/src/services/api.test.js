@@ -2,6 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { api, request } from './api.js';
 
+test('structured interview and manager evidence is sent without replacing human fields', async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (path, options) => {
+    calls.push({ path, body: JSON.parse(options.body) });
+    return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const evidence = { answer_excerpt: 'Actual answer', observation: 'Observed example', score_reason: 'Reason', follow_up: '' };
+    await api.scoreInterview('question', 4, 'Human note', evidence);
+    assert.deepEqual(calls[0].body, { score: 4, notes: 'Human note', evaluation_evidence: evidence });
+    const rationale = { criterion: 'API', evidence_source: 'HM_ASSESSMENT', evidence: 'Own observation', assessment: 'Human judgment', next_step: 'Verify example' };
+    await api.managerDecision('app', 'ACCEPTED', 'Manager note', [], rationale);
+    assert.deepEqual(calls[1].body.rationale, rationale);
+    assert.equal(calls[1].body.decision, 'ACCEPTED');
+  } finally { globalThis.fetch = original; }
+});
+
 test('late auth failure from old account does not expire the new session', async () => {
   let token = 'old-account';
   let events = 0;

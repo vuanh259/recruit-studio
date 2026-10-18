@@ -58,7 +58,7 @@ def score_profile(conn: Any, application: str, inputs: tuple) -> dict:
             continue
         answer = question["answers"].get(str(score), "Invalid numeric boundary control; not a real answer.")
         try:
-            payload = InterviewScoreSubmit(score=score, notes=answer)
+            payload = interview_payload(question, score, answer)
             score_authorize(conn, str(item["id"]), users["recruiter"])
             interview_service.submit_interview_score(item["id"], payload, conn, users["recruiter"]["id"])
         except ValidationError:
@@ -77,6 +77,12 @@ def score_profile(conn: Any, application: str, inputs: tuple) -> dict:
     checks.update(score_permission_checks(conn, saved[0], users))
     return {"actual_status": status, "expected_status": 200 if valid else 422, "checks": checks,
             "scorecard": {key: float(actual[key]) for key in expected}, "expected_scorecard": expected, "evidence": evidence}
+
+
+def interview_payload(question: dict, score: int, answer: str) -> InterviewScoreSubmit:
+    """Use only separately authored evidence in the reviewed reference, never infer it from a number."""
+    return InterviewScoreSubmit(score=score, notes=answer,
+                                evaluation_evidence=question.get('score_evidence', {}).get(str(score)))
 
 
 def compare_scorecard(conn: Any, application: str, summaries: tuple) -> dict:
@@ -132,7 +138,8 @@ def manager_payload(profile: dict, name: str) -> ManagerDecisionRequest:
         reasons = [{"category": "SKILL_GAP", "subject": "Interview observation", "evidence": "No concrete verification steps.",
                     "evidence_source": "LEGACY" if name == "legacy_reason" else "INTERVIEW",
                     "confirmed": name == "legacy_reason"}]
-    return ManagerDecisionRequest(decision=profile["decision"], notes=profile["notes"], rejection_reasons=reasons)
+    return ManagerDecisionRequest(decision=profile["decision"], notes=profile["notes"], rejection_reasons=reasons,
+                                  rationale=profile.get('rationale'))
 
 
 def feedback_checks(conn: Any, application: str, users: dict) -> dict:
@@ -158,16 +165,7 @@ def manager_profile(conn: Any, application: str, inputs: tuple) -> dict:
         screening_service.forward_application_to_manager(application, ForwardToManagerRequest(notes="Benchmark delivery"),
                                                            conn, users["recruiter"]["id"])
     before = workflow_state(conn, application)
-    status = 200
-    actor = users[profile["actor"]]
-    try:
-        authorize(conn, application, actor)
-        payload = manager_payload(profile, name)
-        screening_service.submit_manager_decision(application, payload, conn, actor["id"])
-    except HTTPException as exc:
-        status = exc.status_code
-    except ValidationError:
-        status = 422
+    status, response = manager_attempt(conn, application, (name, profile, users[profile['actor']]))
     after = workflow_state(conn, application)
     checks = {"status": status == profile["expected_status"]}
     checks["delivery"] = before["deliveries"] == int(profile["forwarded"]) and before["forwarded_to_manager"] == profile["forwarded"]
@@ -176,7 +174,31 @@ def manager_profile(conn: Any, application: str, inputs: tuple) -> dict:
     else:
         checks["no_unauthorized_mutation"] = before == after
     return {"actual_status": status, "expected_status": profile["expected_status"], "checks": checks,
-            "before": before, "after": after, "profile": profile}
+            "before": before, "after": after, "profile": profile, 'evidence_warnings': response.get('evidence_warnings')}
+
+
+def manager_attempt(conn: Any, application: str, inputs: tuple) -> tuple:
+    """Observe the real service warnings without inventing expectations from its output."""
+    name, profile, actor = inputs
+    try:
+        authorize(conn, application, actor)
+        resolved = linked_manager_profile(conn, application, profile)
+        return 200, screening_service.submit_manager_decision(application, manager_payload(resolved, name), conn, actor['id'])
+    except HTTPException as exc:
+        return exc.status_code, {}
+    except ValidationError:
+        return 422, {}
+
+
+def linked_manager_profile(conn: Any, application: str, profile: dict) -> dict:
+    """Bind a reviewed interview level to its runtime ID; never hardcode IDs or invent quotes."""
+    rationale = profile.get('rationale')
+    if not rationale or rationale.get('evidence_source') != 'INTERVIEW':
+        return profile
+    question = one(conn, 'SELECT id FROM interview_evaluations WHERE application_id=%s AND level=%s '
+                   'AND question_index=0 AND score IS NOT NULL',
+                   (application, profile.get('interview_level')), 'Referenced scored interview not found')
+    return {**profile, 'rationale': {**rationale, 'interview_id': str(question['id'])}}
 
 
 def manager_success_checks(conn: Any, application: str, inputs: tuple) -> dict:
@@ -190,7 +212,7 @@ def manager_success_checks(conn: Any, application: str, inputs: tuple) -> dict:
     checks = {"decision": after["manager_decision"] == decision, "recruiter_status": after["recruiter_status"] == expected_status,
               "audit_count": after["history"] == before["history"] + 1,
               "notification_recipients": {str(item["recipient_id"]) for item in actual} == recipients,
-              "notes_saved": after["manager_notes"] == (profile["notes"].strip() or None)}
+              "notes_saved": after["manager_notes"] == (profile["notes"].strip() or (profile.get('rationale') or {}).get('assessment') or None)}
     event = one(conn, "SELECT actor_id,new_status,reason FROM application_status_history WHERE application_id=%s "
                 "AND reason LIKE 'Hiring Manager quyết định:%%' "
                 "ORDER BY created_at DESC,id DESC LIMIT 1", (application,))

@@ -14,6 +14,10 @@ import TargetProfilePanel from '../workflow/TargetProfilePanel.jsx';
 import { useGuideScreen } from '../../guide/GuideContext.jsx';
 import DocumentViewer from './DocumentViewer.jsx';
 import ScoreExplanation, { ExperienceExplanation } from './ScoreExplanation.jsx';
+import ManagerEvidenceBrief from './ManagerEvidenceBrief.jsx';
+import { buildManagerRationale, emptyManagerRationale, evidenceWarningLabels, managerRationaleWarnings } from '../../utils/decisionEvidence.js';
+import InterviewEvidence from './InterviewEvidence.jsx';
+import ManagerRationaleForm from './ManagerRationaleForm.jsx';
 import { levelRubric } from '../../data/levelRubric.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
@@ -160,6 +164,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const [reason, setReason] = useState(isHiringManager ? (candidate.manager_notes || '') : (candidate.decision_reason || ''));
   const status = candidateStatus(candidate.recruiter_status);
   const [decisionError, setDecisionError] = useState('');
+  const [rationale, setRationale] = useState(emptyManagerRationale);
   const [feedback, setFeedback] = useState(createRejectionFeedback);
   const { category: rejectionCategory, subject: rejectionSubject, evidence: rejectionEvidence, source: evidenceSource } = feedback;
   const updateFeedback = changes => setFeedback(previous => updateRejectionFeedback(previous, changes));
@@ -280,9 +285,10 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
   const [interviews, setInterviews] = useState(null);
   const [loadingInterviews, setLoadingInterviews] = useState(false);
   const [interviewError, setInterviewError] = useState('');
+  const needsInterviewEvidence = isHiringManager || tab === 'interview' || Boolean(info?.manager_rationale?.assessment);
 
   useEffect(() => {
-    if (tab !== 'interview' || interviews !== null) return undefined;
+    if (!needsInterviewEvidence || interviews !== null) return undefined;
     let active = true;
     setLoadingInterviews(true);
     setInterviewError('');
@@ -291,7 +297,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       .catch(err => { if (active) setInterviewError(err.message); })
       .finally(() => { if (active) setLoadingInterviews(false); });
     return () => { active = false; };
-  }, [tab, candidate.application_id, interviews]);
+  }, [needsInterviewEvidence, candidate.application_id, interviews]);
 
   const answeredInterviews = interviews?.filter(r => r.score != null) || [];
   const averageInterviewScore = answeredInterviews.length
@@ -394,15 +400,18 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
 
   async function persistDecision(nextStatus) {
     let finalReason = reason.trim();
-    if (!finalReason && isHiringManager) {
-      finalReason = nextStatus === 'SHORTLIST'
-        ? 'Hiring Manager chấp thuận hồ sơ.'
-        : 'Chưa phù hợp với yêu cầu vị trí.';
-    }
 
     setDecisionError('');
     let rejectionReasons = [];
+    let decisionRationale = null;
     try {
+      if (isHiringManager) {
+        decisionRationale = buildManagerRationale(rationale);
+        const warnings = managerRationaleWarnings(decisionRationale, interviews || []);
+        if (info?.screening_stale) warnings.push('STALE_SCREENING');
+        if (warnings.length && !window.confirm(`Căn cứ còn cần xác minh:\n${warnings.map(code => evidenceWarningLabels[code] || code).join('\n')}\nBạn vẫn muốn lưu quyết định của mình? Hệ thống không tự xác nhận nhận định này đúng.`)) return;
+        if (!finalReason) finalReason = decisionRationale.assessment;
+      }
       if (isHiringManager && nextStatus === 'REJECT') {
         rejectionReasons = buildRejectionReasons(feedback, (info?.manager_rejection_reasons || candidate.manager_rejection_reasons || []));
       }
@@ -414,7 +423,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
     try {
       const saved = await run(async () => {
         try {
-          return await workspace.decision(candidate, nextStatus, finalReason, rejectionReasons);
+          return await workspace.decision(candidate, nextStatus, finalReason, rejectionReasons, decisionRationale);
         } catch (err) {
           setDecisionError(err.message || 'Ch?a l?u ???c quy?t ??nh. Vui l?ng th? l?i.');
           throw err;
@@ -645,6 +654,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
       {candidate.drive_file_id && <button className={tab === 'original' ? 'active' : ''} onClick={() => setTab('original')}>CV gốc</button>}
     </div>
     <Alert>{error || feedbackReadError}</Alert>
+    {(isHiringManager || info?.manager_rationale?.assessment) && <ManagerEvidenceBrief info={info} interviews={interviews} loading={loadingInterviews} error={interviewError} />}
     {tab === 'target' ? <TargetProfilePanel jobId={candidate.job_id || workspace.job?.id} /> : tab === 'interview' ? (
       <div className="interview-tab-content" style={{ padding: '0.5rem 0' }}>
         <Alert>{interviewError}</Alert>
@@ -710,6 +720,7 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
                         </span>
                       )}
                     </div>
+                    <InterviewEvidence evidence={question.evaluation_evidence || {}} score={question.score} readOnly />
                     <p style={{ margin: 0, fontSize: '0.9rem', color: question.notes ? 'var(--ink)' : 'var(--muted)', fontStyle: question.notes ? 'normal' : 'italic' }}>
                       {question.notes || 'Chưa có ghi chú hoặc nhận xét từ HR.'}
                     </p>
@@ -799,13 +810,14 @@ export default function CandidateDetail({ candidate, onClose, onForward, readOnl
             </div>
 
             <div className="side-panel-body">
+              <ManagerRationaleForm value={rationale} onChange={setRationale} interviews={interviews || []} criteria={criteria} />
               <div className="side-panel-tip">
                 💡 <span>Vừa xem CV & JD bên trái vừa điền nhận xét, trích dẫn bằng chứng (tùy chọn) và quyết định tại đây.</span>
               </div>
 
               <label className="field">
                 <span className="field-label-text">
-                  Nhận xét & lý do đánh giá cho HR (Không bắt buộc)
+                  Ghi chú bổ sung cho HR (không thay thế căn cứ bên dưới)
                   <small>{reason.length}/1000 ký tự</small>
                 </span>
                 <textarea

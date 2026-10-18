@@ -11,6 +11,7 @@ from benchmark.quality import classification
 from benchmark.run_jd_parsing import VIETNAM_TIME, percent, write_json
 from benchmark.session import read_records, record_key
 from benchmark.workflow_dataset import digest
+from benchmark.workflow_evidence_metrics import confirmed_profile_lines, evidence_report_lines, evidence_warning_metrics
 
 REVIEW_FIELDS = {5: ("score_supported", "evidence_complete", "comment_useful"),
                  6: ("decision_supported", "reason_grounded", "followup_clear")}
@@ -82,6 +83,8 @@ def workflow_review_summary(rows: list[dict], total: int, part: int) -> dict:
     return {"eligible": total, "reviewed": human["count"], "pass_rate": human["pass_rate"],
             "reviewers": sorted({row["reviewer"] for row in confirmed}),
             "confirmed_per_criterion": human["criteria"], "draft_reviewed": assisted["count"],
+            "confirmed_by_profile": {profile: verdict_counts([row for row in confirmed if row.get('profile', 'unspecified') == profile], part)
+                                     for profile in sorted({row.get('profile', 'unspecified') for row in confirmed})},
             "draft_pass_rate": assisted["pass_rate"], "draft_per_criterion": assisted["criteria"],
             "draft_owners": sorted({row["reviewer"] for row in drafts}),
             "draft_by_profile": {profile: verdict_counts([row for row in drafts if row.get("profile", "unspecified") == profile], part)
@@ -91,7 +94,7 @@ def workflow_review_summary(rows: list[dict], total: int, part: int) -> dict:
 def workflow_quality_rows(human: dict) -> list[str]:
     """Display draft judgments as proposals, not as human-validated hiring quality."""
     return [f"| Đã duyệt chất lượng / cần duyệt | {human['reviewed']}/{human['eligible']} |",
-        f"| Chất lượng nghiệp vụ đã xác nhận | {percent(human['pass_rate'])} |",
+        f"| Chất lượng căn cứ giả lập đã xác nhận — không phải accuracy app | {percent(human['pass_rate'])} |",
         f"| AI hỗ trợ đánh giá — draft | {human.get('draft_reviewed', 0)}/{human['eligible']} |",
         f"| Đạt cả 3 tiêu chí theo draft | {percent(human.get('draft_pass_rate'))} |"]
 
@@ -132,7 +135,8 @@ def summarize(rows: list[dict], spec: dict) -> dict:
             "passed": sum(row["success"] for row in rows), "infrastructure_errors": len(rows) - len(valid),
             "checks": checks, "request_acceptance": classification([
                 (result["expected_status"] == 200, result["actual_status"] == 200) for result in results]),
-            "ai_calls": 0, "embeddings": 0}
+            "ai_calls": 0, "embeddings": 0, 'evidence_warning_detection': {
+                **evidence_warning_metrics(rows), 'reference_status': spec.get('reference_review', {}).get('status', 'unverified')}}
 
 
 def short_report(spec: dict, summary: dict, timing: dict) -> str:
@@ -150,14 +154,14 @@ def short_report(spec: dict, summary: dict, timing: dict) -> str:
         f"| Contract đạt / đã chạy | {summary['passed']}/{summary['completed']} |",
         f"| Lỗi hạ tầng/thực thi | {summary['infrastructure_errors']} |",
         f"| AI / embedding | {summary['ai_calls']} / {summary['embeddings']} |",
-        *workflow_quality_rows(human), "",
+        *workflow_quality_rows(human), *evidence_report_lines(summary), "",
         "| Kiểm tra | Đạt / Đã đo |", "|---|---:|"]
     lines += [f"| {key} | {value['passed']}/{value['assessed']} |" for key, value in summary["checks"].items()]
     lines += ["", "Request acceptance (positive = cho phép ghi, không phải ứng viên tốt):",
               "```json", json.dumps(summary["request_acceptance"], ensure_ascii=False), "```", "",
               "Điểm phỏng vấn: trung bình không trọng số thang 1–5; không dùng trọng số matching. "
               "Đạt workflow không chứng minh quyết định tuyển dụng đúng. Chưa có rubric HR chuyên môn đã duyệt thì không kết luận chất lượng nghiệp vụ."]
-    return "\n".join([*lines, *workflow_quality_table(human)]) + "\n"
+    return "\n".join([*lines, *workflow_quality_table(human), *confirmed_profile_lines(human)]) + "\n"
 
 
 def export_results(directory: Path, manifest: dict, report_dir: Path) -> Path:
