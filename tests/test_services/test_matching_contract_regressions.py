@@ -187,7 +187,7 @@ def test_zero_experience_credit_distinguishes_missing_from_known_duration(dates:
                                      "_cefr_level", "_inline_language_requirement",
                                      "_can_attach_language_level", "_attach_language_level",
                                      "normalize_certification_name", "certificate_status_invalid")),
-    ("src.services.jd_contract", ("requirement_labels", "confirmed_criteria_view")),
+    ("src.services.jd_contract", ("_experience_label", "requirement_label", "requirement_labels", "confirmed_criteria_view")),
     ("src.services.job_service", ("get_confirmed_criteria",)),
     ("src.services.screening_service", ("weighted_review_policy",)),
     ("src.services.llm_match_analyzer", ("_criterion_with_reason",)),
@@ -378,6 +378,79 @@ def test_confirmed_snapshot_retains_all_typed_constraints():
     assert restored.education_requirements[0].fields_of_study == ["Computer Science"]
     assert not restored.language_requirements[0].required
     assert not restored.certification_requirements[0].required
+
+
+@pytest.mark.parametrize("clause", ["Relevant experience and ability to learn quickly",
+                                  "Có kinh nghiệm làm việc thực tế tại vị trí tương đương"])
+@pytest.mark.parametrize("required", [True, False])
+def test_generic_experience_label_survives_confirmation_without_inferred_scope(clause: str, required: bool) -> None:
+    """Verbatim evidence replaces a blank label while typed confirmation retains unknown experience."""
+    from src.models.schemas import ConfirmedCriteria
+
+    jd = StructuredJD(required_skills=[{"name": "Python"}],
+                      experience_requirements=[{"required": required, "evidence": [{"text": clause}]}])
+    before = jd.model_dump()
+    labels = requirement_labels(jd)
+    assert labels["experience_requirements"] == [("" if required else "Ưu tiên: ") + clause]
+    payload = ConfirmedCriteria.model_validate({**labels, "structured_jd": jd.model_dump()})
+    restored = apply_confirmed_criteria(StructuredJD(), payload.model_dump())
+    item = restored.experience_requirements[0]
+    assert item.minimum_years_total is None and item.minimum_years_relevant is None
+    assert item.relevant_roles == [] and item.relevant_domains == [] and item.required is required
+    assert item.evidence[0].text == clause and jd.model_dump() == before
+    cv = StructuredCV(total_experience_years=12)
+    assert analyze_match(cv, jd) == analyze_match(cv, restored)
+    if required:
+        criterion = next(part for part in analyze_match(cv, restored).criteria if part.key == "relevant_experience")
+        assert (criterion.score, criterion.state, criterion.score_maximum) == (0, "unknown", 100)
+
+
+def test_experience_label_preserves_quotes_and_prefers_existing_typed_information() -> None:
+    """Skip blank evidence, retain source whitespace and leave explicit year/role labels unchanged."""
+    from src.models.jd import ExperienceRequirement
+    from src.services.jd_contract import requirement_label
+
+    quote = "  Relevant experience required.  "
+    item = ExperienceRequirement(evidence=[{"text": "  "}, {"text": quote}, {"text": "Another source quote."}])
+    assert requirement_label(item) == quote
+    assert item.minimum_years_total is None and item.relevant_roles == []
+    item.minimum_years_relevant, item.relevant_roles = 3, ["AI Engineer"]
+    assert requirement_label(item) == "Tối thiểu 3 năm kinh nghiệm liên quan · AI Engineer"
+    item.minimum_years_relevant = 0
+    assert requirement_label(item) == "Tối thiểu 0 năm kinh nghiệm liên quan · AI Engineer"
+
+
+@pytest.mark.parametrize("quote", [None, " ", "x" * 501])
+def test_experience_label_fallback_does_not_invent_or_truncate_missing_source(quote: str | None) -> None:
+    """Keep the existing empty/oversized criterion validation rather than hiding invalid inputs."""
+    from pydantic import ValidationError
+
+    from src.models.schemas import ConfirmedCriteria
+
+    jd = StructuredJD(experience_requirements=[{"evidence": [] if quote is None else [{"text": quote}]}])
+    labels = requirement_labels(jd)
+    assert labels["experience_requirements"] == [quote if quote and quote.strip() else ""]
+    with pytest.raises(ValidationError, match="Criteria must be nonempty and at most 500 characters"):
+        ConfirmedCriteria.model_validate({**labels, "structured_jd": jd.model_dump()})
+
+
+@pytest.mark.asyncio
+async def test_jd_analysis_exports_confirmable_generic_experience(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise the analysis response and confirmation schema offline, without DB or provider calls."""
+    from unittest.mock import AsyncMock
+
+    from src.models.schemas import ConfirmedCriteria
+    from src.services import job_service
+    from src.services.jd_parser import ground_experience_requirements
+
+    source = "Job title: Full Stack Engineer\nRequirements:\nRelevant experience and ability to learn quickly"
+    parsed = ground_experience_requirements(StructuredJD(), source)
+    monkeypatch.setattr(job_service.JDParser, "parse", AsyncMock(return_value=parsed))
+    analysis = await job_service.analyze_jd(body_text=source)
+    payload = {key: getattr(analysis, key) for key in (*requirement_labels(parsed), "structured_jd", "seniority_level")}
+    confirmed = ConfirmedCriteria.model_validate(payload)
+    assert confirmed.experience_requirements == ["Relevant experience and ability to learn quickly"]
+    assert confirmed.structured_jd.experience_requirements[0].relevant_roles == []
 
 
 def test_edited_confirmed_label_does_not_keep_stale_qualification():
