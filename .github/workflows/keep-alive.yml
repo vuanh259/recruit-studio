@@ -1,4 +1,4 @@
-name: Keep Render and database active
+name: Render health check (best effort)
 
 on:
   schedule:
@@ -22,7 +22,16 @@ jobs:
         env:
           RENDER_URL: ${{ vars.RENDER_URL || 'https://c4-app-104.onrender.com' }}
         run: |
+          echo "Probe started at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           curl --fail --silent --show-error --retry 2 --retry-delay 10 \
             --connect-timeout 20 --max-time 60 --output /tmp/render-health.json \
+            --write-out 'HTTP %{http_code}; request took %{time_total}s\n' \
             "${RENDER_URL%/}/health/db"
           python3 -c 'import json; result = json.load(open("/tmp/render-health.json")); assert result.get("status") == "ok", "Database health probe failed"; print("App and database are healthy")'
+          {
+            echo "### Render health probe"
+            echo "- Checked at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- Target: ${RENDER_URL%/}/health/db"
+            echo "- App and database responded successfully during this run."
+            echo "- GitHub schedules can be delayed or dropped. A successful run does not guarantee continuous uptime or prevent Render Free cold starts."
+          } >> "$GITHUB_STEP_SUMMARY"

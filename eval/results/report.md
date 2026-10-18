@@ -176,10 +176,14 @@ không dùng ý kiến này thay cho phép đo accuracy/latency hay kết luận
 
 ## 4. Demo Results
 
-- Ngày demo: [YYYY-MM-DD]
-- Người tham gia: [số người]
-- Feedback chung: [tóm tắt]
-- Issues phát hiện: [danh sách]
+- Ngày kiểm tra kỹ thuật gần nhất: **18/10/2026**.
+- URL chính thức: **https://c4-app-104.onrender.com/**.
+- URL backup: **https://recruit-studio-1.onrender.com/**.
+- Video demo: [Demo_Project.mp4, 3 phút](https://drive.google.com/file/d/1Vzb-zsfsRHuBOFR3gpQENfUVDdMD0tqb/view).
+- Phạm vi và kết quả kiểm tra lại: [biên bản nghiệm thu kỹ thuật](../../docs/submission/VERIFICATION_20261018.md).
+- 10 phản hồi người dùng được thống kê riêng ở mục 3; không suy ra đây là số người tham dự một buổi demo.
+- Chưa có biên bản Demo Day để công bố ngày tổ chức, số người tham gia hoặc kết quả chấm của BTC. Kiểm tra kỹ thuật không được ghi thành buổi demo có người tham dự.
+- Vấn đề vận hành đã xác định: Render Free có cold start; các lượt keep-alive GitHub thực tế cách nhau nhiều giờ, không bảo đảm web luôn thức. Hướng xử lý tại [runbook](../../docs/deployment.md#render-free-và-lịch-keep-alive).
 
 ## 5. Action Items
 
@@ -190,5 +194,5 @@ không dùng ý kiến này thay cho phép đo accuracy/latency hay kết luận
 - [ ] Hoàn thiện parser JD, xử lý 4 trường hợp fallback sinh câu hỏi và ca thiếu bằng chứng chưa đạt ở Part 7.
 - [ ] Bổ sung tập kiểm chứng độc lập và kiểm thử E2E HTTP/giao diện cho phỏng vấn, quyết định Hiring Manager.
 - [ ] Ưu tiên CV dạng bảng, alias/viết tắt kỹ năng, giải thích điểm/lỗi và rubric phỏng vấn theo feedback.
-- [ ] Bổ sung kết quả demo.
+- [x] Bổ sung kết quả kiểm tra kỹ thuật, video và giới hạn của hồ sơ demo; biên bản Demo Day cập nhật khi có sự kiện thực tế.
 

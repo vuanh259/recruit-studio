@@ -171,11 +171,11 @@ Tên/đội trưởng lấy từ activity.txt; tiền tố MSSV được thành 
 | Đăng nhập | https://c4-app-104.onrender.com/login |
 | Swagger API | https://c4-app-104.onrender.com/docs |
 | Kiểm tra kết nối database | https://c4-app-104.onrender.com/health/db |
-| URL cũ vẫn hoạt động | https://recruit-studio-1.onrender.com |
+| URL backup | https://recruit-studio-1.onrender.com |
 
-Cập nhật 17/10/2026: hai service Render chạy ứng dụng độc lập từ repo triển khai `vuanh259/recruit-studio`, nhánh `main`, dùng chung database và storage. Service mới build `Dockerfile` ở thư mục gốc, không còn chuyển tiếp qua service cũ. URL cũ được giữ hoạt động theo yêu cầu của nhóm.
+Cập nhật 17/10/2026: hai service Render chạy ứng dụng độc lập từ repo triển khai `vuanh259/recruit-studio`, nhánh `main`, dùng chung database và storage. Service mới build `Dockerfile` ở thư mục gốc, không còn chuyển tiếp qua service cũ. URL cũ là link backup. URL chính thức dùng trong bài nộp là https://c4-app-104.onrender.com/.
 
-Render dùng gói Free nên lần mở đầu có thể cần chờ khởi động. Workflow [keep-alive trong repo triển khai](https://github.com/vuanh259/recruit-studio/blob/main/.github/workflows/keep-alive.yml) đặt lịch gọi `/health/db` mỗi 5 phút trên URL chính; lịch GitHub Actions có thể trễ, không bảo đảm dịch vụ luôn thức. Các service Free dùng chung hạn mức giờ chạy của workspace. Không lưu API key hay thông tin đăng nhập trong README.
+Render dùng gói Free nên lần mở đầu có thể cần chờ khởi động. Workflow [keep-alive trong repo triển khai](https://github.com/vuanh259/recruit-studio/blob/main/.github/workflows/keep-alive.yml) đặt lịch gọi `/health/db` mỗi 5 phút trên URL chính; lịch GitHub Actions thực tế ngày 18/10 có khoảng cách nhiều giờ, không bảo đảm dịch vụ luôn thức. Render Free ngủ sau 15 phút không có request, nên mở lần đầu có thể phải chờ khoảng một phút. Xem [giải thích và phương án vận hành](docs/deployment.md#render-free-và-lịch-keep-alive). Các service Free dùng chung hạn mức giờ chạy của workspace. Không lưu API key hay thông tin đăng nhập trong README.
 
 ## Video demo
 
@@ -190,13 +190,13 @@ Render dùng gói Free nên lần mở đầu có thể cần chờ khởi độ
 | 1 | Source code | [src](src/), [dependencies](requirements.txt), Dockerfile và CI hiện có; hướng dẫn setup bên dưới |
 | 2 | README | Đã bổ sung Problem, Solution, Target user, Tech Stack, Setup, Team và link sản phẩm |
 | 3 | Architecture | [Mermaid và thành phần](docs/architecture_diagram.md), [SVG](docs/architecture/system-overview.svg) |
-| 4 | AI logs | [Metadata và cách kiểm tra](docs/ai-logs.md); log phát triển có, trace runtime công khai chưa xác nhận |
-| 5 | Live URL | [c4-app-104.onrender.com](https://c4-app-104.onrender.com); [runbook](docs/deployment.md); đã kiểm tra UI/database, chưa nghiệm thu đủ luồng có tài khoản BTC |
+| 4 | AI logs | [Hồ sơ AI logs](docs/ai-logs.md); nhóm tự quản lý và xác nhận, không rà soát trong đợt hoàn thiện này |
+| 5 | Live URL | [URL chính thức](https://c4-app-104.onrender.com/), [backup](https://recruit-studio-1.onrender.com/); đã kiểm tra UI/database và luồng QA từ JD đến chuyển HM; tài khoản BTC bàn giao riêng |
 | 6 | Video demo | [Demo_Project.mp4](https://drive.google.com/file/d/1Vzb-zsfsRHuBOFR3gpQENfUVDdMD0tqb/view), 3 phút; [hồ sơ video](docs/video-demo.md) |
-| 7 | Pitch deck | Tạm hoãn theo yêu cầu; chưa đánh dấu hoàn tất |
+| 7 | Pitch deck | [PowerPoint 10 slide](presentation/pitch_deck.pptx), [PDF](presentation/HireBrief_P104.pdf); có sơ đồ, kết quả pilot, vai trò và URL chính/backup |
 | 8 | Weekly journal | [JOURNAL](JOURNAL.md), [nhật ký tuần](docs/weekly-logs.md), [điểm vào trong docs](docs/journal.md) |
 | 9 | Worklog | [WORKLOG](WORKLOG.md), [bảng theo ngày và commit](docs/worklog.md) |
-| 10 | Báo cáo đánh giá | Tạm hoãn theo yêu cầu; không sửa `eval/results/report.md` |
+| 10 | Báo cáo đánh giá | [Metrics, test results và 10 phản hồi](eval/results/report.md); có kết quả HTTP, coverage và giới hạn mẫu đo |
 
 [Báo cáo bàn giao PDF](docs/submission/HireBrief_P104_Bao_cao_ban_giao.pdf), [bản Markdown](docs/submission/BAO_CAO_BAN_GIAO.md) và [bảng kiểm trước khi nộp](docs/submission/CHECKLIST.md) ghi rõ các phần cần xác nhận. Việc xuất bản hồ sơ trên GitHub không thay thế bước nộp cho BTC.
 
@@ -208,7 +208,7 @@ Render dùng gói Free nên lần mở đầu có thể cần chờ khởi độ
 | Kiến trúc hệ thống | [Architecture](ARCHITECTURE.md), [sơ đồ và luồng](docs/architecture_diagram.md), [SVG tổng thể](docs/architecture/system-overview.svg) |
 | Đặc tả và thiết kế | [Yêu cầu, nghiệp vụ, dữ liệu, API và nghiệm thu](docs/specification-and-design.md) |
 | Nhật ký tuần | [Weekly logs](docs/weekly-logs.md), [journal](JOURNAL.md), [worklog theo ngày](WORKLOG.md) |
-| Kiểm chứng chất lượng | [Benchmark và phạm vi đánh giá](benchmark/README.md), [CI](.github/workflows/ci.yml) |
+| Kiểm chứng chất lượng | [Báo cáo đánh giá](eval/results/report.md), [nghiệm thu 18/10](docs/submission/VERIFICATION_20261018.md), [CI](.github/workflows/ci.yml) |
 
 ### Chức năng chính
 

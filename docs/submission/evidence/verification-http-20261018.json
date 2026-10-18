@@ -1,0 +1,79 @@
+{
+  "checked_at": "2026-10-18T15:41:38.137652+07:00",
+  "results": [
+    {
+      "url": "https://c4-app-104.onrender.com/",
+      "status": 200,
+      "seconds": 0.202,
+      "scripts": [
+        "/static/dist/assets/index-VEuM3Thw.js"
+      ],
+      "assets": [
+        {
+          "url": "/static/dist/assets/index-VEuM3Thw.js",
+          "status": 200,
+          "bytes": 339014
+        }
+      ]
+    },
+    {
+      "url": "https://c4-app-104.onrender.com/login",
+      "status": 200,
+      "seconds": 0.094
+    },
+    {
+      "url": "https://c4-app-104.onrender.com/health/db",
+      "status": 200,
+      "seconds": 0.179,
+      "database_status": "ok"
+    },
+    {
+      "url": "https://c4-app-104.onrender.com/openapi.json",
+      "status": 200,
+      "seconds": 3.375,
+      "p6_evidence_schema": true
+    },
+    {
+      "url": "https://c4-app-104.onrender.com/api/v1/auth/me",
+      "status": 401,
+      "seconds": 0.13
+    },
+    {
+      "url": "https://recruit-studio-1.onrender.com/",
+      "status": 200,
+      "seconds": 0.246,
+      "scripts": [
+        "/static/dist/assets/index-VEuM3Thw.js"
+      ],
+      "assets": [
+        {
+          "url": "/static/dist/assets/index-VEuM3Thw.js",
+          "status": 200,
+          "bytes": 339014
+        }
+      ]
+    },
+    {
+      "url": "https://recruit-studio-1.onrender.com/login",
+      "status": 200,
+      "seconds": 0.088
+    },
+    {
+      "url": "https://recruit-studio-1.onrender.com/health/db",
+      "status": 200,
+      "seconds": 0.094,
+      "database_status": "ok"
+    },
+    {
+      "url": "https://recruit-studio-1.onrender.com/openapi.json",
+      "status": 200,
+      "seconds": 0.106,
+      "p6_evidence_schema": true
+    },
+    {
+      "url": "https://recruit-studio-1.onrender.com/api/v1/auth/me",
+      "status": 401,
+      "seconds": 0.1
+    }
+  ]
+}

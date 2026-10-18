@@ -1,13 +1,13 @@
 # Báo cáo bàn giao HireBrief
 
 **Đội Magician · P-104 · VinUni AI20K Build Phase**
-**Phạm vi hoạt động được đối chiếu: 11/09–17/10/2026**
+**Phạm vi hoạt động được đối chiếu: 11/09–18/10/2026**
 
 ## 1 Tổng quan hồ sơ
 
 HireBrief hỗ trợ Recruiter quản lý JD, đọc CV, sàng lọc theo tiêu chí có bằng chứng và phối hợp với Hiring Manager. Hồ sơ này trình bày sản phẩm, kiến trúc, triển khai, đóng góp của nhóm và bằng chứng phát triển để chuẩn bị nộp BTC. Tên Recruit Studio trong lịch sử commit hoặc định danh kỹ thuật là tên trước đây của cùng dự án.
 
-URL sản phẩm theo quy định đặt tên là **https://c4-app-104.onrender.com**. Service mới đã chạy ứng dụng độc lập trên Render; URL cũ vẫn hoạt động theo yêu cầu cuối cùng của nhóm. Hai service dùng chung database và storage. [S4]
+URL sản phẩm theo quy định đặt tên là **https://c4-app-104.onrender.com**. Service mới đã chạy ứng dụng độc lập trên Render; URL cũ https://recruit-studio-1.onrender.com/ là link backup. Hai service dùng chung database và storage. [S4]
 
 | Hạng mục truy cập | Liên kết |
 |---|---|
@@ -18,7 +18,7 @@ URL sản phẩm theo quy định đặt tên là **https://c4-app-104.onrender.
 | Source repo đội | https://github.com/AI20K-Build-Phase-Cohort-4/P-104 |
 | Video demo | https://drive.google.com/file/d/1Vzb-zsfsRHuBOFR3gpQENfUVDdMD0tqb/view |
 
-README, architecture, journal, worklog và tài liệu deploy/video đã được bổ sung. Các trạng thái còn cần xác nhận được liệt kê trong bảng kiểm; hồ sơ không tự chứng nhận toàn bộ ứng dụng đã nghiệm thu hoặc đã được BTC tiếp nhận. Pitch deck và Báo cáo đánh giá được tạm hoãn theo yêu cầu của nhóm; không cập nhật `eval/results/report.md`. [S1, S2]
+README, architecture, journal, worklog và tài liệu deploy/video đã được bổ sung. Các trạng thái còn cần xác nhận được liệt kê trong bảng kiểm; hồ sơ không tự chứng nhận toàn bộ ứng dụng đã nghiệm thu hoặc đã được BTC tiếp nhận. Pitch deck đã có bản PowerPoint/PDF trong `presentation/`. Báo cáo đánh giá đã tích hợp kết quả benchmark, coverage và 10 phản hồi; kết quả kiểm tra lại ngày 18/10 nằm tại `docs/submission/VERIFICATION_20261018.md`. [S1, S2]
 
 ![Giao diện đăng nhập HireBrief](../assets/hirebrief-login.jpg)
 
@@ -105,7 +105,7 @@ Hoàn thiện hồ sơ mục tiêu, bằng chứng gắn JD, benchmark và bộ 
 
 ## 6 Triển khai và video demo
 
-Service `c4-app-104` trên Render Free tại Singapore build ứng dụng bằng Dockerfile ở thư mục gốc, từ repo triển khai `vuanh259/recruit-studio`, nhánh `main`. Sau giai đoạn dùng proxy, 17 biến môi trường đã được sao chép và đối chiếu khớp; service mới chạy FastAPI độc lập. Không ghi giá trị cấu hình vào Git hay báo cáo. URL cũ vẫn chạy và dùng chung database/storage với service mới. [S4]
+Service `c4-app-104` trên Render Free tại Singapore build ứng dụng bằng Dockerfile ở thư mục gốc, từ repo triển khai `vuanh259/recruit-studio`, nhánh `main`. Sau giai đoạn dùng proxy, 17 biến môi trường đã được sao chép và đối chiếu khớp; service mới chạy FastAPI độc lập. Không ghi giá trị cấu hình vào Git hay báo cáo. URL cũ là backup và dùng chung database/storage với URL chính thức. [S4]
 
 ### Phạm vi kiểm tra đã quan sát
 
@@ -126,29 +126,33 @@ Tài khoản demo cho BTC cần được chuẩn bị riêng và gửi thông ti
 
 | # | Deliverable | Trạng thái hồ sơ |
 |---|---|---|
-| 1 | Source code | Có cấu trúc, dependencies, Dockerfile và CI; không chạy lại toàn bộ regression ở lượt tài liệu |
+| 1 | Source code | Có cấu trúc, dependencies, Dockerfile và CI; regression sau tích hợp tại VERIFICATION_20261018.md |
 | 2 | README | Đã bổ sung mục theo mẫu, bảng Team/MSSV, screenshot, deploy và video |
 | 3 | Architecture | Có mô tả thành phần, Mermaid và SVG; đồng bộ tên HireBrief |
-| 4 | AI logs | Có metadata nhật ký phát triển; runtime traces công khai và nhận log trên Phoenix cần xác nhận |
+| 4 | AI logs | Nhóm tự quản lý và xác nhận; không rà soát trong đợt hoàn thiện này |
 | 5 | Live URL | URL đúng mẫu đã chạy; còn bước tài khoản BTC và nghiệm thu trọn luồng |
 | 6 | Video demo | Có link trực tiếp, bản local 3 phút; quyền Drive public-by-link được quan sát |
-| 7 | Pitch deck | Tạm hoãn theo yêu cầu, không tạo hoặc chỉnh |
+| 7 | Pitch deck | Có PowerPoint 10 slide và PDF trong presentation/ |
 | 8 | Weekly journal | Kết hợp activity và Git, cập nhật đến 17/10; có mục tiêu, kết quả, khó khăn, bài học |
 | 9 | Worklog | Có bảng ngày, tác giả, nội dung và bằng chứng; khoảng trống nguồn ghi rõ |
-| 10 | Báo cáo đánh giá | Tạm hoãn theo yêu cầu, không sửa báo cáo trong eval |
+| 10 | Báo cáo đánh giá | Có metrics, test results, phản hồi và giới hạn tại eval/results/report.md |
 
-AI development logs chứng minh việc dùng trợ lý khi phát triển, không tự chứng minh trace runtime của sản phẩm. Metadata đã loại prompt/response thô. Hook local có xử lý `|| true`; push thành công không chứng minh log đã được Phoenix nhận. Cần kiểm tra dashboard nhận log và các ví dụ runtime được phép chia sẻ trước khi đánh dấu mục này hoàn tất. [S6]
+AI logs do nhóm tự quản lý. Hồ sơ logs hiện có được giữ nguyên, không rà soát hoặc gửi lại trong đợt hoàn thiện này. [S6]
 
 PDF checklist cũ nhắc mốc 35/50. Technical Book online chương 13 hiện mô tả sáu tiêu chí theo năm mức, đồng thời yêu cầu đối chiếu thông báo BTC từng cohort. Trang sách mở đầu ghi Cohort 3 trong khi bộ chọn tài khoản là Cohort 4. Hồ sơ này không tự quy đổi thang điểm hoặc cam kết đạt ngưỡng. [S1, S2]
 
 ## 8 Bàn giao và nguồn đối chiếu
 
+### Kết quả kiểm tra bổ sung ngày 18/10
+
+Code p6 và evaluation evidence đã có trên main và repo deploy. Regression: 1.784 test backend, 78 test Node, 6 test session và 154 test React đạt; lint và production build đạt. Hai URL trả frontend mới, database health ok và API schema p6. Chi tiết phạm vi, số đo HTTP và giới hạn: [biên bản nghiệm thu kỹ thuật](VERIFICATION_20261018.md).
+
 ### Các việc phải xác nhận trước khi nộp cuối cùng
 
 1. Cung cấp tài khoản demo riêng cho BTC, nghiệm thu luồng chính trên URL mới và giữ secret ở kênh riêng.
 2. Kiểm tra video bằng phiên chưa đăng nhập, rà soát âm thanh/nội dung và dữ liệu nhạy cảm trong khung hình.
-3. Kiểm tra Phoenix nhận AI logs; chuẩn bị runtime traces đáp ứng yêu cầu chia sẻ.
-4. Hoàn thiện hai phần đang tạm hoãn khi nhóm yêu cầu: Pitch deck và Báo cáo đánh giá.
+3. AI logs do nhóm tự quản lý và xác nhận, ngoài phạm vi kiểm tra lần này.
+4. Dùng pitch deck PowerPoint/PDF đã hoàn thiện và báo cáo đánh giá trên main; xem kết quả nghiệm thu 18/10 trước giờ demo.
 5. Review diff và đưa hồ sơ lên đúng remote/nhánh BTC truy cập; file local không đồng nghĩa đã nộp. Không gửi biểu mẫu hoặc thông tin tài khoản cho BTC trong lượt này.
 
 `.gitignore` đã bổ sung chặn `.elevenlabs-key` và `.demo-accounts.json`, cả đường dẫn demo cụ thể và biến thể trong thư mục con. Gói bàn giao không chứa `.env`, service account, video dung lượng lớn hay AI prompt thô.
@@ -164,4 +168,4 @@ PDF checklist cũ nhắc mốc 35/50. Technical Book online chương 13 hiện m
 - **S7:** [Render Free documentation](https://render.com/docs/free), giới hạn ngủ đông và 750 giờ Free/workspace/tháng.
 - **S8:** Drive Demo_Project.mp4 và metadata bản local cùng tên/kích thước; quyền public-by-link quan sát trên trang Drive. Video URL ở mục 1.
 
-Gói tài liệu này hỗ trợ nhóm review và chuẩn bị nộp. Nó không phải Báo cáo đánh giá chất lượng mô hình hoặc Pitch deck, và không tự chứng nhận quyền truy cập BTC, feedback người dùng hay các kiểm thử chưa thực hiện.
+Gói tài liệu này hỗ trợ nhóm review và chuẩn bị nộp. Báo cáo đánh giá chất lượng và Pitch deck được liên kết riêng trong repo. Hồ sơ không tự chứng nhận quyền truy cập BTC hoặc các kiểm thử chưa thực hiện.

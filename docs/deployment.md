@@ -4,7 +4,7 @@
 
 **https://c4-app-104.onrender.com** là URL theo mẫu `c4-app-XXX`, dùng mã đội 104. Đăng nhập: https://c4-app-104.onrender.com/login. API docs: https://c4-app-104.onrender.com/docs. Database probe: https://c4-app-104.onrender.com/health/db.
 
-URL cũ https://recruit-studio-1.onrender.com vẫn hoạt động theo yêu cầu cuối cùng của nhóm. Hai service chạy ứng dụng độc lập và dùng chung database/storage; không phải hai bộ dữ liệu tách rời.
+**https://recruit-studio-1.onrender.com/** là **URL backup**, chỉ dùng khi URL chính thức gặp sự cố riêng ở service. Hai service chạy ứng dụng độc lập và dùng chung database/storage; không phải hai bộ dữ liệu tách rời.
 
 ## Cấu hình triển khai đã đối chiếu
 
@@ -22,6 +22,17 @@ URL cũ https://recruit-studio-1.onrender.com vẫn hoạt động theo yêu c�
 4. Tạo JD bằng dữ liệu demo, xác nhận tiêu chí, upload CV mẫu, chạy screening và đọc bằng chứng.
 5. Chuyển hồ sơ cho HM, kiểm tra đúng quyền, phản hồi và scorecard; không dùng dữ liệu ứng viên thật khi trình diễn công khai.
 6. Khi lỗi AI, phân biệt quota/key/model với lỗi database và storage; không dùng health database để kết luận tất cả dịch vụ đã khỏe.
+
+## Render Free và lịch keep-alive
+
+[Render Free](https://render.com/docs/free) ngủ khi không có inbound request trong 15 phút. Request tiếp theo khởi động service, thường mất khoảng một phút. Render cũng có thể chủ động restart Free instance.
+
+Workflow đặt cron 5 phút nhưng GitHub không bảo đảm thời điểm chạy. Quan sát ngày 18/10/2026: các lượt 01:48, 04:03, 06:04, 07:59 và 12:45 (UTC+7), cách nhau nhiều giờ. Dấu xanh chỉ cho biết health probe thành công trong lần đó. Nó không chứng nhận web hoạt động liên tục giữa hai lần chạy. [GitHub mô tả lịch schedule có thể trễ hoặc bị bỏ](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+- **Giữ Free:** dùng dịch vụ monitor HTTP bên ngoài với chu kỳ 5 phút, kiểm tra `/health/db` đúng URL chính thức và xác thực JSON `status=ok`; theo dõi khoảng cách request thực tế. Đây là biện pháp giảm cold start, không cam kết luôn thức. Monitor cần được cấu hình trong tài khoản của nhóm; repository không tự tạo dịch vụ ngoài.
+- **Cần mở ngay ổn định:** chuyển **compute instance của service chính** sang gói trả phí không tự ngủ. Đổi workspace plan không tự thay compute instance. Đây là quyết định có phí của nhóm, chưa thay đổi gói trong đợt này.
+- **Trước demo:** mở URL chính sớm, chờ health database đạt, kiểm tra đăng nhập và chuẩn bị video/local deck dự phòng. Không liên tục ping backup để tránh tiêu hao gấp đôi giờ Free.
+- **Backup:** dùng chung database/storage nên không phải phương án dự phòng khi database hoặc storage chung gặp lỗi.
 
 ## Theo dõi và phục hồi
 
