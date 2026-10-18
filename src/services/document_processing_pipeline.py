@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import math
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
+from functools import wraps
+from time import perf_counter
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -40,6 +44,36 @@ PARSER_VERSION = "document-pipeline-v13-work-capabilities"
 EMBEDDING_REVISION = "1"
 DEFAULT_CHUNK_SIZE = 1200
 DEFAULT_CHUNK_OVERLAP = 150
+_cv_timings: ContextVar[dict[str, float] | None] = ContextVar("cv_processing_timings", default=None)
+
+
+@contextmanager
+def _measure_cv_stage(stage: str) -> Iterator[None]:
+    """Measure disjoint local CV stages without recording text, identity or provider payloads."""
+    timings = _cv_timings.get()
+    started = perf_counter()
+    try:
+        yield
+    finally:
+        if timings is not None:
+            timings[stage] = round(timings.get(stage, 0.0) + perf_counter() - started, 6)
+
+
+def _record_cv_timings(function: Callable[..., Awaitable[DocumentProcessingResponse]]) -> Callable[..., Awaitable[DocumentProcessingResponse]]:
+    """Isolate timing state per task; retain lock/connection overhead in total and other_seconds."""
+    @wraps(function)
+    async def measured(*args: Any, **kwargs: Any) -> DocumentProcessingResponse:
+        timings: dict[str, float] = {}
+        token, started = _cv_timings.set(timings), perf_counter()
+        try:
+            result = await function(*args, **kwargs)
+            total = perf_counter() - started
+            result.timings_seconds = {**timings, "other_seconds": round(max(0.0, total - sum(timings.values())), 6),
+                                      "total": round(total, 6)}
+            return result
+        finally:
+            _cv_timings.reset(token)
+    return measured
 
 _FAILURE_UPDATE_STATEMENTS = {
     ProcessingSourceType.CV: (
@@ -197,7 +231,8 @@ def _extract_cv_input(content: bytes, filename: str) -> ExtractedDocument:
         inputs={"content": content, "filename": filename, "source_type": "cv"},
         run_type="tool",
     ) as span:
-        extracted = cached_extract(content, filename)
+        with _measure_cv_stage("extraction_and_local_guard"):
+            extracted = cached_extract(content, filename)
         span.set_output({
             "status": extracted.security.status,
             "characters": len(extracted.text),
@@ -227,12 +262,14 @@ async def _parse_cv_input(extracted: ExtractedDocument, parser: CVParser | None)
             inputs={"text": extracted.text, "source_type": "cv"},
             run_type="llm",
         ) as span:
-            structured = await (parser or CVParser()).parse(extracted.text)
+            with _measure_cv_stage("llm_parse_and_validation"):
+                structured = await (parser or CVParser()).parse(extracted.text)
             span.set_output(structured)
     except CVParsingError as exc:
         raise DocumentProcessingError(exc.code, exc.message) from exc
     with trace_stage("document.inspect_cv_security", inputs={"source_type": "cv"}, run_type="tool") as span:
-        structured.security = inspect_cv_security(structured, extracted.text)
+        with _measure_cv_stage("post_parse_security"):
+            structured.security = inspect_cv_security(structured, extracted.text)
         structured.extraction_warnings = extracted.warnings
         span.set_output({"status": structured.security.status})
     return structured
@@ -245,11 +282,13 @@ async def prepare_cv_document(content: bytes, filename: str, *, parser: CVParser
         return _blocked_prepared_cv(extracted)
     with trace_stage("document.classify_cv", inputs={"text": extracted.text, "source_type": "cv"},
                      run_type="tool") as span:
-        classification = classify_document(extracted.text)
-        _require_category(classification, DocumentCategory.CV)
+        with _measure_cv_stage("classification"):
+            classification = classify_document(extracted.text)
+            _require_category(classification, DocumentCategory.CV)
         span.set_output(classification)
     structured = await _parse_cv_input(extracted, parser)
-    chunks = [] if structured.security.status == "INJECTION" else chunk_text(extracted.text)
+    with _measure_cv_stage("chunking"):
+        chunks = [] if structured.security.status == "INJECTION" else chunk_text(extracted.text)
     return PreparedCV(
         structured=structured,
         extracted_text=extracted.text,
@@ -298,6 +337,7 @@ async def prepare_jd_document(
 
 
 @trace_backend("document.process_resume")
+@_record_cv_timings
 async def process_resume_document(
     conn,
     resume_id: UUID | str,
@@ -394,24 +434,13 @@ async def _process_resume_document_locked(
     embedding_client: Any | None = None,
     force: bool = False,
 ) -> DocumentProcessingResponse:
+    """Record the normal failure state while keeping measured preparation/persistence separate."""
     source_id = str(resume_id)
-    with trace_stage(
-        "document.begin_cv_processing",
-        inputs={"resume_id": source_id, "force": force},
-        run_type="tool",
-    ) as span:
-        filename = _begin_resume_processing(conn, source_id, force=force)
-        span.set_output({"status": "processing"})
+    filename = _start_cv_processing(conn, source_id, force)
     try:
-        prepared = await prepare_cv_document(content, filename, parser=parser)
-        vectors = await _generate_embeddings(prepared.chunks, embedding_client) if embed and prepared.chunks else None
-        with trace_stage(
-            "document.persist_cv",
-            inputs={"resume_id": source_id, "source_type": "cv"},
-            run_type="tool",
-        ) as span:
-            structured_id, revision, embedded = _persist_cv(conn, source_id, prepared, vectors)
-            span.set_output({"status": "ready", "chunk_count": len(prepared.chunks)})
+        return await _prepare_and_persist_cv(conn, source_id, {
+            "content": content, "filename": filename, "parser": parser, "embed": embed, "embedding_client": embedding_client,
+        })
     except BaseException as exc:
         _record_failure(conn, ProcessingSourceType.CV, source_id, exc)
         if not isinstance(exc, Exception):
@@ -420,6 +449,33 @@ async def _process_resume_document_locked(
             raise
         raise _as_processing_error(exc) from exc
 
+
+def _start_cv_processing(conn: Any, source_id: str, force: bool) -> str:
+    """Keep the existing begin-processing trace and transaction inside its own measured stage."""
+    with trace_stage(
+        "document.begin_cv_processing",
+        inputs={"resume_id": source_id, "force": force},
+        run_type="tool",
+    ) as span:
+        with _measure_cv_stage("db_begin"):
+            filename = _begin_resume_processing(conn, source_id, force=force)
+        span.set_output({"status": "processing"})
+    return filename
+
+
+async def _prepare_and_persist_cv(conn: Any, source_id: str, options: dict) -> DocumentProcessingResponse:
+    """Measure CV preparation, embedding and persistence without changing their order or content."""
+    prepared = await prepare_cv_document(options["content"], options["filename"], parser=options["parser"])
+    with _measure_cv_stage("embedding"):
+        vectors = await _generate_embeddings(prepared.chunks, options["embedding_client"]) if options["embed"] and prepared.chunks else None
+    with trace_stage(
+        "document.persist_cv",
+        inputs={"resume_id": source_id, "source_type": "cv"},
+        run_type="tool",
+    ) as span:
+        with _measure_cv_stage("db_persistence"):
+            structured_id, revision, embedded = _persist_cv(conn, source_id, prepared, vectors)
+        span.set_output({"status": "ready", "chunk_count": len(prepared.chunks)})
     return DocumentProcessingResponse(
         source_id=source_id,
         source_type=ProcessingSourceType.CV,

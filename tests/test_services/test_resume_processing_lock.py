@@ -6,6 +6,7 @@ from uuid import uuid4
 import psycopg2
 import pytest
 
+from src.models.processing import DocumentProcessingResponse
 from src.services import document_processing_pipeline as pipeline
 
 
@@ -35,6 +36,7 @@ def test_processing_lock_blocks_concurrent_worker_and_releases_after_failure(mon
 @pytest.mark.asyncio
 async def test_retry_recovers_stale_status_only_while_holding_lock(monkeypatch):
     events = []
+    recovered = DocumentProcessingResponse(source_id="resume", source_type="cv", structured_id="snapshot", revision=1, chunk_count=0)
 
     @contextmanager
     def lock(conn, source_id):
@@ -47,11 +49,12 @@ async def test_retry_recovers_stale_status_only_while_holding_lock(monkeypatch):
     async def process(conn, source_id, content, **kwargs):
         assert events == ["locked"]
         assert kwargs["force"] is True
-        return "recovered"
+        return recovered
 
     monkeypatch.setattr(pipeline, "_resume_processing_lock", lock)
     monkeypatch.setattr(pipeline, "_process_resume_document_locked", process)
-    assert await pipeline.process_resume_document(None, "resume", b"cv") == "recovered"
+    assert await pipeline.process_resume_document(None, "resume", b"cv") is recovered
+    assert recovered.timings_seconds["total"] >= 0
     assert events == ["locked", "unlocked"]
 
 

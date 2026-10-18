@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.config import get_settings
 from src.core.tracing import trace_backend, trace_stage
+from src.models.processing import DocumentProcessingResponse
 from src.services.db_utils import set_transaction_workspace
 from src.services.document_cache import take_upload
 from src.services.document_processing_pipeline import (
@@ -127,7 +128,7 @@ async def run_application_pipeline(
                 )
         span.set_output(cv_result or {"status": "ready", "reused": True})
 
-    timings["cv_processing"] = round(perf_counter() - stage_started, 3)
+    timings.update(_cv_processing_metrics(cv_result, perf_counter() - stage_started))
     jd_result = None
     stage_started = perf_counter()
     with trace_stage(
@@ -174,6 +175,17 @@ async def run_application_pipeline(
     response = _response(screening, cv=cv_result, jd=jd_result, reused=False)
     response["timings_seconds"] = timings
     return response
+
+
+def _cv_processing_metrics(result: DocumentProcessingResponse | None, elapsed: float) -> dict:
+    """Expose actual reparse state and measured substeps, not invented zero-time parser cache hits."""
+    breakdown = dict(getattr(result, "timings_seconds", {}))
+    if breakdown:
+        breakdown["document_total"] = breakdown.pop("total")
+        breakdown["readiness_storage_and_overhead"] = round(max(0.0, elapsed - breakdown["document_total"]), 6)
+        breakdown["total"] = round(elapsed, 6)
+    return {"cv_processing": round(elapsed, 3), "cv_snapshot_reparsed": result is not None,
+            "cv_processing_breakdown": breakdown}
 
 
 def _document_ready(conn, source_type: str, source_id, *, require_embedding: bool) -> bool:
