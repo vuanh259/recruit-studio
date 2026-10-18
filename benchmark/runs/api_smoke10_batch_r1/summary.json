@@ -1,0 +1,80 @@
+{
+  "planned": 10,
+  "recorded": 10,
+  "completed": 10,
+  "passed": 9,
+  "accuracy": 0.9,
+  "mode_verified": 10,
+  "cache_hits": 0,
+  "latency_seconds": {
+    "count": 10,
+    "mean": 27.4026168,
+    "median": 27.381677500000002,
+    "p95": 32.441636
+  },
+  "processing_wall_seconds": 193.60989099999998,
+  "total_session_wall_seconds": 378.413253,
+  "completed_per_minute": 3.0990152254153176,
+  "completed_per_minute_total": 1.5855681460501068,
+  "groups": [
+    {
+      "case_ids": [
+        "vi-java-r00040-match-format-a"
+      ],
+      "count": 1,
+      "setup_seconds": 33.085363,
+      "wall_seconds": 25.911103
+    },
+    {
+      "case_ids": [
+        "en-j_000003-R_008183-match-format-a",
+        "en-j_000003-R_007455-mismatch"
+      ],
+      "count": 2,
+      "setup_seconds": 15.357523,
+      "wall_seconds": 23.543881
+    },
+    {
+      "case_ids": [
+        "vi-followup-backend-match"
+      ],
+      "count": 1,
+      "setup_seconds": 17.148079,
+      "wall_seconds": 25.871656
+    },
+    {
+      "case_ids": [
+        "en-followup-ai-match",
+        "en-followup-ai-mismatch"
+      ],
+      "count": 2,
+      "setup_seconds": 20.224729,
+      "wall_seconds": 29.356105
+    },
+    {
+      "case_ids": [
+        "vi-boundary-data-overlap"
+      ],
+      "count": 1,
+      "setup_seconds": 15.914829,
+      "wall_seconds": 32.441663
+    },
+    {
+      "case_ids": [
+        "en-boundary-devops-expired",
+        "en-boundary-devops-mismatch"
+      ],
+      "count": 2,
+      "setup_seconds": 20.67048,
+      "wall_seconds": 30.191827
+    },
+    {
+      "case_ids": [
+        "vi-data-R_004343-match-format-a"
+      ],
+      "count": 1,
+      "setup_seconds": 32.381177,
+      "wall_seconds": 26.293656
+    }
+  ]
+}

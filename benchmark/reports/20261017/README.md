@@ -13,6 +13,14 @@ Các file trong `evidence/` là bản sao nguyên trạng từ phiên chạy, kh
 | 5 — Chấm phỏng vấn | [Part5.md](Part5.md) | [evidence/part5/](evidence/part5/) |
 | 6 — HR review | [Part6.md](Part6.md) | [evidence/part6/](evidence/part6/) |
 
+Bổ sung ngày **18/10/2026** (không thay các kết quả lịch sử trên):
+
+- [Part 5 follow-up](../20261018/followup/BAO_CAO_PART5_part5_followup_20261018.md),
+  [Part 6 follow-up](../20261018/followup/BAO_CAO_PART6_part6_followup_20261018.md):
+  câu trả lời giả lập bám câu hỏi part 3, Dat đã xác nhận review.
+- [Part 7 — E2E HTTP, cache và batch](Part7.md): 4 chế độ trên cùng 10 cặp CV–JD;
+  raw output, reference và số đo được lưu kèm tại các đường dẫn `runs/` dẫn trong báo cáo.
+
 Dataset: [MVP40 v3](../../datasets/mvp40_8jd_40cv_v3.json) và
 [workflow v3](../../datasets/workflow_v3.json). Hướng dẫn chạy:
 [MODULES.md](../../MODULES.md), [WORKFLOWS.md](../../WORKFLOWS.md).
