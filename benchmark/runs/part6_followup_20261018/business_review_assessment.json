@@ -1,0 +1,189 @@
+{
+  "status": "draft",
+  "method": "ai_assisted",
+  "prepared_on": "2026-10-18",
+  "review_owner": "Dat",
+  "human_confirmed": false,
+  "sources": {
+    "part5_followup_20261018": "bcefe1b924bdc6e059865363bbe1b23324342d06683a178d6d0e9d7ca387fccc",
+    "part6_followup_20261018": "12dcf6bc419dbf5600dba79adf6e669b14064f250567ff4092828d244983b566"
+  },
+  "rubric": {
+    "scope": "Đánh giá mức có căn cứ của điểm/nhận xét và quyết định trên chính câu hỏi/lời đáp giả lập đã lưu; không xác nhận CV, việc làm hoặc năng lực thật. Các nhãn chỉ là đề xuất, không kế thừa reference approved hay contract pass.",
+    "score_supported": "Điểm có tương xứng nội dung trả lời: 1 là chưa mô tả được cách làm; 3 là phương pháp cơ bản đúng trọng tâm; 5 cần xử lý đủ các ý hỏi, kiểm chứng và giới hạn. Điểm tối đa thiếu một vế quan trọng được đề xuất fail.",
+    "evidence_complete": "Có đủ ba lời đáp được chấm và không còn điểm thiếu căn cứ; partial thiếu hai lời đáp là fail dù điểm của câu đã trả lời hợp lý. Không đổi câu chưa chấm thành 0.",
+    "comment_useful": "Nhận xét nêu căn cứ/rubric phù hợp với lời đáp; nếu vẫn đề xuất tối đa mà bỏ sót điểm thiếu quan trọng thì fail. Checklist không thay cho xác minh của recruiter thật.",
+    "decision_supported": "Chấp thuận có điều kiện phải dựa trên ba điểm có căn cứ, không chỉ nhìn tổng điểm hoặc quyền admin; chưa đạt/chờ được xét theo bằng chứng thực ghi trong fixture.",
+    "reason_grounded": "Lý do không được nói đã có đủ căn cứ khi một lời đáp chưa đủ mức điểm; không biến ví dụ giả lập thành thành tích CV.",
+    "followup_clear": "Có quyết định/hướng tiếp tục rõ và phù hợp: kiểm chứng thêm trước tuyển thật, bổ sung câu chưa trả lời hoặc kết thúc ở trạng thái từ chối đã nêu.",
+    "verdict_encoding": "Mỗi chuỗi P/F có ba ký tự theo câu 1/2/3. one/three/five đánh giá căn cứ điểm; comment_one/comment_three/comment_five đánh giá nhận xét theo đúng mức điểm. Không dùng tên strong/mixed để quyết định nhãn."
+  },
+  "cases": {
+    "vi-java-r00040-match-format-a": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 có fixture, locator/waits, nhánh lỗi và flaky; C2 tách PostgreSQL EXPLAIN/index khỏi jQuery DOM/debounce; C3 giới hạn pool/backpressure và load test p95/p99. Các lời đáp cơ bản chỉ nêu bước đầu, tương xứng mức 3 trong mô phỏng.", "concerns": {}
+    },
+    "vi-java-r00040-match-format-b": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 kiểm thử JS có cách tổ chức và đồng bộ; C2 Hibernate/N+1/fetch strategy gắn query count và phân trang; C3 nêu ORM so SQL tay, coupling schema, transaction và đo cùng workload. Không còn dùng đáp án Java/GC cho câu hỏi ORM.", "concerns": {}
+    },
+    "vi-java-r00904-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 tách test data/page object và trace; C2 nối Java framework, PostgreSQL và jQuery, đối soát tổng tiền; C3 phân biệt allocation/GC với I/O và chi phí kiến trúc phân tán. Điểm chỉ phản ánh bài tập, không khẳng định hệ thống doanh nghiệp thật.", "concerns": {}
+    },
+    "vi-java-r00050-hard-neighbor": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 có vai trò Java/service/transaction và test rollback; C2 xử lý xung đột thư viện bằng reproduction/version/regression; C3 Jenkins cache/shard hữu hạn, artifact và gate. Phần thực hành giả lập được phân biệt với lịch sử làm việc.", "concerns": {}
+    },
+    "vi-java-r00703-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 có MySQL deadlock/lock ordering/idempotent retry; C2 vertical slice JS-jQuery-Java với validation và lỗi mạng; C3 Docker ML có model/runtime version, CPU/GPU và peak RAM. Nhãn matching mismatch không được dùng thay cho đánh giá lời đáp.", "concerns": {}
+    },
+    "vi-frontend-r00718-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 CI frontend có lockfile/artifact/staging; C2 profiler, virtual list và layout thrashing; C3 so Composition API với Options API, cleanup/reactivity và bảo trì, không mặc định một API nhanh hơn. Câu trả lời bám đủ ba câu hỏi.", "concerns": {}
+    },
+    "vi-frontend-r00069-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 xử lý dữ liệu lớn bằng pagination/worker/virtual list và đối soát; C2 tokens/layers/specificity cho HTML-SCSS-Tailwind; C3 phân biệt local/URL/shared state và invalidation. Đây là phương án thực hành, không phải số liệu production.", "concerns": {}
+    },
+    "vi-frontend-r00727-hard-neighbor": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Pipeline GitLab/Jenkins, kiểm tra render HTML/CSS/JS và tradeoff Vue state đều có bước kiểm chứng và giới hạn. Nhận xét mức 3 nêu thiếu phần kiểm tra nâng cao, không coi nền tảng frontend là bằng chứng mọi framework.", "concerns": {}
+    },
+    "vi-frontend-r00379-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 automation JS có fixture/waits/assertion; C2 browser/viewport/feature fallback và accessibility; C3 phân tầng test, gate, artifact và canary. Nội dung có thể đối chiếu, không suy kinh nghiệm thực từ điểm giả lập.", "concerns": {}
+    },
+    "vi-frontend-r00782-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 mobile JS đề cập offline/idempotency và response sai thứ tự; C2 có Vue course/form, props/events, quyền và keyboard; C3 cân bằng tốc độ release với escaped defects. Không tự suy mobile thành kinh nghiệm Web đã xác minh.", "concerns": {}
+    },
+    "vi-data-R_004343-match-format-a": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 dùng median/p90, CI và mùa vụ để trả lời bài toán stakeholder; C2 Sheets QUERY/pivot được đối soát trước trình bày Canva; C3 query plan/cardinality/I-O cùng tradeoff freshness. Mức 3 là phương án cơ bản, chưa đầy đủ kiểm chứng như mức 5.", "concerns": {}
+    },
+    "vi-data-R_004343-match-format-b": {
+      "one": "PPP", "three": "PPP", "five": "FPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "FPP",
+      "reason": "C2 xác suất có mẫu số/CI, Sheets và Canva; C3 SQL có plan/I-O/correctness. C1 có thống kê mô tả và CI nhưng phần mô hình dữ liệu trong câu hỏi còn chưa được trả lời cụ thể; cần Dat xem lại mức tối đa.",
+      "concerns": {"5.1": "Câu 1: chưa nêu mô hình dữ liệu cụ thể hoặc cách mô hình đó cải thiện vận hành; median/p90 và CI mới thể hiện phân tích thống kê. Đề xuất fail mức 5; nhận xét hiện chưa chỉ ra phần thiếu này."}
+    },
+    "vi-data-R_004223-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 chốt nhu cầu stakeholder và phân tích có giới hạn; C2 bắt đầu mẫu nhỏ, tính tay/QUERY/pivot rồi đối soát công cụ mới; C3 plan, pre-aggregation, chi phí ghi và freshness phù hợp tối ưu SQL. Không dùng kế hoạch học để xác nhận thành thạo thực tế.", "concerns": {}
+    },
+    "vi-data-R_004984-hard-neighbor": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "SQL game mô tả CTE/JOIN/COUNT DISTINCT, cohort/timezone; xác suất có denominator, CI và phân tầng; Python có profile/chunk/vectorization và đối soát. Các ví dụ mô tả được phương pháp, không lấy số năm hay nhãn CV làm điểm.", "concerns": {}
+    },
+    "vi-data-R_002347-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 có churn/retention/cohort và tránh nhận tiền đề một năm thật; C2 D1/D7 có đủ tuổi quan sát và CI; C3 funnel/LTV xử lý fan-out, currency/refund và late events. Căn cứ mức 5 được xét trong bài tập, không phải xác minh CV.", "concerns": {}
+    },
+    "vi-qa-r00278-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Framework automation có config/data factory/API/page object; SQL đối tác có quyền read-only/WHERE/LIMIT và HTML/CSS an toàn; Jira có state/owner/điều kiện đóng. Tách functional automation khỏi load test là giới hạn hợp lý.", "concerns": {}
+    },
+    "vi-qa-r00962-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Flaky được điều tra theo timing/data/môi trường, không retry che lỗi; SQL/HTML đối tác và Jira lifecycle có kiểm chứng riêng. Điểm minimum cho lời đáp chưa mô tả được cách làm không đồng nghĩa ứng viên không có mọi kỹ năng.", "concerns": {}
+    },
+    "vi-qa-r00834-hard-neighbor": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 framework chung tránh shared state; C2 template HTML/CSS/JS có contract/validation và escaping; C3 dữ liệu test/DB plan/locks được tách với test correctness. Nhận xét bám từng lĩnh vực, không gom thành một recipe không liên quan.", "concerns": {}
+    },
+    "vi-qa-r00150-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Jira frontend bug có browser/viewport/expected-actual và retest; chuyển sang automation bắt đầu API/UI/DB với fixture; chiến lược release giữ permission/critical-path gates và accessibility. Chưa chấm một câu không được suy là điểm 0.", "concerns": {}
+    },
+    "vi-qa-r00118-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 nêu vai trò JS, AbortController/idempotency và cách đo duplicate/stale; C2 lộ trình manual→automation cụ thể; C3 ROI/rủi ro/maintenance có kiểm chứng. Câu 1 là nguồn fallback được giữ nguyên; đánh giá lời đáp không biến nó thành output LLM.", "concerns": {}
+    },
+    "en-j_000003-R_008183-match-format-a": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Git workflow có conflict theo ý nghĩa và không rewrite nhánh chung; Full Stack có contract/auth/transaction/idempotency; OOP Java có policy/interface/composition và test thay dependency. Nhận xét đúng phạm vi giả lập, không xác minh công việc game.", "concerns": {}
+    },
+    "en-j_000003-R_008183-match-format-b": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Git/Full Stack có bước thực hiện và kiểm chứng; OOP nêu testability/coupling so allocation/dispatch và benchmark runtime. Không mặc định OOP chậm hay dùng tỷ lệ coverage thay cho correctness.", "concerns": {}
+    },
+    "en-j_000003-R_007527-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Git phối hợp bằng PR/CI; Full Stack đưa ra vertical slice và rollback; kế thừa sâu được thay bằng interface/composition, kèm Liskov/invariant/regression. Mức 3 có cách làm cơ bản nhưng ít kiểm chứng hơn.", "concerns": {}
+    },
+    "en-j_000003-R_008398-hard-neighbor": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Git workflow và chuyển OOP/CI giữa ngôn ngữ không gán kinh nghiệm production; Docker security có multi-stage/non-root/secrets/scan và tradeoff debug. Đủ căn cứ chấm phương án giả lập, không chứng nhận ứng viên thật.", "concerns": {}
+    },
+    "en-j_000003-R_007455-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "OOP tách policy/repository và test contract; Git/CI build artifact có thể tái lập; Java memory phân biệt leak/churn/thiếu heap, đo RSS/p99 và kiểm thử đồng thời. Nhận xét có các điểm kiểm chứng rõ.", "concerns": {}
+    },
+    "en-j_000025-R_005403-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Git có nhánh ngắn/review/revert; Docker có build/runtime/config/health/SIGTERM; index tradeoff có plan/selectivity/WAL và mixed workload. Không dùng chỉ số đọc đơn lẻ để kết luận tối ưu toàn hệ thống.", "concerns": {}
+    },
+    "en-j_000025-R_008123-match": {
+      "one": "PPP", "three": "PPP", "five": "PFP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PFP",
+      "reason": "C1 Git và C3 scale-up/out trả lời đủ trọng tâm. C2 xử lý OOM có phương pháp tốt nhưng câu hỏi còn yêu cầu cách đóng gói ứng dụng; đáp án/nhận xét chưa mô tả vế này đủ để nhận mức tối đa.",
+      "concerns": {"5.2": "Câu 2: có chẩn đoán OOM, RSS, concurrency và rollback nhưng thiếu quy trình đóng gói/build dependency-runtime. Đề xuất fail mức 5 và nhận xét tối đa; mức 3 vẫn có bước chẩn đoán cơ bản phù hợp."}
+    },
+    "en-j_000025-R_007723-hard-neighbor": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Git history có backup/bisect/semantic conflict; Docker worker logistics giới hạn batch/shutdown/retry; database phân biệt invariant mạnh, outbox, replica lag và đối soát. Các tradeoff đều được nêu cùng cách kiểm tra.", "concerns": {}
+    },
+    "en-j_000025-R_005658-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PFP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PFP",
+      "reason": "C1 Git và C3 Docker size/build cache có căn cứ. C2 mô tả đồng bộ bằng event/version/outbox và đối soát, nhưng chưa trả lời Databases nào hoặc chi tiết công nghệ cụ thể như câu hỏi yêu cầu.",
+      "concerns": {"5.2": "Câu 2: chưa nêu hệ quản trị/công nghệ database cụ thể dù câu hỏi hỏi Databases nào; mô tả pattern đồng bộ chung chưa đủ mức 5. Nhận xét hiện chưa chỉ ra khoảng trống này."}
+    },
+    "en-j_000025-R_000314-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Git phối hợp an toàn; SQL/NoSQL xuất phát invariant/access pattern và chi phí denormalization; Docker phân biệt pull/startup/runtime, least privilege và smoke. Không mặc định thêm node hoặc NoSQL luôn nhanh hơn.", "concerns": {}
+    },
+    "en-j_000029-R_007126-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "A/B FinTech nêu random unit, SRM, effect/CI và guardrails; Excel tài chính có đối soát ledger; Statistics compute có baseline/holdout, uncertainty và chi phí. Không bịa số liệu thực tế hoặc kết luận từ p-value riêng lẻ.", "concerns": {}
+    },
+    "en-j_000029-R_003274-match": {
+      "one": "PPP", "three": "PFP", "five": "PPP", "comment_one": "PPP", "comment_three": "PFP", "comment_five": "PPP",
+      "reason": "C1 A/B và C3 Excel vượt giới hạn hàng có căn cứ. C2 mức 5 nêu Fisher/t/permutation với giả định, nhưng đáp án mức 3 chỉ nói dùng kiểm định phù hợp và không dùng z-test mặc định, chưa nêu phương pháp cụ thể.",
+      "concerns": {"3.2": "Câu 2 mức 3: chưa gọi tên một kiểm định/phương pháp phù hợp mẫu nhỏ hoặc điều kiện chọn; chủ yếu là lời khuyên chung. Đề xuất fail căn cứ mức 3 và nhận xét tương ứng, cần Dat xác nhận mức kỳ vọng."}
+    },
+    "en-j_000029-R_003594-match": {
+      "one": "PPP", "three": "PPP", "five": "FPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "FPP",
+      "reason": "C2 Excel data quality và C3 Statistics noise/leakage có phương pháp kiểm chứng. C1 A/B logistics nêu thiết kế tốt nhưng không cung cấp kết quả cụ thể như câu hỏi yêu cầu; không bịa số là đúng nhưng không đủ chứng minh mức tối đa.",
+      "concerns": {"5.1": "Câu 1: không có kết quả/effect hoặc ví dụ tính kết quả cụ thể, còn nói cần dữ liệu để tính. Đề xuất fail mức 5 và nhận xét cho điểm tối đa; đây là thiếu bằng chứng, không phải yêu cầu tự bịa số."}
+    },
+    "en-j_000029-R_009863-hard-neighbor": {
+      "one": "PPP", "three": "PPP", "five": "FFP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "FFP",
+      "reason": "C3 Excel có đối soát dữ liệu/refresh và xử lý lỗi. C1 A/B healthcare chưa có kết quả cụ thể; C2 Tableau thiên về grain/filter/CI nhưng chưa nêu mô hình thống kê và cách chọn/kiểm tra mô hình, nên chưa đủ mức 5 cho toàn câu hỏi.",
+      "concerns": {"5.1": "Câu 1: chưa cung cấp kết quả cụ thể/effect dù câu hỏi hỏi kết quả đạt được; không nhận điểm tối đa chỉ từ thiết kế và guardrails.", "5.2": "Câu 2: chưa nêu mô hình Statistics cụ thể hoặc phương pháp chọn/kiểm định mô hình; checklist hiện tập trung dashboard, chưa chỉ rõ thiếu phần mô hình. Đề xuất fail mức 5 và nhận xét tương ứng."}
+    },
+    "en-j_000029-R_007869-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "C1 A/B healthcare trong phạm vi thông báo nhắc lịch có giới hạn an toàn; C2 SQL/Tableau xử lý quyền, grain và nhóm nhỏ; C3 Excel giữ raw data, đối soát và tránh dùng 0 thay dữ liệu lỗi. Không suy thành hiệu quả điều trị hay kinh nghiệm đã xác minh.", "concerns": {}
+    },
+    "en-j_000033-R_008146-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "OOP retail có policy/cart/invariant; vai trò phát triển phần mềm có contract/transaction/test/runbook; Python C-extension nêu profile, thuật toán, GIL, portability và correctness. Đánh giá phương án giả lập, không xác nhận employment.", "concerns": {}
+    },
+    "en-j_000033-R_001893-match": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "OOP e-commerce dùng composition và test invariant; Git review xử lý conflict và tiến độ bằng scope/feature flag; Python scale cân đối process/thread/async với serialization/RSS và backpressure. Nhận xét gắn đúng những gì lời đáp thể hiện.", "concerns": {}
+    },
+    "en-j_000033-R_007503-hard-neighbor": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "OOP travel có Booking/policy/transition; Git-unit tests giữ behavior hai PR, assertions/branch coverage và mock boundary; Python production có profiler, pool/queue/timeouts và load/recovery. Không dùng coverage cao thay cho tính đúng.", "concerns": {}
+    },
+    "en-j_000033-R_001385-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "OOP travel tách domain/persistence; Python/Git có lockfile/version/migration và rollback; unit test tradeoff phân biệt load test, critical gates và chi phí chạy. Đáp án không chỉ lặp tên kỹ năng mà nêu bước kiểm chứng.", "concerns": {}
+    },
+    "en-j_000033-R_004286-mismatch": {
+      "one": "PPP", "three": "PPP", "five": "PPP", "comment_one": "PPP", "comment_three": "PPP", "comment_five": "PPP",
+      "reason": "Python travel mô tả nhiệm vụ booking, schema/timezone/idempotency và đối soát; OOP-unit-Git có boundary/contract/assertions/PR; Docker production có measurement, resource limit, SIGTERM và rollback. Nội dung giả lập được ghi rõ, không coi là bằng chứng việc làm.", "concerns": {}
+    }
+  }
+}

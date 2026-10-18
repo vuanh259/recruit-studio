@@ -62,8 +62,15 @@ def arguments() -> argparse.Namespace:
 def plan(reference: WorkflowReference, options: argparse.Namespace) -> list[dict]:
     """One v3 case can have several independent workflow scenarios, not new candidate samples."""
     profiles = reference.score_profiles if options.part == 5 else reference.manager_profiles
-    return [{"id": context["case_id"] + "::" + name, "context": context, "profile": name, "value": value}
+    return [{"id": context["case_id"] + "::" + name, "context": context, "profile": name,
+             "value": contextual_profile(context, value) if options.part == 6 else value}
             for context in select_contexts(reference, options) for name, value in profiles.items()]
+
+
+def contextual_profile(context: dict, profile: dict) -> dict:
+    """Use case-bound HR rationale without filling the intentionally missing-reason control."""
+    note = context.get("manager_notes", {}).get(profile["decision"])
+    return {**profile, "notes": note} if note and profile.get("notes") else dict(profile)
 
 
 def specification(reference: WorkflowReference, tasks: list[dict], options: argparse.Namespace) -> WorkflowSpec:
